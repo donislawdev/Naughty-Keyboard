@@ -271,23 +271,21 @@ pub(super) fn with_standing(mut messages: Vec<String>, standing: &Standing) -> V
 /// A view made between presses, with no outcome behind it: the palette
 /// opening, a pack chosen, the shortcuts paused, taken again or gone.
 ///
-/// While the shortcuts are held back - paused, or asked of a desktop that has
-/// not answered - every such view says so (`held_back`, the sentence that does),
-/// first among its own lines and behind the standing sentence: the band is
-/// rebuilt from scratch each time, so a line said once would last exactly one
-/// view - and a pack chosen in the pack window during the pause would take it
-/// away.
+/// While the shortcuts are not in hand - paused, asked of a desktop that has
+/// not answered, or not held at all - every such view says so (`held_back`, the
+/// sentences that do), first among its own lines and behind the standing
+/// sentence: the band is rebuilt from scratch each time, so a line said once
+/// would last exactly one view - and a pack chosen in the pack window would
+/// take it away.
 pub(super) fn view_between(
     sequence: &AdvanceSequence,
     pack: &str,
     mut messages: Vec<String>,
     value: ValueBand,
     standing: &Standing,
-    held_back: Option<String>,
+    held_back: Vec<String>,
 ) -> View {
-    if let Some(line) = held_back {
-        messages.insert(0, line);
-    }
+    messages.splice(0..0, held_back);
     View {
         pack: shown(sequence, pack),
         counter: counter_of(sequence),
@@ -1458,7 +1456,7 @@ mod tests {
                 vec![String::from("own")],
                 ValueBand::Keep,
                 standing,
-                Some(String::from("held back")),
+                vec![String::from("held back")],
             )
             .messages
         };

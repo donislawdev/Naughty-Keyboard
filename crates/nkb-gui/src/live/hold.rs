@@ -65,9 +65,18 @@ enum Holding {
     /// Given back to the system while the shortcuts window is open.
     Paused,
     /// Not held, and not because of the window: nothing could be registered,
-    /// none of the shortcuts took, or the thread behind them ended. Said when
-    /// it happened. A [`Command::Resume`](super::Command::Resume) tries again.
-    Lost,
+    /// none of the shortcuts took, or the thread behind them ended - with the
+    /// sentences that say which. Empty before the first attempt, and while the
+    /// offer to make the entry stands, which says why itself. A
+    /// [`Command::Resume`](super::Command::Resume) tries again.
+    ///
+    /// 🔴 Every view says them first ([`Hold::held_back`]), and the shortcuts
+    /// window shows them, for as long as the hold is lost - never once. The band
+    /// is rebuilt with each view, so a sentence said once went with the next pack
+    /// chosen, and a second palette looked alive while every press went to the
+    /// first one and typed that one's pack. In the state rather than beside it,
+    /// so that a reason cannot outlive the loss it explains.
+    Lost(Vec<String>),
 }
 
 /// The palette's shortcuts as this thread holds them, and the registrar that
@@ -88,10 +97,6 @@ pub(super) struct Hold<'a> {
     /// once more in front of what the desktop answers: an answer that comes at once
     /// would otherwise take the line off the screen before it was read.
     after_answer: Vec<String>,
-    /// Why the last attempt to take the shortcuts gave none, as the sentence the
-    /// palette said once. The shortcuts window says it for as long as it holds, because
-    /// a person who opens it later is asking why the shortcuts do not answer.
-    refusal: Option<String>,
     holding: Holding,
     /// What the last registration said, chord by chord - see
     /// [`ShortcutsNow`](super::ShortcutsNow).
@@ -106,8 +111,7 @@ impl<'a> Hold<'a> {
             entry: None,
             needs_entry: false,
             after_answer: Vec::new(),
-            refusal: None,
-            holding: Holding::Lost,
+            holding: Holding::Lost(Vec::new()),
             registered: Vec::new(),
         }
     }
@@ -140,7 +144,7 @@ impl<'a> Hold<'a> {
     pub(super) fn live(&self) -> Option<&dyn LiveShortcuts> {
         match &self.holding {
             Holding::Held(live) => Some(live.as_ref()),
-            Holding::Asking { .. } | Holding::Paused | Holding::Lost => None,
+            Holding::Asking { .. } | Holding::Paused | Holding::Lost(_) => None,
         }
     }
 
@@ -161,8 +165,8 @@ impl<'a> Hold<'a> {
     /// What the desktop holds for the palette now, for the shortcuts window - and
     /// `None` where no desktop does.
     ///
-    /// The sentence that stands is the one every view says while the shortcuts are
-    /// held back, and failing that the reason the last attempt gave none.
+    /// The sentence that stands is the first one every view says while the
+    /// shortcuts are not in hand ([`Hold::held_back`]).
     pub(super) fn desktop_now(&self) -> Option<DesktopNow> {
         self.desktop.as_ref()?;
         Some(DesktopNow {
@@ -170,23 +174,24 @@ impl<'a> Hold<'a> {
                 .live()
                 .map_or_else(Vec::new, |live| live.given().to_vec()),
             waiting: self.asking_now(),
-            standing: self.held_back().or_else(|| self.refusal.clone()),
+            standing: self.held_back().into_iter().next(),
         })
     }
 
-    /// The sentence every view says first while the shortcuts are not in hand for
-    /// a reason that will pass: given back to the system, not yet given, or not
-    /// given because the desktop does not know the program and the person can
-    /// change that. A line said once would last one view - the band is rebuilt
-    /// each time.
-    pub(super) fn held_back(&self) -> Option<String> {
-        let label = match self.holding {
+    /// What every view says first while the shortcuts are not in hand: given
+    /// back to the system, not yet given, not given because the desktop does not
+    /// know the program and the person can change that - or not held at all, and
+    /// why. Nothing while they are held. A line said once
+    /// would last one view - the band is rebuilt each time.
+    pub(super) fn held_back(&self) -> Vec<String> {
+        let label = match &self.holding {
             Holding::Paused => PaletteLabel::ShortcutsPaused,
             Holding::Asking { .. } => PaletteLabel::WaitingForTheDesktop,
-            Holding::Lost if self.needs_entry => return Some(self.unknown_to_the_desktop()),
-            Holding::Held(_) | Holding::Lost => return None,
+            Holding::Lost(_) if self.needs_entry => return vec![self.unknown_to_the_desktop()],
+            Holding::Lost(why) => return why.clone(),
+            Holding::Held(_) => return Vec::new(),
         };
-        Some(i18n::label(label).to_owned())
+        vec![i18n::label(label).to_owned()]
     }
 
     /// What is said while the desktop does not know the program: the offer to make
@@ -237,7 +242,7 @@ impl<'a> Hold<'a> {
         }
         let news = entry.take_away();
         if news == EntryNews::TakenAway && matches!(self.holding, Holding::Held(_)) {
-            self.holding = Holding::Lost;
+            self.holding = Holding::Lost(Vec::new());
             self.registered.clear();
             self.needs_entry = true;
         }
@@ -288,9 +293,10 @@ impl<'a> Hold<'a> {
         self.after_answer = lines;
     }
 
-    /// The thread behind the shortcuts has ended.
-    pub(super) fn lose(&mut self) {
-        self.holding = Holding::Lost;
+    /// The thread behind the shortcuts has ended, and `why` says so in every
+    /// view until a resume holds them again.
+    pub(super) fn lose(&mut self, why: Vec<String>) {
+        self.holding = Holding::Lost(why);
     }
 
     /// Registers `bindings` in place of whatever is held, and the lines worth
@@ -303,14 +309,14 @@ impl<'a> Hold<'a> {
     /// A registration that worked says nothing, and every shortcut taken is
     /// one sentence - both are `i18n::registrations` deciding, not this
     /// module. A set in which nothing took is let go here and stays
-    /// [`Holding::Lost`]: see the module.
+    /// [`Holding::Lost`]: see the module. Why nothing took is not among the
+    /// lines: [`Hold::held_back`] says it, in this view and every one after.
     ///
     /// Of a desktop the answer is not here yet: it says nothing and the hold is
     /// [`Holding::Asking`], until [`Hold::arrived`] has it.
     pub(super) fn take(&mut self, bindings: &Bindings) -> Vec<String> {
-        self.holding = Holding::Lost;
+        self.holding = Holding::Lost(Vec::new());
         self.needs_entry = false;
-        self.refusal = None;
         self.registered.clear();
         match self.desktop.clone() {
             Some(desktop) => self.ask(desktop, *bindings),
@@ -340,7 +346,8 @@ impl<'a> Hold<'a> {
                 let _ = sender.send(desktop.register(&wanted));
             });
         if started.is_err() {
-            return self.refused(&ShortcutsUnavailable::CouldNotStart);
+            self.refused(&ShortcutsUnavailable::CouldNotStart);
+            return Vec::new();
         }
         self.holding = Holding::Asking { answers, bindings };
         Vec::new()
@@ -360,7 +367,7 @@ impl<'a> Hold<'a> {
             Err(TryRecvError::Disconnected) => Err(ShortcutsUnavailable::CouldNotStart),
         };
         let bindings = *bindings;
-        self.holding = Holding::Lost;
+        self.holding = Holding::Lost(Vec::new());
         let mut said = std::mem::take(&mut self.after_answer);
         said.extend(self.settle(answer, &bindings));
         Some(said)
@@ -375,10 +382,14 @@ impl<'a> Hold<'a> {
                     .iter()
                     .map(|(action, outcome)| (*action, bindings.chord(*action), *outcome))
                     .collect();
+                let said = i18n::registrations(&self.registered);
                 if live.holds_any() {
                     self.holding = Holding::Held(live);
+                    said
+                } else {
+                    self.holding = Holding::Lost(said);
+                    Vec::new()
                 }
-                i18n::registrations(&self.registered)
             }
             // The offer to make the entry is said by `held_back` for as long as it
             // stands, not once: it is the sentence the link under the switches needs.
@@ -391,16 +402,15 @@ impl<'a> Hold<'a> {
             }
             Err(error) => {
                 self.registered.clear();
-                self.refused(&error)
+                self.refused(&error);
+                Vec::new()
             }
         }
     }
 
-    /// The sentence for a refusal, kept to be said again by the window.
-    fn refused(&mut self, error: &ShortcutsUnavailable) -> Vec<String> {
-        let said = i18n::shortcuts_unavailable(error);
-        self.refusal = Some(said.clone());
-        vec![said]
+    /// The hold lost for a refusal, with the sentence every view and the window say.
+    fn refused(&mut self, error: &ShortcutsUnavailable) {
+        self.holding = Holding::Lost(vec![i18n::shortcuts_unavailable(error)]);
     }
 }
 
@@ -584,8 +594,9 @@ mod tests {
         registrar.unavailable.set(true);
         with_worker(&store, &registrar, false, |worker, memory| {
             let lines = worker.take(memory.bindings.get());
+            assert!(lines.is_empty(), "said by every view, not once: {lines:?}");
             assert_eq!(
-                lines,
+                worker.hold.held_back(),
                 vec![i18n::shortcuts_unavailable(
                     &ShortcutsUnavailable::CouldNotStart
                 )]
@@ -610,7 +621,7 @@ mod tests {
 
     /// `OBS-176`: a second palette, every shortcut held by the first. Nothing
     /// is held, so the sequence never waits on a set that cannot be pressed,
-    /// and one sentence says why. The window still learns which chords are
+    /// and one sentence says why, in every view. The window still learns which chords are
     /// taken, and once they come free a resume holds them.
     #[test]
     fn with_every_shortcut_taken_nothing_is_held_and_one_sentence_says_why() {
@@ -623,10 +634,12 @@ mod tests {
             .extend(chords.as_slice().iter().map(|(_, chord)| *chord));
         with_worker(&store, &registrar, false, |worker, memory| {
             let lines = worker.take(memory.bindings.get());
-            assert_eq!(lines.len(), 1, "{lines:?}");
+            assert!(lines.is_empty(), "said by every view, not once: {lines:?}");
+            let why = worker.hold.held_back();
+            assert_eq!(why.len(), 1, "{why:?}");
             assert!(
-                lines[0].starts_with("Every shortcut is already taken"),
-                "{lines:?}"
+                why[0].starts_with("Every shortcut is already taken"),
+                "{why:?}"
             );
             assert!(worker.hold.live().is_none(), "a set where nothing took");
             assert!(!worker.hold.paused());
@@ -635,6 +648,80 @@ mod tests {
             registrar.taken.borrow_mut().clear();
             worker.carry_out(Command::Resume);
             assert!(worker.hold.live().is_some(), "the resume did not try again");
+        });
+    }
+
+    /// How many lines of `messages` say that every shortcut is taken.
+    fn all_taken_in(messages: &[String]) -> usize {
+        messages
+            .iter()
+            .filter(|line| line.starts_with("Every shortcut is already taken"))
+            .count()
+    }
+
+    /// A second palette said once that every shortcut was taken, and the pack
+    /// chosen next drew the band again without it: a palette that looked alive
+    /// and held nothing, every press typing the first palette's values. Why
+    /// nothing is held stands in every view, once, until a resume holds them.
+    #[test]
+    fn why_nothing_is_held_stands_in_every_view_until_a_resume_holds_them() {
+        let store = a_store(false);
+        let registrar = Registrar::default();
+        let chords = nkb_adapters::default_bindings();
+        registrar
+            .taken
+            .borrow_mut()
+            .extend(chords.as_slice().iter().map(|(_, chord)| *chord));
+        with_worker(&store, &registrar, false, |worker, memory| {
+            let lines = worker.take(memory.bindings.get());
+            let opening = worker.view(lines, crate::live::ValueBand::Keep, None);
+            assert_eq!(all_taken_in(&opening.messages), 1, "{:?}", opening.messages);
+
+            for command in [
+                Command::Choose(String::from("unicode-text")),
+                Command::Skip,
+                Command::Back,
+            ] {
+                let view = worker
+                    .carry_out(command)
+                    .view
+                    .expect("every one of these is drawn");
+                assert_eq!(all_taken_in(&view.messages), 1, "{:?}", view.messages);
+            }
+
+            registrar.taken.borrow_mut().clear();
+            let held = worker
+                .carry_out(Command::Resume)
+                .view
+                .expect("a resume is drawn");
+            assert!(worker.hold.live().is_some());
+            assert_eq!(all_taken_in(&held.messages), 0, "{:?}", held.messages);
+        });
+    }
+
+    /// The thread behind the shortcuts ended: what says so stands in every view
+    /// until a resume holds them again, as any reason nothing is held does.
+    #[test]
+    fn a_listener_that_ended_is_said_in_every_view_until_a_resume() {
+        let store = a_store(false);
+        let registrar = Registrar::default();
+        with_worker(&store, &registrar, true, |worker, _| {
+            let gone = i18n::ended(nkb_app::Ended::ShortcutsGone).expect("it has a sentence");
+            let said = worker.listener_gone();
+            assert_eq!(said.messages, vec![gone.clone()], "said once, not twice");
+            assert!(worker.hold.live().is_none());
+            let view = worker
+                .carry_out(Command::Choose(String::from("unicode-text")))
+                .view
+                .expect("another pack is drawn");
+            assert_eq!(view.messages.first(), Some(&gone), "{:?}", view.messages);
+
+            let held = worker
+                .carry_out(Command::Resume)
+                .view
+                .expect("a resume is drawn");
+            assert!(worker.hold.live().is_some());
+            assert!(!held.messages.contains(&gone), "{:?}", held.messages);
         });
     }
 
@@ -656,7 +743,7 @@ mod tests {
             assert!(lines.is_empty(), "{lines:?}");
             assert!(worker.hold.asking_now());
             assert!(worker.hold.live().is_none(), "nothing is held yet");
-            assert_eq!(worker.hold.held_back(), Some(waiting_line()));
+            assert_eq!(worker.hold.held_back(), vec![waiting_line()]);
             let chosen = worker
                 .carry_out(Command::Choose(String::from("unicode-text")))
                 .view
@@ -673,7 +760,7 @@ mod tests {
             assert!(lines.is_empty(), "everything given says nothing: {lines:?}");
             assert!(worker.hold.live().is_some());
             assert!(!worker.hold.asking_now());
-            assert_eq!(worker.hold.held_back(), None);
+            assert!(worker.hold.held_back().is_empty());
             let view = worker.answered(lines);
             assert!(
                 !view.messages.contains(&waiting_line()),
@@ -719,12 +806,12 @@ mod tests {
         });
     }
 
-    /// A desktop that refuses is said once and the hold is lost, not waited on.
+    /// A desktop that refuses is said in every view and the hold is lost, not waited on.
     /// A resume does not ask it again: the person was asked, the sentence says
     /// how to be asked once more, and a window closing must not put the question
     /// to them behind their back (`D145` point 70).
     #[test]
-    fn a_desktop_that_refuses_is_said_once_and_a_resume_does_not_ask_it_again() {
+    fn a_desktop_that_refuses_is_said_in_every_view_and_a_resume_does_not_ask_it_again() {
         let store = a_store(false);
         let registrar = Registrar::default();
         let (person, decide) = a_person();
@@ -738,10 +825,13 @@ mod tests {
 
             let lines = answer_of(&mut worker.hold);
 
-            assert_eq!(lines, vec![i18n::shortcuts_unavailable(&refusal)]);
+            assert!(lines.is_empty(), "said by every view, not once: {lines:?}");
             assert!(worker.hold.live().is_none());
             assert!(!worker.hold.asking_now(), "a refusal is not a wait");
-            assert_eq!(worker.hold.held_back(), None);
+            assert_eq!(
+                worker.hold.held_back(),
+                vec![i18n::shortcuts_unavailable(&refusal)]
+            );
 
             let carried = worker.carry_out(Command::Resume);
             assert!(carried.view.is_none() && carried.told.is_none());
@@ -832,7 +922,7 @@ mod tests {
             asked_in_vain(worker, memory, &person, &decide, &desk);
 
             assert!(worker.hold.live().is_none());
-            assert_eq!(worker.hold.held_back(), Some(the_offer()));
+            assert_eq!(worker.hold.held_back(), vec![the_offer()]);
             assert_eq!(
                 worker.hold.links(),
                 vec![ShortcutLink::Window, ShortcutLink::EnableEntry]
@@ -876,7 +966,7 @@ mod tests {
                 "said again, in front of the answer"
             );
             assert!(worker.hold.live().is_some());
-            assert_eq!(worker.hold.held_back(), None);
+            assert!(worker.hold.held_back().is_empty());
             assert_eq!(
                 worker.hold.links(),
                 vec![ShortcutLink::Window, ShortcutLink::RemoveEntry]
@@ -955,7 +1045,7 @@ mod tests {
 
             assert_eq!(
                 worker.hold.held_back(),
-                Some(i18n::label(PaletteLabel::EntryInPlace).to_owned())
+                vec![i18n::label(PaletteLabel::EntryInPlace).to_owned()]
             );
             assert_eq!(
                 worker.hold.links(),
@@ -1000,10 +1090,10 @@ mod tests {
     }
 
     /// Where no desktop chooses the chords there is no entry to offer: a refusal that
-    /// says the desktop does not know the program is said once, as any refusal is, and
-    /// the only link is the way into the shortcuts window.
+    /// says the desktop does not know the program is said in every view, as any refusal
+    /// is, and the only link is the way into the shortcuts window.
     #[test]
-    fn without_an_entry_to_make_the_refusal_is_said_once_and_no_link_is_offered() {
+    fn without_an_entry_to_make_the_refusal_stands_and_no_link_is_offered() {
         let store = a_store(false);
         let registrar = Registrar::default();
         let (person, decide) = a_person();
@@ -1018,8 +1108,8 @@ mod tests {
 
             let lines = answer_of(&mut worker.hold);
 
-            assert_eq!(lines, vec![the_offer()]);
-            assert_eq!(worker.hold.held_back(), None);
+            assert!(lines.is_empty(), "{lines:?}");
+            assert_eq!(worker.hold.held_back(), vec![the_offer()]);
             assert_eq!(worker.hold.links(), vec![ShortcutLink::Window]);
             assert!(worker.carry_out(Command::EnableEntry).view.is_none());
         });
@@ -1172,8 +1262,9 @@ mod tests {
 
             let lines = answer_of(&mut worker.hold);
 
+            assert!(lines.is_empty(), "{lines:?}");
             assert_eq!(
-                lines,
+                worker.hold.held_back(),
                 vec![i18n::shortcuts_unavailable(
                     &ShortcutsUnavailable::CouldNotStart
                 )]
@@ -1195,7 +1286,7 @@ mod tests {
             assert!(lines.is_empty(), "{lines:?}");
             assert!(!worker.hold.asking_now());
             assert!(worker.hold.live().is_some());
-            assert_eq!(worker.hold.held_back(), None);
+            assert!(worker.hold.held_back().is_empty());
         });
     }
 
@@ -1375,7 +1466,13 @@ mod tests {
                     closed
                 )))
             );
-            assert_eq!(worker.hold.held_back(), None, "the palette said it once");
+            assert_eq!(
+                worker.hold.held_back(),
+                vec![i18n::shortcuts_unavailable(&ShortcutsUnavailable::Desktop(
+                    closed
+                ))],
+                "every view of the palette says it too"
+            );
 
             worker.take(memory.bindings.get());
             assert_eq!(standing(worker).standing, Some(waiting_line()));

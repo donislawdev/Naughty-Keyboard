@@ -319,8 +319,8 @@
       "id": "M1609",
       "why": "the sentence that the shortcuts are held back lands under a view's own lines, so a pack chosen during the pause pushes it down the band",
       "file": "crates/nkb-gui/src/live/view.rs",
-      "find": "    if let Some(line) = held_back {\n        messages.insert(0, line);",
-      "replace": "    if let Some(line) = held_back {\n        messages.push(line);",
+      "find": "    messages.splice(0..0, held_back);",
+      "replace": "    messages.extend(held_back);",
       "test": "live::view::tests::the_held_back_sentence_leads_the_lines_of_a_view_and_follows_the_standing_one",
       "runner": "rust:nkb-gui:lib"
     },
@@ -1659,8 +1659,8 @@
       "id": "M323",
       "why": "the new table registers before the old one is released - every unchanged chord comes back Taken against ourselves",
       "file": "crates/nkb-gui/src/live/hold.rs",
-      "find": "        self.holding = Holding::Lost;\n        self.needs_entry = false;\n        self.refusal = None;\n        self.registered.clear();\n        match self.desktop.clone() {",
-      "replace": "        self.needs_entry = false;\n        self.refusal = None;\n        self.registered.clear();\n        match self.desktop.clone() {",
+      "find": "        self.holding = Holding::Lost(Vec::new());\n        self.needs_entry = false;\n        self.registered.clear();\n        match self.desktop.clone() {",
+      "replace": "        self.needs_entry = false;\n        self.registered.clear();\n        match self.desktop.clone() {",
       "test": "live::tests::a_change_while_held_is_taken_at_once_releasing_the_old_set_first",
       "runner": "rust:nkb-gui:lib"
     },
@@ -1686,8 +1686,8 @@
       "id": "M327",
       "why": "the palette does not say the shortcuts are paused - it looks ready and does not answer (rule 1)",
       "file": "crates/nkb-gui/src/live/view.rs",
-      "find": "    if let Some(line) = held_back {",
-      "replace": "    if let Some(line) = None::<String> {",
+      "find": "    messages.splice(0..0, held_back);",
+      "replace": "    drop(held_back);",
       "test": "live::hold::tests::while_paused_every_view_says_so_and_after_a_resume_none_does",
       "runner": "rust:nkb-gui:lib"
     },
@@ -10575,8 +10575,8 @@
       "id": "M1388",
       "why": "the offer to make the entry is said once and not in every view while it stands",
       "file": "crates/nkb-gui/src/live/hold.rs",
-      "find": "            Holding::Lost if self.needs_entry => return Some(self.unknown_to_the_desktop()),",
-      "replace": "            Holding::Lost if false => return Some(self.unknown_to_the_desktop()),",
+      "find": "            Holding::Lost(_) if self.needs_entry => return vec![self.unknown_to_the_desktop()],",
+      "replace": "            Holding::Lost(_) if false => return vec![self.unknown_to_the_desktop()],",
       "test": "live::hold::tests::a_desktop_that_does_not_know_the_program_is_offered_the_entry_and_asked_again",
       "runner": "rust:nkb-gui:lib"
     },
@@ -10708,29 +10708,29 @@
     },
     {
       "id": "M1403",
-      "why": "the window is not told why the desktop gave nothing - it shows rows without keys and no reason",
+      "why": "why nothing is held is said by no view - a second palette looks alive while every press goes to the first, and the shortcuts window cannot say why nothing answers",
       "file": "crates/nkb-gui/src/live/hold.rs",
-      "find": "            standing: self.held_back().or_else(|| self.refusal.clone()),",
-      "replace": "            standing: self.held_back(),",
-      "test": "live::hold::tests::the_window_hears_why_the_desktop_gave_nothing_until_it_is_asked_again",
-      "runner": "rust:nkb-gui:lib"
-    },
-    {
-      "id": "M1404",
-      "why": "a reason from an earlier attempt stands on after the desktop gave the shortcuts",
-      "file": "crates/nkb-gui/src/live/hold.rs",
-      "find": "        self.refusal = None;\n        self.registered.clear();",
-      "replace": "        self.registered.clear();",
-      "test": "live::hold::tests::the_window_hears_why_the_desktop_gave_nothing_until_it_is_asked_again",
+      "find": "            Holding::Lost(why) => return why.clone(),",
+      "replace": "            Holding::Lost(_) => return Vec::new(),",
+      "test": "live::hold::tests::why_nothing_is_held_stands_in_every_view_until_a_resume_holds_them",
       "runner": "rust:nkb-gui:lib"
     },
     {
       "id": "M1405",
       "why": "a refusal is said once and forgotten - the window opened later cannot say why nothing answers",
       "file": "crates/nkb-gui/src/live/hold.rs",
-      "find": "        self.refusal = Some(said.clone());",
-      "replace": "        let _ = ();",
+      "find": "        self.holding = Holding::Lost(vec![i18n::shortcuts_unavailable(error)]);",
+      "replace": "        self.holding = Holding::Lost(Vec::new());",
       "test": "live::hold::tests::the_window_hears_why_the_desktop_gave_nothing_until_it_is_asked_again",
+      "runner": "rust:nkb-gui:lib"
+    },
+    {
+      "id": "M1864",
+      "why": "every shortcut taken is said once and gone with the next pack chosen - a second palette looks alive and every press types the first palette's values",
+      "file": "crates/nkb-gui/src/live/hold.rs",
+      "find": "                    self.holding = Holding::Lost(said);",
+      "replace": "                    self.holding = Holding::Lost(Vec::new());",
+      "test": "live::hold::tests::why_nothing_is_held_stands_in_every_view_until_a_resume_holds_them",
       "runner": "rust:nkb-gui:lib"
     },
     {
@@ -10739,7 +10739,7 @@
       "file": "crates/nkb-gui/src/live.rs",
       "find": "|| self.hold.on_the_desktop() => {",
       "replace": "|| false => {",
-      "test": "live::hold::tests::a_desktop_that_refuses_is_said_once_and_a_resume_does_not_ask_it_again",
+      "test": "live::hold::tests::a_desktop_that_refuses_is_said_in_every_view_and_a_resume_does_not_ask_it_again",
       "runner": "rust:nkb-gui:lib"
     },
     {
