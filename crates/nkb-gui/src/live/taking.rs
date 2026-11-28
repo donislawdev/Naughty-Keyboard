@@ -35,6 +35,17 @@ impl Worker<'_> {
         self.hold.desktop_now().map(Told::Given)
     }
 
+    /// The thread behind the shortcuts has ended, and the palette's view of it.
+    ///
+    /// `ShortcutsGone` always has a sentence, and the window is up: the stop flag
+    /// was not set, or the loop would have stopped. Every view says it from now on,
+    /// as it says any reason nothing is held, until a resume holds them again.
+    pub(super) fn listener_gone(&mut self) -> View {
+        let why = i18n::ended(Ended::ShortcutsGone).into_iter().collect();
+        self.hold.lose(why);
+        self.view(Vec::new(), ValueBand::Keep, None)
+    }
+
     /// Takes the shortcuts the settings give now, and the palette's view of
     /// it - with the words naming them, which may have changed.
     ///

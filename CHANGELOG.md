@@ -10,6 +10,11 @@ Changes wait under Unreleased until a release, which then gets a dated section o
 
 ### Fixed
 
+- A second palette started while another one was running said once that every shortcut was taken,
+  and the next pack you chose or the next arrow you clicked took that sentence away. The palette then
+  looked ready, while every shortcut typed the values of the other palette. Now the sentence stays in
+  the palette for as long as it has no shortcuts, and so does the sentence for any other reason it
+  has none, such as a desktop that refused them.
 - A shortcut that types a value, pressed while the value window, the length limit window, About or
   the pack folders window had the keyboard, typed the value into that window, and the palette listed
   it as sent. Now that window closes first, the keyboard goes back to the field you were in, and the

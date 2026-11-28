@@ -13,11 +13,11 @@ band = 0.7
 # The code the two programs are made of: libraries and binaries, without tests
 # and examples. Measured 2026-10-08 on Windows with clippy 0.1.99. Complexity
 # 23 since 2026-10-11, when the reading of the remembered places left the
-# settings file's settings_of, its holder. Length 155 since 2026-11-09, when the
-# sentences about the description of a value left the lint report's sentence,
-# and the palette worker's drive became the longest.
+# settings file's settings_of, its holder. Length 153 since 2026-11-28, when
+# what the palette says once the thread behind the shortcuts ends left the
+# palette worker's drive, still the longest, for a function of its own.
 [clippy.product]
-too-many-lines-threshold = 155
+too-many-lines-threshold = 153
 cognitive-complexity-threshold = 23
 excessive-nesting-threshold = 6
 too-many-arguments-threshold = 7
@@ -36,8 +36,10 @@ too-many-arguments-threshold = 7
 # send say about a pack with errors became one function in browse_report.rs and
 # emit left the band. Seven since 2026-11-11, when what nkb send says about a
 # number with no value became a function of its own and report_send left it.
+# Eight since 2026-11-28: the ceiling came down to 153 and the band with it,
+# onto report_send, which did not grow - the owner's choice.
 [clippy.near.product]
-too-many-lines-threshold = 7
+too-many-lines-threshold = 8
 cognitive-complexity-threshold = 1
 excessive-nesting-threshold = 1
 too-many-arguments-threshold = 2

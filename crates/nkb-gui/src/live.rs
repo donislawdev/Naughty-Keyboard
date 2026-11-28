@@ -621,11 +621,7 @@ pub fn drive(
                 }
             }
             Next::Gone => {
-                worker.hold.lose();
-                // `ShortcutsGone` always has a sentence, and the window is up:
-                // the stop flag was not set, or this would be `Stop`.
-                let said = i18n::ended(Ended::ShortcutsGone).into_iter().collect();
-                show(palette, worker.view(said, ValueBand::Keep, None));
+                show(palette, worker.listener_gone());
                 if let Some(told) = worker.given_news() {
                     tell(told);
                 }
@@ -975,7 +971,7 @@ fn choose(
     pack: &mut String,
     asked: &str,
     standing: &Standing,
-    held_back: Option<String>,
+    held_back: Vec<String>,
 ) -> Option<View> {
     let (said, value) = match open_pack(sequence, memory, pack, asked) {
         PackOpening::Same => return None,
@@ -1001,7 +997,7 @@ fn choose_value(
     asked: &str,
     value: &str,
     standing: &Standing,
-    held_back: Option<String>,
+    held_back: Vec<String>,
 ) -> View {
     let (mut said, band) = match open_pack(sequence, memory, pack, asked) {
         PackOpening::Same => (Vec::new(), ValueBand::Keep),
@@ -1478,7 +1474,7 @@ mod tests {
                 Vec::new(),
                 ValueBand::Keep,
                 &quiet(),
-                None,
+                Vec::new(),
             ),
         );
         // The switch's words, once, and the way in effect filled: the second
@@ -1576,7 +1572,7 @@ mod tests {
                 Vec::new(),
                 ValueBand::Clear,
                 &quiet(),
-                None,
+                Vec::new(),
             ),
         );
         assert_eq!(palette.get_pack(), "Unicode and text");
@@ -1592,7 +1588,7 @@ mod tests {
                 Vec::new(),
                 ValueBand::Keep,
                 &quiet(),
-                None,
+                Vec::new(),
             ),
         );
         assert!(!palette.get_has_value(), "keeping nothing showed something");
@@ -1745,7 +1741,7 @@ mod tests {
             &mut pack,
             "unicode-text",
             &quiet(),
-            None,
+            Vec::new(),
         )
         .expect("another pack is drawn");
 
@@ -1778,7 +1774,7 @@ mod tests {
             &mut pack,
             "no-such-pack",
             &quiet(),
-            None,
+            Vec::new(),
         )
         .expect("the refusal is drawn");
 
@@ -1819,7 +1815,7 @@ mod tests {
                 &mut pack,
                 "whitespace",
                 &quiet(),
-                None
+                Vec::new()
             )
             .is_none()
         );
@@ -1844,7 +1840,7 @@ mod tests {
             &mut pack,
             "unicode-text",
             &quiet(),
-            None,
+            Vec::new(),
         )
         .expect("another pack is drawn");
 
