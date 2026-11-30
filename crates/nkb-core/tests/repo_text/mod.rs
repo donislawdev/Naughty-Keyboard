@@ -42,6 +42,11 @@ const SOCIAL_PREVIEW_DIR: &str = ".github/social-preview";
 /// recordings and are not read.
 const MEDIA_DIR: &str = ".github/media";
 
+/// Where the names of the characters live. Its `.bin` is word numbers that
+/// `tests/unicode_names.rs` writes and checks, and nothing in it is prose. The
+/// table beside it, `table.rs`, is read.
+const CHARACTER_NAMES_DIR: &str = "crates/nkb-core/src/character";
+
 /// Where the scripts the workflows run live, and the pins they install. The
 /// scripts are Python and the pins are a `.txt`, and both are read.
 const CI_SCRIPTS_DIR: &str = ".github/scripts";
@@ -1001,6 +1006,8 @@ fn walk(root: &Path, dir: &Path, tree: &mut Tree) {
             // The animations the README plays: nothing in them is prose. The
             // page that describes them, beside them, is read.
             None if here == MEDIA_DIR && matches!(extension, "webp" | "gif") => {}
+            // The names of the characters as word numbers: nothing in it is prose.
+            None if here == CHARACTER_NAMES_DIR && extension == "bin" => {}
             None => tree.unreadable.push(format!(
                 "{} is a file this test cannot read",
                 relative(root, &path)

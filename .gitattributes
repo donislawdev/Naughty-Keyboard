@@ -38,6 +38,11 @@
 # `binary` is `-text -diff`: no conversion, and no attempt to diff it either.
 /crates/nkb-gui/ui/fonts/** binary
 
+# THE NAMES OF THE CHARACTERS - word numbers, generated and checked by
+# crates/nkb-core/tests/unicode_names.rs. Byte 0x0D or 0x0A inside it is a word
+# number, so a line-ending conversion would quietly rename characters.
+/crates/nkb-core/src/character/names.bin binary
+
 # THE APPLICATION ICON - the bytes the generator wrote, unaltered.
 #
 # An .ico is binary through and through: nine pictures behind a directory of

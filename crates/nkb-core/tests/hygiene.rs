@@ -1259,13 +1259,7 @@ fn unreferenced(
 /// shrink and may not grow without somebody deciding that it should. A list
 /// that absorbs whatever the scan finds is not a guard but a place to put
 /// things.
-const KNOWN_UNUSED: &[(&str, &str)] = &[(
-    "UNICODE_VERSION",
-    "The version of the vendored Unicode data, written once. `tests/unicode_data.rs` checks \
-     every vendored file against it, and the shipped code reads the tables built from those \
-     files rather than the number. The pin exists for the tests, and deleting it would leave \
-     the version written nowhere.",
-)];
+const KNOWN_UNUSED: &[(&str, &str)] = &[];
 
 /// Top-level `pub` definitions of one source, with the line each starts on.
 ///

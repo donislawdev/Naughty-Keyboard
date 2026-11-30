@@ -272,3 +272,7 @@ text = "zapisuje szkielet nowej paczki"
 [new-pack.options.--help]
 source = "9014c4c690f2"
 text = "Pokazuje tę pomoc i kończy kodem 0"
+
+[tool.summary]
+source = "21e7e75abd09"
+text = "narzędzia do dokładnego oglądania tekstu"

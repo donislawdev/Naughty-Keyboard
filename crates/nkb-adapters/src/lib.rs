@@ -40,7 +40,10 @@ pub use focus::{
     Aside, KeptFocus, LentFocus, StackingError, holds_keyboard, no_keyboard_menu,
     stand_over_full_screen, step_aside, step_back,
 };
-pub use fs::{DirectoryPackSink, DirectoryPackSource, NotAPackFile, SystemClock};
+pub use fs::{
+    DirectoryPackSink, DirectoryPackSource, NotAPackFile, SystemClock, read_at_most,
+    read_file_at_most,
+};
 pub use keyboard::DirectInjection;
 pub use pack_folder::{FOLDER_WAIT, PackFolder};
 pub use portal_entry::PortalEntry;

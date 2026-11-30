@@ -345,10 +345,19 @@ impl Tally {
     /// Goes on with `more`, as if it had been there from the start.
     pub fn push_str(&mut self, more: &str) {
         for character in more.chars() {
-            if step(&mut self.seen, character) {
-                self.clusters += 1;
-            }
+            self.push(character);
         }
+    }
+
+    /// Goes on with one character, and says whether a cluster begins at it -
+    /// for a reader that has to know which cluster each character belongs to,
+    /// as the text inspector does (`D207`).
+    pub fn push(&mut self, character: char) -> bool {
+        let begins = step(&mut self.seen, character);
+        if begins {
+            self.clusters += 1;
+        }
+        begins
     }
 
     /// How many clusters the text read so far holds - what [`count`] says of it.

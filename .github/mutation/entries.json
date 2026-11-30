@@ -3990,8 +3990,8 @@
       "id": "M640",
       "why": "main does not ask what happened to stdout - a full disk under emit ends with zero again",
       "file": "crates/nkb-cli/src/main.rs",
-      "find": "    let code = output::settle(run(&args));",
-      "replace": "    let code = run(&args);",
+      "find": "    let code = output::settle(found);",
+      "replace": "    let code = found;",
       "test": "an_output_that_refuses_writes_ends_the_run_with_5_and_says_so",
       "runner": "rust:nkb-cli:closed_output"
     },
@@ -12029,8 +12029,8 @@
       "id": "M1548",
       "why": "a pack file past the limit is read anyway - a file of gigabytes is held whole in memory (R06)",
       "file": "crates/nkb-adapters/src/fs.rs",
-      "find": "        if !within {",
-      "replace": "        if false && !within {",
+      "find": "    if !within {",
+      "replace": "    if false && !within {",
       "test": "fs::tests::a_pack_file_larger_than_the_limit_is_refused_and_one_at_the_limit_is_read",
       "runner": "rust:nkb-adapters:lib"
     },
@@ -12191,8 +12191,8 @@
       "id": "M1566",
       "why": "a tally that goes on from where it stopped counts no clusters, so the welcome box says a value is empty (R11)",
       "file": "crates/nkb-core/src/graphemes.rs",
-      "find": "                self.clusters += 1;",
-      "replace": "                self.clusters += 0;",
+      "find": "            self.clusters += 1;",
+      "replace": "            self.clusters += 0;",
       "test": "graphemes::tests::a_tally_goes_on_across_the_seams_a_fresh_count_would_see",
       "runner": "rust:nkb-core:lib"
     },

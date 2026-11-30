@@ -24,7 +24,7 @@ use crate::limit_args::see_help;
 use crate::on_the_way;
 use crate::refusals::{NEEDS_PERMISSION, say_cut_short, say_not_cleared, say_not_delivered};
 use crate::send_args::{COMMAND, SendArgs, Source, say_refused, send_args};
-use crate::sent_notes::{say_pace, say_text_substitutions, sent_counts};
+use crate::sent_notes::{say_pace, say_text_substitutions, text_counts};
 use crate::target_line::{Countdown, say_where_it_goes, where_it_goes};
 
 /// `nkb send <pack> [--index N] [--delay S] [--clear] [--team-folder <folder>]`
@@ -344,7 +344,7 @@ fn report_send(err: &mut impl Write, about: &About<'_>, outcome: SendOutcome) ->
             let _ = writeln!(
                 err,
                 "  {}",
-                sent_counts(graphemes, code_points, bytes, utf16_units)
+                text_counts(graphemes, code_points, bytes, utf16_units)
             );
             if let Some(expected) = about.expected() {
                 let _ = writeln!(err, "  {expected}");

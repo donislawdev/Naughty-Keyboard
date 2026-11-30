@@ -205,6 +205,7 @@ pub(crate) fn print_help() {
     outln!("  lint <file>       Check a pack file against the format rules");
     outln!("  fmt <file>        Rewrite a pack file in canonical shape");
     outln!("  new-pack <name>   Write the skeleton for a new pack");
+    outln!("  tool <name>       Look at a text with a tool: nkb tool lists them");
     outln!();
     outln!("Options:");
     outln!("  -h, --help        Show this help and exit with 0");
@@ -270,4 +271,59 @@ pub(crate) fn print_fmt_help() {
     outln!("  4  formatting would have changed a value, so nothing was written");
     outln!("  5  the file could not be read or written, or standard output");
     outln!("     could not be written");
+}
+
+pub(crate) fn print_tool_help() {
+    outln!("nkb tool - tools for looking closely at a text");
+    outln!();
+    outln!("Usage:");
+    outln!("  nkb tool <name> [options]");
+    outln!();
+    outln!("Commands:");
+    for (name, line) in crate::tool::TOOLS {
+        outln!("  {name:<10} {line}");
+    }
+    outln!();
+    outln!("Run 'nkb tool <name> --help' to see what a tool takes.");
+    outln!();
+    outln!("Options:");
+    outln!("  -h, --help     Show this help and exit with 0");
+}
+
+pub(crate) fn print_tool_inspect_help() {
+    let (major, minor, patch) = nkb_core::UNICODE_VERSION;
+    outln!("nkb tool inspect - show every character of a text");
+    outln!();
+    outln!("Usage:");
+    outln!("  nkb tool inspect <text> [--json]");
+    outln!("  nkb tool inspect --file <file> [--json]");
+    outln!("  <command> | nkb tool inspect [--json]");
+    outln!();
+    outln!("One line for every character: the grapheme it belongs to, the character");
+    outln!("(written the way a pack file writes it when it cannot be seen), its code");
+    outln!("point, general category, bytes in UTF-8, units in UTF-16 and name. Above");
+    outln!("them, the four counts of the text and what it holds that is hard to see:");
+    outln!("a space at either end, characters of no width, controls that reorder text.");
+    outln!();
+    outln!("Nothing is taken away. A byte order mark is a character, and so is the");
+    outln!("line ending a pipe adds. Bytes that are not UTF-8 and lone UTF-16");
+    outln!("surrogates are shown where they stand and counted apart.");
+    outln!();
+    outln!("Options:");
+    outln!("      --file <file>  Read the text from this file, at most 1 MiB");
+    outln!("      --json         Write the answer as JSON, and nothing else");
+    outln!("  -h, --help         Show this help and exit with 0");
+    outln!();
+    outln!("Without a text or --file the command reads standard input, at most 1 MiB.");
+    outln!("A text that starts with - comes after --, as in: nkb tool inspect -- -1");
+    outln!("Windows PowerShell 5.1 sends a pipe to a program in ASCII, so every other");
+    outln!("character arrives as a question mark. Use --file there, or PowerShell 7.");
+    outln!("Names and categories come from Unicode {major}.{minor}.{patch}.");
+    outln!();
+    outln!("Exit codes:");
+    outln!("  0  the text was inspected");
+    outln!("  2  the command was called wrongly");
+    outln!("  3  there is no file at that path");
+    outln!("  5  the file or standard input could not be read or holds more than");
+    outln!("     1 MiB, or the answer could not be written to standard output");
 }

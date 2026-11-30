@@ -30,6 +30,7 @@ mod send;
 mod send_args;
 mod sent_notes;
 mod target_line;
+mod tool;
 
 use emit_output::{EmitFormat, Form};
 use exit::ExitCode;
@@ -49,22 +50,34 @@ use std::io::Write;
 pub(crate) const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 fn main() -> std::process::ExitCode {
-    // Not `std::env::args`, which ends the process with a panic on a word that
-    // is not Unicode - a file name on Linux may be one. Refused by name.
-    let Ok(args) = std::env::args_os()
-        .skip(1)
+    let words: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
+    let found = match words.first().and_then(|word| word.to_str()).unwrap_or("") {
+        // The one command that takes its words as the system gave them: a text
+        // to inspect may be anything a command line can carry (`tool.rs`).
+        "tool" => tool::tool(words.get(1..).unwrap_or_default()),
+        _ => as_text(words).map_or(ExitCode::Usage, |args| run(&args)),
+    };
+    // What the command found, unless its answer could not be written (`output`).
+    let code = output::settle(found);
+    std::process::ExitCode::from(u8::try_from(code.as_i32()).unwrap_or(2))
+}
+
+/// The words as text, or `None` after saying that one is not.
+///
+/// Not `std::env::args`, which ends the process with a panic on a word that is
+/// not Unicode - a file name on Linux may be one. Refused by name.
+fn as_text(words: Vec<std::ffi::OsString>) -> Option<Vec<String>> {
+    let text = words
+        .into_iter()
         .map(std::ffi::OsString::into_string)
-        .collect::<Result<Vec<String>, _>>()
-    else {
+        .collect::<Result<Vec<String>, _>>();
+    if text.is_err() {
         let _ = writeln!(
             crate::output::err(),
             "nkb: an argument is not valid Unicode text, and nkb reads only text."
         );
-        return std::process::ExitCode::from(2);
-    };
-    // What the command found, unless its answer could not be written (`output`).
-    let code = output::settle(run(&args));
-    std::process::ExitCode::from(u8::try_from(code.as_i32()).unwrap_or(2))
+    }
+    text.ok()
 }
 
 fn run(args: &[String]) -> ExitCode {

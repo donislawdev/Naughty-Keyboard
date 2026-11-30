@@ -1,10 +1,12 @@
 # Unicode Character Database files, vendored
 
 These are upstream files from the Unicode Character Database, unmodified. They are
-the source the three generated tables are derived from - the grapheme cluster table in
-`src/graphemes/table.rs`, the normalization check in `src/normalization/table.rs` and
-the characters a reader cannot see in `src/ignorable/table.rs` -
-and the conformance suite that proves the grapheme derivation is right.
+the source the generated tables are derived from - the grapheme cluster table in
+`src/graphemes/table.rs`, the normalization check in `src/normalization/table.rs`,
+the characters a reader cannot see in `src/ignorable/table.rs`, and the names and
+general categories of the characters in `src/character/table.rs` and
+`src/character/names.bin` - and the conformance suite that proves the grapheme
+derivation is right.
 
 ## Why they are here rather than fetched
 
@@ -14,9 +16,9 @@ large table, and the table has to come from somewhere. Downloading it at build t
 would make an offline build impossible and a reproducible build a matter of trust in
 a web server, so the bytes live here instead.
 
-Nothing in this directory is compiled into the product. The three `table.rs` files
-are, and a test re-derives each of them from these files for every one of the
-1 114 112 code points.
+Nothing in this directory is compiled into the product. The generated files are, and
+a test re-derives each of them from these files for every one of the 1 114 112 code
+points.
 
 ## What each file answers
 
@@ -28,6 +30,9 @@ are, and a test re-derives each of them from these files for every one of the
 | `GraphemeBreakTest.txt` | the official conformance suite: 766 cases | all |
 | `DerivedNormalizationProps.txt` | `NFKC_Quick_Check`, the table behind the report block's `Unicode:` line, and `NFC_Quick_Check`, read only to prove the first one covers both forms | 445 and 124 |
 | `DerivedCombiningClass.txt` | `Canonical_Combining_Class`, which the same check needs to see combining marks out of canonical order | all |
+| `UnicodeData.txt` | the name of every character the text inspector shows (`nkb tool inspect`), the Unicode 1.0 name of the controls, and the general category | all |
+| `DerivedGeneralCategory.txt` | `General_Category`, the same as in `UnicodeData.txt`, read because this file states its version and `UnicodeData.txt` does not | all |
+| `Jamo.txt` | the short names of the Hangul parts, which name rule NR1 spells a Hangul syllable from | all |
 
 `DerivedCoreProperties.txt` and `DerivedNormalizationProps.txt` are large and only a
 few hundred of their lines are read. They are kept whole anyway: a trimmed copy is a
@@ -37,14 +42,18 @@ provenance is somebody's word.
 The normalization and ignorable tables have no script behind them that could get
 lost: `tests/unicode_data.rs` writes the source the files imply to
 `target/tmp/unicode/normalization_table.rs` and `target/tmp/unicode/ignorable_table.rs`
-on every run.
+on every run. The names and categories are the same: `tests/unicode_names.rs` writes
+`target/tmp/unicode/character_table.rs` and `target/tmp/unicode/character_names.bin`
+on every run and fails while the committed files differ from them by a byte.
 
 ## Provenance
 
 Every file was taken from `https://www.unicode.org/Public/17.0.0/ucd/` on 2026-09-23,
 except `DerivedCombiningClass.txt`, which lives one level down in that directory,
 under `extracted/`, and `LICENSE-UNICODE.txt`, which is
-`https://www.unicode.org/license.txt`.
+`https://www.unicode.org/license.txt`. `UnicodeData.txt`, `Jamo.txt` and
+`extracted/DerivedGeneralCategory.txt` were taken from the same directory on
+2026-11-30, and their bytes are the bytes of the same files in `UCD.zip` there.
 
     191463abfbd202703c6fd6776a92a23ac44ec65e0476a7f95aa91ca492cef29b  DerivedCombiningClass.txt
     24c7fed1195c482faaefd5c1e7eb821c5ee1fb6de07ecdbaa64b56a99da22c08  DerivedCoreProperties.txt
@@ -52,6 +61,9 @@ under `extracted/`, and `LICENSE-UNICODE.txt`, which is
     d6b51d1d2ae5c33b451b7ed994b48f1f4dc62b2272a5831e7fd418514a6bae89  GraphemeBreakProperty.txt
     e2d134d2c52919bace503ebb6a551c1855fe1a1faec18478c78fff254a1793ec  GraphemeBreakTest.txt
     2cb2bb9455cda83e8481541ecf5b6dfda66a3bb89efa3fa7c5297eccf607b72b  emoji-data.txt
+    2e1efc1dcb59c575eedf5ccae60f95229f706ee6d031835247d843c11d96470c  UnicodeData.txt
+    d62e5bab70ca74f099343f71224fa051cb1fdd61a1ab45c0488c44cfc0b6102e  DerivedGeneralCategory.txt
+    17bb07f5e37f995351ddcef393c04464a9e3891ed0c0bd56a03a5c5e400a6326  Jamo.txt
     e7a93b009565cfce55919a381437ac4db883e9da2126fa28b91d12732bc53d96  LICENSE-UNICODE.txt
 
 Those hashes are provenance, not protection: they say which bytes were taken, and
@@ -67,10 +79,10 @@ the comparison. That implementation is `unicode-segmentation` 1.13.3, and it sta
 Unicode 17.0.0. Two implementations of different versions of the standard would
 disagree on real text and the disagreement would look like a bug in one of them.
 
-Upgrading means: replace these six files, run `cargo test -p nkb-core`, expect the
-table tests to name every code point that moved, regenerate - the normalization
-and ignorable tables by copying the files the test wrote - and move the victim's dependency in the
-same commit.
+Upgrading means: replace these nine files, run `cargo test -p nkb-core`, expect the
+table tests to name every code point that moved, regenerate - the normalization,
+ignorable and character tables by copying the files the tests wrote - and move the
+victim's dependency in the same commit.
 
 ## Licence
 

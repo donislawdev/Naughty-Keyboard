@@ -18,12 +18,14 @@
 
 pub mod boundary;
 pub mod calendar;
+pub mod character;
 pub mod counterstring;
 pub mod description;
 pub mod graphemes;
 pub mod hotkeys;
 pub mod identity;
 pub mod ignorable;
+pub mod inspect;
 pub mod keys;
 pub mod lint;
 pub mod metrics;

@@ -43,7 +43,7 @@
 //!   design (it has to show each one in every state), so a ceiling on it would be
 //!   a ceiling on the rule that keeps the components honest.
 //!
-//! The four tables generated from the Unicode data and from the typeface are data,
+//! The five tables generated from the Unicode data and from the typeface are data,
 //! not code, and are not measured. Each still has to say that it is generated.
 //!
 //! The numbers live in `.github/shape.toml`. Each must BE today's measurement:
@@ -103,7 +103,8 @@ const WAYS_OUT: [(&str, usize); 9] = [
 
 /// Files generated from data. Not measured, because they are data, and checked
 /// for still saying so, so that this list cannot hide a file somebody writes.
-const GENERATED: [&str; 4] = [
+const GENERATED: [&str; 5] = [
+    "crates/nkb-core/src/character/table.rs",
     "crates/nkb-core/src/graphemes/table.rs",
     "crates/nkb-core/src/ignorable/table.rs",
     "crates/nkb-core/src/normalization/table.rs",
