@@ -328,8 +328,9 @@ fn wire_clicks(palette: &Palette, choose: &std::sync::mpsc::Sender<live::Command
 /// 🔴 The worker is JOINED, never detached. It owns the registered shortcuts and
 /// releases them when its handle drops - a detached thread would leave
 /// `Ctrl+Alt+N` and nine others taken from whoever wants them next, for as long
-/// as the process lingers. Joining also means a send in flight finishes writing
-/// rather than being cut in half inside somebody's field.
+/// as the process lingers. Joining also means no key of a send goes out once the
+/// palette is gone: the flag stops a send in flight before its next key (R03),
+/// and the run ends only after it has stopped.
 ///
 /// A worker that stops on a fault says so in the palette, which stays until
 /// the tester closes it, and the run then ends with a failure (R08,

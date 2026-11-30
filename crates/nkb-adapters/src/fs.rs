@@ -17,7 +17,25 @@ use nkb_core::calendar::Day;
 use crate::atomic_write::{write_atomically, write_target};
 use std::ffi::OsStr;
 use std::io::Read;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
+
+/// The file of pack `id` in `folder`, or `None` when `id` is not one plain name.
+///
+/// 🔴 A separator, a parent marker or a root in `id` would put the file
+/// somewhere else than the folder, so such a name reads nothing and writes
+/// nothing. Every caller passes a pack identifier or the stem of a file name
+/// today, and neither can hold one: this is the second line, for the caller
+/// that comes later. It is deliberately not the identifier's alphabet, because
+/// `nkb lint "Bad name.toml"` has to read that file to say what is wrong with
+/// its name.
+fn pack_file(folder: &Path, id: &str) -> Option<PathBuf> {
+    let name = format!("{id}.toml");
+    let mut parts = Path::new(&name).components();
+    match (parts.next(), parts.next()) {
+        (Some(Component::Normal(_)), None) => Some(folder.join(name)),
+        _ => None,
+    }
+}
 
 /// Why a path a person typed does not name a pack file this tool reads.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -86,9 +104,11 @@ impl DirectoryPackSource {
         Ok((Self::new(directory), stem))
     }
 
+    /// The file pack `id` is read from, or `None` for a name that is not one
+    /// plain name (see [`pack_file`]).
     #[must_use]
-    pub fn path_of(&self, id: &str) -> PathBuf {
-        self.directory.join(format!("{id}.toml"))
+    pub fn path_of(&self, id: &str) -> Option<PathBuf> {
+        pack_file(&self.directory, id)
     }
 
     /// The folder this reads from.
@@ -104,7 +124,7 @@ impl DirectoryPackSource {
 
 impl PackSource for DirectoryPackSource {
     fn read(&self, id: &str) -> Result<String, SourceError> {
-        let path = self.path_of(id);
+        let path = self.path_of(id).ok_or(SourceError::NotFound)?;
         let file = std::fs::File::open(&path).map_err(|error| match error.kind() {
             std::io::ErrorKind::NotFound => SourceError::NotFound,
             _ => SourceError::Unreadable,
@@ -158,8 +178,8 @@ impl PackSink for DirectoryPackSink {
     /// call TOCTOU. Here what would arrive in the gap is somebody's work, and
     /// what would happen to it is deletion.
     fn create(&self, id: &str, text: &str) -> Result<(), SinkError> {
-        let path = self.directory.join(format!("{id}.toml"));
-        let mut file = match std::fs::OpenOptions::new()
+        let path = pack_file(&self.directory, id).ok_or(SinkError::Unwritable)?;
+        let file = match std::fs::OpenOptions::new()
             .write(true)
             .create_new(true)
             .open(&path)
@@ -170,7 +190,7 @@ impl PackSink for DirectoryPackSink {
             }
             Err(_) => return Err(SinkError::Unwritable),
         };
-        std::io::Write::write_all(&mut file, text.as_bytes()).map_err(|_| SinkError::Unwritable)
+        fill_new(file, &path, text)
     }
 
     /// # Why the content goes somewhere else first
@@ -188,10 +208,29 @@ impl PackSink for DirectoryPackSink {
     /// temporary name, and a write that found that name taken removed the file
     /// under it, which belonged to somebody else.
     fn replace(&self, id: &str, text: &str) -> Result<(), SinkError> {
-        let path = self.directory.join(format!("{id}.toml"));
+        let path = pack_file(&self.directory, id).ok_or(SinkError::Unwritable)?;
         let target = write_target(&path).map_err(|_| SinkError::Unwritable)?;
         write_atomically(&target, text).map_err(|_| SinkError::Unwritable)
     }
+}
+
+/// Fills a file [`DirectoryPackSink::create`] has just made, and removes it when
+/// that fails.
+///
+/// 🔴 Without the removal a full disk left a skeleton cut off in the middle,
+/// which still looked like a pack, and the next `nkb new-pack` of that name said
+/// the name was taken. The file may go because this call made it a moment ago
+/// with `create_new`: nobody has worked in it yet. Flushed before success, so
+/// that a pack reported as written is on the disk.
+fn fill_new(mut file: std::fs::File, path: &Path, text: &str) -> Result<(), SinkError> {
+    let filled =
+        std::io::Write::write_all(&mut file, text.as_bytes()).and_then(|()| file.sync_all());
+    drop(file);
+    if filled.is_err() {
+        let _ = std::fs::remove_file(path);
+        return Err(SinkError::Unwritable);
+    }
+    Ok(())
 }
 
 /// Today's date in UTC, from the machine this is running on.
@@ -267,7 +306,7 @@ mod tests {
         assert_eq!(id, "whitespace");
         assert_eq!(
             source.path_of(&id),
-            PathBuf::from("packs").join("whitespace.toml")
+            Some(PathBuf::from("packs").join("whitespace.toml"))
         );
     }
 
@@ -279,7 +318,19 @@ mod tests {
         assert_eq!(id, "whitespace");
         assert_eq!(
             source.path_of(&id),
-            PathBuf::from(".").join("whitespace.toml")
+            Some(PathBuf::from(".").join("whitespace.toml"))
+        );
+    }
+
+    #[test]
+    fn a_name_that_is_not_an_identifier_still_names_a_file_so_lint_can_say_why() {
+        // The check is one plain name, not the identifier's alphabet: capitals
+        // and spaces are a finding of `nkb lint`, which needs the file to make
+        // it.
+        let source = DirectoryPackSource::new("packs");
+        assert_eq!(
+            source.path_of("Bad name"),
+            Some(PathBuf::from("packs").join("Bad name.toml"))
         );
     }
 
@@ -438,6 +489,50 @@ mod tests {
             Err(SinkError::Unwritable)
         );
         assert!(!missing.exists());
+    }
+
+    #[test]
+    fn a_new_pack_that_cannot_be_filled_is_not_left_behind() {
+        // A full disk, played by a handle that cannot write. What the call made
+        // is gone, so the name is free for the next try, and the pack beside it
+        // is untouched.
+        let folder = PackFolder::new("unfilled");
+        let made = folder.0.join("locale-de.toml");
+        std::fs::write(&made, "").expect("the file the call made");
+        let read_only = std::fs::File::open(&made).expect("a handle that cannot write");
+
+        assert_eq!(
+            fill_new(read_only, &made, "[pack]"),
+            Err(SinkError::Unwritable)
+        );
+
+        assert!(!made.exists(), "the half-written file was left behind");
+        assert_eq!(folder.text(), "old");
+    }
+
+    #[test]
+    fn an_identifier_that_is_not_one_plain_name_reads_and_writes_nothing() {
+        // Each of these, joined to `inner`, names a file in the folder above
+        // it: the pack there would be read, rewritten, or joined by a new one.
+        let folder = PackFolder::new("escape");
+        let inner = folder.0.join("inner");
+        std::fs::create_dir_all(&inner).expect("a folder inside");
+        let source = DirectoryPackSource::new(&inner);
+        let sink = DirectoryPackSink::new(&inner);
+        let mut escapes = vec!["../locale-cz", "../outside", "sub/../../outside"];
+        if cfg!(windows) {
+            escapes.push(r"..\locale-cz");
+        }
+
+        for id in escapes {
+            assert_eq!(source.path_of(id), None, "{id}");
+            assert_eq!(source.read(id), Err(SourceError::NotFound), "{id}");
+            assert_eq!(sink.create(id, "new"), Err(SinkError::Unwritable), "{id}");
+            assert_eq!(sink.replace(id, "new"), Err(SinkError::Unwritable), "{id}");
+        }
+
+        assert_eq!(folder.text(), "old");
+        assert!(!folder.0.join("outside.toml").exists());
     }
 
     #[cfg(unix)]

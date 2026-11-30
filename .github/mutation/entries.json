@@ -14202,6 +14202,24 @@
       "replace": "        process == self.window || true",
       "test": "field::tests::an_element_is_about_the_window_in_front_only_through_a_process_holding_its_focus",
       "runner": "rust:nkb-sys:lib"
+    },
+    {
+      "id": "M1868",
+      "why": "a pack name that climbs out of its folder reads, rewrites or creates a pack file beside the folder the person chose",
+      "file": "crates/nkb-adapters/src/fs.rs",
+      "find": "        (Some(Component::Normal(_)), None) => Some(folder.join(name)),",
+      "replace": "        (Some(Component::Normal(_) | Component::ParentDir), _) => Some(folder.join(name)),",
+      "test": "fs::tests::an_identifier_that_is_not_one_plain_name_reads_and_writes_nothing",
+      "runner": "rust:nkb-adapters:lib"
+    },
+    {
+      "id": "M1869",
+      "why": "a new pack that a full disk cut off in the middle stays behind, looks like a pack, and the next nkb new-pack of that name says it is taken",
+      "file": "crates/nkb-adapters/src/fs.rs",
+      "find": "        let _ = std::fs::remove_file(path);",
+      "replace": "        let _ = path;",
+      "test": "fs::tests::a_new_pack_that_cannot_be_filled_is_not_left_behind",
+      "runner": "rust:nkb-adapters:lib"
     }
   ]
 }

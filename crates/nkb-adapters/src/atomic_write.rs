@@ -20,7 +20,9 @@
 //!    rename, which the system does in one step. The temporary file sits in the
 //!    same folder, because a rename across folders is a copy, and a copy is not
 //!    atomic.
-//! 4. When a step fails, the temporary file this write made is removed, and
+//! 4. On Windows a rename that another program refused for a moment is tried
+//!    again a few times (see [`rename_patiently`]).
+//! 5. When a step fails, the temporary file this write made is removed, and
 //!    nothing else is. A name that was taken was never opened (see
 //!    [`create_temporary`]).
 //!
@@ -48,6 +50,7 @@ use std::ffi::OsStr;
 use std::fs::{File, Metadata, OpenOptions};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::Duration;
 
 /// The file a write has to replace: the path itself, or what a link at the
 /// path points to.
@@ -146,13 +149,68 @@ pub(crate) fn write_atomically(target: &Path, text: &str) -> std::io::Result<()>
         // power cut.
         file.sync_all()?;
         drop(file);
-        std::fs::rename(&temporary, target)
+        rename_patiently(
+            &temporary,
+            target,
+            |from, to| std::fs::rename(from, to),
+            std::thread::sleep,
+        )
     })();
     if written.is_err() {
         // Nothing half written is left under a name a person might open.
         let _ = std::fs::remove_file(&temporary);
     }
     written
+}
+
+/// How many times a rename refused for a moment is tried again, and the pause
+/// before each: at most 120 ms added to a write that fails anyway.
+const RENAME_RETRIES: usize = 3;
+const RENAME_PAUSE: Duration = Duration::from_millis(40);
+
+/// Renames `from` to `to`, trying again while the answer is one another
+/// program gives for as long as it holds a file.
+///
+/// An antivirus scan, a search indexer or a sync client opens a file it has
+/// just seen change, and while it holds it without letting it be deleted,
+/// Windows refuses the rename. Measured 2026-11-30 on Windows 11 26300 with
+/// Rust 1.100: the file being replaced held that way gives error 5, the
+/// temporary file held that way gives 32, and a lock on the file does not stop
+/// the rename at all. Error 5 is also what a read-only file or a folder in the
+/// way gives - the first was refused before the write, the second is tried
+/// again and fails as before, 120 ms later.
+///
+/// `rename` and `pause` are parameters so that a test can play the program
+/// holding the file without waiting for one.
+fn rename_patiently(
+    from: &Path,
+    to: &Path,
+    mut rename: impl FnMut(&Path, &Path) -> std::io::Result<()>,
+    mut pause: impl FnMut(Duration),
+) -> std::io::Result<()> {
+    let mut retries = 0;
+    loop {
+        match rename(from, to) {
+            Err(error) if retries < RENAME_RETRIES && refused_for_a_moment(&error) => {
+                retries += 1;
+                pause(RENAME_PAUSE);
+            }
+            done => return done,
+        }
+    }
+}
+
+/// Whether Windows gave the answer of a file another program holds:
+/// `ERROR_ACCESS_DENIED` (5) or `ERROR_SHARING_VIOLATION` (32).
+#[cfg(windows)]
+fn refused_for_a_moment(error: &std::io::Error) -> bool {
+    matches!(error.raw_os_error(), Some(5 | 32))
+}
+
+/// A rename on Linux and macOS is not refused because a file is open.
+#[cfg(not(windows))]
+fn refused_for_a_moment(_: &std::io::Error) -> bool {
+    false
 }
 
 /// Gives the new file the permissions of the one it replaces, while it is
@@ -318,6 +376,108 @@ mod tests {
             temporary_path(folder, name, first),
             temporary_path(folder, name, second)
         );
+    }
+
+    /// A rename that gives the error numbers of `refusals` in turn and then
+    /// goes through: what came back, how many tries, and the pauses taken.
+    fn rename_refused(refusals: &[i32]) -> (std::io::Result<()>, usize, Vec<Duration>) {
+        let mut tries = 0;
+        let mut pauses = Vec::new();
+        let renamed = rename_patiently(
+            Path::new("from"),
+            Path::new("to"),
+            |_, _| {
+                let answer = refusals
+                    .get(tries)
+                    .map_or(Ok(()), |&code| Err(std::io::Error::from_raw_os_error(code)));
+                tries += 1;
+                answer
+            },
+            |pause| pauses.push(pause),
+        );
+        (renamed, tries, pauses)
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_rename_refused_for_a_moment_is_tried_again_until_it_goes_through() {
+        let (renamed, tries, pauses) = rename_refused(&[32, 5]);
+        assert!(renamed.is_ok());
+        assert_eq!(tries, 3);
+        assert_eq!(pauses, vec![RENAME_PAUSE; 2]);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_rename_refused_every_time_gives_up_with_the_last_answer() {
+        let (renamed, tries, pauses) = rename_refused(&[5; 10]);
+        assert_eq!(renamed.expect_err("refused").raw_os_error(), Some(5));
+        assert_eq!(tries, 1 + RENAME_RETRIES);
+        assert_eq!(pauses.len(), RENAME_RETRIES, "no pause after the last try");
+    }
+
+    #[test]
+    fn a_rename_refused_for_good_is_not_tried_again() {
+        // A file that is not there, the same number on every system.
+        let (renamed, tries, pauses) = rename_refused(&[2]);
+        assert_eq!(renamed.expect_err("refused").raw_os_error(), Some(2));
+        assert_eq!(tries, 1);
+        assert!(pauses.is_empty());
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn a_rename_on_linux_and_macos_is_never_tried_again() {
+        // 5 and 32 are other errors here, an input/output error and a broken
+        // pipe, and nothing holds a file against a rename.
+        let (_, tries, _) = rename_refused(&[5, 32]);
+        assert_eq!(tries, 1);
+    }
+
+    /// A handle on `path` that lets others read it and nothing else, the way
+    /// a scanner or a sync client may hold a file.
+    #[cfg(windows)]
+    fn held(path: &Path) -> File {
+        use std::os::windows::fs::OpenOptionsExt;
+        const SHARE_READ: u32 = 1;
+        OpenOptions::new()
+            .read(true)
+            .share_mode(SHARE_READ)
+            .open(path)
+            .expect("a file to hold")
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_refuses_a_rename_of_a_held_file_with_an_answer_that_is_tried_again() {
+        // Pins the numbers in `refused_for_a_moment` to what this system says,
+        // for the file being replaced and for the temporary file.
+        let scratch = Scratch::new("held");
+        let target = scratch.0.join(NAME);
+        let temporary = scratch.0.join("new");
+        for holding in [&target, &temporary] {
+            std::fs::write(&target, "old").expect("the old file");
+            std::fs::write(&temporary, "new").expect("the new file");
+            let holder = held(holding);
+            let error = std::fs::rename(&temporary, &target).expect_err("a held file");
+            drop(holder);
+            assert!(refused_for_a_moment(&error), "{holding:?}: {error:?}");
+        }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_file_held_through_every_retry_is_left_as_it_was() {
+        let scratch = Scratch::new("held-throughout");
+        let target = scratch.0.join(NAME);
+        std::fs::write(&target, "old").expect("the old file");
+        let holder = held(&target);
+
+        write_atomically(&target, "new").expect_err("held throughout");
+        drop(holder);
+
+        assert_eq!(std::fs::read_to_string(&target).expect("there"), "old");
+        assert_eq!(scratch.names(), vec![NAME.to_owned()]);
     }
 
     #[cfg(unix)]
