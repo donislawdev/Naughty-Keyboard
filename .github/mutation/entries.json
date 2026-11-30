@@ -894,8 +894,8 @@
       "id": "M79",
       "why": "an interrupted send does not reach the memory of the last value - the block describes the value BEFORE, while the field holds a part of another one",
       "file": "crates/nkb-app/src/advance_sequence.rs",
-      "find": "        let arrival = arrival_of(&outcome, on_clipboard);\n",
-      "replace": "        let arrival = arrival_of(&outcome, on_clipboard)\n            .filter(|a| !matches!(a, Arrival::Interrupted { .. }));\n",
+      "find": "        let arrival = classify::arrival_of(&outcome, on_clipboard);\n",
+      "replace": "        let arrival = classify::arrival_of(&outcome, on_clipboard)\n            .filter(|a| !matches!(a, Arrival::Interrupted { .. }));\n",
       "test": "advance_sequence::tests::an_interrupted_send_is_reported_as_interrupted_not_skipped",
       "runner": "rust:nkb-app:lib"
     },
@@ -10234,7 +10234,7 @@
       "why": "the palette does not say it waits for the desktop, so it looks ready and answers no press",
       "file": "crates/nkb-gui/src/live/hold.rs",
       "find": "Holding::Asking { .. } => PaletteLabel::WaitingForTheDesktop,",
-      "replace": "Holding::Asking { .. } => return None,",
+      "replace": "Holding::Asking { .. } => return Vec::new(),",
       "test": "live::hold::tests::a_desktop_is_asked_without_waiting_and_every_view_says_it_is_waited_on",
       "runner": "rust:nkb-gui:lib"
     },
@@ -10732,6 +10732,33 @@
       "replace": "                    self.holding = Holding::Lost(Vec::new());",
       "test": "live::hold::tests::why_nothing_is_held_stands_in_every_view_until_a_resume_holds_them",
       "runner": "rust:nkb-gui:lib"
+    },
+    {
+      "id": "M1865",
+      "why": "an element of a web page that names itself Scintilla is taken for an editor, and the clearing recipe deletes the person's text beyond any field",
+      "file": "crates/nkb-sys/src/field.rs",
+      "find": "if facts.class == KnownClass::Editor && facts.control_type == control::PANE && facts.windowed {",
+      "replace": "if facts.class == KnownClass::Editor && facts.control_type == control::PANE {",
+      "test": "field::tests::an_editor_class_makes_a_field_only_of_a_pane_that_is_a_window",
+      "runner": "rust:nkb-sys:lib"
+    },
+    {
+      "id": "M1866",
+      "why": "a program that is not Notepad but uses the same kind of text window is told that Notepad's spell check changed what it typed",
+      "file": "crates/nkb-sys/src/queue_rules.rs",
+      "find": "program.eq_ignore_ascii_case(name) && focused.encode_utf16().eq(class.iter().copied())",
+      "replace": "focused.encode_utf16().eq(class.iter().copied())",
+      "test": "queue_rules::tests::notepad_from_the_store_is_spell_checked_and_nothing_else_is",
+      "runner": "rust:nkb-sys:lib"
+    },
+    {
+      "id": "M1867",
+      "why": "a value typed into Notepad, whose spell check drops and changes characters, goes by without a word, and the tester trusts a field that holds something else",
+      "file": "crates/nkb-app/src/advance_sequence/classify.rs",
+      "find": "Following::NotepadSpellCheck => Some(Message::NotepadSpellCheck),",
+      "replace": "Following::NotepadSpellCheck => None,",
+      "test": "advance_sequence::tests::a_value_sent_without_following_the_application_says_characters_may_be_missing",
+      "runner": "rust:nkb-app:lib"
     },
     {
       "id": "M1406",
@@ -12532,7 +12559,7 @@
     {
       "id": "M1615",
       "why": "a value only the system took is called typed whole in the report block, though the palette warned that characters may be missing (D95)",
-      "file": "crates/nkb-app/src/advance_sequence.rs",
+      "file": "crates/nkb-app/src/advance_sequence/classify.rs",
       "find": "            Following::System => Arrival::TakenBySystem,",
       "replace": "            Following::System => Arrival::Whole,",
       "test": "advance_sequence::tests::a_value_sent_without_following_the_application_says_characters_may_be_missing",
@@ -12541,7 +12568,7 @@
     {
       "id": "M1616",
       "why": "a value handed to the input method is called typed whole in the report block, though nothing confirms a field took it (D145)",
-      "file": "crates/nkb-app/src/advance_sequence.rs",
+      "file": "crates/nkb-app/src/advance_sequence/classify.rs",
       "find": "            Following::HandedOver => Arrival::HandedOver,",
       "replace": "            Following::HandedOver => Arrival::Whole,",
       "test": "advance_sequence::tests::a_value_handed_to_the_input_method_is_sent_and_never_said_to_be_in_the_field",

@@ -36,7 +36,9 @@ pub(crate) fn sent_counts(
 /// the application (`D95`), its queue took every key - which is still not what the
 /// field KEPT. Followed by the system only, a busy application may have lost some
 /// (`OBS-158`). Handed over, no key was pressed: the desktop's input method has the
-/// value, and not even whether a field had the focus is known (`D145`).
+/// value, and not even whether a field had the focus is known (`D145`). Into Notepad
+/// from the Store, every key was taken, and its spell check may still have dropped or
+/// changed some (`OBS-272`), so the line says where to turn it off.
 pub(crate) fn say_pace(err: &mut impl Write, following: Following) {
     let _ = match following {
         Following::Application => writeln!(
@@ -50,6 +52,10 @@ pub(crate) fn say_pace(err: &mut impl Write, following: Following) {
         Following::HandedOver => writeln!(
             err,
             "  the value was handed to the desktop's input method, which gives it to whatever has the keyboard focus - check the field to see what it kept"
+        ),
+        Following::NotepadSpellCheck => writeln!(
+            err,
+            "  Notepad took every keystroke, but it drops or changes some characters typed by a program while its Spell check is on - check the field, or turn off Spell check in Notepad's settings"
         ),
     };
 }
@@ -99,6 +105,13 @@ mod tests {
         assert_ne!(application, system);
         assert_ne!(system, handed);
         assert_ne!(application, handed);
+        // `OBS-272`: Notepad took every key, and the line says what its spell check
+        // does and where to turn it off - never the plain "took every keystroke".
+        let notepad = said(Following::NotepadSpellCheck);
+        assert!(notepad.contains("Spell check"), "{notepad}");
+        assert!(notepad.contains("Notepad's settings"), "{notepad}");
+        assert!(notepad.contains("check the field"), "{notepad}");
+        assert_ne!(notepad, application);
     }
 
     #[test]

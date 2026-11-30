@@ -252,6 +252,7 @@ fn following(following: nkb_sys::Following) -> Following {
         nkb_sys::Following::Application => Following::Application,
         nkb_sys::Following::System => Following::System,
         nkb_sys::Following::HandedOver => Following::HandedOver,
+        nkb_sys::Following::NotepadSpellCheck => Following::NotepadSpellCheck,
     }
 }
 
@@ -624,6 +625,10 @@ mod tests {
         assert_eq!(
             following(nkb_sys::Following::HandedOver),
             Following::HandedOver
+        );
+        assert_eq!(
+            following(nkb_sys::Following::NotepadSpellCheck),
+            Following::NotepadSpellCheck
         );
     }
 

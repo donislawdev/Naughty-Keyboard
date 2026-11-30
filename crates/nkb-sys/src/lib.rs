@@ -126,6 +126,11 @@ pub enum Following {
     /// be followed, so characters may be missing if it was busy (`OBS-158`), and
     /// the caller has to say so.
     System,
+    /// Every event was taken by the application, and the application is Notepad
+    /// from the Store, which drops or changes characters it has taken while its
+    /// spell check is on (`OBS-272`, `queue_rules.rs`). Whether the spell check
+    /// is on is not read, so the caller says what it does and where to turn it off.
+    NotepadSpellCheck,
     /// The text was handed whole to the desktop's input method, which gives it to
     /// whatever has the keyboard focus (Wayland, `D145`). No key was pressed and
     /// nothing after the hand-over can be followed: a focus that belongs to nobody
@@ -511,21 +516,7 @@ mod windows_impl {
     /// (WPF, `queue_rules.rs`) - is `None`, and the send goes on unpaced and
     /// says so.
     fn join_focus(window: HWND) -> Option<Joined> {
-        let mut process = 0u32;
-        let front = unsafe { GetWindowThreadProcessId(window, &mut process) };
-        if front == 0 {
-            return None;
-        }
-        let mut info = GUITHREADINFO {
-            cbSize: core::mem::size_of::<GUITHREADINFO>() as u32,
-            ..GUITHREADINFO::default()
-        };
-        let focus =
-            if unsafe { GetGUIThreadInfo(front, &mut info) } != 0 && !info.hwndFocus.is_null() {
-                info.hwndFocus
-            } else {
-                window
-            };
+        let focus = focus_in(window)?;
         // Asked before anything is joined: the join itself is what loses the
         // keys (`D182`, `OBS-249`).
         if !super::queue_rules::window_joinable(focus) {
@@ -551,6 +542,39 @@ mod windows_impl {
             return None;
         }
         Some(joined)
+    }
+
+    /// The window holding the keyboard focus in the thread of `window`, or
+    /// `window` itself when the system names none - `None` for a window whose
+    /// thread is gone.
+    fn focus_in(window: HWND) -> Option<HWND> {
+        let mut process = 0u32;
+        let front = unsafe { GetWindowThreadProcessId(window, &mut process) };
+        if front == 0 {
+            return None;
+        }
+        let mut info = GUITHREADINFO {
+            cbSize: core::mem::size_of::<GUITHREADINFO>() as u32,
+            ..GUITHREADINFO::default()
+        };
+        Some(
+            if unsafe { GetGUIThreadInfo(front, &mut info) } != 0 && !info.hwndFocus.is_null() {
+                info.hwndFocus
+            } else {
+                window
+            },
+        )
+    }
+
+    /// Whether the window in front is Notepad from the Store, which changes keys
+    /// it has taken while its spell check is on (`OBS-272`). Asked once per send,
+    /// before the first key, like the join - the program name first, and the
+    /// class of the focused window only for a program on the list.
+    fn notepad_spell_check(target: WindowRef, window: HWND) -> bool {
+        let program = super::program::program_name(target);
+        focus_in(window).is_some_and(|focus| {
+            super::queue_rules::window_spell_checked(program.as_deref(), focus)
+        })
     }
 
     /// The system as `confirm` asks it, around the window that was in front
@@ -749,6 +773,13 @@ mod windows_impl {
         let Some(mut session) = Session::begin(target, halt) else {
             return Err(nothing_sent(StopReason::FocusMoved));
         };
+        let following = if session.joined.is_none() {
+            Following::System
+        } else if notepad_spell_check(target, session.wire.window) {
+            Following::NotepadSpellCheck
+        } else {
+            Following::Application
+        };
 
         // One unit at a time, each event shown by the system (`D94`) and, when
         // the focused queue could be joined, taken by the application before
@@ -786,11 +817,7 @@ mod windows_impl {
         Ok(SendOutcome {
             units: expected,
             events: expected * 2,
-            following: if session.joined.is_some() {
-                Following::Application
-            } else {
-                Following::System
-            },
+            following,
         })
     }
 }

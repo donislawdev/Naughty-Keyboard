@@ -10,6 +10,16 @@ Changes wait under Unreleased until a release, which then gets a dated section o
 
 ### Fixed
 
+- In Notepad on Windows 11, some characters of a value went missing or came out different while
+  its Spell check was on, and the palette and `nkb send` said nothing about it. Notepad's spell check
+  does that to text typed by a program, at any pace. Now every value typed into Notepad says so,
+  and tells you to check the field or turn off Spell check in Notepad's settings.
+- In Notepad++, "Clear line first" did not clear the line: the palette said the system did not
+  report the focus as a text field and typed the value after the old text. Notepad++ shows the
+  system only a bare pane, but that pane is its editor, so the line is now cleared there, and only
+  that line - the lines around it stay. LibreOffice shows the system nothing that tells a document
+  from a spreadsheet, where the same keys would empty a whole row of cells, so its line is still not
+  cleared, and the palette still says why.
 - A second palette started while another one was running said once that every shortcut was taken,
   and the next pack you chose or the next arrow you clicked took that sentence away. The palette then
   looked ready, while every shortcut typed the values of the other palette. Now the sentence stays in

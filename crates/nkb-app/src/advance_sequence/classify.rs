@@ -6,7 +6,7 @@ use nkb_core::report::Arrival;
 use nkb_core::sequence::Event;
 use nkb_core::substitutions::Substitutions;
 
-use super::{Message, Sent, ValueKey, arrival_of};
+use super::{Message, Sent, ValueKey};
 use crate::ports::{DeliveryError, Following, KeystrokeError, StopReason};
 use crate::send_value::{ClearingOutcome, SendOutcome, SkipReason};
 
@@ -114,6 +114,67 @@ pub(super) fn classify(
         | SendOutcome::Refused { .. }
         | SendOutcome::NoSuchIndex { .. }
         | SendOutcome::RouteUnavailable { .. } => (Event::InsertionRefused, None, Vec::new()),
+    }
+}
+
+/// How the value reached the field, when any of it did.
+///
+/// `None` for every refusal: nothing new is in the field, so the report block
+/// keeps describing the value before.
+pub(super) fn arrival_of(outcome: &SendOutcome, on_clipboard: bool) -> Option<Arrival> {
+    match outcome {
+        SendOutcome::Sent { .. } if on_clipboard => Some(Arrival::OnClipboard),
+        // How far the keys could be followed is part of how the value got in:
+        // the palette warns of the two that stop short of the application, and
+        // the block has to say the same (`D95`, `D145`).
+        SendOutcome::Sent { following, .. } => Some(match following {
+            Following::Application => Arrival::Whole,
+            Following::System => Arrival::TakenBySystem,
+            Following::HandedOver => Arrival::HandedOver,
+            Following::NotepadSpellCheck => Arrival::NotepadSpellCheck,
+        }),
+        SendOutcome::Interrupted {
+            units_sent,
+            units_expected,
+            ..
+        } => Some(Arrival::Interrupted {
+            units_sent: *units_sent,
+            units_expected: *units_expected,
+        }),
+        // `deliver_value` reports a fragment as `Interrupted`, so this is
+        // reached only if a route ever reports one another way - and the block
+        // still describes the value the fragment belongs to.
+        SendOutcome::NotDelivered {
+            error:
+                DeliveryError::Partial {
+                    units_sent,
+                    units_expected,
+                    ..
+                },
+            ..
+        } => Some(Arrival::Interrupted {
+            units_sent: *units_sent,
+            units_expected: *units_expected,
+        }),
+        // The same two ways for a count that is a floor (`D158`).
+        SendOutcome::InFlight {
+            units_sent,
+            units_expected,
+            ..
+        }
+        | SendOutcome::NotDelivered {
+            error:
+                DeliveryError::InFlight {
+                    units_sent,
+                    units_expected,
+                    ..
+                },
+            ..
+        } => Some(Arrival::InFlight {
+            units_sent: *units_sent,
+            units_expected: *units_expected,
+        }),
+        _ => None,
     }
 }
 
@@ -253,10 +314,10 @@ fn busy(on_clipboard: bool) -> Message {
 }
 
 /// What a value that went in tells the tester, worse news first (`D95`, `D139`,
-/// `D76`, `OBS-141`, `D145`): that it may be missing characters because the
-/// application could not be followed, or that it was only handed to the input
-/// method, that a text service of the system may have changed it, and that it
-/// landed uncleared, with why.
+/// `D76`, `OBS-141`, `D145`, `OBS-272`): that it may be missing characters
+/// because the application could not be followed or is Notepad with its spell
+/// check, or that it was only handed to the input method, that a text service of
+/// the system may have changed it, and that it landed uncleared, with why.
 fn notes_after_landing(
     following: Following,
     may_alter: Substitutions,
@@ -266,6 +327,7 @@ fn notes_after_landing(
         Following::Application => None,
         Following::System => Some(Message::NotPaced),
         Following::HandedOver => Some(Message::HandedOver),
+        Following::NotepadSpellCheck => Some(Message::NotepadSpellCheck),
     };
     followed
         .into_iter()

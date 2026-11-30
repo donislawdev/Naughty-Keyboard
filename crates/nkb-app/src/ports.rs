@@ -89,6 +89,11 @@ pub enum Following {
     /// the application, so characters may be missing if it was busy, and that
     /// has to be said.
     System,
+    /// The application took every key, and it is Notepad from the Store, which
+    /// drops or changes characters it has taken while its spell check is on
+    /// (`OBS-272`). Whether the spell check is on is not read, so what it does
+    /// and where to turn it off has to be said.
+    NotepadSpellCheck,
     /// The value was handed whole to the desktop's input method, which gives
     /// it to whatever has the keyboard focus (Wayland, `D145`). No key was
     /// pressed, and not even whether anything with a field had the focus can
