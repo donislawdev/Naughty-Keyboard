@@ -81,9 +81,9 @@ use nkb_core::sequence::{Delivery, Effect, Event, Sequence, Upcoming};
 use nkb_core::substitutions::Substitutions;
 
 use crate::ports::{
-    Availability, CatalogueSource, Clipboard, ClipboardError, Clock, DeliveryError, Following,
-    History, KeystrokeError, KeystrokeSender, PackOrigin, Progress, ReportText, StopReason,
-    TargetInspector, TargetRef, ValueDelivery, Waiting,
+    Availability, CatalogueSource, Clipboard, ClipboardError, Clock, DeliveryError, History,
+    KeystrokeError, KeystrokeSender, PackOrigin, Progress, ReportText, StopReason, TargetInspector,
+    TargetRef, ValueDelivery, Waiting,
 };
 use crate::send_value::{Chosen, Clearing, OnTheWay, SendOutcome, ValueFacts, deliver_value};
 
@@ -388,6 +388,11 @@ pub enum Message {
     /// queue, so characters may be missing if it was busy (`D95`, `OBS-158`).
     /// Said on every such send - silence here is the loss `D95` closes.
     NotPaced,
+    /// The value went in, every key taken by Notepad from the Store, which drops
+    /// or changes characters it has taken while its spell check is on
+    /// (`OBS-272`). Whether it is on is not read, so this says what it does and
+    /// where to turn it off. Said on every send into it.
+    NotepadSpellCheck,
     /// The value was handed to the desktop's input method, which gives it to
     /// whatever has the keyboard focus (Wayland, `D145`). Nothing after that can
     /// be followed, not even whether a field had the focus, so it is never said
@@ -974,7 +979,7 @@ impl AdvanceSequence {
         // The `D72` detour above went to the clipboard: the window that was read
         // received nothing.
         let target = if on_clipboard { None } else { inspected };
-        let arrival = arrival_of(&outcome, on_clipboard);
+        let arrival = classify::arrival_of(&outcome, on_clipboard);
         if let Some(arrival) = arrival {
             self.last = Some(LastSent {
                 index,
@@ -1055,66 +1060,6 @@ fn refuse(sequence: &mut Sequence, messages: Vec<Message>) -> Attempt {
         messages,
         attempted: false,
         again: None,
-    }
-}
-
-/// How the value reached the field, when any of it did.
-///
-/// `None` for every refusal: nothing new is in the field, so the report block
-/// keeps describing the value before.
-fn arrival_of(outcome: &SendOutcome, on_clipboard: bool) -> Option<Arrival> {
-    match outcome {
-        SendOutcome::Sent { .. } if on_clipboard => Some(Arrival::OnClipboard),
-        // How far the keys could be followed is part of how the value got in:
-        // the palette warns of the two that stop short of the application, and
-        // the block has to say the same (`D95`, `D145`).
-        SendOutcome::Sent { following, .. } => Some(match following {
-            Following::Application => Arrival::Whole,
-            Following::System => Arrival::TakenBySystem,
-            Following::HandedOver => Arrival::HandedOver,
-        }),
-        SendOutcome::Interrupted {
-            units_sent,
-            units_expected,
-            ..
-        } => Some(Arrival::Interrupted {
-            units_sent: *units_sent,
-            units_expected: *units_expected,
-        }),
-        // `deliver_value` reports a fragment as `Interrupted`, so this is
-        // reached only if a route ever reports one another way - and the block
-        // still describes the value the fragment belongs to.
-        SendOutcome::NotDelivered {
-            error:
-                DeliveryError::Partial {
-                    units_sent,
-                    units_expected,
-                    ..
-                },
-            ..
-        } => Some(Arrival::Interrupted {
-            units_sent: *units_sent,
-            units_expected: *units_expected,
-        }),
-        // The same two ways for a count that is a floor (`D158`).
-        SendOutcome::InFlight {
-            units_sent,
-            units_expected,
-            ..
-        }
-        | SendOutcome::NotDelivered {
-            error:
-                DeliveryError::InFlight {
-                    units_sent,
-                    units_expected,
-                    ..
-                },
-            ..
-        } => Some(Arrival::InFlight {
-            units_sent: *units_sent,
-            units_expected: *units_expected,
-        }),
-        _ => None,
     }
 }
 
@@ -2754,17 +2699,31 @@ mod tests {
 
     #[test]
     fn a_value_sent_without_following_the_application_says_characters_may_be_missing() {
-        // `D95` point 2: the route could not join the focused queue, so it
-        // typed as before `D95` - which is when characters vanish (`OBS-158`).
-        // The value counts as sent, and the tester is told to check it.
-        let mut advance = chosen(Risk::Normal);
-        let kit = Kit::with_delivery(FakeDelivery::unpaced());
-        let outcome = advance.on_action(HotkeyAction::NextValue, &kit.ports());
-        assert_eq!(outcome.messages, vec![Message::NotPaced]);
-        assert!(outcome.sent.is_some());
-        assert_eq!(advance.counter(), Some((1, 3)));
-        // The ticket is told the same, rather than "typed whole".
-        assert_eq!(kit.text.blocks.borrow()[0].arrival, Arrival::TakenBySystem);
+        // `D95` point 2: the route could not join the focused queue, so it typed as
+        // before `D95` - which is when characters vanish (`OBS-158`). And `OBS-272`:
+        // Notepad took every key, and its spell check may have dropped or changed
+        // some. Either way the value counts as sent, the tester is told to check
+        // it, and the ticket is told the same rather than "typed whole".
+        for (delivery, said, arrival) in [
+            (
+                FakeDelivery::unpaced(),
+                Message::NotPaced,
+                Arrival::TakenBySystem,
+            ),
+            (
+                FakeDelivery::into_notepad(),
+                Message::NotepadSpellCheck,
+                Arrival::NotepadSpellCheck,
+            ),
+        ] {
+            let mut advance = chosen(Risk::Normal);
+            let kit = Kit::with_delivery(delivery);
+            let outcome = advance.on_action(HotkeyAction::NextValue, &kit.ports());
+            assert_eq!(outcome.messages, vec![said]);
+            assert!(outcome.sent.is_some());
+            assert_eq!(advance.counter(), Some((1, 3)));
+            assert_eq!(kit.text.blocks.borrow()[0].arrival, arrival);
+        }
 
         let mut paced = chosen(Risk::Normal);
         let ready = Kit::ready();

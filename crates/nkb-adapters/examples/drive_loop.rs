@@ -136,6 +136,7 @@ fn describe(outcome: &Outcome) -> String {
             Arrival::Whole
             | Arrival::TakenBySystem
             | Arrival::HandedOver
+            | Arrival::NotepadSpellCheck
             | Arrival::OnClipboard => "sent",
         };
         line.push_str(&format!(

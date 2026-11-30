@@ -279,6 +279,9 @@ fn pattern_message(message: &Message) -> &'static str {
         Message::HandedOver => {
             "The value was handed to the desktop's input method, which gives it to whatever has the keyboard focus. Check the field before testing."
         }
+        Message::NotepadSpellCheck => {
+            "Notepad drops or changes some characters typed by a program while its Spell check is on. Check the field, or turn off Spell check in Notepad's settings before testing."
+        }
         Message::EndOfPack { .. } => "End of pack ({total}/{total}). Press again to start over.",
         Message::AtFirstValue { .. } => "Already at the first value (1/{total}).",
         Message::NothingBefore => "Nothing to go back to: value 1 is the first of this pack.",
@@ -369,6 +372,7 @@ pub fn message<'a>(
         | Message::ClearingFailed
         | Message::NotPaced
         | Message::HandedOver
+        | Message::NotepadSpellCheck
         | Message::NothingBefore
         | Message::NothingToRepeat
         | Message::NothingToReport => pattern.to_owned(),
@@ -1127,6 +1131,7 @@ mod tests {
             },
             Message::NotPaced,
             Message::HandedOver,
+            Message::NotepadSpellCheck,
             Message::EndOfPack { total: 34 },
             Message::AtFirstValue { total: 34 },
             Message::NothingBefore,
@@ -1565,10 +1570,11 @@ mod tests {
             Message::CannotType { .. } => 41,
             Message::ClearingSkippedUnanswered => 42,
             Message::NothingToRepeat => 43,
+            Message::NotepadSpellCheck => 44,
         }
     }
 
-    const SLOTS: usize = 44;
+    const SLOTS: usize = 45;
 
     #[test]
     fn every_message_variant_is_listed_here() {

@@ -98,6 +98,13 @@ impl FakeDelivery {
             ..Self::ready()
         }
     }
+    /// A route that delivers into Notepad from the Store (`OBS-272`).
+    pub(crate) fn into_notepad() -> Self {
+        Self {
+            following: Following::NotepadSpellCheck,
+            ..Self::ready()
+        }
+    }
     /// A route that hands the value to the desktop's input method.
     pub(crate) fn handing_over() -> Self {
         Self {

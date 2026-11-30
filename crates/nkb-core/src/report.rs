@@ -210,6 +210,11 @@ pub enum Arrival {
     /// whatever holds the keyboard focus. No key was pressed, and nothing
     /// confirms that a field took it.
     HandedOver,
+    /// Every key taken by Notepad from the Store, which drops or changes
+    /// characters it has taken while its spell check is on (`OBS-272`). Told
+    /// apart from [`Arrival::Whole`] because the palette warns of it, and a
+    /// ticket that said less would describe a value the field may not hold.
+    NotepadSpellCheck,
     /// Delivery stopped part-way. The field holds a fragment, and a ticket that
     /// did not say so would describe a value the application never received.
     Interrupted {

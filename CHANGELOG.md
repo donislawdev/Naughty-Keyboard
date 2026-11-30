@@ -10,6 +10,10 @@ Changes wait under Unreleased until a release, which then gets a dated section o
 
 ### Fixed
 
+- In Notepad on Windows 11, some characters of a value went missing or came out different while
+  its Spell check was on, and the palette and `nkb send` said nothing about it. Notepad's spell check
+  does that to text typed by a program, at any pace. Now every value typed into Notepad says so,
+  and tells you to check the field or turn off Spell check in Notepad's settings.
 - In Notepad++, "Clear line first" did not clear the line: the palette said the system did not
   report the focus as a text field and typed the value after the old text. Notepad++ shows the
   system only a bare pane, but that pane is its editor, so the line is now cleared there, and only

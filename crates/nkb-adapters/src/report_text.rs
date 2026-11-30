@@ -163,6 +163,9 @@ pub enum ReportPhrase {
     /// Handed to the desktop's input method - the palette's `HandedOver`
     /// (`D145`).
     HandedOver,
+    /// Every key taken by Notepad from the Store, whose spell check drops or
+    /// changes characters - the palette's `NotepadSpellCheck` (`OBS-272`).
+    NotepadSpellCheck,
     /// The system's text substitutions that were on could have changed the
     /// value - the palette's `MayBeAltered` (`D139`). Could, never did: the
     /// tool does not look into the field.
@@ -212,6 +215,9 @@ fn pattern_report_phrase(phrase: ReportPhrase) -> &'static str {
         }
         ReportPhrase::HandedOver => {
             "handed to the desktop's input method, which gives it to whatever has the keyboard focus - nothing confirms that a field received it"
+        }
+        ReportPhrase::NotepadSpellCheck => {
+            "every key taken by Notepad, which drops or changes some characters typed by a program while its Spell check is on"
         }
         ReportPhrase::MayBeAltered => {
             "the system's text substitutions were on and may have changed the value: {what}"
@@ -504,6 +510,7 @@ fn delivery(block: &ReportBlock) -> Option<String> {
         Arrival::Whole => None,
         Arrival::TakenBySystem => Some(said(ReportPhrase::TakenBySystem)),
         Arrival::HandedOver => Some(said(ReportPhrase::HandedOver)),
+        Arrival::NotepadSpellCheck => Some(said(ReportPhrase::NotepadSpellCheck)),
         Arrival::OnClipboard => Some(said(ReportPhrase::Clipboard)),
         Arrival::Interrupted {
             units_sent,
@@ -832,6 +839,11 @@ mod tests {
         assert_eq!(
             delivery(Arrival::HandedOver, Substitutions::NONE),
             "Delivery: handed to the desktop's input method, which gives it to whatever has the keyboard focus - nothing confirms that a field received it"
+        );
+        // `OBS-272`: every key taken, and Notepad's spell check may have changed them.
+        assert_eq!(
+            delivery(Arrival::NotepadSpellCheck, Substitutions::NONE),
+            "Delivery: every key taken by Notepad, which drops or changes some characters typed by a program while its Spell check is on"
         );
         assert_eq!(
             delivery(Arrival::Whole, capital),
