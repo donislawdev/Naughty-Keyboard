@@ -8,6 +8,13 @@ Changes wait under Unreleased until a release, which then gets a dated section o
 
 ## [Unreleased]
 
+### Changed
+
+- `encoding-mojibake` 2.0: the value "Ideographic space in a name" is now
+  `encoding-mojibake/ideographic-space-in-name`. Its old id, `overlong-space`, suggested an overlong
+  UTF-8 encoding, which the value is not: it is a name with an ideographic space in the middle. A
+  report that cites the old id no longer finds the value.
+
 ### Fixed
 
 - `nkb new-pack` stopped by a full disk left a pack file cut off in the middle, and the next

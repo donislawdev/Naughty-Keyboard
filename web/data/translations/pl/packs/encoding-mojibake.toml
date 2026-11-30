@@ -109,15 +109,15 @@ text = "Emoji, ideogram i arabska litera w jednej wartości: trzy różne zało�
 source = "a8e9096fc16b"
 text = "Zapisane i zwrócone bez zmian."
 
-[overlong-space.name]
+[ideographic-space-in-name.name]
 source = "ac2c82478f31"
 text = "Spacja ideograficzna w imieniu i nazwisku"
 
-[overlong-space.breaks]
+[ideographic-space-in-name.breaks]
 source = "a2527624fdc2"
 text = "Spacja ideograficzna: prawdziwy znak odstępu, o którym większość funkcji przycinających nie wie."
 
-[overlong-space.expect]
+[ideographic-space-in-name.expect]
 source = "6def6d4d0ef2"
 text = "Przycinana jak każdy inny biały znak albo konsekwentnie zachowywana."
 
