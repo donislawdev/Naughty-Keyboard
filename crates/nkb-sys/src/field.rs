@@ -83,6 +83,25 @@
 //! sentence it brings names the setting (`D125`). It only narrows `Unknown`: a
 //! `Window` had no other answer.
 //!
+//! # An editor that shows UI Automation only its window
+//!
+//! Measured 2026-11-28 (`tools/sonda-czyszczenie/sonda-czyszczenie.ps1`, scene
+//! `notepadpp`, Notepad++ 8.9.9.1 on Windows Server 2025), as on 2026-09-24 on
+//! Windows 11: the text of Notepad++ is a Scintilla control, and it answers
+//! UI Automation as a `Pane` with no pattern - a native window of its own,
+//! whose class is `Scintilla`. Nothing else in that reading tells it from any
+//! other pane, so it was `Unknown` and the line was never cleared there. But
+//! that class IS the control, the way `Edit` is the class of the classic edit
+//! box: Scintilla is an editing component, and `Home`, `Shift+End` and
+//! `Delete` act in it on the line the caret is on - the lines around it stay
+//! (measured the same day, `tools/petla-aplikacji.ps1`, `notepadpp`). So a
+//! `Pane` that is a window of its own, of a class on a closed list of measured
+//! editors ([`EDITOR_CLASSES`]), is a [`FocusedInput::TextField`]. A read-only
+//! Scintilla, a pane of results, takes the keys and keeps its text. `Home`
+//! stops at the first character of text, so an indented line keeps its
+//! indentation. Not here: LibreOffice, whose Writer and Calc both show the
+//! frame alone (`OBS-177`) - and in Calc the recipe clears a whole row (`D76`).
+//!
 //! # A field that says it is read-only
 //!
 //! The probe of 2026-09-24 read a WinForms box with `ReadOnly` set and a web
@@ -137,8 +156,9 @@
 //! `ComboBox` only, the two types decided by it - see the cost below), whether
 //! it is a window of its own (only compared with zero, for the second look
 //! above), and its class
-//! name - compared with [`TERMINAL_CLASSES`] and
-//! [`CLOSED_TO_ACCESSIBILITY_CLASSES`] where it is read and dropped there, so
+//! name - compared with [`TERMINAL_CLASSES`],
+//! [`CLOSED_TO_ACCESSIBILITY_CLASSES`] and [`EDITOR_CLASSES`] where it is read
+//! and dropped there, so
 //! nothing past that comparison ever holds it. A class name is set
 //! by whoever wrote the control, not by what the tester typed. Never its name,
 //! never its value, never its text, never any other element. Of the system,
@@ -377,6 +397,20 @@ pub const TERMINAL_CLASSES: &[&str] = &["TermControl", "xterm-helper-textarea"];
 /// [`TERMINAL_CLASSES`] is, and a new entry needs a measurement too.
 pub const CLOSED_TO_ACCESSIBILITY_CLASSES: &[&str] = &["MozillaWindowClass"];
 
+/// Class names of a focused `Pane` that is an editing control, each measured
+/// (module text, "An editor that shows UI Automation only its window").
+///
+/// - `Scintilla` - the editing component of Notepad++ (8.9.9.1, 2026-11-28),
+///   which every application built on it names so unless it registers a class
+///   of its own. None was measured beyond Notepad++.
+///
+/// Compared whole and with case, as [`TERMINAL_CLASSES`] is. 🔴 This list is
+/// the one that lets the clearing recipe in, so a class missing here costs a
+/// line not cleared, and a class wrongly here a recipe pressed into something
+/// that is not an editor - a new entry needs a measurement of what the recipe
+/// does there, not only of what UI Automation answers.
+pub const EDITOR_CLASSES: &[&str] = &["Scintilla"];
+
 /// Which closed list a class name is on - each list is a different answer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(not(windows), allow(dead_code))]
@@ -387,6 +421,8 @@ enum KnownClass {
     Terminal,
     /// One of [`CLOSED_TO_ACCESSIBILITY_CLASSES`].
     ClosedToAccessibility,
+    /// One of [`EDITOR_CLASSES`].
+    Editor,
 }
 
 /// Which closed list a class name, as the UTF-16 units UI Automation hands
@@ -399,6 +435,8 @@ fn known_class(units: &[u16]) -> KnownClass {
         KnownClass::Terminal
     } else if on_list(CLOSED_TO_ACCESSIBILITY_CLASSES, units) {
         KnownClass::ClosedToAccessibility
+    } else if on_list(EDITOR_CLASSES, units) {
+        KnownClass::Editor
     } else {
         KnownClass::Other
     }
@@ -474,9 +512,8 @@ mod control {
     // inside it (`D125`), and the rule decides that by the class as well -
     // every top-level window is a `Window`.
     pub const WINDOW: i32 = 50032;
-    // Named for the tests, which pin that it stays `Unknown`: the rule itself
-    // never mentions it, and that silence is the point.
-    #[cfg_attr(not(test), allow(dead_code))]
+    // A `Pane` stays `Unknown` - a waking browser gives it for a text input too
+    // - unless it is a window of its own of an editor class (module text).
     pub const PANE: i32 = 50033;
     pub const HEADER: i32 = 50034;
     pub const HEADER_ITEM: i32 = 50035;
@@ -537,6 +574,12 @@ fn classify(facts: &Facts) -> FocusedInput {
     // is a `Window` - and the class alone could be any element's, so both.
     if facts.class == KnownClass::ClosedToAccessibility && facts.control_type == control::WINDOW {
         return FocusedInput::ClosedToAccessibility;
+    }
+    // An editing control that UI Automation shows as a bare pane (module text).
+    // The class, the type and a window of its own, all three: a web page can
+    // name its own elements anything, and those are not windows.
+    if facts.class == KnownClass::Editor && facts.control_type == control::PANE && facts.windowed {
+        return FocusedInput::TextField;
     }
     match facts.control_type {
         control::EDIT => field_unless_read_only(facts.value),
@@ -936,6 +979,13 @@ mod tests {
         }
     }
 
+    fn of_an_editor_class(facts: Facts) -> Facts {
+        Facts {
+            class: KnownClass::Editor,
+            ..facts
+        }
+    }
+
     fn units(text: &str) -> Vec<u16> {
         text.encode_utf16().collect()
     }
@@ -981,6 +1031,7 @@ mod tests {
                     KnownClass::Other,
                     KnownClass::Terminal,
                     KnownClass::ClosedToAccessibility,
+                    KnownClass::Editor,
                 ] {
                     let with = |text| Facts {
                         control_type,
@@ -1180,6 +1231,25 @@ mod tests {
                 of_a_class_closed_to_accessibility(facts(control::WINDOW, None, false)),
                 ClosedToAccessibility,
             ),
+            // 2026-11-28, Notepad++ 8.9.9.1: its Scintilla text, a bare pane
+            // with a window of its own - `Unknown` until that day, never cleared.
+            (
+                "notepad++ text",
+                of_an_editor_class(windowed(facts(control::PANE, None, false))),
+                TextField,
+            ),
+            // The same day, LibreOffice 26.8.2.2: the frame alone, for Writer and
+            // Calc alike (`OBS-177`) - asked again, and after a new focus event.
+            (
+                "libreoffice writer, document",
+                windowed(facts(control::WINDOW, None, false)),
+                Unknown,
+            ),
+            (
+                "libreoffice calc, cell",
+                windowed(facts(control::WINDOW, None, false)),
+                Unknown,
+            ),
         ];
         for (what, reading, expected) in rows {
             assert_eq!(classify(reading), *expected, "{what}: {reading:?}");
@@ -1275,6 +1345,67 @@ mod tests {
         // And a window of any other class is a window nobody recognised.
         assert_eq!(
             classify(&windowed(facts(control::WINDOW, None, false))),
+            FocusedInput::Unknown
+        );
+    }
+
+    #[test]
+    fn an_editor_class_is_matched_whole_and_with_case() {
+        for measured in EDITOR_CLASSES {
+            assert_eq!(
+                known_class(&units(measured)),
+                KnownClass::Editor,
+                "{measured}"
+            );
+        }
+        for not_one in [
+            "",
+            "scintilla",
+            "Scintilla ",
+            "ScintillaWindow",
+            // LibreOffice stays out (`OBS-177`, module text).
+            "SALFRAME",
+            "Edit",
+        ] {
+            assert_eq!(
+                known_class(&units(not_one)),
+                KnownClass::Other,
+                "{not_one:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn an_editor_class_makes_a_field_only_of_a_pane_that_is_a_window() {
+        let editor = of_an_editor_class(windowed(facts(control::PANE, None, false)));
+        assert_eq!(classify(&editor), FocusedInput::TextField);
+        // A pane that is not a window is what a waking browser answers, and a
+        // page names its own elements as it likes: not an editor.
+        assert_eq!(
+            classify(&of_an_editor_class(facts(control::PANE, None, false))),
+            FocusedInput::Unknown
+        );
+        // A window of that class without the editor's type is decided by its
+        // type, as before the list.
+        for (control_type, value, text, expected) in [
+            (control::WINDOW, None, false, FocusedInput::Unknown),
+            (control::BUTTON, None, false, FocusedInput::NotTextField),
+            (control::DOCUMENT, RO, true, FocusedInput::NotTextField),
+            (control::EDIT, RO, true, FocusedInput::Unknown),
+        ] {
+            assert_eq!(
+                classify(&of_an_editor_class(windowed(facts(
+                    control_type,
+                    value,
+                    text
+                )))),
+                expected,
+                "control type {control_type}"
+            );
+        }
+        // And a pane with a window of any other class is a pane nobody recognised.
+        assert_eq!(
+            classify(&windowed(facts(control::PANE, None, false))),
             FocusedInput::Unknown
         );
     }

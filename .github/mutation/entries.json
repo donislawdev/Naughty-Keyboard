@@ -10234,7 +10234,7 @@
       "why": "the palette does not say it waits for the desktop, so it looks ready and answers no press",
       "file": "crates/nkb-gui/src/live/hold.rs",
       "find": "Holding::Asking { .. } => PaletteLabel::WaitingForTheDesktop,",
-      "replace": "Holding::Asking { .. } => return None,",
+      "replace": "Holding::Asking { .. } => return Vec::new(),",
       "test": "live::hold::tests::a_desktop_is_asked_without_waiting_and_every_view_says_it_is_waited_on",
       "runner": "rust:nkb-gui:lib"
     },
@@ -10732,6 +10732,15 @@
       "replace": "                    self.holding = Holding::Lost(Vec::new());",
       "test": "live::hold::tests::why_nothing_is_held_stands_in_every_view_until_a_resume_holds_them",
       "runner": "rust:nkb-gui:lib"
+    },
+    {
+      "id": "M1865",
+      "why": "an element of a web page that names itself Scintilla is taken for an editor, and the clearing recipe deletes the person's text beyond any field",
+      "file": "crates/nkb-sys/src/field.rs",
+      "find": "if facts.class == KnownClass::Editor && facts.control_type == control::PANE && facts.windowed {",
+      "replace": "if facts.class == KnownClass::Editor && facts.control_type == control::PANE {",
+      "test": "field::tests::an_editor_class_makes_a_field_only_of_a_pane_that_is_a_window",
+      "runner": "rust:nkb-sys:lib"
     },
     {
       "id": "M1406",
