@@ -909,7 +909,10 @@ impl AdvanceSequence {
             return refuse(&mut self.sequence, vec![Message::NoTarget]);
         };
 
-        let Some(value) = loaded.pack.values.get(index - 1) else {
+        let Some(value) = index
+            .checked_sub(1)
+            .and_then(|at| loaded.pack.values.get(at))
+        else {
             // The machine asked for an index the pack does not hold, which would
             // be a machine/pack disagreement rather than a delivery problem.
             return refuse(&mut self.sequence, Vec::new());

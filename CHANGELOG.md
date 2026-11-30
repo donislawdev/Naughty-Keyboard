@@ -10,6 +10,13 @@ Changes wait under Unreleased until a release, which then gets a dated section o
 
 ### Fixed
 
+- `nkb new-pack` stopped by a full disk left a pack file cut off in the middle, and the next
+  `nkb new-pack` with the same name said the name was taken. Now a new pack that could not be written
+  whole is removed, so the name stays free for the next try.
+- On Windows, saving the palette's settings or running `nkb fmt` failed at once when another
+  program, such as an antivirus scan, a search indexer or a sync client, was holding the file for a
+  moment. Now the write tries again a few times, for about a tenth of a second, before it says the
+  file could not be written.
 - In Notepad on Windows 11, some characters of a value went missing or came out different while
   its Spell check was on, and the palette and `nkb send` said nothing about it. Notepad's spell check
   does that to text typed by a program, at any pace. Now every value typed into Notepad says so,

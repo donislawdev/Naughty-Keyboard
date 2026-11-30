@@ -147,8 +147,8 @@ impl PackFolder {
             // Something that is there and is not a plain file - a named pipe
             // put in place of a pack after the listing - is refused before it
             // is opened: opening a pipe waits for a writer that may never come.
-            match std::fs::metadata(source.path_of(&id)) {
-                Ok(meta) if !meta.is_file() => Err(SourceError::Unreadable),
+            match source.path_of(&id).map(std::fs::metadata) {
+                Some(Ok(meta)) if !meta.is_file() => Err(SourceError::Unreadable),
                 _ => source.read(&id),
             }
         }))
