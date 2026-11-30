@@ -29,7 +29,7 @@ use crate::place;
 /// Tells the palette the room it has: from the top of its content to the
 /// bottom of its screen's work area, asked at start, whenever its content
 /// wants another height (`content-resized`) and, on Linux, at every move
-/// ([`refit_on_move`]). Zero - what the view reads as "not
+/// (`refit_on_move`, which exists only there). Zero - what the view reads as "not
 /// known" - where the system does not say, and the palette is then as tall as
 /// its content, as it always was.
 pub fn fit_palette(palette: &crate::Palette) {

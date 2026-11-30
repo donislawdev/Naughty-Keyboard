@@ -105,7 +105,8 @@ impl DirectoryPackSource {
     }
 
     /// The file pack `id` is read from, or `None` for a name that is not one
-    /// plain name (see [`pack_file`]).
+    /// plain name: a separator, a parent marker or a root in it would put the
+    /// file outside the folder.
     #[must_use]
     pub fn path_of(&self, id: &str) -> Option<PathBuf> {
         pack_file(&self.directory, id)
