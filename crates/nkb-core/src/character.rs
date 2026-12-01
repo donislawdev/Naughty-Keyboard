@@ -22,7 +22,7 @@
 //!   category ranges, the names made of a prefix and the code point, the
 //!   syllable parts of Hangul names and the old names of the control characters.
 //! - `character/names.bin` holds the other 34 594 names, each written as the
-//!   numbers of its words in a dictionary of words. Read by [`names`].
+//!   numbers of its words in a dictionary of words. Read by the module `names`.
 //!
 //! # What has no name
 //!

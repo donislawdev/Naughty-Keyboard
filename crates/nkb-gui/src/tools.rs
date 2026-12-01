@@ -165,7 +165,7 @@ impl Tools {
         &self.window
     }
 
-    /// Makes a paste wait `wait` for the clipboard instead of [`PASTE_WAIT`] -
+    /// Makes a paste wait `wait` for the clipboard instead of `PASTE_WAIT` (100 ms) -
     /// for a test, whose build may be slower than the wait.
     pub fn set_paste_wait(&self, wait: Duration) {
         self.paste_wait.set(wait);

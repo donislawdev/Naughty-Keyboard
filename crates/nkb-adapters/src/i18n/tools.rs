@@ -50,7 +50,7 @@ pub enum ToolsLabel {
     /// The shape of a text with nothing hard to see in it.
     NothingHidden,
     /// The heads of the list's columns. The name's carries the version of
-    /// the standard and is a [`ToolsLine`].
+    /// the standard, so it is a line of the window (`ToolsLine`), not a label.
     ColumnGrapheme,
     ColumnText,
     ColumnShown,
