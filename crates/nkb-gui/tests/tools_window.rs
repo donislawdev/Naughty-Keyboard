@@ -237,6 +237,10 @@ fn the_inspector_shows_what_is_typed_and_pasted_and_the_keyboard_goes_back() {
             "Another program is using the clipboard, so nothing was pasted. Paste again in a moment.",
         ),
         (
+            Err(PasteError::NotUtf8),
+            "The text in the clipboard is not valid UTF-8, so nothing was pasted. To see its bytes, save it to a file and give the file to nkb tool inspect --file.",
+        ),
+        (
             Err(PasteError::Failed {
                 detail: "the display went away".to_owned(),
             }),

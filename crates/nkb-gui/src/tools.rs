@@ -389,6 +389,7 @@ impl Tools {
             Err(PasteError::NoText) => PasteNote::NoText,
             Err(PasteError::TooLong) => PasteNote::TooLong { most: BOX_LIMIT },
             Err(PasteError::Busy) => PasteNote::Busy,
+            Err(PasteError::NotUtf8) => PasteNote::NotUtf8,
             Err(PasteError::Failed { detail }) => {
                 self.tell(&PasteNote::Failed { detail: &detail });
                 return;

@@ -653,6 +653,9 @@ pub enum PasteError {
     /// Another application held the clipboard for longer than the adapter
     /// waits. Passing: pasting again a moment later works.
     Busy,
+    /// The text is not valid UTF-8, and the system hands it over only as
+    /// UTF-8 (X11, and XWayland under GNOME), so it cannot be read as it is.
+    NotUtf8,
     /// The clipboard refused, in the library's words.
     Failed { detail: String },
 }

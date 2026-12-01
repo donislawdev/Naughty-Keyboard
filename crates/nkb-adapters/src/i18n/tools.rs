@@ -231,6 +231,7 @@ enum ToolsLine {
     NoText,
     TooLong,
     Busy,
+    NotUtf8,
     Failed,
     Stopped,
     /// A key typed into a full box.
@@ -264,6 +265,9 @@ fn pattern_tools_line(line: ToolsLine) -> &'static str {
         }
         ToolsLine::Busy => {
             "Another program is using the clipboard, so nothing was pasted. Paste again in a moment."
+        }
+        ToolsLine::NotUtf8 => {
+            "The text in the clipboard is not valid UTF-8, so nothing was pasted. To see its bytes, save it to a file and give the file to nkb tool inspect --file."
         }
         ToolsLine::Failed => "The clipboard could not be read: {detail}. Nothing was pasted.",
         ToolsLine::Stopped => {
@@ -413,6 +417,9 @@ pub enum PasteNote<'a> {
         most: usize,
     },
     Busy,
+    /// The text in the clipboard is not valid UTF-8, and this system gives it
+    /// only as UTF-8.
+    NotUtf8,
     Failed {
         detail: &'a str,
     },
@@ -432,6 +439,7 @@ pub fn paste_note(note: &PasteNote<'_>) -> String {
         PasteNote::Reading => pattern_tools_line(ToolsLine::Reading).to_owned(),
         PasteNote::NoText => pattern_tools_line(ToolsLine::NoText).to_owned(),
         PasteNote::Busy => pattern_tools_line(ToolsLine::Busy).to_owned(),
+        PasteNote::NotUtf8 => pattern_tools_line(ToolsLine::NotUtf8).to_owned(),
         PasteNote::Stopped => pattern_tools_line(ToolsLine::Stopped).to_owned(),
         PasteNote::TooLong { most } => fill(
             pattern_tools_line(ToolsLine::TooLong),
@@ -570,6 +578,7 @@ mod tests {
             PasteNote::NoText,
             PasteNote::TooLong { most: 65_536 },
             PasteNote::Busy,
+            PasteNote::NotUtf8,
             PasteNote::Failed {
                 detail: "the display went away",
             },

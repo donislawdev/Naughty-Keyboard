@@ -168,6 +168,10 @@ fn read_items(_most: usize) -> Result<Vec<Item>, PasteError> {
     let read_error = |error: arboard::Error| match error {
         arboard::Error::ContentNotAvailable => PasteError::NoText,
         arboard::Error::ClipboardOccupied => PasteError::Busy,
+        // On X11 the text comes as UTF-8, and the library refuses bytes that
+        // are not, in a sentence about images (measured 2026-12-01 on Ubuntu,
+        // tools/sondy/linux/okno-narzedzi-linux.py).
+        arboard::Error::ConversionFailure => PasteError::NotUtf8,
         other => PasteError::Failed {
             detail: other.to_string().trim_end_matches('.').to_owned(),
         },
