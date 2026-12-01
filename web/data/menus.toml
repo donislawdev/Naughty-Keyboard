@@ -29,7 +29,7 @@ pages = ["/docs", "/docs/getting-started", "/download", "/docs/limits"]
 
 [[sidebar]]
 key = "side_palette"
-pages = ["/docs/palette", "/docs/shortcuts", "/docs/clipboard-mode"]
+pages = ["/docs/palette", "/docs/shortcuts", "/docs/clipboard-mode", "/docs/tools"]
 
 [[sidebar]]
 key = "side_own"
@@ -47,6 +47,9 @@ pages = [
   "/docs/cli/lint",
   "/docs/cli/fmt",
   "/docs/cli/new-pack",
+  "/docs/cli/tool",
+  "/docs/cli/tool/inspect",
+  "/docs/cli/tool/compare",
   "/docs/cli/exit-codes",
 ]
 

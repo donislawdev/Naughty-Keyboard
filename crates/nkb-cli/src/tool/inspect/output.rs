@@ -9,7 +9,7 @@
 use crate::english::{listed, plural};
 use crate::json::Json;
 use crate::sent_notes::text_counts;
-use crate::tool::rows::{Cells, cells, row_json, unicode};
+use crate::tool::rows::{Cells, cells, padded, row_json, unicode};
 use nkb_adapters::i18n::shape_line;
 use nkb_core::inspect::{Item, Normalized, Summary, alike_forms, rows, summary};
 use nkb_core::preview::ShapeFact;
@@ -22,9 +22,9 @@ const SCHEMA: i64 = 1;
 /// unbounded width, and the character before it so it stands near its number.
 fn columns(cells: &Cells) -> String {
     format!(
-        "{:<8}  {:<10}  {:<10}  {:<8}  {:<11}  {:<9}  {}",
+        "{:<8}  {}  {:<10}  {:<8}  {:<11}  {:<9}  {}",
         cells.grapheme,
-        cells.shown,
+        padded(&cells.shown, 10),
         cells.code_point,
         cells.category,
         cells.utf8,
@@ -230,7 +230,7 @@ mod tests {
                 "",
                 "grapheme  shown       code point  category  UTF-8        UTF-16     name",
                 "1         e           U+0065      Ll        65           0065       LATIN SMALL LETTER E",
-                "1         \u{25CC}\u{301}          U+0301      Mn        CC 81        0301       COMBINING ACUTE ACCENT",
+                "1         \u{25CC}\u{301}           U+0301      Mn        CC 81        0301       COMBINING ACUTE ACCENT",
                 "2         \\u3000      U+3000      Zs        E3 80 80     3000       IDEOGRAPHIC SPACE",
                 "3         \\u000A      U+000A      Cc        0A           000A       <control-000A> LINE FEED (LF)",
             ]

@@ -19,7 +19,7 @@ Where the keys would be lost or misread. A window running with higher privileges
 
 ## Does it use the clipboard?
 
-Only after a press or a click of yours. It writes to it in three places: copying the report block, clipboard mode, and the palette's Copy buttons. It reads it in one: a box of the Tools window, when you paste into that box. It never pastes into another program for you. The test `clipboard_has_named_doors` names the places.
+Only after a press or a click of yours. It writes to it in three places: copying the report block, clipboard mode, and the palette's Copy buttons. It reads it in one: a box of the [Tools window](/docs/tools/), when you paste into that box. It never pastes into another program for you. The test `clipboard_has_named_doors` names the places.
 
 ## Does it install a keyboard hook?
 

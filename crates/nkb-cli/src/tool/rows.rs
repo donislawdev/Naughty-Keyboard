@@ -70,6 +70,25 @@ pub(super) struct Cells {
     pub(super) name: String,
 }
 
+/// `cell` with spaces after it up to `width` columns of a terminal. A
+/// nonspacing or enclosing mark sits on the character before it and takes no
+/// column, so the mark of a row, drawn on its dotted circle, is one column
+/// wide and the cells after it stay in line. A wide character, which most
+/// terminals draw two columns wide, is counted as one: the table has no East
+/// Asian Width to go by.
+pub(super) fn padded(cell: &str, width: usize) -> String {
+    let columns = cell
+        .chars()
+        .filter(|c| {
+            !matches!(
+                nkb_core::character::category(*c),
+                Category::Mn | Category::Me
+            )
+        })
+        .count();
+    format!("{cell}{}", " ".repeat(width.saturating_sub(columns)))
+}
+
 /// A character as a pack file would write it when it stands alone. Anything a
 /// reader would not see, or a terminal would act on, comes out escaped.
 fn escaped(character: char) -> String {
@@ -189,4 +208,25 @@ pub(super) fn row_json(row: &Row) -> Json {
         ("utf8".to_owned(), text_or_null(utf8)),
         ("utf16".to_owned(), text_or_null(utf16)),
     ])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::padded;
+
+    #[test]
+    fn a_mark_on_its_dotted_circle_takes_one_column_like_any_character() {
+        let mark = "\u{25CC}\u{301}";
+        let enclosed = "\u{25CC}\u{20DD}";
+        for cell in ["c", mark, enclosed] {
+            assert_eq!(
+                padded(cell, 10),
+                format!("{cell}{}", " ".repeat(9)),
+                "{cell:?}"
+            );
+        }
+        let escaped = format!("{}u0020", '\\');
+        assert_eq!(padded(&escaped, 10), format!("{escaped}    "));
+        assert_eq!(padded("abcdefghijkl", 10), "abcdefghijkl");
+    }
 }

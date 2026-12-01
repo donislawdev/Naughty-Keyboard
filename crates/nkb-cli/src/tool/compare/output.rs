@@ -8,7 +8,7 @@
 use crate::english::{listed, plural};
 use crate::json::Json;
 use crate::sent_notes::text_counts;
-use crate::tool::rows::{Cells, cells, row_json, unicode};
+use crate::tool::rows::{Cells, cells, padded, row_json, unicode};
 use nkb_adapters::i18n::verdict_sentence;
 use nkb_core::compare::{Change, Comparison, MOST_EDITS, Verdict};
 use nkb_core::inspect::{Item, Row, Summary, summary};
@@ -68,8 +68,11 @@ fn counts_lines(which: &str, counted: &Summary) -> Vec<String> {
 /// only cell of unbounded width.
 fn columns(text: &str, position: &str, cells: &Cells) -> String {
     format!(
-        "{text:<6}  {position:<8}  {:<10}  {:<10}  {:<11}  {}",
-        cells.shown, cells.code_point, cells.utf8, cells.name
+        "{text:<6}  {position:<8}  {}  {:<10}  {:<11}  {}",
+        padded(&cells.shown, 10),
+        cells.code_point,
+        cells.utf8,
+        cells.name
     )
     .trim_end()
     .to_owned()
@@ -250,7 +253,7 @@ mod tests {
                 "text    position  shown       code point  UTF-8        name",
                 "first   4         \u{E9}           U+00E9      C3 A9        LATIN SMALL LETTER E WITH ACUTE",
                 "second  4         e           U+0065      65           LATIN SMALL LETTER E",
-                "second  5         \u{25CC}\u{301}          U+0301      CC 81        COMBINING ACUTE ACCENT",
+                "second  5         \u{25CC}\u{301}           U+0301      CC 81        COMBINING ACUTE ACCENT",
             ]
         );
     }

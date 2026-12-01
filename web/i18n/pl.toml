@@ -380,6 +380,9 @@ other = "tożsamość"
 [commands]
 other = "Polecenia"
 
+[tools]
+other = "Narzędzia"
+
 [options]
 other = "Opcje"
 

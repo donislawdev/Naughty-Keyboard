@@ -20,7 +20,7 @@ Tam, gdzie klawisze by przepadły albo zostały źle odczytane. Okno działając
 
 ## Czy używa schowka?
 
-Tylko po Twoim naciśnięciu albo kliknięciu. Zapisuje do niego w trzech miejscach: blok do zgłoszenia, tryb schowka i przyciski Copy palety. Czyta go w jednym: w polu okna Tools, gdy do tego pola wklejasz. Nigdy nie wkleja za Ciebie do innego programu. Test `clipboard_has_named_doors` nazywa te miejsca.
+Tylko po Twoim naciśnięciu albo kliknięciu. Zapisuje do niego w trzech miejscach: blok do zgłoszenia, tryb schowka i przyciski Copy palety. Czyta go w jednym: w polu [okna Tools](/docs/tools/), gdy do tego pola wklejasz. Nigdy nie wkleja za Ciebie do innego programu. Test `clipboard_has_named_doors` nazywa te miejsca.
 
 ## Czy instaluje hak klawiatury?
 
