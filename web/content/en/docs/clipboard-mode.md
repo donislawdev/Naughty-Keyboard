@@ -23,7 +23,7 @@ Where the system will not let the palette type, for example on macOS until the p
 
 ## What else puts a value on the clipboard?
 
-The **Copy** button beside the next value and beside the last value puts that value on the clipboard the same way, and does not move the palette on through the pack. {{< kbd "Alt+Shift+B" >}} copies the report block for the last value. Those three are the only places the palette writes to the clipboard, each after a press or a click of yours, and it never reads the clipboard.
+The **Copy** button beside the next value and beside the last value puts that value on the clipboard the same way, and does not move the palette on through the pack. {{< kbd "Alt+Shift+B" >}} copies the report block for the last value. Those three are the only places the palette writes to the clipboard, each after a press or a click of yours. The one place that reads it is a box of the Tools window, when you paste into that box.
 
 ## Does a value end up in clipboard history?
 

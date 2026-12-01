@@ -161,6 +161,12 @@ export component CharacterList inherits VerticalLayout {
 
     vertical-stretch: 1;
 
+    // A list that got shorter - a text erased - brings its view back within
+    // it, or the view would stay below the last row.
+    changed count => {
+        root.scroll-by(0);
+    }
+
     CharacterRowView {
         item: root.columns;
         headings: true;

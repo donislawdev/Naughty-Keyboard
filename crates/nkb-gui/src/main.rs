@@ -69,6 +69,7 @@ use nkb_gui::on_request::Later;
 use nkb_gui::pack_folders::{FolderLink, Folders, Wiring};
 use nkb_gui::packs::{Packs, SystemKeyboard};
 use nkb_gui::shortcuts::Shortcuts;
+use nkb_gui::tools::Tools;
 use nkb_gui::welcome::Welcome;
 use nkb_gui::{
     Gallery, HeaderLinkKind, PacksWindow, Palette, WelcomeWindow, focus, header_links, live,
@@ -200,14 +201,34 @@ fn out_of_the_way(
     length_limit: &Rc<Later<LengthLimit>>,
     pack_folders: &Rc<Later<Folders>>,
     packs: &Rc<Packs>,
-    about: &Rc<Later<About>>,
+    windows: [Rc<dyn nkb_gui::on_request::InTheWay>; 2],
 ) {
-    nkb_gui::on_request::in_the_way_of_a_value(vec![
+    let mut named = vec![
         Rc::clone(length_limit) as Rc<dyn nkb_gui::on_request::InTheWay>,
         Rc::clone(pack_folders) as _,
         Rc::clone(packs) as _,
-        Rc::clone(about) as _,
-    ]);
+    ];
+    named.extend(windows);
+    nkb_gui::on_request::in_the_way_of_a_value(named);
+}
+
+/// The links in the header (the owner's points of 2026-10-14): two pages in
+/// the browser, the Tools window and the About window.
+fn wire_header_links(palette: &Palette, about: &Rc<Later<About>>, tools: &Rc<Later<Tools>>) {
+    palette.on_open_link({
+        let about = Rc::clone(about);
+        let tools = Rc::clone(tools);
+        let palette = palette.as_weak();
+        move |link| match link {
+            HeaderLinkKind::About => about.open(),
+            HeaderLinkKind::Tools => tools.open(),
+            HeaderLinkKind::SourceCode | HeaderLinkKind::Donate => {
+                if let Some(palette) = palette.upgrade() {
+                    header_links::open_page(&palette, link);
+                }
+            }
+        }
+    });
 }
 
 /// The pack folders window (`D175`): made at its first opening, the About
@@ -416,21 +437,15 @@ fn run_palette(
     // The About window (the owner's point 4): made at its first opening, the
     // shortcuts window's way.
     let about = About::later(say_in(&palette));
-    out_of_the_way(&length_limit, &pack_folders, &packs, &about);
-    // The links in the header (the owner's points of 2026-10-14): two pages in
-    // the browser, and the About window.
-    palette.on_open_link({
-        let about = Rc::clone(&about);
-        let palette = palette.as_weak();
-        move |link| match link {
-            HeaderLinkKind::About => about.open(),
-            HeaderLinkKind::SourceCode | HeaderLinkKind::Donate => {
-                if let Some(palette) = palette.upgrade() {
-                    header_links::open_page(&palette, link);
-                }
-            }
-        }
-    });
+    // The Tools window (`D207`): made at its first opening, About's way.
+    let tools = Tools::later(say_in(&palette));
+    out_of_the_way(
+        &length_limit,
+        &pack_folders,
+        &packs,
+        [Rc::clone(&about) as _, Rc::clone(&tools) as _],
+    );
+    wire_header_links(&palette, &about, &tools);
     palette.on_open_packs({
         let packs = std::rc::Rc::clone(&packs);
         move || packs.open()
@@ -479,6 +494,7 @@ fn run_palette(
         let packs = std::rc::Rc::clone(&packs);
         let shortcuts = std::rc::Rc::clone(&shortcuts);
         let about = Rc::clone(&about);
+        let tools = Rc::clone(&tools);
         let pack_folders = Rc::clone(&pack_folders);
         let length_limit = Rc::clone(&length_limit);
         let closed_at = std::rc::Rc::clone(&closed_at);
@@ -491,6 +507,7 @@ fn run_palette(
             packs.close();
             shortcuts.close();
             about.close();
+            tools.close();
             pack_folders.close();
             length_limit.close();
             if let Some(welcome) = &welcome {

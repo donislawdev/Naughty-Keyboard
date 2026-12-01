@@ -803,7 +803,7 @@ impl AdvanceSequence {
     /// Answers at once and moves nothing: the sequence has no event for a
     /// report, and a press queued behind this one was not pressed while busy.
     ///
-    /// 🔴 One of the THREE places the tool uses the clipboard - untouchable rule
+    /// 🔴 One of the THREE places the tool writes the clipboard - untouchable rule
     /// 17 and `tests/clipboard_has_named_doors.rs` - and the only one with a
     /// door of its own: clipboard mode and the Copy buttons take the clipboard
     /// route. Nothing is written unless the tester asked, and nothing is

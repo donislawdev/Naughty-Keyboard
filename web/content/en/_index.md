@@ -72,7 +72,7 @@ link = "What it reads, what it writes, and how to check"
 items = [
   { title = "No network connection", text = "No telemetry, no update check, nothing downloaded while it runs." },
   { title = "Reads no window content", text = "Only the kind of control that has the focus and the file name of its program. Never a title, a text or a value." },
-  { title = "Clipboard only when you ask", text = "The report block, clipboard mode and the Copy buttons, each after a press or a click. It never pastes for you and never reads the clipboard." },
+  { title = "Clipboard only when you ask", text = "The report block, clipboard mode and the Copy buttons write to it, and a box of the Tools window reads it when you paste, each after a press or a click. It never pastes into another program for you." },
   { title = "No keyboard hook", text = "Its shortcuts are registered with the system's hotkey call, which tells it only about its own chords." },
   { title = "No administrator rights", text = "It asks for none and does not raise its own privileges." },
   { title = "A pack is whole or absent", text = "A pack file is checked before it is read, and refused on any error." },

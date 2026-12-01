@@ -17,23 +17,27 @@ mod rows;
 
 use crate::exit::ExitCode;
 use crate::help::print_tool_help;
+use nkb_app::Tool;
 use nkb_core::text::escaped_prose;
 use std::ffi::OsString;
 use std::io::Write;
 
-/// The tools, in the order `nkb tool` lists them: the name a person types and
-/// the line the list gives it. One list for the dispatcher and the help, so a
-/// tool cannot be reachable and unlisted.
-pub(crate) const TOOLS: [(&str, &str); 2] = [
-    (
-        "inspect",
-        "Show every character of a text: code point, name, category, size",
-    ),
-    (
-        "compare",
-        "Compare two texts: identical, the same after normalization, or where not",
-    ),
-];
+/// The word a person types for a tool. The list itself is `Tool::ALL`, the
+/// window's too, so a tool cannot be in one and missing from the other.
+pub(crate) const fn name(tool: Tool) -> &'static str {
+    match tool {
+        Tool::Inspect => "inspect",
+        Tool::Compare => "compare",
+    }
+}
+
+/// The line `nkb tool` gives a tool in its list.
+pub(crate) const fn line(tool: Tool) -> &'static str {
+    match tool {
+        Tool::Inspect => "Show every character of a text: code point, name, category, size",
+        Tool::Compare => "Compare two texts: identical, the same after normalization, or where not",
+    }
+}
 
 /// `nkb tool [<name> [options]]`
 pub(crate) fn tool(args: &[OsString]) -> ExitCode {
@@ -42,14 +46,15 @@ pub(crate) fn tool(args: &[OsString]) -> ExitCode {
         return ExitCode::Ok;
     };
     let rest = args.get(1..).unwrap_or_default();
-    match first.to_str() {
-        Some("-h" | "--help") => {
-            print_tool_help();
-            ExitCode::Ok
-        }
-        Some("inspect") => inspect::inspect(rest),
-        Some("compare") => compare::compare(rest),
-        _ => {
+    let word = first.to_str();
+    if matches!(word, Some("-h" | "--help")) {
+        print_tool_help();
+        return ExitCode::Ok;
+    }
+    match Tool::ALL.into_iter().find(|tool| word == Some(name(*tool))) {
+        Some(Tool::Inspect) => inspect::inspect(rest),
+        Some(Tool::Compare) => compare::compare(rest),
+        None => {
             let shown = escaped_prose(&first.to_string_lossy());
             let mut err = crate::output::err();
             let _ = writeln!(err, "nkb tool: there is no tool '{shown}'.");
@@ -64,15 +69,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn every_listed_tool_is_one_the_dispatcher_answers() {
-        // A name in the list that the match does not know would be a tool the
-        // help offers and the command refuses.
-        let source = include_str!("tool.rs");
-        for (name, _) in TOOLS {
-            assert!(
-                source.contains(&format!("Some(\"{name}\") =>")),
-                "{name} is listed and not dispatched"
-            );
-        }
+    fn every_tool_has_a_name_of_its_own() {
+        let names: Vec<&str> = Tool::ALL.into_iter().map(name).collect();
+        assert_eq!(names, ["inspect", "compare"]);
     }
 }

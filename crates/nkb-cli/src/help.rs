@@ -280,7 +280,8 @@ pub(crate) fn print_tool_help() {
     outln!("  nkb tool <name> [options]");
     outln!();
     outln!("Commands:");
-    for (name, line) in crate::tool::TOOLS {
+    for tool in nkb_app::Tool::ALL {
+        let (name, line) = (crate::tool::name(tool), crate::tool::line(tool));
         outln!("  {name:<10} {line}");
     }
     outln!();

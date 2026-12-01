@@ -11,7 +11,7 @@ use crate::json::Json;
 use crate::sent_notes::text_counts;
 use crate::tool::rows::{Cells, cells, row_json, unicode};
 use nkb_adapters::i18n::shape_line;
-use nkb_core::inspect::{Item, Normalized, Summary, rows, summary};
+use nkb_core::inspect::{Item, Normalized, Summary, alike_forms, rows, summary};
 use nkb_core::preview::ShapeFact;
 
 /// The schema of the JSON document. Its own axis: it says nothing about the
@@ -83,21 +83,12 @@ fn summary_lines(counted: &Summary, empty: bool) -> Vec<String> {
 /// same thing said together: `Normalization: NFC and NFKC leave it as it is,
 /// NFD and NFKD change it to 6 code points.`
 fn normalization_line(counted: &Summary) -> String {
-    let mut groups: Vec<(&Normalized, Vec<&str>)> = Vec::new();
-    for form in &counted.normalization {
-        let same = |(first, _): &&mut (&Normalized, Vec<&str>)| {
-            first.changes == form.changes && first.code_points == form.code_points
-        };
-        match groups.iter_mut().find(same) {
-            Some((_, names)) => names.push(form.form.name()),
-            None => groups.push((form, vec![form.form.name()])),
-        }
-    }
-    let phrases: Vec<String> = groups
+    let phrases: Vec<String> = alike_forms(&counted.normalization)
         .iter()
-        .map(|(form, names)| {
+        .map(|(form, forms)| {
+            let names: Vec<&str> = forms.iter().map(|form| form.name()).collect();
             let one = names.len() == 1;
-            let who = listed(names);
+            let who = listed(&names);
             let size = plural(form.code_points, "code point");
             match (form.changes, form.code_points == counted.code_points) {
                 (false, _) => format!("{who} {} it as it is", if one { "leaves" } else { "leave" }),

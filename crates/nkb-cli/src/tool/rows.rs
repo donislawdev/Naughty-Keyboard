@@ -4,6 +4,7 @@
 //! same in both.
 
 use crate::json::Json;
+use nkb_adapters::character_cells::{self, hex_bytes, hex_units, label, on_mark_base};
 use nkb_core::character::{Category, Unnamed};
 use nkb_core::inspect::{Described, Row};
 use nkb_core::text::LiteralText;
@@ -53,14 +54,9 @@ impl<F: FnMut(&str) -> bool> Blocks<F> {
     }
 }
 
-/// Drawn in front of a mark shown alone, as the code charts of the standard
-/// draw it, so the mark has something to sit on: U+25CC DOTTED CIRCLE.
-const MARK_BASE: char = '\u{25CC}';
-
 /// The version of the standard the names and categories come from.
 pub(super) fn unicode() -> String {
-    let (major, minor, patch) = nkb_core::UNICODE_VERSION;
-    format!("{major}.{minor}.{patch}")
+    character_cells::unicode_version()
 }
 
 /// The cells of one row of a table.
@@ -84,90 +80,32 @@ fn escaped(character: char) -> String {
 /// dotted circle when it is a mark, as itself otherwise.
 fn shown(character: char, category: Category) -> String {
     let written = escaped(character);
-    if written != character.to_string() {
-        written
-    } else if category.is_mark() {
-        format!("{MARK_BASE}{character}")
+    if written == character.to_string() {
+        on_mark_base(character, category)
     } else {
         written
     }
 }
 
-fn hex_bytes(character: char) -> String {
-    let mut buffer = [0u8; 4];
-    let bytes: Vec<String> = character
-        .encode_utf8(&mut buffer)
-        .bytes()
-        .map(|byte| format!("{byte:02X}"))
-        .collect();
-    bytes.join(" ")
-}
-
-fn hex_units(character: char) -> String {
-    let mut buffer = [0u16; 2];
-    let units: Vec<String> = character
-        .encode_utf16(&mut buffer)
-        .iter()
-        .map(|unit| format!("{unit:04X}"))
-        .collect();
-    units.join(" ")
-}
-
-/// The code point label of section 4.8 of the standard, `<control-000A>`.
-fn label(unnamed: Unnamed, code: u32) -> String {
-    format!("<{}-{code:04X}>", unnamed.label_word())
-}
-
 pub(super) fn cells(row: &Row) -> Cells {
-    let grapheme = row
-        .grapheme
-        .map_or_else(|| "-".to_owned(), |n| n.to_string());
     let dash = || "-".to_owned();
-    match &row.what {
+    let shared = character_cells::cells(&row.what);
+    let shown = match &row.what {
         Described::Character {
             character,
             category,
-            name,
-            unnamed,
-            unicode_1_name,
-        } => {
-            let code = u32::from(*character);
-            let named = match (name, unnamed) {
-                (Some(name), _) => name.clone(),
-                (None, Some(unnamed)) => label(*unnamed, code),
-                (None, None) => dash(),
-            };
-            Cells {
-                grapheme,
-                shown: shown(*character, *category),
-                code_point: format!("U+{code:04X}"),
-                category: category.abbreviation().to_owned(),
-                utf8: hex_bytes(*character),
-                utf16: hex_units(*character),
-                name: unicode_1_name.map_or(named.clone(), |old| format!("{named} {old}")),
-            }
-        }
-        Described::BadByte(byte) => Cells {
-            grapheme,
-            shown: dash(),
-            code_point: dash(),
-            category: dash(),
-            utf8: format!("{byte:02X}"),
-            utf16: dash(),
-            name: "(a byte that is not UTF-8)".to_owned(),
-        },
-        Described::LoneSurrogate(unit) => Cells {
-            grapheme,
-            shown: dash(),
-            code_point: format!("U+{unit:04X}"),
-            category: Category::Cs.abbreviation().to_owned(),
-            utf8: dash(),
-            utf16: format!("{unit:04X}"),
-            name: format!(
-                "{} (a lone surrogate)",
-                label(Unnamed::Surrogate, u32::from(*unit))
-            ),
-        },
+            ..
+        } => shown(*character, *category),
+        Described::BadByte(_) | Described::LoneSurrogate(_) => dash(),
+    };
+    Cells {
+        grapheme: row.grapheme.map_or_else(dash, |n| n.to_string()),
+        shown,
+        code_point: shared.code_point.unwrap_or_else(dash),
+        category: shared.category.map_or_else(dash, str::to_owned),
+        utf8: shared.utf8.unwrap_or_else(dash),
+        utf16: shared.utf16.unwrap_or_else(dash),
+        name: shared.name,
     }
 }
 
@@ -234,7 +172,7 @@ pub(super) fn row_json(row: &Row) -> Json {
         ),
         (
             "code_point".to_owned(),
-            text_or_null(code.map(|code| format!("U+{code:04X}"))),
+            text_or_null(code.map(character_cells::code_point)),
         ),
         (
             "character".to_owned(),

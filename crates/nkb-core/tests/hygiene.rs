@@ -1044,6 +1044,10 @@ const ALLOWED_DEPENDENCIES: &[(&str, &[&str])] = &[
             "slint",
             "raw-window-handle",
             "arboard",
+            // The clipboard of Windows read as UTF-16 for a paste into the
+            // Tools window - already linked by arboard, and named by the one
+            // file that uses the clipboard (`clipboard_has_named_doors.rs`).
+            "clipboard-win",
             // The two pages of the header's links, GitHub and Donate - already
             // linked by Slint, and named by one file only
             // (`nothing_reaches_the_network.rs`, register 3).

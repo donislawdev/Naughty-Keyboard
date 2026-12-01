@@ -57,6 +57,11 @@ arboard.workspace = true
 # crate to the product: the workspace manifest, beside the version.
 webbrowser.workspace = true
 
+# The clipboard of Windows read as UTF-16, for a paste into a box of the Tools
+# window. Why, and why it adds no crate: the workspace manifest.
+[target.'cfg(windows)'.dependencies]
+clipboard-win.workspace = true
+
 [build-dependencies]
 slint-build.workspace = true
 

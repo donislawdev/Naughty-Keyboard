@@ -156,6 +156,25 @@ fn normalized_by(items: &[Item], form: Form) -> Normalized {
     }
 }
 
+/// The forms that do the same thing to the text, together: each effect once,
+/// with the forms that have it, in the order of [`Form::ALL`]. What the
+/// inspector says in one phrase each - "NFC and NFKC leave it as it is" rather
+/// than the same words twice.
+#[must_use]
+pub fn alike_forms(normalization: &[Normalized; 4]) -> Vec<(Normalized, Vec<Form>)> {
+    let mut groups: Vec<(Normalized, Vec<Form>)> = Vec::new();
+    for done in normalization {
+        let alike = |(first, _): &&mut (Normalized, Vec<Form>)| {
+            first.changes == done.changes && first.code_points == done.code_points
+        };
+        match groups.iter_mut().find(alike) {
+            Some((_, forms)) => forms.push(done.form),
+            None => groups.push((*done, vec![done.form])),
+        }
+    }
+    groups
+}
+
 /// Counts the text and says what it is made of.
 #[must_use]
 pub fn summary(items: &[Item]) -> Summary {
@@ -312,8 +331,9 @@ impl Iterator for Rows<'_> {
 /// The rows of the items in each of `ranges`, which count from 0 and stand in
 /// order without overlapping. Every item is counted into its grapheme, and
 /// only the ones asked for are described - the comparer asks for a few rows
-/// of a long text.
-pub(crate) fn rows_in(items: &[Item], ranges: &[Range<usize>]) -> Vec<Vec<Row>> {
+/// of a long text, and a window for the rows in view.
+#[must_use]
+pub fn rows_in(items: &[Item], ranges: &[Range<usize>]) -> Vec<Vec<Row>> {
     let mut found: Vec<Vec<Row>> = ranges.iter().map(|_| Vec::new()).collect();
     let mut clusters = Clusters::default();
     let mut range = 0;
@@ -496,6 +516,33 @@ mod tests {
                 ("NFKC", true, 2),
                 ("NFKD", true, 3)
             ]
+        );
+    }
+
+    #[test]
+    fn forms_with_the_same_effect_stand_together_in_the_order_of_the_forms() {
+        let grouped = |text: &str| -> Vec<(bool, usize, Vec<&str>)> {
+            alike_forms(&summary(&items_of_text(text)).normalization)
+                .into_iter()
+                .map(|(done, forms)| {
+                    let names = forms.into_iter().map(Form::name).collect();
+                    (done.changes, done.code_points, names)
+                })
+                .collect()
+        };
+        // NFC and NFKC compose to 2, NFKD decomposes to 3 and changes the
+        // fullwidth letter, NFD leaves the decomposed accent as it is.
+        assert_eq!(
+            grouped("e\u{301}\u{FF21}"),
+            [
+                (true, 2, vec!["NFC", "NFKC"]),
+                (false, 3, vec!["NFD"]),
+                (true, 3, vec!["NFKD"]),
+            ]
+        );
+        assert_eq!(
+            grouped("plain"),
+            [(false, 5, vec!["NFC", "NFD", "NFKC", "NFKD"])]
         );
     }
 

@@ -7355,16 +7355,16 @@
       "file": "crates/nkb-gui/src/header_links.rs",
       "find": "        HeaderLinkKind::SourceCode => Some(SOURCE_PAGE),\n        HeaderLinkKind::Donate => Some(SUPPORT_PAGE),",
       "replace": "        HeaderLinkKind::SourceCode => Some(SUPPORT_PAGE),\n        HeaderLinkKind::Donate => Some(SOURCE_PAGE),",
-      "test": "header_links::tests::each_link_opens_its_own_page_and_about_opens_none",
+      "test": "header_links::tests::each_link_opens_its_own_page_and_the_windows_none",
       "runner": "rust:nkb-gui:lib"
     },
     {
       "id": "M1032",
-      "why": "the order of the links differs from the one chosen (GitHub, Donate, About)",
+      "why": "the order of the links differs from the one chosen (GitHub, Donate, Tools, About)",
       "file": "crates/nkb-gui/src/header_links.rs",
-      "find": "        (HeaderLinkKind::SourceCode, PaletteLabel::SourceCodeLink),\n        (HeaderLinkKind::Donate, PaletteLabel::DonateLink),",
-      "replace": "        (HeaderLinkKind::Donate, PaletteLabel::DonateLink),\n        (HeaderLinkKind::SourceCode, PaletteLabel::SourceCodeLink),",
-      "test": "header_links::tests::the_links_stand_github_donate_about",
+      "find": "            HeaderLinkKind::SourceCode,\n            i18n::label(PaletteLabel::SourceCodeLink),\n        ),\n        (\n            HeaderLinkKind::Donate,\n            i18n::label(PaletteLabel::DonateLink),",
+      "replace": "            HeaderLinkKind::Donate,\n            i18n::label(PaletteLabel::DonateLink),\n        ),\n        (\n            HeaderLinkKind::SourceCode,\n            i18n::label(PaletteLabel::SourceCodeLink),",
+      "test": "header_links::tests::the_links_stand_github_donate_tools_about",
       "runner": "rust:nkb-gui:lib"
     },
     {
@@ -14220,6 +14220,15 @@
       "replace": "        let _ = path;",
       "test": "fs::tests::a_new_pack_that_cannot_be_filled_is_not_left_behind",
       "runner": "rust:nkb-adapters:lib"
+    },
+    {
+      "id": "M1870",
+      "why": "the Tools window reads the clipboard a second time, outside the one door that reads it - another place of clipboard use comes in without a decision (rule 17, D207)",
+      "file": "crates/nkb-gui/src/tools.rs",
+      "find": "        let reading = paste::begin(Arc::clone(&self.reader), room);",
+      "replace": "        let _ = self.reader.read_text(room);\n        let reading = paste::begin(Arc::clone(&self.reader), room);",
+      "test": "the_clipboard_is_read_only_through_the_named_door",
+      "runner": "rust:nkb-app:clipboard_has_named_doors"
     }
   ]
 }

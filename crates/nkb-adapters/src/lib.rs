@@ -12,6 +12,7 @@ pub mod boundary_text;
 pub mod built_in;
 pub mod canonical;
 pub mod catalogue;
+pub mod character_cells;
 pub mod clipboard_delivery;
 pub mod focus;
 pub mod fs;

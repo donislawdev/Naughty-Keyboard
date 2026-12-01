@@ -1,6 +1,6 @@
-//! The links in the palette's header - GitHub, Donate and About, in that order
-//! (the owner's points of 2026-10-14) - and the two pages the first two open
-//! in the browser.
+//! The links in the palette's header - GitHub, Donate, Tools and About, in that
+//! order (the owner's points of 2026-10-14, Tools since `D207`) - and the two
+//! pages the first two open in the browser.
 //!
 //! 🔴 The one place in the product that hands an address to anything. The tool
 //! promises it opens no network connection, and it still does not: the
@@ -11,7 +11,7 @@
 //! grants `webbrowser::` to this file alone and holds the addresses in it to
 //! [`SOURCE_PAGE`] and [`SUPPORT_PAGE`].
 
-use nkb_adapters::i18n::{self, PaletteLabel};
+use nkb_adapters::i18n::{self, PaletteLabel, ToolsLabel};
 use slint::{ModelRc, SharedString, VecModel};
 
 use crate::about::shown_address;
@@ -25,19 +25,26 @@ pub const SOURCE_PAGE: &str = "https://github.com/donislawdev/Naughty-Keyboard";
 pub const SUPPORT_PAGE: &str = "https://donislawdev.com/support/";
 
 /// The links of the header, in the order they stand: the two that open a page
-/// in the browser together, then About, which opens a window of the program,
-/// beside the counter.
+/// in the browser together, then the two that open a window of the program -
+/// Tools, and About beside the counter.
 #[must_use]
 pub fn links() -> Vec<HeaderLink> {
     [
-        (HeaderLinkKind::SourceCode, PaletteLabel::SourceCodeLink),
-        (HeaderLinkKind::Donate, PaletteLabel::DonateLink),
-        (HeaderLinkKind::About, PaletteLabel::AboutLink),
+        (
+            HeaderLinkKind::SourceCode,
+            i18n::label(PaletteLabel::SourceCodeLink),
+        ),
+        (
+            HeaderLinkKind::Donate,
+            i18n::label(PaletteLabel::DonateLink),
+        ),
+        (HeaderLinkKind::Tools, i18n::tools_label(ToolsLabel::Link)),
+        (HeaderLinkKind::About, i18n::label(PaletteLabel::AboutLink)),
     ]
     .into_iter()
-    .map(|(kind, label)| HeaderLink {
+    .map(|(kind, text)| HeaderLink {
         kind,
-        text: i18n::label(label).into(),
+        text: text.into(),
     })
     .collect()
 }
@@ -53,7 +60,7 @@ fn page_of(link: HeaderLinkKind) -> Option<&'static str> {
     match link {
         HeaderLinkKind::SourceCode => Some(SOURCE_PAGE),
         HeaderLinkKind::Donate => Some(SUPPORT_PAGE),
-        HeaderLinkKind::About => None,
+        HeaderLinkKind::Tools | HeaderLinkKind::About => None,
     }
 }
 
@@ -61,7 +68,7 @@ fn page_of(link: HeaderLinkKind) -> Option<&'static str> {
 /// or the palette's status line says it did not and names the page, so the
 /// tester can type it - a click with no effect is never a silence
 /// (untouchable rule 1). A link that opens no page does nothing here: the
-/// About window is the caller's.
+/// Tools and About windows are the caller's.
 pub fn open_page(palette: &Palette, link: HeaderLinkKind) {
     let Some(page) = page_of(link) else {
         return;
@@ -83,16 +90,18 @@ mod tests {
     }
 
     #[test]
-    fn each_link_opens_its_own_page_and_about_opens_none() {
+    fn each_link_opens_its_own_page_and_the_windows_none() {
         assert_eq!(page_of(HeaderLinkKind::SourceCode), Some(SOURCE_PAGE));
         assert_eq!(page_of(HeaderLinkKind::Donate), Some(SUPPORT_PAGE));
+        assert_eq!(page_of(HeaderLinkKind::Tools), None);
         assert_eq!(page_of(HeaderLinkKind::About), None);
     }
 
-    /// The order the owner chose: the two pages in the browser together, About
-    /// beside the counter. Each with its own words.
+    /// The order the owner chose: the two pages in the browser together, the
+    /// windows of the program after them, About beside the counter. Each with
+    /// its own words.
     #[test]
-    fn the_links_stand_github_donate_about() {
+    fn the_links_stand_github_donate_tools_about() {
         let links = links();
         let kinds: Vec<HeaderLinkKind> = links.iter().map(|link| link.kind).collect();
         assert_eq!(
@@ -100,11 +109,12 @@ mod tests {
             [
                 HeaderLinkKind::SourceCode,
                 HeaderLinkKind::Donate,
+                HeaderLinkKind::Tools,
                 HeaderLinkKind::About
             ]
         );
         let words: Vec<&str> = links.iter().map(|link| link.text.as_str()).collect();
-        assert_eq!(words, ["GitHub", "Donate", "About"]);
+        assert_eq!(words, ["GitHub", "Donate", "Tools", "About"]);
     }
 
     #[test]

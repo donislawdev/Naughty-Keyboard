@@ -11,7 +11,7 @@
 //! # Why not a text field (`D85`)
 //!
 //! A Slint text field copies and pastes on its own, and untouchable rule 17
-//! names the three places the clipboard is used. So the box is the query line's
+//! names every place the clipboard is used. So the box is the query line's
 //! twin: a focus scope hands each key press here, this type keeps the text, and
 //! the view draws it as plain text with the invisible characters shown as the
 //! palette shows them. Nothing to copy from, nothing to paste into.

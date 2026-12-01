@@ -72,7 +72,7 @@ link = "Co czyta, co zapisuje i jak to sprawdzić"
 items = [
   { title = "Bez połączeń sieciowych", text = "Bez telemetrii, bez sprawdzania aktualizacji, nic nie jest pobierane w trakcie działania." },
   { title = "Nie czyta zawartości okien", text = "Tylko rodzaj kontrolki z fokusem i nazwę pliku jej programu. Nigdy tytułu, tekstu ani wartości." },
-  { title = "Schowek tylko na Twoją prośbę", text = "Blok do zgłoszenia, tryb schowka i przyciski Copy, każde po naciśnięciu albo kliknięciu. Nigdy nie wkleja za Ciebie i nigdy nie czyta schowka." },
+  { title = "Schowek tylko na Twoją prośbę", text = "Zapisują do niego blok do zgłoszenia, tryb schowka i przyciski Copy, a czyta go pole okna Tools, gdy wklejasz, każde po naciśnięciu albo kliknięciu. Nigdy nie wkleja za Ciebie do innego programu." },
   { title = "Bez haka klawiatury", text = "Skróty rejestruje systemowym wywołaniem do skrótów globalnych, które mówi mu tylko o jego własnych kombinacjach." },
   { title = "Bez uprawnień administratora", text = "Nie prosi o nie i sam nie podnosi swoich uprawnień." },
   { title = "Paczka jest cała albo jej nie ma", text = "Plik paczki jest sprawdzany przed odczytem i odrzucany przy każdym błędzie." },

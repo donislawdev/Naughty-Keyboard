@@ -41,7 +41,8 @@
 
 use std::cell::RefCell;
 
-use nkb_app::ports::{Clipboard, ClipboardError, History};
+use nkb_app::ports::{Clipboard, ClipboardError, ClipboardReader, History, PasteError};
+use nkb_core::inspect::Item;
 
 /// The clipboard of the session the palette runs in.
 #[derive(Default)]
@@ -96,6 +97,85 @@ impl Clipboard for SystemClipboard {
         };
         set.text(text).map_err(error)
     }
+}
+
+/// The clipboard of the session, read for a paste into a box of the Tools
+/// window - the one place the tool reads it (`D207`).
+///
+/// Opened for each paste and closed after it, on the helper thread the paste
+/// is read on: a tester pastes now and then, and a handle kept between pastes
+/// would be a connection to the display server held for nothing on Linux.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct SystemClipboardReader;
+
+impl ClipboardReader for SystemClipboardReader {
+    fn read_text(&self, most: usize) -> Result<Vec<Item>, PasteError> {
+        let items = read_items(most)?;
+        if items.len() > most {
+            return Err(PasteError::TooLong);
+        }
+        Ok(items)
+    }
+}
+
+/// How many times the clipboard is tried, 5 ms apart, while another program
+/// holds it open: 50 ms. Off the window's thread, so a little longer than
+/// the 30 ms arboard gives a write.
+#[cfg(windows)]
+const OPEN_ATTEMPTS: usize = 10;
+
+/// The text on the clipboard of Windows, as the UTF-16 units it is kept in.
+///
+/// Not through arboard: it turns the units into a `String` on the way, and a
+/// lone surrogate comes out as U+FFFD - the inspector would show a character
+/// that is not there. The text is `CF_UNICODETEXT`, which the system also
+/// makes from text a program put there in another encoding, and it ends at
+/// its first NUL, as every reader of that format reads it. Its size is known
+/// before it is copied, so a text far too long is refused without being read.
+#[cfg(windows)]
+fn read_items(most: usize) -> Result<Vec<Item>, PasteError> {
+    use clipboard_win::formats::CF_UNICODETEXT;
+    use clipboard_win::{Clipboard as Opened, raw};
+
+    let failed = |error: clipboard_win::ErrorCode| PasteError::Failed {
+        detail: error.to_string().trim_end_matches('.').to_owned(),
+    };
+    let _open = Opened::new_attempts(OPEN_ATTEMPTS).map_err(|_| PasteError::Busy)?;
+    if !raw::is_format_avail(CF_UNICODETEXT) {
+        return Err(PasteError::NoText);
+    }
+    // An item is two units at most, four bytes, and a NUL ends the text.
+    let largest = most.saturating_mul(4).saturating_add(2);
+    if raw::size(CF_UNICODETEXT).is_some_and(|size| size.get() > largest) {
+        return Err(PasteError::TooLong);
+    }
+    let mut bytes = Vec::new();
+    raw::get_vec(CF_UNICODETEXT, &mut bytes).map_err(failed)?;
+    let units: Vec<u16> = bytes
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|pair| u16::from_le_bytes(*pair))
+        .take_while(|unit| *unit != 0)
+        .collect();
+    Ok(nkb_core::inspect::items_of_utf16(&units))
+}
+
+/// The text on the clipboard of macOS or Linux, through arboard: both keep
+/// text that is Unicode, so nothing is lost on the way to a `String`.
+#[cfg(not(windows))]
+fn read_items(_most: usize) -> Result<Vec<Item>, PasteError> {
+    let read_error = |error: arboard::Error| match error {
+        arboard::Error::ContentNotAvailable => PasteError::NoText,
+        arboard::Error::ClipboardOccupied => PasteError::Busy,
+        other => PasteError::Failed {
+            detail: other.to_string().trim_end_matches('.').to_owned(),
+        },
+    };
+    let text = arboard::Clipboard::new()
+        .and_then(|mut clipboard| clipboard.get_text())
+        .map_err(read_error)?;
+    Ok(text.chars().map(Item::Scalar).collect())
 }
 
 /// The library's error, sorted onto the two answers the palette gives.

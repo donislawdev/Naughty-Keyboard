@@ -9,6 +9,7 @@ use crate::english::{listed, plural};
 use crate::json::Json;
 use crate::sent_notes::text_counts;
 use crate::tool::rows::{Cells, cells, row_json, unicode};
+use nkb_adapters::i18n::verdict_sentence;
 use nkb_core::compare::{Change, Comparison, MOST_EDITS, Verdict};
 use nkb_core::inspect::{Item, Row, Summary, summary};
 
@@ -21,28 +22,6 @@ pub(super) struct Texts<'a> {
     pub(super) first: &'a [Item],
     pub(super) second: &'a [Item],
     pub(super) comparison: &'a Comparison,
-}
-
-/// The verdict in one sentence, for a person who has never heard of
-/// normalization: what is the same, and what a system would do with it.
-const fn verdict_line(verdict: Verdict) -> &'static str {
-    match verdict {
-        Verdict::Identical => "The texts are identical.",
-        Verdict::SameAfterNfc => {
-            "The texts differ, but are the same after NFC: the same characters, written with \
-             different code points. A system that normalizes to NFC or NFD stores them as one text."
-        }
-        Verdict::SameAfterNfkc => {
-            "The texts differ, and are the same only after NFKC: one has compatibility \
-             characters, such as fullwidth letters, ligatures or superscripts, where the other has \
-             plain ones."
-        }
-        Verdict::WhiteSpaceAtEnds => {
-            "The texts differ only in white space at the start or the end."
-        }
-        Verdict::Invisible => "The texts differ only in characters that cannot be seen.",
-        Verdict::Different => "The texts are different.",
-    }
 }
 
 /// The verdict as a JSON document names it.
@@ -133,7 +112,7 @@ fn text_lines(texts: &Texts<'_>) -> Vec<String> {
     )];
     lines.extend(counts_lines("first", &summary(texts.first)));
     lines.extend(counts_lines("second", &summary(texts.second)));
-    lines.push(verdict_line(comparison.verdict).to_owned());
+    lines.push(verdict_sentence(comparison.verdict).to_owned());
     match &comparison.changes {
         Some(changes) if changes.is_empty() => {}
         Some(changes) => {
