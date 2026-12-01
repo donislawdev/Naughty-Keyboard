@@ -20,6 +20,9 @@
 //! own and belong to no grapheme: each ends the cluster before it, the way
 //! UAX #29 treats a control, and starts nothing.
 //!
+//! The summary also says what each of the four normalization forms makes of
+//! the text: what a system that normalizes what it stores would keep.
+//!
 //! # Rows one at a time
 //!
 //! [`rows`] is an iterator rather than a list. A megabyte of text is a million
@@ -28,7 +31,9 @@
 
 use crate::character::{self, Category, Unnamed};
 use crate::graphemes::Tally;
+use crate::normalization::{Form, normalize};
 use crate::preview::{ShapeFact, shape};
+use std::ops::Range;
 
 /// One unit of a text, as it arrived.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -102,6 +107,53 @@ pub struct Summary {
     /// of a value ([`crate::preview::shape`]). A space at an end counts only
     /// when it really is the first or last item.
     pub shape: Vec<ShapeFact>,
+    /// What each normalization form does to the text, in the order of
+    /// [`Form::ALL`].
+    pub normalization: [Normalized; 4],
+}
+
+/// What one normalization form does to a text.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Normalized {
+    pub form: Form,
+    /// Whether the form gives a different text.
+    pub changes: bool,
+    /// How many characters the text has in that form.
+    pub code_points: usize,
+}
+
+/// The items of the text in normalization form `form`.
+///
+/// A byte that is not UTF-8 and a lone surrogate stay where they stand, and
+/// nothing composes across one: the characters between two of them are
+/// normalized on their own, as the text they are.
+#[must_use]
+pub fn normalized(items: &[Item], form: Form) -> Vec<Item> {
+    let mut out = Vec::with_capacity(items.len());
+    let mut run = String::new();
+    for &item in items {
+        if let Item::Scalar(character) = item {
+            run.push(character);
+            continue;
+        }
+        out.extend(normalize(&run, form).chars().map(Item::Scalar));
+        run.clear();
+        out.push(item);
+    }
+    out.extend(normalize(&run, form).chars().map(Item::Scalar));
+    out
+}
+
+fn normalized_by(items: &[Item], form: Form) -> Normalized {
+    let after = normalized(items, form);
+    Normalized {
+        form,
+        changes: after != items,
+        code_points: after
+            .iter()
+            .filter(|item| matches!(item, Item::Scalar(_)))
+            .count(),
+    }
 }
 
 /// Counts the text and says what it is made of.
@@ -115,6 +167,7 @@ pub fn summary(items: &[Item]) -> Summary {
         bad_bytes: 0,
         lone_surrogates: 0,
         shape: Vec::new(),
+        normalization: Form::ALL.map(|form| normalized_by(items, form)),
     };
     let mut characters = String::new();
     let mut tally = Tally::default();
@@ -194,11 +247,40 @@ pub fn describe(character: char) -> Described {
     }
 }
 
+/// One item, described.
+fn described(item: Item) -> Described {
+    match item {
+        Item::Scalar(character) => describe(character),
+        Item::BadByte(byte) => Described::BadByte(byte),
+        Item::LoneSurrogate(unit) => Described::LoneSurrogate(unit),
+    }
+}
+
+/// The grapheme each item belongs to, counted as the items go by.
+#[derive(Default)]
+struct Clusters {
+    tally: Tally,
+    count: usize,
+}
+
+impl Clusters {
+    /// The cluster of the next item, counting from 1. A broken item ends the
+    /// cluster before it and belongs to none.
+    fn of(&mut self, item: Item) -> Option<usize> {
+        if let Item::Scalar(character) = item {
+            self.count += usize::from(self.tally.push(character));
+            Some(self.count)
+        } else {
+            self.tally = Tally::default();
+            None
+        }
+    }
+}
+
 /// The rows of the text, one per item, worked out as they are asked for.
 pub struct Rows<'a> {
     items: std::iter::Enumerate<std::slice::Iter<'a, Item>>,
-    tally: Tally,
-    graphemes: usize,
+    clusters: Clusters,
 }
 
 /// Every item of the text, described, in order.
@@ -206,8 +288,7 @@ pub struct Rows<'a> {
 pub fn rows(items: &[Item]) -> Rows<'_> {
     Rows {
         items: items.iter().enumerate(),
-        tally: Tally::default(),
-        graphemes: 0,
+        clusters: Clusters::default(),
     }
 }
 
@@ -215,31 +296,46 @@ impl Iterator for Rows<'_> {
     type Item = Row;
 
     fn next(&mut self) -> Option<Row> {
-        let (at, item) = self.items.next()?;
-        let (grapheme, what) = match *item {
-            Item::Scalar(character) => {
-                self.graphemes += usize::from(self.tally.push(character));
-                (Some(self.graphemes), describe(character))
-            }
-            Item::BadByte(byte) => {
-                self.tally = Tally::default();
-                (None, Described::BadByte(byte))
-            }
-            Item::LoneSurrogate(unit) => {
-                self.tally = Tally::default();
-                (None, Described::LoneSurrogate(unit))
-            }
-        };
+        let (at, &item) = self.items.next()?;
         Some(Row {
             position: at + 1,
-            grapheme,
-            what,
+            grapheme: self.clusters.of(item),
+            what: described(item),
         })
     }
 
     fn size_hint(&self) -> (usize, Option<usize>) {
         self.items.size_hint()
     }
+}
+
+/// The rows of the items in each of `ranges`, which count from 0 and stand in
+/// order without overlapping. Every item is counted into its grapheme, and
+/// only the ones asked for are described - the comparer asks for a few rows
+/// of a long text.
+pub(crate) fn rows_in(items: &[Item], ranges: &[Range<usize>]) -> Vec<Vec<Row>> {
+    let mut found: Vec<Vec<Row>> = ranges.iter().map(|_| Vec::new()).collect();
+    let mut clusters = Clusters::default();
+    let mut range = 0;
+    for (at, &item) in items.iter().enumerate() {
+        let grapheme = clusters.of(item);
+        while ranges.get(range).is_some_and(|wanted| wanted.end <= at) {
+            range += 1;
+        }
+        let Some(wanted) = ranges.get(range) else {
+            break;
+        };
+        if wanted.contains(&at)
+            && let Some(rows) = found.get_mut(range)
+        {
+            rows.push(Row {
+                position: at + 1,
+                grapheme,
+                what: described(item),
+            });
+        }
+    }
+    found
 }
 
 #[cfg(test)]
@@ -382,6 +478,44 @@ mod tests {
             }
         );
         assert_eq!(line_feed.grapheme, Some(2));
+    }
+
+    #[test]
+    fn the_summary_says_what_each_normalization_form_makes_of_the_text() {
+        let counted = summary(&items_of_text("e\u{301}\u{FF21}"));
+        let said: Vec<(&str, bool, usize)> = counted
+            .normalization
+            .iter()
+            .map(|n| (n.form.name(), n.changes, n.code_points))
+            .collect();
+        assert_eq!(
+            said,
+            [
+                ("NFC", true, 2),
+                ("NFD", false, 3),
+                ("NFKC", true, 2),
+                ("NFKD", true, 3)
+            ]
+        );
+    }
+
+    #[test]
+    fn nothing_composes_across_a_broken_item() {
+        let split = [
+            Item::Scalar('e'),
+            Item::BadByte(0xFF),
+            Item::Scalar('\u{301}'),
+        ];
+        assert_eq!(normalized(&split, Form::Nfc), split);
+        let joined = [
+            Item::Scalar('e'),
+            Item::Scalar('\u{301}'),
+            Item::BadByte(0xFF),
+        ];
+        assert_eq!(
+            normalized(&joined, Form::Nfc),
+            [Item::Scalar('\u{E9}'), Item::BadByte(0xFF)]
+        );
     }
 
     #[test]

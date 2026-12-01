@@ -596,7 +596,7 @@
       "units": [],
       "formats": [],
       "exit_codes": [],
-      "help": "nkb tool - tools for looking closely at a text\n\nUsage:\n  nkb tool <name> [options]\n\nCommands:\n  inspect    Show every character of a text: code point, name, category, size\n\nRun 'nkb tool <name> --help' to see what a tool takes.\n\nOptions:\n  -h, --help     Show this help and exit with 0\n"
+      "help": "nkb tool - tools for looking closely at a text\n\nUsage:\n  nkb tool <name> [options]\n\nCommands:\n  inspect    Show every character of a text: code point, name, category, size\n  compare    Compare two texts: identical, the same after normalization, or where not\n\nRun 'nkb tool <name> --help' to see what a tool takes.\n\nOptions:\n  -h, --help     Show this help and exit with 0\n"
     }
   ]
 }

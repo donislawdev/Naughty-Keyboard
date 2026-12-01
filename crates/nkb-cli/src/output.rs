@@ -295,7 +295,7 @@ mod tests {
     fn a_closed_pipe_keeps_the_code_the_command_found_and_a_failure_ends_with_5() {
         for found in [
             ExitCode::Ok,
-            ExitCode::ValidationFailed,
+            ExitCode::CheckFailed,
             ExitCode::NotFound,
             ExitCode::IoFailed,
         ] {

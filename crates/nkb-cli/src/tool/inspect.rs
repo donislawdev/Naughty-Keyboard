@@ -6,42 +6,23 @@
 //! An argument, a file named with `--file`, or standard input when neither is
 //! given and something is piped in. A terminal with nothing piped is a wrong
 //! call rather than a wait: a person who typed the command alone would see it
-//! hang.
-//!
-//! # How much
-//!
-//! At most [`LIMIT`] bytes from a file or a pipe, read no further than one
-//! byte past it (R06). A megabyte is a million rows of output, which is more
-//! than anybody reads and still a second of work. An argument is bounded by the
-//! system before it gets here.
+//! hang. How much is read, and how, is `input.rs`.
 
 mod output;
 
+use super::input::{Source, items_of, starts_with_dash};
+use super::rows::Blocks;
 use crate::exit::ExitCode;
 use crate::help::print_tool_inspect_help;
 use crate::limit_args::{Refusal, see_help};
 use crate::output::{is_open, out};
-use nkb_adapters::{read_at_most, read_file_at_most};
-use nkb_app::SourceError;
-use nkb_core::inspect::{Item, items_of_utf8};
 use nkb_core::text::escaped_prose;
-use std::ffi::{OsStr, OsString};
+use std::ffi::OsString;
 use std::io::{IsTerminal, Write};
 use std::path::PathBuf;
 
 /// The command, for the sentences that send a person to its help.
 const COMMAND: &str = "tool inspect";
-
-/// The most bytes read from a file or a pipe: 1 MiB.
-pub(crate) const LIMIT: u64 = 1024 * 1024;
-
-/// Where the text is.
-#[derive(Debug, PartialEq, Eq)]
-enum Source {
-    Argument(OsString),
-    File(PathBuf),
-    Input,
-}
 
 /// What the arguments came to.
 #[derive(Debug, PartialEq, Eq)]
@@ -116,11 +97,6 @@ fn asked(args: &[OsString], piped: bool) -> Result<Asked, Refusal> {
     Ok(Asked::Inspect { source, json })
 }
 
-/// Whether a word that is not text begins like an option.
-fn starts_with_dash(word: &OsStr) -> bool {
-    word.as_encoded_bytes().first() == Some(&b'-')
-}
-
 /// `nkb tool inspect [<text> | --file <file>] [--json]`
 pub(crate) fn inspect(args: &[OsString]) -> ExitCode {
     let piped = !std::io::stdin().is_terminal();
@@ -137,70 +113,21 @@ pub(crate) fn inspect(args: &[OsString]) -> ExitCode {
             return ExitCode::Usage;
         }
     };
-    let items = match items_of(&source) {
+    let items = match items_of(&source, COMMAND) {
         Ok(items) => items,
         Err(code) => return code,
     };
+    let mut blocks = Blocks::new(|block: &str| {
+        out!("{block}");
+        is_open()
+    });
     if json {
-        output::write_json(&items, |piece| {
-            out!("{piece}");
-            is_open()
-        });
+        output::write_json(&items, |piece| blocks.push(piece));
     } else {
-        output::write_text(&items, |piece| {
-            out!("{piece}");
-            is_open()
-        });
+        output::write_text(&items, |piece| blocks.push(piece));
     }
+    blocks.send();
     ExitCode::Ok
-}
-
-/// The text, as items. Says why it could not be read, and gives the exit code.
-fn items_of(source: &Source) -> Result<Vec<Item>, ExitCode> {
-    let (read, shown) = match source {
-        Source::Argument(text) => return Ok(items_of_argument(text)),
-        Source::File(path) => (
-            read_file_at_most(path, LIMIT),
-            format!("'{}'", escaped_prose(&path.to_string_lossy())),
-        ),
-        Source::Input => (
-            read_at_most(std::io::stdin().lock(), LIMIT),
-            "standard input".to_owned(),
-        ),
-    };
-    let error = match read {
-        Ok(bytes) => return Ok(items_of_utf8(&bytes)),
-        Err(error) => error,
-    };
-    let mut err = crate::output::err();
-    let (said, code) = match error {
-        SourceError::NotFound => (format!("no file at {shown}."), ExitCode::NotFound),
-        SourceError::TooLarge => (
-            format!("{shown} holds more than 1 MiB (1048576 bytes), the most this command reads."),
-            ExitCode::IoFailed,
-        ),
-        SourceError::Unreadable | SourceError::NotUtf8 => {
-            (format!("{shown} could not be read."), ExitCode::IoFailed)
-        }
-    };
-    let _ = writeln!(err, "nkb {COMMAND}: {said}");
-    Err(code)
-}
-
-/// The items of a word of the command line, as the system gave it: UTF-16 on
-/// Windows, bytes elsewhere.
-#[cfg(windows)]
-fn items_of_argument(text: &OsStr) -> Vec<Item> {
-    use std::os::windows::ffi::OsStrExt;
-    let units: Vec<u16> = text.encode_wide().collect();
-    nkb_core::inspect::items_of_utf16(&units)
-}
-
-/// The items of a word of the command line, as the system gave it: UTF-16 on
-/// Windows, bytes elsewhere.
-#[cfg(not(windows))]
-fn items_of_argument(text: &OsStr) -> Vec<Item> {
-    items_of_utf8(text.as_encoded_bytes())
 }
 
 #[cfg(test)]

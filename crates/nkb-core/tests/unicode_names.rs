@@ -627,7 +627,7 @@ fn the_files_of_the_names_are_the_version_the_code_claims() {
     // above. The other two announce themselves on their first line.
     let (major, minor, patch) = nkb_core::UNICODE_VERSION;
     let stamp = format!("{major}.{minor}.{patch}");
-    for file in ["DerivedGeneralCategory.txt", "Jamo.txt"] {
+    for file in ["DerivedGeneralCategory.txt", "Jamo.txt", "PropList.txt"] {
         let text = read(file);
         let first = text.lines().next().unwrap_or_default();
         assert!(
@@ -635,6 +635,41 @@ fn the_files_of_the_names_are_the_version_the_code_claims() {
             "{file} announces itself as {first:?}, which is not Unicode {stamp}"
         );
     }
+}
+
+#[test]
+fn white_space_is_what_the_property_list_says_for_every_code_point() {
+    let text = read("PropList.txt");
+    let mut listed = vec![false; index(MAX_CODE_POINT) + 1];
+    let mut lines = 0usize;
+    for line in text.lines() {
+        let body = line.split('#').next().unwrap_or("");
+        let fields: Vec<&str> = body.split(';').map(str::trim).collect();
+        let [range, "White_Space"] = fields.as_slice() else {
+            continue;
+        };
+        lines += 1;
+        let (low, high) = range.split_once("..").unwrap_or((range, range));
+        for code in hex(low)..=hex(high) {
+            listed[index(code)] = true;
+        }
+    }
+    assert!(
+        lines >= 10,
+        "only {lines} lines of White_Space were read - the parser stopped matching the file"
+    );
+    let wrong: Vec<String> = (0..=MAX_CODE_POINT)
+        .filter_map(|code| Some((code, char::from_u32(code)?)))
+        .filter(|&(code, character)| character::is_white_space(character) != listed[index(code)])
+        .map(|(code, _)| format!("U+{code:04X}"))
+        .collect();
+    assert!(
+        wrong.is_empty(),
+        "is_white_space disagrees with PropList.txt at {wrong:?}"
+    );
+    // The canary: the file must list some characters, or the comparison
+    // above would pass for a function that answers false everywhere.
+    assert_eq!(listed.iter().filter(|&&on| on).count(), 25);
 }
 
 #[test]

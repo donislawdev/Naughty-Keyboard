@@ -23,9 +23,12 @@
 pub enum ExitCode {
     /// The run did what it promised.
     Ok = 0,
-    /// Validation did not pass. Used by contribution checks: it says something
-    /// about the pack, not about the tool.
-    ValidationFailed = 1,
+    /// A check did not pass: the pack broke a blocking rule, so `nkb lint`
+    /// rejects it and the commands that read it refuse it, or the two texts
+    /// of `nkb tool compare` are not identical. It says something about what
+    /// was checked, not about the tool - which is what a contribution check
+    /// in somebody's pipeline branches on.
+    CheckFailed = 1,
     /// Wrong invocation: unknown command, unknown switch.
     Usage = 2,
     /// The named pack or value does not exist.
@@ -65,7 +68,7 @@ mod tests {
         // Pinned deliberately. If this test has to change, the change is
         // breaking and belongs in a release note, not in a refactor.
         assert_eq!(ExitCode::Ok.as_i32(), 0);
-        assert_eq!(ExitCode::ValidationFailed.as_i32(), 1);
+        assert_eq!(ExitCode::CheckFailed.as_i32(), 1);
         assert_eq!(ExitCode::Usage.as_i32(), 2);
         assert_eq!(ExitCode::NotFound.as_i32(), 3);
         assert_eq!(ExitCode::InsertFailed.as_i32(), 4);
@@ -78,7 +81,7 @@ mod tests {
         // on one number would make a pipeline branch on a coin toss.
         let all = [
             ExitCode::Ok,
-            ExitCode::ValidationFailed,
+            ExitCode::CheckFailed,
             ExitCode::Usage,
             ExitCode::NotFound,
             ExitCode::InsertFailed,
@@ -96,7 +99,7 @@ mod tests {
     fn site_name(code: ExitCode) -> &'static str {
         match code {
             ExitCode::Ok => "ok",
-            ExitCode::ValidationFailed => "validation-failed",
+            ExitCode::CheckFailed => "validation-failed",
             ExitCode::Usage => "usage",
             ExitCode::NotFound => "not-found",
             ExitCode::InsertFailed => "insert-failed",
@@ -119,7 +122,7 @@ mod tests {
     fn the_site_lists_every_exit_code() {
         let all = [
             ExitCode::Ok,
-            ExitCode::ValidationFailed,
+            ExitCode::CheckFailed,
             ExitCode::Usage,
             ExitCode::NotFound,
             ExitCode::InsertFailed,

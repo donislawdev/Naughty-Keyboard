@@ -327,3 +327,44 @@ pub(crate) fn print_tool_inspect_help() {
     outln!("  5  the file or standard input could not be read or holds more than");
     outln!("     1 MiB, or the answer could not be written to standard output");
 }
+
+pub(crate) fn print_tool_compare_help() {
+    let (major, minor, patch) = nkb_core::UNICODE_VERSION;
+    outln!("nkb tool compare - compare two texts");
+    outln!();
+    outln!("Usage:");
+    outln!("  nkb tool compare <first> <second> [--json]");
+    outln!("  nkb tool compare --file <file> --file <file> [--json]");
+    outln!("  <command> | nkb tool compare <second> [--json]");
+    outln!();
+    outln!("First one sentence: the texts are identical, the same after NFC (the same");
+    outln!("characters written with different code points), the same after NFKC");
+    outln!("(fullwidth letters, ligatures and the like folded into plain ones), the");
+    outln!("same but for white space at the start or the end, the same but for");
+    outln!("characters that cannot be seen, or different. Then where they differ:");
+    outln!("each character taken out of the first text, and each put in its place");
+    outln!("from the second, with its position, code point, bytes and name.");
+    outln!();
+    outln!("A text is a word or a file, in the order given, and either may be a file.");
+    outln!("With one text given and something piped in, the pipe is the first text.");
+    outln!("Texts that differ in more than 1000 characters are not listed, only");
+    outln!("judged.");
+    outln!();
+    outln!("Options:");
+    outln!("      --file <file>  Read a text from this file, at most 1 MiB");
+    outln!("      --json         Write the answer as JSON, and nothing else");
+    outln!("  -h, --help         Show this help and exit with 0");
+    outln!();
+    outln!("A text that starts with - comes after --, as in: nkb tool compare -- -1 -2");
+    outln!("Windows PowerShell 5.1 sends a pipe to a program in ASCII, so every other");
+    outln!("character arrives as a question mark. Use --file there, or PowerShell 7.");
+    outln!("Names and normalization come from Unicode {major}.{minor}.{patch}.");
+    outln!();
+    outln!("Exit codes:");
+    outln!("  0  the texts are identical");
+    outln!("  1  the texts are not identical, whatever the first sentence says");
+    outln!("  2  the command was called wrongly");
+    outln!("  3  there is no file at that path");
+    outln!("  5  a file or standard input could not be read or holds more than");
+    outln!("     1 MiB, or the answer could not be written to standard output");
+}

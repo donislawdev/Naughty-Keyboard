@@ -372,7 +372,7 @@ fn report_send(err: &mut impl Write, about: &About<'_>, outcome: SendOutcome) ->
         SendOutcome::Refused { errors } => {
             let _ = writeln!(err, "{}", browse_report::not_loaded("send", wanted, errors));
             let _ = writeln!(err, "Nothing was sent. Run `nkb lint` on it.");
-            ExitCode::ValidationFailed
+            ExitCode::CheckFailed
         }
         SendOutcome::NoSuchIndex { asked, available } => {
             say_no_such_index(err, about, asked, available)
@@ -382,7 +382,7 @@ fn report_send(err: &mut impl Write, about: &About<'_>, outcome: SendOutcome) ->
                 err,
                 "nkb send: value '{id}' describes more text than the format allows ({code})."
             );
-            ExitCode::ValidationFailed
+            ExitCode::CheckFailed
         }
         SendOutcome::RouteUnavailable { reason } => {
             let _ = writeln!(
@@ -886,10 +886,7 @@ mod tests {
                 },
                 ExitCode::IoFailed,
             ),
-            (
-                SendOutcome::Refused { errors: 2 },
-                ExitCode::ValidationFailed,
-            ),
+            (SendOutcome::Refused { errors: 2 }, ExitCode::CheckFailed),
             (
                 SendOutcome::NoSuchIndex {
                     asked: 9,
@@ -902,7 +899,7 @@ mod tests {
                     id: "huge".to_owned(),
                     code: "E026",
                 },
-                ExitCode::ValidationFailed,
+                ExitCode::CheckFailed,
             ),
             (
                 SendOutcome::RouteUnavailable {

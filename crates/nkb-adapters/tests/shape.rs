@@ -103,10 +103,11 @@ const WAYS_OUT: [(&str, usize); 9] = [
 
 /// Files generated from data. Not measured, because they are data, and checked
 /// for still saying so, so that this list cannot hide a file somebody writes.
-const GENERATED: [&str; 5] = [
+const GENERATED: [&str; 6] = [
     "crates/nkb-core/src/character/table.rs",
     "crates/nkb-core/src/graphemes/table.rs",
     "crates/nkb-core/src/ignorable/table.rs",
+    "crates/nkb-core/src/normalization/mappings.rs",
     "crates/nkb-core/src/normalization/table.rs",
     "crates/nkb-gui/src/typeface/table.rs",
 ];

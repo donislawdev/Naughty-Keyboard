@@ -213,6 +213,24 @@ pub fn category_of(code: u32) -> Category {
         .map_or(Category::Cn, |&(_, _, category)| category)
 }
 
+/// Whether the standard counts `character` as white space: the property
+/// `White_Space` of `PropList.txt`.
+///
+/// That is every space separator, the line and paragraph separators, and six
+/// controls - tab, line feed, line tabulation, form feed, carriage return and
+/// next line. Worked out from the category this module already holds rather
+/// than from a table of its own, and `tests/unicode_names.rs` compares the
+/// answer with the file for every code point, so a version of the standard
+/// that adds white space outside those categories fails there by name.
+#[must_use]
+pub fn is_white_space(character: char) -> bool {
+    matches!(character, '\u{9}'..='\u{D}' | '\u{85}')
+        || matches!(
+            category(character),
+            Category::Zs | Category::Zl | Category::Zp
+        )
+}
+
 /// The name the standard gives `character`, as `UnicodeData.txt` and the two
 /// name derivation rules of section 4.8 make it.
 ///
@@ -316,29 +334,17 @@ fn derived_prefix(code: u32) -> Option<&'static str> {
         .map(|&(_, _, prefix)| prefix)
 }
 
-/// The first Hangul syllable, `U+AC00`. Section 3.12, `SBase`.
-const SYLLABLE_BASE: u32 = 0xAC00;
-/// How many vowels there are, `VCount`.
-const VOWELS: u32 = 21;
-/// How many trailing consonants there are, the empty one included, `TCount`.
-const TRAILING: u32 = 28;
-/// How many syllables there are, `SCount`: 19 leading consonants by `NCount`.
-const SYLLABLES: u32 = 19 * VOWELS * TRAILING;
-
 /// The name of a Hangul syllable - rule NR1 of section 4.8, which spells it
 /// from the short names of its three parts in `Jamo.txt`.
 fn hangul_syllable(code: u32) -> Option<String> {
-    let index = code.checked_sub(SYLLABLE_BASE)?;
-    if index >= SYLLABLES {
-        return None;
-    }
+    let (leading, vowel, trailing) = crate::hangul::parts(code)?;
     let part = |names: &'static str, at: u32| {
         let at = usize::try_from(at).ok()?;
         names.split(',').nth(at)
     };
-    let leading = part(table::JAMO_LEADING, index / (VOWELS * TRAILING))?;
-    let vowel = part(table::JAMO_VOWEL, (index % (VOWELS * TRAILING)) / TRAILING)?;
-    let trailing = part(table::JAMO_TRAILING, index % TRAILING)?;
+    let leading = part(table::JAMO_LEADING, leading)?;
+    let vowel = part(table::JAMO_VOWEL, vowel)?;
+    let trailing = part(table::JAMO_TRAILING, trailing)?;
     Some(format!("HANGUL SYLLABLE {leading}{vowel}{trailing}"))
 }
 

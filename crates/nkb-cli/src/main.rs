@@ -271,7 +271,7 @@ fn fmt(args: &[String]) -> ExitCode {
                 "nkb fmt: '{shown}' is not a pack file this tool can read, so there is nothing to put in order."
             );
             let _ = writeln!(err, "Run `nkb lint {shown}` to see what is wrong with it.");
-            ExitCode::ValidationFailed
+            ExitCode::CheckFailed
         }
         FormatOutcome::NotFound => say_not_read("fmt", &shown, NotRead::NotFound),
         FormatOutcome::Unreadable => say_not_read("fmt", &shown, NotRead::Unreadable),
@@ -478,7 +478,7 @@ fn show(args: &[String], folders: &PackFolders) -> ExitCode {
                 err,
                 "A pack is whole or absent - {lint} to see what is wrong."
             );
-            ExitCode::ValidationFailed
+            ExitCode::CheckFailed
         }
         ShowOutcome::NotFound => {
             let mut err = crate::output::err();
@@ -582,7 +582,7 @@ fn emit(args: &[String], folders: &PackFolders) -> ExitCode {
                 err,
                 "Nothing was printed - a pack is whole or absent. Run `nkb lint` on it."
             );
-            ExitCode::ValidationFailed
+            ExitCode::CheckFailed
         }
         EmitOutcome::NotFound => {
             let mut err = crate::output::err();
@@ -607,7 +607,7 @@ fn emit(args: &[String], folders: &PackFolders) -> ExitCode {
                 err,
                 "This is a fault in the tool, not in the pack. Nothing was printed."
             );
-            ExitCode::ValidationFailed
+            ExitCode::CheckFailed
         }
     }
 }
@@ -770,7 +770,7 @@ mod tests {
     fn a_pack_that_fails_exits_one_because_that_is_what_contribution_checks_read() {
         assert_eq!(
             run(&args(&["lint", &pack("rejected", "no-format")])),
-            ExitCode::ValidationFailed
+            ExitCode::CheckFailed
         );
     }
 
@@ -820,7 +820,7 @@ mod tests {
         );
         assert_eq!(
             run(&args(&["lint", &pack("rejected", "no-format"), "--json"])),
-            ExitCode::ValidationFailed
+            ExitCode::CheckFailed
         );
         assert_eq!(
             run(&args(&["lint", "no-such-file-anywhere.toml", "--json"])),

@@ -19,9 +19,11 @@
 pub mod boundary;
 pub mod calendar;
 pub mod character;
+pub mod compare;
 pub mod counterstring;
 pub mod description;
 pub mod graphemes;
+mod hangul;
 pub mod hotkeys;
 pub mod identity;
 pub mod ignorable;
