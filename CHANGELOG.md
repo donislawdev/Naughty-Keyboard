@@ -8,6 +8,17 @@ Changes wait under Unreleased until a release, which then gets a dated section o
 
 ## [Unreleased]
 
+### Added
+
+- The Tools window, opened by **Tools** in the header of the palette. **Inspect a text** shows every
+  character of a text you type or paste: its code point, Unicode name, category and bytes, with the
+  four lengths of the text, what in it is hard to see and what Unicode normalization would do to it.
+  **Compare two texts** says whether two texts are identical, the same after normalization, or
+  different only in white space or invisible characters, and lists where they differ. The window
+  reads the clipboard only when you paste into one of its boxes.
+- `nkb tool inspect` and `nkb tool compare` give the same answers in a terminal or a script, as a
+  table or as JSON. `nkb tool compare` exits with 1 when the texts are not identical.
+
 ### Changed
 
 - `encoding-mojibake` 2.0: the value "Ideographic space in a name" is now
