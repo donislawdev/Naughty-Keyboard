@@ -1,0 +1,181 @@
+// The box a tool holds its text in (`D207`): what the tester typed or pasted,
+// drawn the way the palette draws a value, with Paste and Clear on the line
+// that names it.
+//
+// # Why not a text field (`D85`)
+//
+// The toolkit's text input copies and pastes on its own, and untouchable rule
+// 17 names the places the clipboard is used. So this box, like the query line
+// (`QueryField`), holds no text input: a focus scope hands each key press to
+// Rust, Rust keeps the text (`nkb_gui::tool_text`) and sends back what to draw.
+// Pasting is Rust's too - `Ctrl+V` or the button asks it, and Rust reads the
+// clipboard through the one door that reads it.
+//
+// What that costs: no caret to move, no selection and no input-method
+// composition. A text in a script typed through an input method is pasted.
+//
+// # Drawn as a preview, not as the text
+//
+// The text arrives as the palette's preview of it (`nkb_core::preview`): every
+// character that cannot be seen stands as the marker, and a long text as its
+// beginning and its end, with the note on the line above saying how much is
+// shown. ONE text element, wrapped anywhere, for the reason the last value's
+// band gives: segments in their own colours would not wrap. The marker is told
+// apart by its shape.
+//
+// # Nothing under the pointer moves
+//
+// The box grows with its text, down to the preview's length, so the buttons
+// stand ABOVE it: a click on Paste grows the box below the button, never the
+// button away from the pointer (the owner's point 1 of 2026-10-07).
+//
+// # One language of states (PORADNIK-GUI 10.9)
+//
+// The query line's: the edge one step brighter under the pointer, in the
+// accent with the keyboard. There is no mark for the caret - it would have to
+// stand after the last character of a wrapped line, which the toolkit does not
+// report - and the edge already says where the keyboard is.
+
+import { Tokens } from "../tokens.slint";
+import { TextSmallMuted, TextPreview } from "typography.slint";
+import { Spacer } from "chrome.slint";
+import { SmallButton } from "button.slint";
+
+export component SampleBox inherits VerticalLayout {
+    // What the box is called: the line above it, and its name to UI Automation.
+    in property <string> label;
+    // The text as the preview shows it, and whether there is any.
+    in property <string> shown;
+    in property <bool> empty: true;
+    // What the empty box says it takes.
+    in property <string> placeholder;
+    // How much of a long text the preview shows. Empty while it shows all.
+    in property <string> note;
+    in property <string> paste-label;
+    in property <string> clear-label;
+    // Asks for the keyboard each time it changes - Rust's way of saying which
+    // box the tester types in, as a window opens or a tool is chosen.
+    in property <int> focus-request;
+    out property <bool> has-focus: scope.has-focus;
+    // One key press, as `QueryField` hands it on: Rust answers whether it was
+    // the box's, so a key the box does not want travels on.
+    callback pressed(text: string, control: bool, alt: bool, shift: bool, meta: bool) -> bool;
+    callback paste();
+    callback clear();
+    // The window became, or stopped being, the active one - see `QueryField`.
+    callback window-left();
+    callback window-entered();
+
+    public function focus-box() {
+        scope.focus();
+    }
+
+    changed focus-request => {
+        scope.focus();
+    }
+
+    spacing: Tokens.space-2;
+    // Stated for `QueryField`'s reason: a column holding the box must not hand
+    // it the spare height.
+    vertical-stretch: 0;
+
+    HorizontalLayout {
+        spacing: Tokens.space-2;
+        VerticalLayout {
+            alignment: center;
+            TextSmallMuted {
+                text: root.label;
+            }
+        }
+        Spacer { }
+        VerticalLayout {
+            alignment: center;
+            TextSmallMuted {
+                text: root.note;
+                overflow: elide;
+            }
+        }
+        SmallButton {
+            text: root.paste-label;
+            action: root.paste-label;
+            clicked => {
+                root.paste();
+            }
+        }
+        SmallButton {
+            text: root.clear-label;
+            action: root.clear-label;
+            enabled: !root.empty;
+            clicked => {
+                root.clear();
+            }
+        }
+    }
+
+    Rectangle {
+        background: Tokens.surface-sample;
+        border-radius: Tokens.radius;
+        border-width: Tokens.hairline;
+        border-color: scope.has-focus ? Tokens.accent
+            : area.has-hover ? Tokens.border-strong
+            : Tokens.border;
+        height: shape.preferred-height;
+
+        scope := FocusScope {
+            accessible-role: text-input;
+            accessible-label: root.label;
+            accessible-value: root.shown;
+            key-pressed(event) => {
+                return root.pressed(event.text, event.modifiers.control, event.modifiers.alt, event.modifiers.shift, event.modifiers.meta) ? accept : reject;
+            }
+            focus-lost(reason) => {
+                if (reason == FocusReason.window-activation) {
+                    root.window-left();
+                }
+            }
+            focus-gained(reason) => {
+                if (reason == FocusReason.window-activation) {
+                    root.window-entered();
+                }
+            }
+
+            area := TouchArea {
+                mouse-cursor: MouseCursor.text;
+                clicked => {
+                    scope.focus();
+                }
+            }
+        }
+
+        shape := VerticalLayout {
+            padding-left: Tokens.space-3;
+            padding-right: Tokens.space-3;
+            padding-top: Tokens.space-2;
+            padding-bottom: Tokens.space-2;
+
+            // As tall as a line of the text it waits for, so the first
+            // character does not make the box grow and move what is under it:
+            // the placeholder in the preview's size measures it, unseen, on one
+            // line, and the placeholder stands in its middle, cut short rather
+            // than wrapped.
+            if root.empty: Rectangle {
+                height: ruler.preferred-height;
+                ruler := TextPreview {
+                    text: root.placeholder;
+                    visible: false;
+                }
+                TextSmallMuted {
+                    text: root.placeholder;
+                    overflow: elide;
+                    width: parent.width;
+                    height: parent.height;
+                }
+            }
+            if !root.empty: TextPreview {
+                text: root.shown;
+                wrap: char-wrap;
+                vertical-alignment: top;
+            }
+        }
+    }
+}

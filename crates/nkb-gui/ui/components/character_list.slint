@@ -1,0 +1,218 @@
+// A list of characters, one row each: the Tools window's inspector shows a
+// text this way, and its comparison the characters where two texts differ
+// (`D207`).
+//
+// # Only the rows in view are drawn (`slint.md` 2.67)
+//
+// A list built with `for` in a layout builds and lays out EVERY row of its
+// model, and that was measured at 0.07 to 0.09 ms a row in release: a box
+// holds up to 65 536 characters, which would be five seconds at every key.
+// So this list draws a slice. Rust hands in the rows from `first` on - those
+// in view and some around them - and the list stands each one where its
+// number puts it, `first + i` rows down. The scroll range is the whole count,
+// so the thumb and the wheel behave as if every row were there. When the view
+// moves, `viewed` tells Rust where it is, in rows, and Rust hands in another
+// slice once the view nears the edge of this one. The arithmetic is Rust's
+// (GUI rule 11): the view says where it stands and draws what it is given.
+//
+// Every row is as tall as `Tokens.character-row-height`, for that reason: a
+// row that took its height from its text would move every row under it.
+//
+// # The columns
+//
+// The headings are a row of the same shape as the rows, so a heading and its
+// column cannot come apart. The name takes the room left and is cut short
+// with the whole of it on hover (`CutText`). The first column is the number
+// of the grapheme a character starts - empty on the characters that continue
+// it, so a cluster reads as one block - or, in a comparison, which text a
+// character is in.
+//
+// A character that cannot be seen is drawn as the marker in the colour of the
+// invisible, and a byte that is not UTF-8 or a lone surrogate has its name in
+// the risk colour - and in words, which say the same thing (document 13
+// section 9).
+
+import { Tokens } from "../tokens.slint";
+import { TextBody, TextSmallMuted, TextMono, TextPreview, TextPreviewInvisible } from "typography.slint";
+import { Hairline, ScrollThumb } from "chrome.slint";
+
+// One row. The cells arrive written, so the view only places them.
+export struct CharacterRow {
+    // The grapheme's number on the first character of a cluster, or which text
+    // a character of a change is in. Empty otherwise.
+    lead: string,
+    // The character drawn alone, or the marker for one that cannot be seen.
+    shown: string,
+    // Whether `shown` stands in for a character that cannot be seen.
+    invisible: bool,
+    code-point: string,
+    name: string,
+    category: string,
+    utf8: string,
+    // A byte that is not UTF-8, or a lone surrogate.
+    broken: bool,
+    // A line across the whole row - where a change starts - held in `name`.
+    heading: bool,
+}
+
+component CharacterRowView inherits Rectangle {
+    in property <CharacterRow> item;
+    // The row of column headings: every cell in the muted role.
+    in property <bool> headings;
+
+    height: Tokens.character-row-height;
+
+    HorizontalLayout {
+        padding-left: Tokens.space-2;
+        padding-right: Tokens.space-2;
+        spacing: Tokens.space-2;
+
+        if root.item.heading: TextSmallMuted {
+            text: root.item.name;
+            overflow: elide;
+        }
+
+        if !root.item.heading: TextSmallMuted {
+            text: root.item.lead;
+            overflow: elide;
+            width: Tokens.column-grapheme;
+        }
+        // Clipped: a character wider than its cell - a ligature of a whole
+        // phrase, `U+FDFD` - must not run over the code point.
+        if !root.item.heading: Rectangle {
+            width: Tokens.column-shown;
+            clip: true;
+            if root.headings: TextSmallMuted {
+                text: root.item.shown;
+                overflow: elide;
+                width: parent.width;
+            }
+            if !root.headings && !root.item.invisible: TextPreview {
+                text: root.item.shown;
+                horizontal-alignment: center;
+                width: parent.width;
+            }
+            if !root.headings && root.item.invisible: TextPreviewInvisible {
+                text: root.item.shown;
+                horizontal-alignment: center;
+                width: parent.width;
+            }
+        }
+        if !root.item.heading && root.headings: TextSmallMuted {
+            text: root.item.code-point;
+            width: Tokens.column-code-point;
+            overflow: elide;
+        }
+        if !root.item.heading && !root.headings: TextMono {
+            text: root.item.code-point;
+            width: Tokens.column-code-point;
+        }
+        if !root.item.heading && root.headings: TextSmallMuted {
+            text: root.item.name;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+        if !root.item.heading && !root.headings: TextBody {
+            text: root.item.name;
+            color: root.item.broken ? Tokens.risk : Tokens.text-secondary;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+        if !root.item.heading: TextSmallMuted {
+            text: root.item.category;
+            width: Tokens.column-category;
+            overflow: elide;
+        }
+        if !root.item.heading && root.headings: TextSmallMuted {
+            text: root.item.utf8;
+            width: Tokens.column-utf8;
+            overflow: elide;
+        }
+        if !root.item.heading && !root.headings: TextMono {
+            text: root.item.utf8;
+            width: Tokens.column-utf8;
+            overflow: elide;
+        }
+    }
+}
+
+export component CharacterList inherits VerticalLayout {
+    // The rows from `first` on, and how many rows the whole list has.
+    in property <[CharacterRow]> rows;
+    in property <int> first;
+    in property <int> count;
+    // The headings of the columns, as a row.
+    in property <CharacterRow> columns;
+    // What the list says while it has no row.
+    in property <string> empty-text;
+    // Where the list is looked at, in rows: how far down the top of the view
+    // is, and how many rows the view holds. Both may be fractions.
+    callback viewed(float, float);
+
+    // Moves the view by `rows` rows, down for more than zero - for the keys of
+    // the box above, which has no caret to move.
+    public function scroll-by(rows: float) {
+        flick.content-y = max(min(flick.content-y - rows * Tokens.character-row-height, 0px), min(flick.height - flick.content-height, 0px));
+    }
+
+    function report() {
+        root.viewed(-flick.content-y / Tokens.character-row-height, flick.height / Tokens.character-row-height);
+    }
+
+    vertical-stretch: 1;
+
+    CharacterRowView {
+        item: root.columns;
+        headings: true;
+    }
+    Hairline { }
+
+    Rectangle {
+        vertical-stretch: 1;
+
+        flick := Flickable {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: parent.height;
+            mouse-drag-pan-enabled: false;
+            content-width: self.width;
+            content-height: root.count * Tokens.character-row-height;
+
+            for item[index] in root.rows: CharacterRowView {
+                x: 0;
+                y: (root.first + index) * Tokens.character-row-height;
+                width: flick.width;
+                item: item;
+            }
+
+            changed content-y => {
+                root.report();
+            }
+            changed height => {
+                root.report();
+            }
+        }
+
+        if flick.content-height > flick.height: ScrollThumb {
+            x: parent.width - self.width;
+            y: 0;
+            height: parent.height;
+            content: flick.content-height;
+            offset: flick.content-y;
+        }
+
+        if root.count == 0: VerticalLayout {
+            alignment: start;
+            padding: Tokens.space-2;
+            TextBody {
+                text: root.empty-text;
+                wrap: word-wrap;
+            }
+        }
+    }
+
+    init => {
+        root.report();
+    }
+}

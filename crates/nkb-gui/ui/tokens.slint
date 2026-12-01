@@ -220,6 +220,34 @@ export global Tokens {
     // for the mark after it. Not the window's width: a line as wide as the
     // window says "a sentence goes here".
     out property <length> limit-number-width: 96px;
+    // The Tools window (`D207`): the list of tools at the left, the tool at the
+    // right. The tester resizes it, like the value window, so it has a size to
+    // open at and a least size. Wide enough at the start for a character's
+    // name beside its code point and bytes, and under the 720 a small laptop
+    // screen leaves a window. The least: the list of tools, and the columns
+    // below with a name still readable beside them.
+    out property <length> tools-width: 840px;
+    out property <length> tools-height: 640px;
+    out property <length> tools-min-width: 720px;
+    out property <length> tools-min-height: 480px;
+    // The list of tools: the longest name of a tool on one line, its line
+    // under it wrapping.
+    out property <length> tools-rail-width: 200px;
+    // One row of a list of characters. Stated rather than taken from the row's
+    // text, because the list draws only the rows in view and places each by
+    // its number (`CharacterList`): a row that set its own height would move
+    // every row under it. Room for a character in the preview size, whose
+    // marks reach above and below the line.
+    out property <length> character-row-height: 28px;
+    // Its columns, each as wide as what it holds at the longest: the heading
+    // "grapheme" over a number up to 65 536, one character drawn alone,
+    // `U+10FFFF`, the heading "category" over two letters, four bytes in hex.
+    // The name takes the rest: at the least width some fifteen characters.
+    out property <length> column-grapheme: 56px;
+    out property <length> column-shown: 40px;
+    out property <length> column-code-point: 72px;
+    out property <length> column-category: 56px;
+    out property <length> column-utf8: 88px;
     // The thumb that says a list scrolls. Thin, because it is a sign rather
     // than a control - the list scrolls with the wheel and the arrow keys.
     out property <length> scroll-thumb: 4px;
