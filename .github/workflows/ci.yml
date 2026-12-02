@@ -317,10 +317,17 @@ jobs:
       - name: Build the extension
         run: python extension/build.py
 
+      # Ubuntu 24.04 keeps user namespaces from every program its AppArmor
+      # profiles do not name, and Chrome builds its sandbox from them. The
+      # Chrome for Testing that Selenium Manager downloads into the home folder
+      # has no profile, so it does not start. Lifting the restriction on the
+      # runner keeps Chrome's sandbox on, as it is for a tester, where a flag
+      # that turns the sandbox off would test another browser.
       - name: Install the screen and the keyboard
         run: |
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends xvfb openbox xdotool
+          sudo sysctl --write kernel.apparmor_restrict_unprivileged_userns=0
 
       - name: Install the browser driver
         shell: bash

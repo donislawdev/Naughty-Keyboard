@@ -165,8 +165,27 @@ def downloaded(options):
     os.environ["SE_FORCE_BROWSER_DOWNLOAD"] = "true"
 
 
+def started(start, log):
+    """A browser `start()` opened, or the reason it did not, with the end of its driver's log.
+
+    A browser that does not start says nothing about the extension, so it is a
+    run that measured nothing, not a failure of the extension.
+    """
+    from selenium.common.exceptions import WebDriverException
+
+    try:
+        return start()
+    except WebDriverException as error:
+        tail = ""
+        if log.exists():
+            tail = "\n".join(log.read_text(encoding="utf-8", errors="replace").splitlines()[-25:])
+        raise NotMeasured("the browser did not start: %s\n%s"
+                          % (str(error.msg or error).splitlines()[0], tail)) from None
+
+
 def chrome(folder, profile):
     from selenium import webdriver
+    from selenium.webdriver.chrome.service import Service
 
     options = webdriver.ChromeOptions()
     downloaded(options)
@@ -179,16 +198,21 @@ def chrome(folder, profile):
                      "--window-size=1400,900"):
         options.add_argument(argument)
     options.add_experimental_option("excludeSwitches", ["disable-extensions"])
-    return webdriver.Chrome(options=options)
+    log = Path(profile) / "chromedriver.log"
+    service = Service(log_output=str(log), service_args=["--verbose"])
+    return started(lambda: webdriver.Chrome(options=options, service=service), log)
 
 
-def firefox(folder):
+def firefox(folder, work):
     from selenium import webdriver
+    from selenium.webdriver.firefox.service import Service
 
     options = webdriver.FirefoxOptions()
     downloaded(options)
     options.set_preference("browser.shell.checkDefaultBrowser", False)
-    driver = webdriver.Firefox(options=options)
+    log = Path(work) / "geckodriver.log"
+    service = Service(log_output=str(log))
+    driver = started(lambda: webdriver.Firefox(options=options, service=service), log)
     driver.set_window_rect(0, 0, 1400, 900)
     driver.install_addon(str(folder), temporary=True)
     return driver
@@ -272,7 +296,11 @@ def press_and_check(driver, page, expected, log):
 
 def run_chrome(folder, page, expected, log):
     profile = tempfile.mkdtemp(prefix="nkb-ext-chrome-")
-    driver = chrome(folder, profile)
+    try:
+        driver = chrome(folder, profile)
+    except NotMeasured:
+        shutil.rmtree(profile, ignore_errors=True)
+        raise
     try:
         log("Chrome %s" % driver.capabilities.get("browserVersion", "?"))
         info = chrome_extension(driver)
@@ -293,14 +321,18 @@ def run_chrome(folder, page, expected, log):
 
 
 def run_firefox(folder, page, expected, log):
-    driver = firefox(folder)
+    work = tempfile.mkdtemp(prefix="nkb-ext-firefox-")
     try:
-        log("Firefox %s" % driver.capabilities.get("browserVersion", "?"))
-        # The panel is not opened here: geckodriver refuses to navigate to a
-        # page of an extension ("not allowed in this context", Firefox 161).
-        press_and_check(driver, page, expected, log)
+        driver = firefox(folder, work)
+        try:
+            log("Firefox %s" % driver.capabilities.get("browserVersion", "?"))
+            # The panel is not opened here: geckodriver refuses to navigate to a
+            # page of an extension ("not allowed in this context", Firefox 161).
+            press_and_check(driver, page, expected, log)
+        finally:
+            driver.quit()
     finally:
-        driver.quit()
+        shutil.rmtree(work, ignore_errors=True)
 
 
 RUNS = {"chrome": run_chrome, "firefox": run_firefox}
