@@ -129,6 +129,58 @@ FETCHES = {
 # An import of the module is the bridge that wasm-bindgen writes, or nothing.
 MODULE_IMPORTS = re.compile(r"__wbindgen_\w+|__wbg_\w+")
 
+# The scripts the extension writes that run in a page, beside the bridge.
+PAGE_SCRIPTS = ("field.js", "content.js")
+
+# Every member the page scripts reach, `.name` - a property they read or set,
+# a method they call - and nothing else (`D209`: the extension reads only the
+# field the tester is typing into). Every name here is used, so the list is
+# what the scripts do: a new name is an edit to this list with its reason, and
+# a name a script stops using goes from it.
+#
+# What this cannot see is which object a name is read from. `value` is here
+# for the field, and nothing in a list of names keeps a script from reading the
+# value of another element: the tests on pages (tests/fields.py) and a review
+# of every edit to this list do.
+PAGE_MEMBERS = frozenset({
+    # The field with the focus and the way to it: down the active elements of
+    # the page, its frames of the same origin and shadow roots, up to the
+    # editor that holds a rich text field. A frame of another origin is named
+    # by its origin alone.
+    "activeElement", "contentDocument", "shadowRoot", "openOrClosedShadowRoot", "dom",
+    "getRootNode", "parentElement", "isContentEditable", "isConnected", "localName", "type",
+    "disabled", "readOnly", "src", "origin", "ownerDocument", "defaultView", "Event",
+    # Typing in place of what the field holds: its whole content selected, one
+    # edit, and whether the field heard it.
+    "select", "getSelection", "selectAllChildren", "execCommand", "addEventListener",
+    "removeEventListener", "dispatchEvent",
+    # What the field holds after the edit - never asked of a password field -
+    # what the page declares about it and what the browser's checks say.
+    "value", "innerText", "maxLength", "minLength", "pattern", "min", "max", "step", "required",
+    "inputMode", "autocomplete", "validity", "valueMissing", "typeMismatch", "patternMismatch",
+    "tooLong", "tooShort", "rangeUnderflow", "rangeOverflow", "stepMismatch", "badInput",
+    "customError", "validationMessage",
+    # The extension and its module.
+    "browser", "chrome", "runtime", "getURL", "arrayBuffer", "then", "built_in_pack_ids",
+    "built_in_value_text", "field_verdict", "nkbField", "nkbFieldAdapter",
+    # The scripts' own objects: a field found, a refusal and an outcome.
+    "element", "kind", "how", "password", "refused", "limits", "failed", "message", "verdict",
+    "find", "typeInto",
+    # JavaScript itself.
+    "assign", "charCodeAt", "floor", "freeze", "from", "has", "includes", "length", "now",
+    "parse", "push",
+})
+
+# Ways to reach a member the list cannot see, and names that reach the page or
+# the person without a member: refused in a page script outright.
+COMPUTED_MEMBER = re.compile(r"(?:\?\.|(?<![\w$])(?!(?:const|let|var|return|of|in|typeof)\b)"
+                             r"[\w$]+|[)\]])\s*\[")
+TAKEN_APART = re.compile(r"\b(?:const|let|var)\s*\{")
+UNSEEN_REACH = re.compile(r"(?<![.\w$])(eval|Function|Reflect|Proxy|setTimeout|setInterval"
+                          r"|location|localStorage|sessionStorage|indexedDB|cookieStore|history"
+                          r"|navigator|opener|parent|top|frames)(?![\w$])")
+MEMBER = re.compile(r"(?<!\.)(?:\?\.|\.)(?!\.)\s*([A-Za-z_$][\w$]*)")
+
 
 class BuildError(Exception):
     """The build cannot go on, with the sentence that says why."""
@@ -332,6 +384,65 @@ def module_imports(data):
     return found
 
 
+def script_code(text):
+    """A script without its comments and with every string emptied, and how many
+    of its template literals hold an expression.
+
+    Reads a script that has no regular expression literal: a quote inside one
+    would be taken for the start of a string.
+    """
+    code = []
+    expressions = 0
+    at = 0
+    while at < len(text):
+        if text.startswith("//", at):
+            end = text.find("\n", at)
+            at = len(text) if end < 0 else end
+        elif text.startswith("/*", at):
+            end = text.find("*/", at + 2)
+            at = len(text) if end < 0 else end + 2
+        elif text[at] in "\"'`":
+            quote = text[at]
+            end = at + 1
+            while end < len(text) and text[end] != quote:
+                if text[end] == "\\":
+                    end += 1
+                elif quote == "`" and text.startswith("${", end):
+                    expressions += 1
+                end += 1
+            code.append(quote * 2)
+            at = end + 1
+        else:
+            code.append(text[at])
+            at += 1
+    return "".join(code), expressions
+
+
+def page_script_problems(folder):
+    """What the page scripts in `folder` reach that the list does not hold."""
+    problems = []
+    used = set()
+    for name in PAGE_SCRIPTS:
+        path = folder / name
+        if not path.exists():
+            problems.append("%s is missing" % name)
+            continue
+        code, expressions = script_code(path.read_text(encoding="utf-8"))
+        if expressions:
+            problems.append("%s builds a template with an expression in it" % name)
+        for pattern, what in ((COMPUTED_MEMBER, "a member by a computed name"),
+                              (TAKEN_APART, "members by taking an object apart"),
+                              (UNSEEN_REACH, None)):
+            for match in pattern.finditer(code):
+                problems.append("%s reaches %s" % (name, what or repr(match.group(1))))
+        used.update(MEMBER.findall(code))
+    for member in sorted(used - PAGE_MEMBERS):
+        problems.append("a page script reaches .%s, which PAGE_MEMBERS does not list" % member)
+    for member in sorted(PAGE_MEMBERS - used):
+        problems.append("PAGE_MEMBERS lists .%s, which no page script reaches" % member)
+    return problems
+
+
 def verify(browser, folder):
     """What stops this folder from shipping, one sentence each. Empty when nothing does.
 
@@ -385,6 +496,7 @@ def verify(browser, folder):
                 problems.append("the module imports %s from %s" % (what, where))
     else:
         problems.append("%s is missing" % MODULE)
+    problems.extend(page_script_problems(folder))
     return problems
 
 

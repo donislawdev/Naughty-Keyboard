@@ -13,9 +13,10 @@
 const ext = globalThis.browser ?? globalThis.chrome;
 
 // The files the extension puts into a page, in this order: the bridge that
-// wasm-bindgen writes for the module, then the script that finds the field.
-// Both run in the extension's own world beside the page, never in the page's.
-const PAGE_FILES = ["nkb_web.js", "content.js"];
+// wasm-bindgen writes for the module, the field adapter, then the script that
+// drives the two. All run in the extension's own world beside the page, never
+// in the page's.
+const PAGE_FILES = ["nkb_web.js", "field.js", "content.js"];
 
 /** Whether the extension's scripts already run in the tab's top frame. */
 async function loaded(tabId) {
@@ -49,7 +50,10 @@ async function typeValue(tabId) {
 
 /**
  * What happened, kept for the panel in the memory of this browser session
- * only. It names the outcome and never the value or the page.
+ * only: the verdict on what the field kept, with lengths, and what the page
+ * declares about that one field. Never the value, never what the field holds,
+ * and never the page's address - only a frame the extension could not enter
+ * is named by its origin, which the tester needs to let the extension in.
  */
 async function remember(outcome) {
   await ext.storage.session.set({ lastOutcome: outcome });

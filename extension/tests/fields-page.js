@@ -1,0 +1,197 @@
+// The code of the page extension/tests/fields.py runs the field adapter on.
+// It plays the pages the adapter meets - a field that drops keys, one that
+// takes out letters as they arrive, one that refuses every edit, one that
+// keeps three units, one that a framework keeps in upper case - and runs one
+// case at a time: puts the old text back, gives a field the focus, runs the
+// adapter the way content.js does and says what the field holds after.
+
+"use strict";
+
+let nkb = null;
+let passwordReads = 0;
+
+const byId = (id) => document.getElementById(id);
+
+// The getter and setter of an input's value as the browser defines them, for
+// the reads of this page that must not count as the adapter's.
+const nativeValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+
+// The password field counts every read of its value: the adapter must make
+// none. A page could do the same to learn what an extension reads.
+Object.defineProperty(byId("password"), "value", {
+  get() {
+    passwordReads += 1;
+    return nativeValue.get.call(this);
+  },
+  set(text) {
+    nativeValue.set.call(this, text);
+  },
+});
+
+byId("keys").addEventListener("keydown", (event) => {
+  if (event.key.length === 1 && !/[0-9]/.test(event.key)) {
+    event.preventDefault();
+  }
+});
+byId("digits").addEventListener("input", (event) => {
+  event.target.value = event.target.value.replace(/[^0-9]/g, "");
+});
+byId("refuses").addEventListener("beforeinput", (event) => event.preventDefault());
+byId("slices").addEventListener("input", (event) => {
+  event.target.value = event.target.value.slice(0, 3);
+});
+
+// A field a framework keeps: what it shows is the state, and the state is
+// what arrived, in upper case.
+let upperState = "";
+byId("upper").addEventListener("input", (event) => {
+  upperState = event.target.value.toUpperCase();
+  event.target.value = upperState;
+});
+
+// A frame of another origin: the same server under another name.
+const otherLoaded = new Promise((done) => byId("other").addEventListener("load", done, { once: true }));
+byId("other").src = "http://localhost:" + location.port + "/frame.html";
+
+function shadowWith(hostId, mode, markup) {
+  const root = byId(hostId).attachShadow({ mode });
+  root.innerHTML = markup;
+  return root;
+}
+const openRoot = shadowWith("open-host", "open", "<input>");
+const openEditorRoot = shadowWith("open-editor-host", "open", "<div contenteditable='true'>old</div>");
+const closedRoot = shadowWith("closed-host", "closed", "<input>");
+
+const EDITABLE = "old <b>text</b>";
+const EDITOR = "<p>first <span id='inner' tabindex='0'>inner</span></p><p>second</p>";
+
+function formField(element) {
+  return {
+    element,
+    reset(old) {
+      nativeValue.set.call(element, old);
+    },
+    holds: () => nativeValue.get.call(element),
+  };
+}
+
+function areaField(element) {
+  return {
+    element,
+    reset(old) {
+      element.value = old;
+    },
+    holds: () => element.value,
+  };
+}
+
+function editableField(element, host, markup) {
+  return {
+    element,
+    reset() {
+      host.innerHTML = markup;
+    },
+    holds: () => host.innerText,
+  };
+}
+
+const targets = {
+  text: () => formField(byId("text")),
+  area: () => areaField(byId("area")),
+  five: () => formField(byId("five")),
+  three: () => formField(byId("three")),
+  four: () => formField(byId("four")),
+  "area-three": () => areaField(byId("area-three")),
+  number: () => formField(byId("number")),
+  date: () => formField(byId("date")),
+  email: () => formField(byId("email")),
+  password: () => formField(byId("password")),
+  "read-only": () => ({ element: byId("read-only"), reset() {}, holds: () => byId("read-only").value }),
+  check: () => ({ element: byId("check"), reset() {}, holds: () => String(byId("check").checked) }),
+  choice: () => ({ element: byId("choice"), reset() {}, holds: () => byId("choice").value }),
+  keys: () => formField(byId("keys")),
+  digits: () => formField(byId("digits")),
+  refuses: () => formField(byId("refuses")),
+  slices: () => formField(byId("slices")),
+  upper: () => formField(byId("upper")),
+  pattern: () => formField(byId("pattern")),
+  editable: () => editableField(byId("editable"), byId("editable"), EDITABLE),
+  inner: () => {
+    const field = editableField(null, byId("editor"), EDITOR);
+    const reset = field.reset;
+    field.reset = () => {
+      reset();
+      field.element = byId("inner");
+    };
+    return field;
+  },
+  frame: () => formField(byId("frame").contentDocument.getElementById("inner-field")),
+  other: () => ({ element: byId("other"), reset() {}, holds: () => "" }),
+  // A document in design mode, whose head is editable too: the field is its
+  // body, and the head keeps its title.
+  design: () => {
+    const inside = byId("design").contentDocument;
+    return {
+      element: byId("design"),
+      reset() {
+        inside.body.innerHTML = "<p>old</p>";
+      },
+      holds: () => inside.title + "|" + inside.body.innerText,
+    };
+  },
+  "open-shadow": () => formField(openRoot.querySelector("input")),
+  "open-shadow-editor": () => {
+    const editor = openEditorRoot.querySelector("div");
+    return editableField(editor, editor, "old");
+  },
+  "closed-shadow": () => formField(closedRoot.querySelector("input")),
+  nothing: () => ({ element: null, reset() {}, holds: () => "" }),
+};
+
+/** Waits for the module and for the frames. */
+async function ready() {
+  await wasm_bindgen({ module_or_path: "nkb_web_bg.wasm" });
+  nkb = wasm_bindgen;
+  await otherLoaded;
+  for (const frame of [byId("frame"), byId("design")]) {
+    if (frame.contentDocument?.readyState !== "complete" || !frame.contentDocument.body) {
+      await new Promise((done) => frame.addEventListener("load", done, { once: true }));
+    }
+  }
+  byId("design").contentDocument.designMode = "on";
+  return true;
+}
+
+/** What the field named `name` holds now, read the way the page reads it. */
+function holdsOf(name) {
+  return targets[name]().holds();
+}
+
+/**
+ * One case: `old` back in the field named `name`, the focus on it, `text`
+ * typed by the adapter. Says what the adapter answered, what the field held
+ * before and holds after, how often the adapter read the password field and
+ * what the text beside the editor says - as JSON text, which writes a lone
+ * surrogate as an escape: the driver cannot hand one over in a string.
+ */
+function run(name, text, old) {
+  return JSON.stringify(runCase(name, text, old));
+}
+
+function runCase(name, text, old) {
+  const target = targets[name]();
+  target.reset(old);
+  const before = target.holds();
+  document.activeElement?.blur();
+  target.element?.focus();
+  passwordReads = 0;
+  const field = nkbFieldAdapter.find(document, (element) => element.shadowRoot);
+  const outcome = field.refused ? field : nkbFieldAdapter.typeInto(field, text, nkb);
+  return {
+    outcome,
+    before,
+    holds: target.holds(),
+    reads: passwordReads,
+    beside: byId("beside").textContent,
+  };
+}

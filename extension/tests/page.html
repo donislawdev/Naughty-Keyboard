@@ -1,6 +1,8 @@
 <!doctype html>
-<!-- The page extension/tests/browser.py types into: one field for the value,
-     one for the control that keys reach the browser. -->
+<!-- The page extension/tests/browser.py presses the shortcut on: one field for
+     the control that keys reach the browser, and the fields a press may land
+     in. One page for all of them, because the press grants the extension this
+     page and a new page takes the grant away. page.js builds the rest. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -9,5 +11,11 @@
 <body>
 <p><label>Value <input id="field" size="60"></label></p>
 <p><label>Control <input id="control" size="60"></label></p>
+<p><label>Five <input id="five" maxlength="5"></label></p>
+<p><label>Read only <input id="read-only" readonly value="kept"></label></p>
+<p><label>Date <input id="date" type="date"></label></p>
+<p><iframe id="frame" title="frame" srcdoc="<input id='inner'>"></iframe></p>
+<div id="closed"></div>
+<script src="page.js"></script>
 </body>
 </html>

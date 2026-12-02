@@ -269,10 +269,11 @@ jobs:
           echo "The command line program behaves as documented."
 
   # The browser extension: its module built for WebAssembly, the two folders a
-  # browser loads, and a press of its shortcut in Chrome and in Firefox on a
-  # screen without a monitor. The press is the only way to reach a shortcut of
-  # an extension, and what gives the extension the page. Why each step is as it
-  # is: extension/build.py and extension/tests/browser.py.
+  # browser loads, its field adapter on every kind of field, and a press of its
+  # shortcut in Chrome and in Firefox on a screen without a monitor. The press
+  # is the only way to reach a shortcut of an extension, and what gives the
+  # extension the page. Why each step is as it is: extension/build.py,
+  # extension/tests/fields.py and extension/tests/browser.py.
   extension:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -334,6 +335,12 @@ jobs:
         run: |
           python -m venv "$RUNNER_TEMP/browser-venv"
           "$RUNNER_TEMP/browser-venv/bin/python" -m pip install --disable-pip-version-check --quiet --requirement extension/tests/requirements.txt
+
+      - name: Type into every kind of field in Chrome and in Firefox
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: |
+          "$RUNNER_TEMP/browser-venv/bin/python" extension/tests/fields.py
 
       - name: Press the shortcut in Chrome and in Firefox
         env:

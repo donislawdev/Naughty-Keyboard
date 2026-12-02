@@ -3,15 +3,15 @@
 // Put here by the background after the press, never by a rule that matches
 // pages, so it is in no page the tester did not press a shortcut in.
 //
-// It finds the field the tester is typing into and types a value into it the
-// way the browser types what the tester pastes: one edit, which the page hears
-// as input and the tester can undo with one Ctrl+Z (measured in both browsers
-// on 2026-12-02, stage 0 of the extension).
+// It loads the module, picks the value and hands both to the field adapter
+// (field.js), which finds the field, types the value in and reads back what
+// the field kept.
 
 "use strict";
 
 (() => {
   const ext = globalThis.browser ?? globalThis.chrome;
+  const adapter = globalThis.nkbFieldAdapter;
 
   // The module's file, which the manifest lets this script read. It is part of
   // the extension, so reading it reaches no further than the extension itself.
@@ -20,10 +20,6 @@
   // A day of the calendar in milliseconds: the module counts days in UTC from
   // 1970-01-01, as the program does.
   const DAY_MS = 86400000;
-
-  // The fields text can be typed into. An input of any other type takes a
-  // value of its own kind (a date, a colour, a number) or none.
-  const TEXT_INPUTS = new Set(["text", "search", "email", "url", "tel", "password"]);
 
   let module = null;
 
@@ -37,66 +33,18 @@
   }
 
   /**
-   * The element with the focus, followed into frames of the page's own origin
-   * and into open shadow roots. Followed from the top rather than asked where
-   * the focus is: after a click in the extension's panel the page has no focus,
-   * and the field it had is still its active element.
+   * The shadow root of an element, closed or open. An extension may see into a
+   * closed one, which a page's own code cannot: Chrome through `dom`, Firefox
+   * through a property only content scripts have.
    */
-  //
-  // Elements are told apart by their tag, not with `instanceof`: an element in
-  // a frame was made by the frame's window, whose classes are not this one's.
-  function focusedElement() {
-    let element = document.activeElement;
-    for (;;) {
-      if (element?.localName === "iframe" || element?.localName === "frame") {
-        let inner = null;
-        try {
-          inner = element.contentDocument;
-        } catch {
-          inner = null;
-        }
-        if (!inner) {
-          return { frame: element };
-        }
-        element = inner.activeElement;
-      } else if (element?.shadowRoot?.activeElement) {
-        element = element.shadowRoot.activeElement;
-      } else {
-        return { element };
-      }
-    }
-  }
-
-  /** Why text cannot go into this element, or nothing when it can. */
-  function refusal(element) {
-    if (!element) {
-      return "no-field";
-    }
-    if (element.localName === "input" && !TEXT_INPUTS.has(element.type)) {
-      return "not-text";
-    }
-    if (element.localName === "input" || element.localName === "textarea") {
-      return element.disabled || element.readOnly ? "read-only" : null;
-    }
-    // An editor that is not a form field - a page made editable, a rich text
-    // editor - says so itself.
-    return element.isContentEditable ? null : "no-field";
-  }
-
-  /** Types `text` where the caret is, replacing the selection. */
-  function typeInto(element, text) {
-    const typed = element.ownerDocument.execCommand("insertText", false, text);
-    return typed ? { typed: true } : { refused: "not-typed" };
+  function shadowRootOf(element) {
+    return ext.dom?.openOrClosedShadowRoot?.(element) ?? element.openOrClosedShadowRoot ?? element.shadowRoot;
   }
 
   async function typeFirstValue() {
-    const found = focusedElement();
-    if (found.frame) {
-      return { refused: "other-origin-frame" };
-    }
-    const why = refusal(found.element);
-    if (why) {
-      return { refused: why };
+    const field = adapter.find(document, shadowRootOf);
+    if (field.refused) {
+      return field;
     }
     let nkb;
     try {
@@ -110,7 +58,7 @@
     if (text === undefined) {
       return { refused: "no-value" };
     }
-    return typeInto(found.element, text);
+    return adapter.typeInto(field, text, nkb);
   }
 
   globalThis.nkbField = Object.freeze({ typeFirstValue });

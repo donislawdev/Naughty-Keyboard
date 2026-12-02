@@ -103,7 +103,11 @@ pub fn compare(first: &[Item], second: &[Item]) -> Comparison {
     }
 }
 
-fn verdict(first: &[Item], second: &[Item]) -> Verdict {
+/// The verdict alone, without the changes: for a caller that does not show
+/// where two texts differ, such as the verdict on what a field kept
+/// ([`crate::kept`]), which would otherwise pay for a search it throws away.
+#[must_use]
+pub fn verdict(first: &[Item], second: &[Item]) -> Verdict {
     if first == second {
         return Verdict::Identical;
     }

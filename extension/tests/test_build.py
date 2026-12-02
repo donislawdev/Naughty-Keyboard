@@ -15,6 +15,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location("build", HERE.parent / "build.py")
@@ -175,6 +176,25 @@ class TheCheck(unittest.TestCase):
             folder = self.folder()
             folder.edit_manifest(change)
             self.assertEqual(len(folder.problems()), 1, folder.problems())
+
+    def test_a_page_script_that_reaches_past_its_list_is_refused(self):
+        for reach in ("document.cookie;", "element.textContent;", "document.querySelectorAll('input');",
+                      "element[name];", "globalThis?.['x'];", "const { cookie } = document;",
+                      "eval('x');", "String(location);", "`${element}`;", "String(navigator);"):
+            for script in build.PAGE_SCRIPTS:
+                folder = self.folder()
+                folder.append(script, "\n%s\n" % reach)
+                self.assertEqual(len(folder.problems()), 1, (script, reach, folder.problems()))
+
+    def test_comments_and_strings_reach_nothing(self):
+        folder = self.folder()
+        folder.append("field.js", "\n// document.cookie, location\n/* element[name] */\n"
+                                  "const words = ['location', \"cookie\", `top`];\n")
+        self.assertEqual(folder.problems(), [])
+
+    def test_a_listed_name_no_script_reaches_is_refused(self):
+        with mock.patch.object(build, "PAGE_MEMBERS", build.PAGE_MEMBERS | {"cookie"}):
+            self.assertEqual(len(self.folder().problems()), 1)
 
     def test_a_module_that_imports_from_the_system_is_refused(self):
         folder = self.folder(module=wasm_importing(BRIDGE_IMPORT, ("wasi_snapshot_preview1", "fd_write")))

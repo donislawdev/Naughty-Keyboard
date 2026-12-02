@@ -17,7 +17,14 @@ What it requires:
 - the side panel lists all fourteen actions (in Chrome: geckodriver opens no page
   of an extension, so Firefox's panel waits for the tests of the panel itself),
 - the press types the first value of the first built-in pack into the field,
-  exactly - the value read from the pack file by Python, not by the extension.
+  exactly - the value read from the pack file by Python, not by the extension,
+- and, pressed again with the focus elsewhere on the same page, cuts it at the
+  limit of a field that declares one, types it into a frame of the page's
+  origin and behind a closed shadow root, leaves a read-only field alone and
+  puts it into a date field with the events the page hears. The many cases of
+  the field adapter run in fields.py, without the extension: here the content
+  script runs in the extension's own world, which is what these few cases are
+  for.
 
 Two controls run first, and without them the run means nothing (exit code 2):
 
@@ -87,19 +94,21 @@ def expected_value():
 # ---- the page -------------------------------------------------------------------------
 
 def serve():
-    page = (HERE / "page.html").read_bytes()
+    # The page names its encoding itself, in its first lines.
+    files = {"/page.html": "text/html", "/page.js": "text/javascript"}
 
     class Handler(http.server.BaseHTTPRequestHandler):
         def do_GET(self):
-            if self.path.split("?", 1)[0] != "/page.html":
+            path = self.path.split("?", 1)[0]
+            if path not in files:
                 self.send_error(404)
                 return
+            body = (HERE / path.lstrip("/")).read_bytes()
             self.send_response(200)
-            # The page names its encoding itself, in its first lines.
-            self.send_header("Content-Type", "text/html")
-            self.send_header("Content-Length", str(len(page)))
+            self.send_header("Content-Type", files[path])
+            self.send_header("Content-Length", str(len(body)))
             self.end_headers()
-            self.wfile.write(page)
+            self.wfile.write(body)
 
         def log_message(self, *args):
             pass
@@ -250,17 +259,39 @@ def chrome_set_shortcut(driver, extension_id, command, chord):
 
 # ---- the checks -----------------------------------------------------------------------
 
-def field_value(driver, element_id):
-    return driver.execute_script("return document.getElementById(arguments[0]).value", element_id)
+def field_value(driver, name):
+    return driver.execute_script("return holds(arguments[0])", name)
 
 
-def wait_value(driver, element_id, wanted, seconds=8.0):
+def wait_for(read, wanted, seconds=8.0):
     deadline = time.monotonic() + seconds
-    value = field_value(driver, element_id)
+    value = read()
     while value != wanted and time.monotonic() < deadline:
         time.sleep(0.2)
-        value = field_value(driver, element_id)
+        value = read()
     return value
+
+
+def wait_value(driver, name, wanted, seconds=8.0):
+    return wait_for(lambda: field_value(driver, name), wanted, seconds)
+
+
+def presses(expected):
+    """The fields pressed after the first, with what each must hold after.
+
+    The read-only field comes before a field that changes, so the wait for
+    that one also waits for the press on it, and it is looked at again at the
+    end.
+    """
+    return [
+        ("read-only", "kept"),
+        # A limit the field declares cuts the value.
+        ("five", expected[:5]),
+        # A frame of the page's own origin.
+        ("frame", expected),
+        # A closed shadow root, which a page's own code cannot see into.
+        ("closed", expected),
+    ]
 
 
 def panel_rows(driver, address):
@@ -292,6 +323,27 @@ def press_and_check(driver, page, expected, log):
     log("press: the field holds %r" % got)
     if got != expected:
         raise Red("Alt+Shift+N typed %r, the pack holds %r" % (got, expected))
+
+    problems = []
+    for name, wanted in presses(expected):
+        driver.execute_script("focusOn(arguments[0])", name)
+        xdo("key", "--clearmodifiers", "alt+shift+n")
+        got = wait_value(driver, name, wanted)
+        log("press in %s: it holds %r" % (name, got))
+        if got != wanted:
+            problems.append("%s holds %r, not %r" % (name, got, wanted))
+    # A date field takes no text: the value goes in the way a page's code puts
+    # it, and the page hears the events the extension sends from its world.
+    driver.execute_script("focusOn('date')")
+    xdo("key", "--clearmodifiers", "alt+shift+n")
+    heard = wait_for(lambda: driver.execute_script("return heardOnDate()"), ["input", "change"])
+    log("press in date: it heard %r and holds %r" % (heard, field_value(driver, "date")))
+    if heard != ["input", "change"]:
+        problems.append("the date field heard %r" % heard)
+    if field_value(driver, "read-only") != "kept":
+        problems.append("the read-only field changed to %r" % field_value(driver, "read-only"))
+    if problems:
+        raise Red("; ".join(problems))
 
 
 def run_chrome(folder, page, expected, log):

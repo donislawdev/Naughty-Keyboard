@@ -15,7 +15,8 @@
 //! The functions marked `#[wasm_bindgen]` below, and nothing else. A script
 //! calls each by its name here, unchanged, so one search finds both the
 //! function and every call of it. Each takes and returns plain values -
-//! strings and numbers - so the JavaScript side holds no state of this module
+//! strings, numbers and arrays of numbers, and JSON text where an answer has
+//! parts - so the JavaScript side holds no state of this module
 //! between two calls.
 //!
 //! # What this package must never do
@@ -31,7 +32,10 @@
 
 use nkb_adapters::{BUILT_IN_PACKS, TomlPackFormat};
 use nkb_app::PackFormat;
+use nkb_core::boundary::Sizes;
 use nkb_core::calendar::Day;
+use nkb_core::inspect::items_of_utf16;
+use nkb_core::kept::Kept;
 use wasm_bindgen::prelude::wasm_bindgen;
 
 /// The identifiers of the packs built into the extension, in the order the
@@ -66,6 +70,61 @@ pub fn built_in_value_text(pack: &str, index: u32, today: i32) -> Option<String>
     let value = parsed.values.get(usize::try_from(index).ok()?)?;
     let day = Day::from_days_since_1970(i64::from(today));
     value.definition.on(day).materialise().ok()
+}
+
+/// What a field holds, `kept`, said of the value typed into it, `sent`: the
+/// verdict of [`nkb_core::kept::kept`], as JSON text.
+///
+/// Both texts come as UTF-16 code units, the numbers `charCodeAt` gives. A
+/// field can hold the first unit of a character without the second, and a
+/// JavaScript string handed over as text arrives with that unit replaced.
+/// `limit` is the field's `maxLength` - nothing, `undefined` in JavaScript,
+/// when the field declares none.
+///
+/// The object always has `verdict`, a word of [`word`]. For a cut it also has
+/// `kept` and `sent`, each with `graphemes`, `code_points`, `utf16_units` and
+/// `bytes`, and `inside_grapheme` and `splits_pair`.
+#[wasm_bindgen]
+#[must_use]
+pub fn field_verdict(sent: &[u16], kept: &[u16], limit: Option<u32>) -> String {
+    let limit = limit.and_then(|limit| usize::try_from(limit).ok());
+    let found = nkb_core::kept::kept(&items_of_utf16(sent), &items_of_utf16(kept), limit);
+    let verdict = word(found);
+    match found {
+        Kept::CutAtLimit(cut) | Kept::Cut(cut) => format!(
+            r#"{{"verdict":"{verdict}","kept":{},"sent":{},"inside_grapheme":{},"splits_pair":{}}}"#,
+            sizes_json(cut.kept),
+            sizes_json(cut.sent),
+            cut.inside_grapheme,
+            cut.splits_pair,
+        ),
+        _ => format!(r#"{{"verdict":"{verdict}"}}"#),
+    }
+}
+
+/// The word a script reads for a verdict. The rungs the comparer shares with
+/// `nkb tool compare` carry its words, so a tester who uses both reads one
+/// word for one thing.
+const fn word(kept: Kept) -> &'static str {
+    match kept {
+        Kept::Identical => "identical",
+        Kept::CutAtLimit(_) => "cut-at-limit",
+        Kept::SameAfterNfc => "same-after-nfc",
+        Kept::SameAfterNfkc => "same-after-nfkc",
+        Kept::WhiteSpaceAtEnds => "white-space-at-ends",
+        Kept::Invisible => "invisible-characters",
+        Kept::LineBreaksAsSpaces => "line-breaks-as-spaces",
+        Kept::Empty => "empty",
+        Kept::Cut(_) => "cut",
+        Kept::Different => "different",
+    }
+}
+
+fn sizes_json(sizes: Sizes) -> String {
+    format!(
+        r#"{{"graphemes":{},"code_points":{},"utf16_units":{},"bytes":{}}}"#,
+        sizes.graphemes, sizes.code_points, sizes.utf16_units, sizes.bytes
+    )
 }
 
 #[cfg(test)]
@@ -128,6 +187,80 @@ mod tests {
                 );
             }
         }
+    }
+
+    fn units(text: &str) -> Vec<u16> {
+        text.encode_utf16().collect()
+    }
+
+    fn verdict_of(sent: &str, kept: &str, limit: Option<u32>) -> String {
+        field_verdict(&units(sent), &units(kept), limit)
+    }
+
+    #[test]
+    fn every_verdict_has_its_own_word() {
+        let words: Vec<String> = [
+            ("abc", "abc", None),
+            ("abcdef", "abc", Some(3)),
+            ("cafe\u{301}", "caf\u{E9}", None),
+            ("\u{FB01}le", "file", None),
+            (" abc", "abc", None),
+            ("a\u{200B}b", "ab", None),
+            ("one\ntwo", "one two", None),
+            ("abc", "", None),
+            ("abcdef", "abc", None),
+            ("abc", "abd", None),
+        ]
+        .into_iter()
+        .map(|(sent, kept, limit)| verdict_of(sent, kept, limit))
+        .map(|json| {
+            let start = json.find(r#""verdict":""#).expect("a verdict") + 11;
+            json.get(start..)
+                .and_then(|rest| rest.split('"').next())
+                .expect("a word")
+                .to_owned()
+        })
+        .collect();
+        assert_eq!(
+            words,
+            [
+                "identical",
+                "cut-at-limit",
+                "same-after-nfc",
+                "same-after-nfkc",
+                "white-space-at-ends",
+                "invisible-characters",
+                "line-breaks-as-spaces",
+                "empty",
+                "cut",
+                "different",
+            ]
+        );
+    }
+
+    #[test]
+    fn a_cut_says_how_much_of_the_value_the_field_kept() {
+        assert_eq!(
+            verdict_of("Kowalski ", "Kowalski", Some(8)),
+            concat!(
+                r#"{"verdict":"cut-at-limit","#,
+                r#""kept":{"graphemes":8,"code_points":8,"utf16_units":8,"bytes":8},"#,
+                r#""sent":{"graphemes":9,"code_points":9,"utf16_units":9,"bytes":9},"#,
+                r#""inside_grapheme":false,"splits_pair":false}"#,
+            )
+        );
+        assert_eq!(
+            verdict_of("abc", "abc", Some(3)),
+            r#"{"verdict":"identical"}"#
+        );
+    }
+
+    #[test]
+    fn the_first_unit_of_a_pair_arrives_as_itself() {
+        // What a page's `slice(0, 3)` leaves of "ab" and an emoji.
+        let found = field_verdict(&units("ab\u{1F600}"), &[0x61, 0x62, 0xD83D], Some(3));
+        assert!(found.contains(r#""splits_pair":true"#), "{found}");
+        assert!(found.contains(r#""utf16_units":3"#), "{found}");
     }
 
     #[test]
