@@ -7,9 +7,11 @@ name: OSV-Scanner
 # database: OSV carries the RustSec advisories that cargo-deny reads, and the
 # GitHub advisories and others beside them.
 #
-# What is read. Every lock file the walk finds, today two. Cargo.lock is the tree
-# the programs are built from. .github/scripts/requirements.txt pins the Semgrep
-# engine and nothing else, because pip chooses the rest when that job runs.
+# What is read. Every lock file the walk finds, today three. Cargo.lock is the
+# tree the programs are built from. .github/scripts/requirements.txt pins the
+# Semgrep engine and nothing else, because pip chooses the rest when that job
+# runs, and extension/tests/requirements.txt pins the driver of the browser
+# extension's tests the same way.
 # --no-resolve keeps the scanner to what a file pins. Without it the scanner works
 # out that tree by itself, and measured on 2026-10-14 it named versions older
 # than the ones pip installs and eleven advisories against them. The rest of the
@@ -160,3 +162,4 @@ jobs:
           python3 .github/scripts/osv_gate.py .osv-run/osv.json
           --root /github/workspace
           --expect Cargo.lock --expect .github/scripts/requirements.txt
+          --expect extension/tests/requirements.txt

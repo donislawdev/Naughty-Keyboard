@@ -1,0 +1,18 @@
+{
+  "extName": {
+    "message": "Naughty Keyboard",
+    "description": "The extension's name, as the browser and the stores show it."
+  },
+  "extDescription": {
+    "message": "Test values that break software, typed into the field you are on with one shortcut.",
+    "description": "The one line under the name in the browser's list of extensions and in the stores."
+  },
+  "panelShortcuts": {
+    "message": "Shortcuts",
+    "description": "Heading of the list of actions and their shortcuts in the side panel."
+  },
+  "panelNotSet": {
+    "message": "not set",
+    "description": "Beside an action in the side panel when the browser gives it no shortcut."
+  }
+}

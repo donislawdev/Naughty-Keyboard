@@ -115,3 +115,20 @@ updates:
     open-pull-requests-limit: 1
     commit-message:
       prefix: "chore(ci)"
+
+  # ---- The browser driver of the extension's tests ------------------------------------
+  # One pinned package in extension/tests/requirements.txt: Selenium, which drives
+  # Chrome and Firefox in the extension job of ci.yml and downloads the browsers
+  # themselves. A newer release arrives as a pull request, and the extension job on
+  # it presses the shortcut in both browsers with the new driver. The same week of
+  # waiting as above.
+  - package-ecosystem: "pip"
+    directory: "/extension/tests"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 1
+    commit-message:
+      prefix: "chore(ci)"

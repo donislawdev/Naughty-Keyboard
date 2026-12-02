@@ -397,8 +397,9 @@ pub const UNNAMED_WINDOW: WindowRef = WindowRef(u64::MAX);
 /// unnamed windows are equal (a Wayland session, where the route types into
 /// whatever has the focus and has no other answer to give). macOS compares the
 /// application here and its window with the round trip that paces the send
-/// (`macos/send.rs`, R02).
-#[cfg_attr(target_os = "macos", allow(dead_code))]
+/// (`macos/send.rs`, R02), and the browser extension's module, built for
+/// WebAssembly, sends nothing at all.
+#[cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))]
 pub(crate) fn still_in_front(target: WindowRef, front: Option<WindowRef>) -> bool {
     front == Some(target)
 }

@@ -267,3 +267,69 @@ jobs:
           code=$?
           [ "$code" -eq 3 ] || fail "nkb lint of a missing file exited $code, expected 3."
           echo "The command line program behaves as documented."
+
+  # The browser extension: its module built for WebAssembly, the two folders a
+  # browser loads, and a press of its shortcut in Chrome and in Firefox on a
+  # screen without a monitor. The press is the only way to reach a shortcut of
+  # an extension, and what gives the extension the page. Why each step is as it
+  # is: extension/build.py and extension/tests/browser.py.
+  extension:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Rust
+        uses: ./.github/actions/setup-rust
+        with:
+          targets: wasm32-unknown-unknown
+          system-libraries: "false"
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.15"
+
+      # The tool that writes the JavaScript half of the bridge has to be the
+      # version of the crate in Cargo.lock, so the version is read from there
+      # and a Dependabot bump of the crate brings the tool with it.
+      - name: Install wasm-bindgen
+        shell: bash
+        run: |
+          version="$(python -c 'import tomllib
+          lock = tomllib.load(open("Cargo.lock", "rb"))
+          print(*{p["version"] for p in lock["package"] if p["name"] == "wasm-bindgen"})')"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
+            echo "::error::Cargo.lock holds no single version of wasm-bindgen: '$version'."
+            exit 1
+          }
+          echo "wasm-bindgen $version"
+          cargo install wasm-bindgen-cli --version "$version" --locked
+
+      - name: Test the build script
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: python -m unittest discover -s extension/tests -p "test_*.py"
+
+      - name: Build the extension
+        run: python extension/build.py
+
+      - name: Install the screen and the keyboard
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends xvfb openbox xdotool
+
+      - name: Install the browser driver
+        shell: bash
+        run: |
+          python -m venv "$RUNNER_TEMP/browser-venv"
+          "$RUNNER_TEMP/browser-venv/bin/python" -m pip install --disable-pip-version-check --quiet --requirement extension/tests/requirements.txt
+
+      - name: Press the shortcut in Chrome and in Firefox
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: |
+          "$RUNNER_TEMP/browser-venv/bin/python" -W ignore::DeprecationWarning extension/tests/browser.py

@@ -51,6 +51,10 @@ const CHARACTER_NAMES_DIR: &str = "crates/nkb-core/src/character";
 /// scripts are Python and the pins are a `.txt`, and both are read.
 const CI_SCRIPTS_DIR: &str = ".github/scripts";
 
+/// The tests of the browser extension, which pin the package that drives the
+/// two browsers the way the CI scripts pin theirs.
+const EXTENSION_TESTS_DIR: &str = "extension/tests";
+
 /// What the site generator writes next to the website's source under `web/`.
 /// Never tracked, there after every local build, and made of the same pages
 /// the source already says - reading it would report each finding twice.
@@ -114,6 +118,8 @@ pub enum Syntax {
     /// catalogue's own sentences, which follow the pack format's rules
     /// (`D31`) and not this repository's.
     Json,
+    /// The scripts of the browser extension in `extension/`.
+    JavaScript,
 }
 
 /// Which comments may run together into one block. Only line comments of the
@@ -190,18 +196,8 @@ fn lex_c_like(source: &str, rust: bool) -> Lexed {
         if c == '\n' {
             line += 1;
             i += 1;
-        } else if at(&s, i, "//") {
-            let end = line_end(&s, i);
-            let text: String = s[i..end].iter().collect();
-            out.comments.push(line_comment(line, &text));
-            out.skipped.push((i, end));
-            i = end;
-        } else if at(&s, i, "/*") {
-            let end = block_comment_end(&s, i, rust);
-            let text: String = s[i..end].iter().collect();
-            out.comments.push(block_comment(line, &text));
-            out.skipped.push((i, end));
-            line += count_newlines(&s[i..end]);
+        } else if let Some((end, lines)) = comment_at(&s, i, line, rust, &mut out) {
+            line += lines;
             i = end;
         } else if let Some((open, hashes)) = raw_string_open(&s, i).filter(|_| rust && !after_ident)
         {
@@ -238,6 +234,33 @@ fn lex_c_like(source: &str, rust: bool) -> Lexed {
         }
     }
     out
+}
+
+/// The `//` or `/* */` comment that starts at `i`, if one does, recorded in
+/// `out`. Returns the index just past it and the newlines it crossed. Block
+/// comments nest when `nested` is true, as Rust's do.
+fn comment_at(
+    s: &[char],
+    i: usize,
+    line: usize,
+    nested: bool,
+    out: &mut Lexed,
+) -> Option<(usize, usize)> {
+    if at(s, i, "//") {
+        let end = line_end(s, i);
+        let text: String = s[i..end].iter().collect();
+        out.comments.push(line_comment(line, &text));
+        out.skipped.push((i, end));
+        Some((end, 0))
+    } else if at(s, i, "/*") {
+        let end = block_comment_end(s, i, nested);
+        let text: String = s[i..end].iter().collect();
+        out.comments.push(block_comment(line, &text));
+        out.skipped.push((i, end));
+        Some((end, count_newlines(&s[i..end])))
+    } else {
+        None
+    }
 }
 
 fn line_comment(line: usize, text: &str) -> Comment {
@@ -847,7 +870,75 @@ pub fn lex(syntax: Syntax, source: &str) -> Lexed {
         // and the website's stylesheet names none.
         Syntax::Css => lex_c_like(source, false),
         Syntax::Json => Lexed::default(),
+        Syntax::JavaScript => lex_js(source),
     }
+}
+
+/// JavaScript as the browser extension writes it: line and block comments,
+/// and strings in all three quotes - a template literal may cross lines, and
+/// what stands in its `${...}` is read as part of it.
+///
+/// A regular expression literal is read as code, so a pattern holding a quote
+/// or `//` would mislead what follows it. The extension's scripts write no
+/// such pattern, and a finding on a line after one is where to look first.
+fn lex_js(source: &str) -> Lexed {
+    let s: Vec<char> = source.chars().collect();
+    let mut out = Lexed::default();
+    let mut line = 1;
+    let mut i = 0;
+    while i < s.len() {
+        let c = s[i];
+        if c == '\n' {
+            line += 1;
+            i += 1;
+        } else if let Some((end, lines)) = comment_at(&s, i, line, false, &mut out) {
+            line += lines;
+            i = end;
+        } else if matches!(c, '"' | '\'' | '`') {
+            let (literal, end, lines) = js_string(&s, i + 1, c, line);
+            out.literals.push(literal);
+            out.skipped.push((i, end));
+            line += lines;
+            i = end;
+        } else {
+            i += 1;
+        }
+    }
+    out
+}
+
+/// Reads a JavaScript string whose text starts at `open` and ends at `quote`.
+/// Returns the literal, the index just past it and the newlines crossed. A
+/// quote other than the template's ends at the end of its line, closed or not,
+/// so a stray one costs one line and not the rest of the file.
+fn js_string(s: &[char], open: usize, quote: char, first_line: usize) -> (Literal, usize, usize) {
+    let mut chars = Vec::new();
+    let mut line = first_line;
+    let mut j = open;
+    while j < s.len() && s[j] != quote && !(s[j] == '\n' && quote != '`') {
+        let c = s[j];
+        chars.push((c, line));
+        if c == '\\' {
+            if let Some(&next) = s.get(j + 1) {
+                chars.push((next, line));
+                if next == '\n' {
+                    line += 1;
+                }
+            }
+            j += 2;
+        } else {
+            if c == '\n' {
+                line += 1;
+            }
+            j += 1;
+        }
+    }
+    let end = if s.get(j) == Some(&quote) {
+        j + 1
+    } else {
+        j.min(s.len())
+    };
+    (Literal { first_line, chars }, end, line - first_line)
 }
 
 /// The source with every comment and literal blanked and its line breaks
@@ -902,6 +993,7 @@ pub fn syntax_of(path: &Path) -> Option<Syntax> {
         "html" | "gotmpl" => Some(Syntax::Html),
         "css" => Some(Syntax::Css),
         "json" => Some(Syntax::Json),
+        "js" => Some(Syntax::JavaScript),
         _ => None,
     }
 }
@@ -924,7 +1016,7 @@ pub fn product_tree(root: &Path) -> Tree {
         let name = entry.file_name().to_string_lossy().into_owned();
         if path.is_dir() {
             match name.as_str() {
-                "crates" | "tests" | ".github" | ".cargo" | "web" | "packaging" => {
+                "crates" | "tests" | ".github" | ".cargo" | "web" | "packaging" | "extension" => {
                     walk(root, &path, &mut tree)
                 }
                 "packs" | "target" => {}
@@ -985,9 +1077,9 @@ fn walk(root: &Path, dir: &Path, tree: &mut Tree) {
             continue;
         }
         let extension = path.extension().and_then(|e| e.to_str()).unwrap_or("");
-        // The pinned requirements of the CI scripts: `#` lines and the package
-        // pins that nothing here treats as prose.
-        if here == CI_SCRIPTS_DIR && extension == "txt" {
+        // The pinned requirements of the CI scripts and of the extension's
+        // tests: `#` lines and the package pins that nothing here treats as prose.
+        if (here == CI_SCRIPTS_DIR || here == EXTENSION_TESTS_DIR) && extension == "txt" {
             tree.files.push((path, Syntax::Git));
             continue;
         }

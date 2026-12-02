@@ -29,6 +29,7 @@ members = [
     "crates/nkb-sys",
     "crates/nkb-cli",
     "crates/nkb-gui",
+    "crates/nkb-web",
 ]
 
 [workspace.package]
@@ -205,6 +206,33 @@ embed-resource = "=3.0.12"
 # a package's integration tests are the only place Cargo hands over the path of
 # the binary it has just built.
 object = { version = "0.41.0", default-features = false, features = ["read_core", "elf", "macho", "pe"] }
+
+# The bridge between the browser extension's scripts and the module this
+# workspace compiles to WebAssembly for it (crates/nkb-web): strings in and out,
+# and the functions a script may call by name. Checked against the registry on
+# 2026-12-02: 0.2.130 is the newest release and had been out for a month.
+#
+# The command line tool that writes the JavaScript side, `wasm-bindgen-cli`, has
+# to be exactly the version in Cargo.lock, so extension/build.py reads the lock
+# and refuses any other, and CI installs the version it reads there.
+#
+# Licence sieve, both questions:
+#   (a) MIT OR Apache-2.0 - compatible with GPL-3.0, and the choice is ours.
+#   (b) not applicable - a library, not a reference dataset.
+#
+# 🔴 Only nkb-web depends on this. The two programs link nothing of it.
+wasm-bindgen = "0.2.130"
+
+# The extension's module is downloaded with every page it starts on, so it is
+# built for size: measured on 2026-12-02 for the stage 0 probe of the extension,
+# a module with the catalogue, the rules of `nkb lint`, the character names and
+# the comparison was 942 KB built this way. No `strip`: it removes the section
+# `wasm-bindgen` reads the target's features from.
+[profile.extension]
+inherits = "release"
+opt-level = "s"
+lto = true
+codegen-units = 1
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

@@ -667,6 +667,7 @@ fn holds_names(syntax: Syntax) -> bool {
             | Syntax::Toml
             | Syntax::Python
             | Syntax::Shell
+            | Syntax::JavaScript
     )
 }
 
@@ -1056,6 +1057,17 @@ const ALLOWED_DEPENDENCIES: &[(&str, &[&str])] = &[
             // icon and the file's details.
             "slint-build",
             "embed-resource",
+        ],
+    ),
+    (
+        "nkb-web",
+        &[
+            "nkb-core",
+            "nkb-app",
+            "nkb-adapters",
+            // The bridge to the browser extension's scripts - the one package
+            // that knows JavaScript exists (`D209`).
+            "wasm-bindgen",
         ],
     ),
 ];
