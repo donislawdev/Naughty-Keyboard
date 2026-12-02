@@ -91,6 +91,7 @@ mod choose;
 mod classify;
 mod copy;
 mod made;
+mod resume;
 
 pub use crate::made_set::MADE_SET_ID;
 pub use choose::ChooseError;
