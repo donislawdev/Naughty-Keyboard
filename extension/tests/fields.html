@@ -1,0 +1,44 @@
+<!doctype html>
+<!-- The page extension/tests/fields.py runs the field adapter on: a field of
+     each kind the adapter meets, and code of the kind pages carry that changes
+     what goes in. fields-page.js builds the rest and runs each case. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>nkb-extension-fields</title>
+</head>
+<body>
+<p><label>Control <input id="control" size="40"></label></p>
+<p><label>Text <input id="text" size="40"></label></p>
+<p><label>Area <textarea id="area" rows="3" cols="40"></textarea></label></p>
+<p><label>Five <input id="five" maxlength="5"></label></p>
+<p><label>Three <input id="three" maxlength="3"></label></p>
+<p><label>Four <input id="four" maxlength="4"></label></p>
+<p><label>Area three <textarea id="area-three" maxlength="3"></textarea></label></p>
+<p><label>Number <input id="number" type="number"></label></p>
+<p><label>Date <input id="date" type="date"></label></p>
+<p><label>Email <input id="email" type="email"></label></p>
+<p><label>Password <input id="password" type="password" minlength="12" autocomplete="new-password"></label></p>
+<p><label>Read only <input id="read-only" readonly value="kept"></label></p>
+<p><label>Check <input id="check" type="checkbox"></label></p>
+<p><label>Choice <select id="choice"><option>one</option><option>two</option></select></label></p>
+<p><label>Keys <input id="keys"></label></p>
+<p><label>Digits <input id="digits"></label></p>
+<p><label>Refuses <input id="refuses"></label></p>
+<p><label>Slices <input id="slices"></label></p>
+<p><label>Upper <input id="upper"></label></p>
+<p><label>Pattern <input id="pattern" pattern="[0-9]+" required></label></p>
+<div id="editable" contenteditable="true">old <b>text</b></div>
+<p id="beside">beside the editor</p>
+<div id="editor" contenteditable="true"><p>first <span id="inner" tabindex="0">inner</span></p><p>second</p></div>
+<p><iframe id="frame" title="frame" srcdoc="<input id='inner-field'>"></iframe></p>
+<p><iframe id="other" title="other"></iframe></p>
+<p><iframe id="design" title="design" srcdoc="<title>design</title><p>old</p>"></iframe></p>
+<div id="open-host"></div>
+<div id="open-editor-host"></div>
+<div id="closed-host"></div>
+<script src="nkb_web.js"></script>
+<script src="field.js"></script>
+<script src="fields-page.js"></script>
+</body>
+</html>

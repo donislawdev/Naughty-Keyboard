@@ -16,6 +16,9 @@ inputs:
   components:
     description: Comma-separated rustup components to add, such as clippy.
     default: ""
+  targets:
+    description: Comma-separated targets to add beside the runner's own, such as wasm32-unknown-unknown.
+    default: ""
   system-libraries:
     description: Whether to install the Linux libraries the graphical crate needs. A job that only formats code does not.
     default: "true"
@@ -46,6 +49,7 @@ runs:
       env:
         TOOLCHAIN: ${{ inputs.toolchain }}
         COMPONENTS: ${{ inputs.components }}
+        TARGETS: ${{ inputs.targets }}
       run: |
         args=(toolchain install "$TOOLCHAIN" --profile minimal)
         wanted=()
@@ -53,6 +57,12 @@ runs:
         for component in "${wanted[@]}"
         do
           args+=(--component "$component")
+        done
+        targets=()
+        [ -z "$TARGETS" ] || IFS=',' read -ra targets <<< "$TARGETS"
+        for target in "${targets[@]}"
+        do
+          args+=(--target "$target")
         done
         rustup "${args[@]}"
         rustup default "$TOOLCHAIN"

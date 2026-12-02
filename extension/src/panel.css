@@ -1,0 +1,48 @@
+/* The panel's look until stage 3 of the extension gives it the program's
+   palette of colours, read from the program's design tokens. */
+
+:root {
+  color-scheme: dark;
+  --surface: #16181d;
+  --text: #e6e8ee;
+  --text-secondary: #a9afbd;
+  --space: 12px;
+  --font: system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+  padding: var(--space);
+  background: var(--surface);
+  color: var(--text);
+  font: 14px/1.4 var(--font);
+}
+
+h1 {
+  margin: 0 0 var(--space);
+  font-size: 16px;
+}
+
+h2 {
+  margin: 0 0 calc(var(--space) / 2);
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space);
+  padding: 2px 0;
+}
+
+.shortcut {
+  color: var(--text-secondary);
+  white-space: nowrap;
+}

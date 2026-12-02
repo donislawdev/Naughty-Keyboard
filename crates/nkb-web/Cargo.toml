@@ -1,0 +1,27 @@
+[package]
+name = "nkb-web"
+description = "The browser extension's module: the catalogue and the rules of Naughty Keyboard, compiled to WebAssembly for the extension's scripts."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+homepage.workspace = true
+
+# `cdylib` is the WebAssembly module the extension loads. `rlib` lets the tests
+# of this package call the very same functions natively, on the three systems CI
+# runs, without a browser.
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+# The extension is a program of its own (D209), so this package stands where the
+# two programs stand: above the adapters, and nothing of ours depends on it.
+[dependencies]
+nkb-core.workspace = true
+nkb-app.workspace = true
+nkb-adapters.workspace = true
+wasm-bindgen.workspace = true
+
+[lints]
+workspace = true

@@ -224,7 +224,7 @@ fn product_prose_uses_no_semicolon_and_only_the_flat_hyphen() {
     // One counter per kind of file, in the order `Syntax` declares them. Nine
     // stood here while `Syntax` had ten, so the first shell script would have
     // stopped this test with an index out of bounds instead of a finding.
-    let mut seen = [0usize; 14];
+    let mut seen = [0usize; 15];
     let mut comment_lines = 0;
     let mut literals = 0;
     for (path, syntax) in &tree.files {
@@ -263,7 +263,13 @@ fn product_prose_uses_no_semicolon_and_only_the_flat_hyphen() {
         html,
         css,
         json,
+        javascript,
     ] = seen;
+    assert!(
+        javascript >= 3,
+        "read {javascript} scripts, expected the browser extension's background, content \
+         script and panel in extension/src"
+    );
     assert!(
         powershell >= 3,
         "read {powershell} PowerShell scripts, expected the three of the Chocolatey packages in packaging/"
@@ -290,9 +296,10 @@ fn product_prose_uses_no_semicolon_and_only_the_flat_hyphen() {
         "read {toml} TOML files, expected the seven manifests at least"
     );
     assert!(
-        git == 5,
+        git == 6,
         "read {git} git files, expected .gitignore, .gitattributes, .github/CODEOWNERS, \
-         the pins in .github/scripts and the website's address in web/static/CNAME"
+         the pins in .github/scripts and in extension/tests and the website's address in \
+         web/static/CNAME"
     );
     assert!(
         python >= 2,
@@ -519,6 +526,33 @@ fn control_a_literal_is_asked_a_narrower_question() {
             "fn x() { f(\"aEMDASHb\"), f(\"a\\u{2014}b\") }\n"
         ),
         [(1, LiteralDash)]
+    );
+}
+
+#[test]
+fn control_a_script_is_read_with_its_three_quotes() {
+    use Breach::{LiteralSemicolon, Semicolon};
+    // A comment is prose, and a semicolon that ends a statement is code.
+    assert_eq!(
+        found(
+            Syntax::JavaScript,
+            "// aSEMI b\nconst x = 1SEMI\n/* cSEMI d */\n"
+        ),
+        [(1, Semicolon), (3, Semicolon)]
+    );
+    // `//` inside a string of any quote is no comment, and a template literal
+    // crosses lines with its count of lines right.
+    assert_eq!(
+        found(
+            Syntax::JavaScript,
+            "f('a // bSEMI c')SEMI\ng(\"d // e\")SEMI\nh(`one\ntwo`)SEMI\n// iSEMI j\n"
+        ),
+        [(1, LiteralSemicolon), (5, Semicolon)]
+    );
+    // A quote left open ends with its line, and the next line is read again.
+    assert_eq!(
+        found(Syntax::JavaScript, "f('open\n// aSEMI b\n"),
+        [(2, Semicolon)]
     );
 }
 

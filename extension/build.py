@@ -1,0 +1,531 @@
+"""Builds the browser extension for Chrome and for Firefox, and checks what it built.
+
+    python extension/build.py [--out DIR] [--module DIR]
+
+Writes `target/extension/chrome/` and `target/extension/firefox/`, each a folder a
+browser loads as an unpacked extension. The steps:
+
+1. The module: `crates/nkb-web` built for `wasm32-unknown-unknown` with the
+   `extension` profile of the workspace manifest.
+2. The bridge: `wasm-bindgen --target no-modules`, which writes `nkb_web.js` and
+   `nkb_web_bg.wasm`. A script that is not an ES module, because the same file
+   has to run as a content script and in Chrome's service worker, and neither
+   takes `import`. The tool must be the exact version Cargo.lock holds for the
+   `wasm-bindgen` crate, or the two halves of the bridge do not match, so this
+   reads the lock and refuses any other.
+3. The files of `extension/src/`, a manifest for each browser and the messages
+   with the name of every shortcut.
+4. The check, on the folder as it will ship - see `verify`. It reads what was
+   built, the bridge wasm-bindgen wrote included, because that is what runs.
+
+`--module DIR` takes the bridge from a folder where an earlier run left it and
+skips steps 1 and 2, for a machine with no Rust toolchain.
+
+Why the two manifests differ, and what was measured for each rule: the
+comments below.
+"""
+
+import argparse
+import json
+import re
+import shutil
+import subprocess
+import sys
+import tomllib
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SOURCE = ROOT / "extension" / "src"
+FACTS = ROOT / "extension" / "facts" / "shortcuts.json"
+
+BROWSERS = ("chrome", "firefox")
+
+# What wasm-bindgen writes, and what the scripts load by these names.
+BRIDGE = "nkb_web.js"
+MODULE = "nkb_web_bg.wasm"
+
+# Firefox keeps an extension by this identifier for good once it is published
+# on addons.mozilla.org. A candidate until the first release, when the owner of
+# the project confirms it.
+GECKO_ID = "naughty-keyboard@donislawdev.com"
+
+# The oldest browsers the manifest admits. Chrome 116 is the first with
+# `sidePanel.open`, which a shortcut opens the panel with. Firefox 140 is the
+# first that shows its own consent for data collection, which every new
+# extension now declares (`data_collection_permissions` below).
+MINIMUM_CHROME = "116"
+MINIMUM_FIREFOX = "140.0"
+
+# The extension's own pages - the background and the panel - may load scripts,
+# styles and images only from the extension, compile the module, and reach
+# nothing over the network: `connect-src 'self'` lets a page read the
+# extension's own files and nothing else. A content script is not under this
+# policy, which is why `verify` reads the scripts as well.
+CONTENT_SECURITY_POLICY = "; ".join((
+    "default-src 'none'",
+    "script-src 'self' 'wasm-unsafe-eval'",
+    "connect-src 'self'",
+    "style-src 'self'",
+    "img-src 'self'",
+    "font-src 'self'",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'none'",
+))
+
+# What each browser is asked for, and nothing else. `activeTab` is the page the
+# tester pressed a shortcut on, `scripting` puts the content script there,
+# `storage` keeps the extension's own state. `sidePanel` is Chrome's panel,
+# which Firefox has as a manifest key instead.
+PERMISSIONS = {
+    "chrome": ["activeTab", "scripting", "storage", "sidePanel"],
+    "firefox": ["activeTab", "scripting", "storage"],
+}
+
+# Chrome takes four suggested shortcuts at most, and a manifest with a fifth
+# does not load at all ("Too many shortcuts specified"). These four are the
+# actions a tester presses most. On Windows and Linux Chrome 158 and 159 do not
+# assign them, because `Alt+Shift+N`, `P`, `R` and `B` are Chrome's own
+# shortcuts there - the tester sets them once on the browser's shortcut page,
+# and Chrome will assign them the day they stop being its own. On macOS it
+# assigns all four. Measured on 2026-12-02.
+CHROME_SUGGESTED = ("next-value", "previous-value", "repeat-last", "copy-report")
+CHROME_LIMIT = 4
+
+# Firefox assigns every suggestion, but on Windows and Linux `Alt+Shift+B`, `H`
+# and `S` open its Bookmarks, Help and History menus and the command never
+# fires - although `commands.getAll` reports them as set. Those three are left
+# for the tester to choose. Measured on Linux on 2026-12-02.
+FIREFOX_MENU_KEYS = {"B", "H", "S"}
+
+# The modifiers of the two families (`D209` point 7): the program's letters
+# with `Alt+Shift` on Windows and Linux, and with `Control+Shift` on macOS,
+# because Chrome refuses `Ctrl+Alt` and `Command+Option` in any form and
+# `Option+Shift` types characters on a Mac.
+FAMILY = "Alt+Shift+"
+MAC_FAMILY = "MacCtrl+Shift+"
+# A chord Chrome does not load the manifest for: `Ctrl+Alt` under any platform
+# key, and `Command` or `MacCtrl` with `Alt` under `mac`.
+CONTROL_WITH_ALT = re.compile(r"\b(Ctrl|Command|MacCtrl)\+Alt\b|\bAlt\+(Ctrl|Command|MacCtrl)\b")
+
+# What a script of the extension may never name: every way a page or a worker
+# sends something over the network. A word, not a call, so a name kept in a
+# variable is found too.
+NO_NETWORK = re.compile(
+    r"\b(XMLHttpRequest|WebSocket|WebTransport|EventSource|sendBeacon|RTCPeerConnection"
+    r"|importScripts|Worker|SharedWorker|navigator\.connection)\b|https?://|wss?://"
+)
+# `fetch(` is the one way in that the extension needs: the content script reads
+# the module from the extension itself. Allowed only where registered, and only
+# as many times as registered, with the reason.
+FETCHES = {
+    # The module's file, by `runtime.getURL`.
+    "content.js": 1,
+    # wasm-bindgen's loader, for a caller that hands it an address. The content
+    # script hands it the bytes, so this path never runs.
+    BRIDGE: 1,
+}
+
+# An import of the module is the bridge that wasm-bindgen writes, or nothing.
+MODULE_IMPORTS = re.compile(r"__wbindgen_\w+|__wbg_\w+")
+
+# The scripts the extension writes that run in a page, beside the bridge.
+PAGE_SCRIPTS = ("field.js", "content.js")
+
+# Every member the page scripts reach, `.name` - a property they read or set,
+# a method they call - and nothing else (`D209`: the extension reads only the
+# field the tester is typing into). Every name here is used, so the list is
+# what the scripts do: a new name is an edit to this list with its reason, and
+# a name a script stops using goes from it.
+#
+# What this cannot see is which object a name is read from. `value` is here
+# for the field, and nothing in a list of names keeps a script from reading the
+# value of another element: the tests on pages (tests/fields.py) and a review
+# of every edit to this list do.
+PAGE_MEMBERS = frozenset({
+    # The field with the focus and the way to it: down the active elements of
+    # the page, its frames of the same origin and shadow roots, up to the
+    # editor that holds a rich text field. A frame of another origin is named
+    # by its origin alone.
+    "activeElement", "contentDocument", "shadowRoot", "openOrClosedShadowRoot", "dom",
+    "getRootNode", "parentElement", "isContentEditable", "isConnected", "localName", "type",
+    "disabled", "readOnly", "src", "origin", "ownerDocument", "defaultView", "Event",
+    # Typing in place of what the field holds: its whole content selected, one
+    # edit, and whether the field heard it.
+    "select", "getSelection", "selectAllChildren", "execCommand", "addEventListener",
+    "removeEventListener", "dispatchEvent",
+    # What the field holds after the edit - never asked of a password field -
+    # what the page declares about it and what the browser's checks say.
+    "value", "innerText", "maxLength", "minLength", "pattern", "min", "max", "step", "required",
+    "inputMode", "autocomplete", "validity", "valueMissing", "typeMismatch", "patternMismatch",
+    "tooLong", "tooShort", "rangeUnderflow", "rangeOverflow", "stepMismatch", "badInput",
+    "customError", "validationMessage",
+    # The extension and its module.
+    "browser", "chrome", "runtime", "getURL", "arrayBuffer", "then", "built_in_pack_ids",
+    "built_in_value_text", "field_verdict", "nkbField", "nkbFieldAdapter",
+    # The scripts' own objects: a field found, a refusal and an outcome.
+    "element", "kind", "how", "password", "refused", "limits", "failed", "message", "verdict",
+    "find", "typeInto",
+    # JavaScript itself.
+    "assign", "charCodeAt", "floor", "freeze", "from", "has", "includes", "length", "now",
+    "parse", "push",
+})
+
+# Ways to reach a member the list cannot see, and names that reach the page or
+# the person without a member: refused in a page script outright.
+COMPUTED_MEMBER = re.compile(r"(?:\?\.|(?<![\w$])(?!(?:const|let|var|return|of|in|typeof)\b)"
+                             r"[\w$]+|[)\]])\s*\[")
+TAKEN_APART = re.compile(r"\b(?:const|let|var)\s*\{")
+UNSEEN_REACH = re.compile(r"(?<![.\w$])(eval|Function|Reflect|Proxy|setTimeout|setInterval"
+                          r"|location|localStorage|sessionStorage|indexedDB|cookieStore|history"
+                          r"|navigator|opener|parent|top|frames)(?![\w$])")
+MEMBER = re.compile(r"(?<!\.)(?:\?\.|\.)(?!\.)\s*([A-Za-z_$][\w$]*)")
+
+
+class BuildError(Exception):
+    """The build cannot go on, with the sentence that says why."""
+
+
+# ---- the module -----------------------------------------------------------------------
+
+def locked_version(crate):
+    lock = tomllib.loads((ROOT / "Cargo.lock").read_text(encoding="utf-8"))
+    versions = {p["version"] for p in lock.get("package", []) if p["name"] == crate}
+    if len(versions) != 1:
+        raise BuildError("Cargo.lock holds %d versions of %s, not one" % (len(versions), crate))
+    return versions.pop()
+
+
+def run(command):
+    done = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
+    if done.returncode != 0:
+        raise BuildError("%s failed:\n%s%s" % (" ".join(command), done.stdout, done.stderr))
+    return done.stdout
+
+
+def build_module(work):
+    """Builds the module and its bridge into `work`, and returns `work`."""
+    wanted = locked_version("wasm-bindgen")
+    try:
+        said = run(["wasm-bindgen", "--version"]).split()
+    except FileNotFoundError:
+        raise BuildError(
+            "wasm-bindgen is not installed. Install the version Cargo.lock holds:\n"
+            "  cargo install wasm-bindgen-cli --version %s --locked" % wanted) from None
+    if said[-1:] != [wanted]:
+        raise BuildError(
+            "wasm-bindgen %s is installed and Cargo.lock holds %s. Install that one:\n"
+            "  cargo install wasm-bindgen-cli --version %s --locked" % (said[-1], wanted, wanted))
+    # Code of ours that only this target compiles is linted by nothing else, so
+    # a warning of the compiler here stops the build.
+    done = subprocess.run(["cargo", "build", "-p", "nkb-web", "--target", "wasm32-unknown-unknown",
+                           "--profile", "extension", "--locked"],
+                          cwd=ROOT, capture_output=True, text=True)
+    warnings = [line for line in done.stderr.splitlines() if line.startswith("warning")]
+    if done.returncode != 0 or warnings:
+        raise BuildError("the module did not build cleanly:\n" + done.stderr)
+    built = ROOT / "target" / "wasm32-unknown-unknown" / "extension" / "nkb_web.wasm"
+    if work.exists():
+        shutil.rmtree(work)
+    run(["wasm-bindgen", "--target", "no-modules", "--no-typescript", "--out-dir", str(work),
+         str(built)])
+    return work
+
+
+# ---- the manifests --------------------------------------------------------------------
+
+def program_version():
+    """The version of the programs, which the extension shares (`D209`).
+
+    A browser reads a version as up to four numbers. A release candidate such as
+    `0.5.0-rc.1` is `0.5.0` to the browser, and Chrome also shows the whole name.
+    """
+    cargo = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))
+    full = cargo["workspace"]["package"]["version"]
+    numbers = re.match(r"\d+(\.\d+){0,3}", full)
+    if not numbers:
+        raise BuildError("the workspace version %r does not start with a number" % full)
+    return numbers.group(0), full
+
+
+def message_name(action_id):
+    return "command_" + action_id.replace("-", "_")
+
+
+def commands(browser, actions):
+    out = {}
+    for action in actions:
+        command = {"description": "__MSG_%s__" % message_name(action["id"])}
+        keys = {}
+        if browser == "chrome":
+            if action["id"] in CHROME_SUGGESTED:
+                keys = {"default": FAMILY + action["key"], "mac": MAC_FAMILY + action["mac_key"]}
+        else:
+            if action["key"] not in FIREFOX_MENU_KEYS:
+                keys["default"] = FAMILY + action["key"]
+            keys["mac"] = MAC_FAMILY + action["mac_key"]
+        if keys:
+            command["suggested_key"] = keys
+        out[action["id"]] = command
+    return out
+
+
+def manifest(browser, actions):
+    version, full = program_version()
+    out = {
+        "manifest_version": 3,
+        "name": "__MSG_extName__",
+        "description": "__MSG_extDescription__",
+        "default_locale": "en",
+        "version": version,
+        "permissions": PERMISSIONS[browser],
+        "content_security_policy": {"extension_pages": CONTENT_SECURITY_POLICY},
+        "action": {"default_title": "__MSG_extName__"},
+        "commands": commands(browser, actions),
+    }
+    # The module is read by the content script from inside the page's tab, so
+    # the page's origin has to be let in. Chrome then hands it out under an
+    # identifier made new for each session, so a page cannot use the file to
+    # tell that the extension is installed. Firefox gives every installation a
+    # random identifier of its own anyway.
+    resource = {"resources": [MODULE], "matches": ["<all_urls>"]}
+    if browser == "chrome":
+        out["version_name"] = full
+        out["minimum_chrome_version"] = MINIMUM_CHROME
+        out["background"] = {"service_worker": "background.js"}
+        out["side_panel"] = {"default_path": "panel.html"}
+        resource["use_dynamic_url"] = True
+    else:
+        out["background"] = {"scripts": ["background.js"]}
+        out["sidebar_action"] = {
+            "default_panel": "panel.html",
+            "default_title": "__MSG_extName__",
+            "open_at_install": False,
+        }
+        out["browser_specific_settings"] = {"gecko": {
+            "id": GECKO_ID,
+            "strict_min_version": MINIMUM_FIREFOX,
+            "data_collection_permissions": {"required": ["none"]},
+        }}
+    out["web_accessible_resources"] = [resource]
+    return out
+
+
+def messages(actions):
+    """The extension's own messages, and the name of every action beside them."""
+    out = json.loads((SOURCE / "_locales" / "en" / "messages.json").read_text(encoding="utf-8"))
+    for action in actions:
+        out[message_name(action["id"])] = {
+            "message": action["name"],
+            "description": "The name of a shortcut's action, the same words the program uses.",
+        }
+    return out
+
+
+def write_json(path, value):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(value, f, indent=2, ensure_ascii=False)
+        f.write("\n")
+
+
+def assemble(browser, bridge, out):
+    actions = json.loads(FACTS.read_text(encoding="utf-8"))["actions"]
+    if out.exists():
+        shutil.rmtree(out)
+    shutil.copytree(SOURCE, out)
+    for name in (BRIDGE, MODULE):
+        shutil.copy2(bridge / name, out / name)
+    write_json(out / "manifest.json", manifest(browser, actions))
+    write_json(out / "_locales" / "en" / "messages.json", messages(actions))
+
+
+# ---- the check ------------------------------------------------------------------------
+
+def read_leb(data, at):
+    value = shift = 0
+    while True:
+        byte = data[at]
+        at += 1
+        value |= (byte & 0x7F) << shift
+        shift += 7
+        if byte < 0x80:
+            return value, at
+
+
+def module_imports(data):
+    """Every (module, name) the WebAssembly module imports."""
+    if data[:4] != b"\0asm":
+        raise BuildError("%s is not a WebAssembly module" % MODULE)
+    found, at = [], 8
+    while at < len(data):
+        section = data[at]
+        size, at = read_leb(data, at + 1)
+        end = at + size
+        if section == 2:
+            count, at = read_leb(data, at)
+            for _ in range(count):
+                names = []
+                for _ in range(2):
+                    length, at = read_leb(data, at)
+                    names.append(data[at:at + length].decode("utf-8"))
+                    at += length
+                kind = data[at]
+                at += 1
+                found.append(tuple(names))
+                if kind == 0:
+                    _, at = read_leb(data, at)
+                else:
+                    # A table, a memory or a global: the bridge imports none,
+                    # and a reader that does not know its shape stops here.
+                    found.append(("?", "an import of kind %d" % kind))
+                    return found
+        at = end
+    return found
+
+
+def script_code(text):
+    """A script without its comments and with every string emptied, and how many
+    of its template literals hold an expression.
+
+    Reads a script that has no regular expression literal: a quote inside one
+    would be taken for the start of a string.
+    """
+    code = []
+    expressions = 0
+    at = 0
+    while at < len(text):
+        if text.startswith("//", at):
+            end = text.find("\n", at)
+            at = len(text) if end < 0 else end
+        elif text.startswith("/*", at):
+            end = text.find("*/", at + 2)
+            at = len(text) if end < 0 else end + 2
+        elif text[at] in "\"'`":
+            quote = text[at]
+            end = at + 1
+            while end < len(text) and text[end] != quote:
+                if text[end] == "\\":
+                    end += 1
+                elif quote == "`" and text.startswith("${", end):
+                    expressions += 1
+                end += 1
+            code.append(quote * 2)
+            at = end + 1
+        else:
+            code.append(text[at])
+            at += 1
+    return "".join(code), expressions
+
+
+def page_script_problems(folder):
+    """What the page scripts in `folder` reach that the list does not hold."""
+    problems = []
+    used = set()
+    for name in PAGE_SCRIPTS:
+        path = folder / name
+        if not path.exists():
+            problems.append("%s is missing" % name)
+            continue
+        code, expressions = script_code(path.read_text(encoding="utf-8"))
+        if expressions:
+            problems.append("%s builds a template with an expression in it" % name)
+        for pattern, what in ((COMPUTED_MEMBER, "a member by a computed name"),
+                              (TAKEN_APART, "members by taking an object apart"),
+                              (UNSEEN_REACH, None)):
+            for match in pattern.finditer(code):
+                problems.append("%s reaches %s" % (name, what or repr(match.group(1))))
+        used.update(MEMBER.findall(code))
+    for member in sorted(used - PAGE_MEMBERS):
+        problems.append("a page script reaches .%s, which PAGE_MEMBERS does not list" % member)
+    for member in sorted(PAGE_MEMBERS - used):
+        problems.append("PAGE_MEMBERS lists .%s, which no page script reaches" % member)
+    return problems
+
+
+def verify(browser, folder):
+    """What stops this folder from shipping, one sentence each. Empty when nothing does.
+
+    The promise in the extension's description - nothing it reads leaves the
+    browser - is checked here on the files as they ship.
+    """
+    problems = []
+    found = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+    if sorted(found.get("permissions", [])) != sorted(PERMISSIONS[browser]):
+        problems.append("manifest.json asks for %r" % found.get("permissions"))
+    for key in ("host_permissions", "optional_host_permissions", "optional_permissions",
+                "content_scripts", "externally_connectable", "update_url"):
+        if key in found:
+            problems.append("manifest.json has %s" % key)
+    if found.get("content_security_policy") != {"extension_pages": CONTENT_SECURITY_POLICY}:
+        problems.append("manifest.json has another content_security_policy")
+    shared = [r.get("resources") for r in found.get("web_accessible_resources", [])]
+    if shared != [[MODULE]]:
+        problems.append("manifest.json lets pages read %r" % shared)
+    suggested = [c for c in found.get("commands", {}).values() if "suggested_key" in c]
+    if browser == "chrome" and len(suggested) > CHROME_LIMIT:
+        problems.append("Chrome refuses a manifest with %d suggested shortcuts" % len(suggested))
+    for command in suggested:
+        for chord in command["suggested_key"].values():
+            if CONTROL_WITH_ALT.search(chord):
+                problems.append("Chrome refuses the whole manifest for %s" % chord)
+
+    for path in sorted(folder.rglob("*")):
+        name = path.relative_to(folder).as_posix()
+        if path.suffix in (".js", ".html"):
+            text = path.read_text(encoding="utf-8")
+            for match in NO_NETWORK.finditer(text):
+                problems.append("%s names %r" % (name, match.group(0)))
+            calls = len(re.findall(r"\bfetch\s*\(", text))
+            if calls != FETCHES.get(name, 0):
+                problems.append("%s calls fetch %d times, and %d are registered"
+                                % (name, calls, FETCHES.get(name, 0)))
+        if path.suffix == ".html":
+            for source in re.findall(r"""(?:src|href)\s*=\s*["']?([^"'\s>]+)""", text):
+                if ":" in source or source.startswith("/"):
+                    problems.append("%s loads %s" % (name, source))
+    if (folder / "content.js").exists():
+        content = (folder / "content.js").read_text(encoding="utf-8")
+        if not re.search(r"\bfetch\(ext\.runtime\.getURL\(MODULE_FILE\)\)", content):
+            problems.append("content.js fetches something other than the module's file")
+
+    module = folder / MODULE
+    if module.exists():
+        for where, what in module_imports(module.read_bytes()):
+            if where != "./nkb_web_bg.js" or not MODULE_IMPORTS.fullmatch(what):
+                problems.append("the module imports %s from %s" % (what, where))
+    else:
+        problems.append("%s is missing" % MODULE)
+    problems.extend(page_script_problems(folder))
+    return problems
+
+
+# ---- the command ----------------------------------------------------------------------
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--out", type=Path, default=ROOT / "target" / "extension",
+                        help="where the two folders go (default: target/extension)")
+    parser.add_argument("--module", type=Path,
+                        help="a folder that already holds nkb_web.js and nkb_web_bg.wasm")
+    args = parser.parse_args(argv)
+    try:
+        bridge = args.module or build_module(args.out / "module")
+        failed = False
+        for browser in BROWSERS:
+            folder = args.out / browser
+            assemble(browser, bridge, folder)
+            problems = verify(browser, folder)
+            for problem in problems:
+                print("%s: %s" % (browser, problem), file=sys.stderr)
+            failed = failed or bool(problems)
+            size = (folder / MODULE).stat().st_size
+            print("%s: %s (module %d KB)" % (browser, folder, size // 1024))
+    except BuildError as error:
+        print(error, file=sys.stderr)
+        return 2
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

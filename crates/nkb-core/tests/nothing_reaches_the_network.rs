@@ -42,6 +42,10 @@
 //! it refuses - this one, and the binary half of the guard - is registered as
 //! such, and its CODE is still read like any other.
 //!
+//! The browser extension is not read here. Its scripts and its manifest are
+//! checked as they ship, after they are built, by `verify` in
+//! `extension/build.py`, which reads the bridge `wasm-bindgen` writes as well.
+//!
 //! The manifests are read for the networking features of `windows-sys`, and
 //! `Cargo.lock` against the crates `deny.toml` bans outright. That list lives
 //! in `deny.toml` alone: CI asks `cargo deny` the same question on every pull

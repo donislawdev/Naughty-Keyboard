@@ -1,0 +1,428 @@
+"""The extension in Chrome and in Firefox, pressed the way a tester presses it.
+
+    python extension/tests/browser.py [--browsers chrome,firefox] [--extension DIR]
+
+Loads the folders `extension/build.py` wrote, opens a page with a field, puts the
+caret in the field and presses `Alt+Shift+N` on a real keyboard as far as the
+browser can tell: an X server without a screen (Xvfb) with a window manager
+(openbox), and the keys sent by `xdotool` through the X server's test
+extension. A browser's own shortcuts, an extension's among them, live in the
+browser's window and not in the page, so nothing short of a window and a key
+press reaches them, and that press is also what gives the extension the page
+(the `activeTab` permission).
+
+What it requires:
+
+- the extension loads in each browser, with no error and no warning in Chrome,
+- the side panel lists all fourteen actions (in Chrome: geckodriver opens no page
+  of an extension, so Firefox's panel waits for the tests of the panel itself),
+- the press types the first value of the first built-in pack into the field,
+  exactly - the value read from the pack file by Python, not by the extension,
+- and, pressed again with the focus elsewhere on the same page, cuts it at the
+  limit of a field that declares one, types it into a frame of the page's
+  origin and behind a closed shadow root, leaves a read-only field alone and
+  puts it into a date field with the events the page hears. The many cases of
+  the field adapter run in fields.py, without the extension: here the content
+  script runs in the extension's own world, which is what these few cases are
+  for.
+
+Two controls run first, and without them the run means nothing (exit code 2):
+
+- A: `xdotool type` into a field gives exactly what was typed, so key presses
+  reach the browser at all.
+- B: the field is still empty before the press, so the value comes from the
+  press and from nothing else.
+
+Chrome does not assign a suggested `Alt+Shift+N` on Linux, where it is Chrome's
+own shortcut. The test sets it the way a tester sets it on the browser's
+shortcut page, through the same function of that page, and says what Chrome had
+assigned before.
+
+Needs Xvfb, openbox and xdotool on the path, and `pip install -r
+extension/tests/requirements.txt`. The browsers and their drivers come from
+Selenium Manager: Chrome for Testing, because the branded Chrome no longer loads
+an extension from the command line, and Firefox. Linux only.
+"""
+
+import argparse
+import http.server
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import tomllib
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+HERE = Path(__file__).resolve().parent
+
+FIELD_ID = "field"
+CONTROL_ID = "control"
+TYPED = "nkb control 123"
+
+
+class Red(Exception):
+    """A requirement the extension did not meet."""
+
+
+class NotMeasured(Exception):
+    """A control failed: the run cannot tell anything about the extension."""
+
+
+# ---- the expected value ---------------------------------------------------------------
+
+def expected_value():
+    """The first value of the first built-in pack, read the way Python reads TOML.
+
+    The order of the packs is the list in the adapters' source, the one the
+    extension's module is built from. The value is decoded by `tomllib`, not by
+    the project's own reader, so the two meet only in the file.
+    """
+    listing = (ROOT / "crates" / "nkb-adapters" / "src" / "built_in.rs").read_text(encoding="utf-8")
+    first = re.search(r'\("([a-z0-9-]+)",\s*include_str!', listing)
+    if not first:
+        raise NotMeasured("no pack found in built_in.rs")
+    pack = tomllib.loads((ROOT / "packs" / (first.group(1) + ".toml")).read_text(encoding="utf-8"))
+    return pack["values"][0]["value"]
+
+
+# ---- the page -------------------------------------------------------------------------
+
+def serve():
+    # The page names its encoding itself, in its first lines.
+    files = {"/page.html": "text/html", "/page.js": "text/javascript"}
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            path = self.path.split("?", 1)[0]
+            if path not in files:
+                self.send_error(404)
+                return
+            body = (HERE / path.lstrip("/")).read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", files[path])
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server
+
+
+# ---- the screen -----------------------------------------------------------------------
+
+def start_screen():
+    """Xvfb on the first free display from :91, and openbox on it.
+
+    From here on this process points at that display alone: on a desktop where
+    another one is set (WSLg, for one), no browser of this test opens on it.
+    """
+    for number in range(91, 99):
+        if not os.path.exists("/tmp/.X%d-lock" % number):
+            break
+    else:
+        raise NotMeasured("no free display between :91 and :98")
+    display = ":%d" % number
+    xvfb = subprocess.Popen(["Xvfb", display, "-screen", "0", "1600x1000x24", "-nolisten", "tcp"],
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    os.environ.pop("WAYLAND_DISPLAY", None)
+    os.environ.update(DISPLAY=display, XDG_SESSION_TYPE="x11", MOZ_ENABLE_WAYLAND="0",
+                      GDK_BACKEND="x11")
+    for _ in range(50):
+        if subprocess.run(["xdotool", "getdisplaygeometry"], capture_output=True).returncode == 0:
+            break
+        time.sleep(0.1)
+    else:
+        xvfb.kill()
+        raise NotMeasured("Xvfb did not start on " + display)
+    manager = subprocess.Popen(["openbox", "--sm-disable"], stdout=subprocess.DEVNULL,
+                               stderr=subprocess.DEVNULL)
+    time.sleep(0.5)
+    return [manager, xvfb]
+
+
+def xdo(*args):
+    return subprocess.run(["xdotool", *args], capture_output=True, text=True, timeout=15).stdout.strip()
+
+
+def bring_to_front(title):
+    """Gives the browser window whose title holds `title` the keyboard."""
+    for _ in range(50):
+        found = xdo("search", "--onlyvisible", "--name", title).split()
+        if found:
+            xdo("windowactivate", "--sync", found[-1])
+            time.sleep(0.3)
+            return
+        time.sleep(0.1)
+    raise NotMeasured("no window titled %r" % title)
+
+
+# ---- the browsers ---------------------------------------------------------------------
+
+def downloaded(options):
+    """Asks Selenium Manager for the browser itself, never one installed on the machine."""
+    options.browser_version = "stable"
+    os.environ["SE_FORCE_BROWSER_DOWNLOAD"] = "true"
+
+
+def started(start, log):
+    """A browser `start()` opened, or the reason it did not, with the end of its driver's log.
+
+    A browser that does not start says nothing about the extension, so it is a
+    run that measured nothing, not a failure of the extension.
+    """
+    from selenium.common.exceptions import WebDriverException
+
+    try:
+        return start()
+    except WebDriverException as error:
+        tail = ""
+        if log.exists():
+            tail = "\n".join(log.read_text(encoding="utf-8", errors="replace").splitlines()[-25:])
+        raise NotMeasured("the browser did not start: %s\n%s"
+                          % (str(error.msg or error).splitlines()[0], tail)) from None
+
+
+def chrome(folder, profile):
+    from selenium import webdriver
+    from selenium.webdriver.chrome.service import Service
+
+    options = webdriver.ChromeOptions()
+    downloaded(options)
+    for argument in ("--load-extension=%s" % folder, "--disable-extensions-except=%s" % folder,
+                     # Chrome for Testing ignores --load-extension without this, as the branded
+                     # Chrome does since 137 (measured with Chrome for Testing 158 on Windows).
+                     "--disable-features=DisableLoadExtensionCommandLineSwitch",
+                     "--ozone-platform=x11", "--no-first-run", "--no-default-browser-check",
+                     "--user-data-dir=%s" % profile, "--window-position=0,0",
+                     "--window-size=1400,900"):
+        options.add_argument(argument)
+    options.add_experimental_option("excludeSwitches", ["disable-extensions"])
+    log = Path(profile) / "chromedriver.log"
+    service = Service(log_output=str(log), service_args=["--verbose"])
+    return started(lambda: webdriver.Chrome(options=options, service=service), log)
+
+
+def firefox(folder, work):
+    from selenium import webdriver
+    from selenium.webdriver.firefox.service import Service
+
+    options = webdriver.FirefoxOptions()
+    downloaded(options)
+    options.set_preference("browser.shell.checkDefaultBrowser", False)
+    log = Path(work) / "geckodriver.log"
+    service = Service(log_output=str(log))
+    driver = started(lambda: webdriver.Firefox(options=options, service=service), log)
+    driver.set_window_rect(0, 0, 1400, 900)
+    driver.install_addon(str(folder), temporary=True)
+    return driver
+
+
+def chrome_extension(driver):
+    """What Chrome says about the loaded extension, from its extensions page."""
+    driver.get("chrome://extensions")
+    time.sleep(1)
+    raw = driver.execute_async_script("""
+      const done = arguments[arguments.length - 1];
+      chrome.developerPrivate.getExtensionsInfo({includeDisabled: true, includeTerminated: true})
+        .then((all) => done(JSON.stringify(all.map((e) => ({id: e.id, state: e.state,
+          warnings: e.installWarnings, errors: (e.manifestErrors || []).map((m) => m.message),
+          commands: (e.commands || []).map((c) => [c.name, c.keybinding])})))))
+        .catch((e) => done("ERR " + e));""")
+    if raw.startswith("ERR"):
+        raise NotMeasured("chrome://extensions did not answer: " + raw)
+    found = json.loads(raw)
+    if len(found) != 1:
+        raise Red("Chrome lists %d extensions, not the one under test" % len(found))
+    return found[0]
+
+
+def chrome_set_shortcut(driver, extension_id, command, chord):
+    """Sets a shortcut through the function the browser's shortcut page calls."""
+    answer = driver.execute_async_script("""
+      const done = arguments[arguments.length - 1];
+      chrome.developerPrivate.updateExtensionCommand({extensionId: arguments[0],
+        commandName: arguments[1], keybinding: arguments[2]})
+        .then(() => done("ok")).catch((e) => done("ERR " + e));""", extension_id, command, chord)
+    if answer != "ok":
+        raise NotMeasured("Chrome did not set %s: %s" % (chord, answer))
+
+
+# ---- the checks -----------------------------------------------------------------------
+
+def field_value(driver, name):
+    return driver.execute_script("return holds(arguments[0])", name)
+
+
+def wait_for(read, wanted, seconds=8.0):
+    deadline = time.monotonic() + seconds
+    value = read()
+    while value != wanted and time.monotonic() < deadline:
+        time.sleep(0.2)
+        value = read()
+    return value
+
+
+def wait_value(driver, name, wanted, seconds=8.0):
+    return wait_for(lambda: field_value(driver, name), wanted, seconds)
+
+
+def presses(expected):
+    """The fields pressed after the first, with what each must hold after.
+
+    The read-only field comes before a field that changes, so the wait for
+    that one also waits for the press on it, and it is looked at again at the
+    end.
+    """
+    return [
+        ("read-only", "kept"),
+        # A limit the field declares cuts the value.
+        ("five", expected[:5]),
+        # A frame of the page's own origin.
+        ("frame", expected),
+        # A closed shadow root, which a page's own code cannot see into.
+        ("closed", expected),
+    ]
+
+
+def panel_rows(driver, address):
+    driver.get(address)
+    deadline = time.monotonic() + 5
+    rows = []
+    while len(rows) < 14 and time.monotonic() < deadline:
+        time.sleep(0.2)
+        rows = driver.execute_script(
+            "return [...document.querySelectorAll('#shortcuts li')].map((li) => li.textContent)")
+    return rows
+
+
+def press_and_check(driver, page, expected, log):
+    driver.get(page)
+    bring_to_front("nkb-extension-test")
+    # Control A: keys reach the browser.
+    driver.find_element("id", CONTROL_ID).click()
+    xdo("type", "--delay", "40", TYPED)
+    got = wait_value(driver, CONTROL_ID, TYPED)
+    if got != TYPED:
+        raise NotMeasured("control A: typed %r, the field holds %r" % (TYPED, got))
+    driver.find_element("id", FIELD_ID).click()
+    # Control B: nothing is in the field before the press.
+    if field_value(driver, FIELD_ID) != "":
+        raise NotMeasured("control B: the field is not empty before the press")
+    xdo("key", "--clearmodifiers", "alt+shift+n")
+    got = wait_value(driver, FIELD_ID, expected)
+    log("press: the field holds %r" % got)
+    if got != expected:
+        raise Red("Alt+Shift+N typed %r, the pack holds %r" % (got, expected))
+
+    problems = []
+    for name, wanted in presses(expected):
+        driver.execute_script("focusOn(arguments[0])", name)
+        xdo("key", "--clearmodifiers", "alt+shift+n")
+        got = wait_value(driver, name, wanted)
+        log("press in %s: it holds %r" % (name, got))
+        if got != wanted:
+            problems.append("%s holds %r, not %r" % (name, got, wanted))
+    # A date field takes no text: the value goes in the way a page's code puts
+    # it, and the page hears the events the extension sends from its world.
+    driver.execute_script("focusOn('date')")
+    xdo("key", "--clearmodifiers", "alt+shift+n")
+    heard = wait_for(lambda: driver.execute_script("return heardOnDate()"), ["input", "change"])
+    log("press in date: it heard %r and holds %r" % (heard, field_value(driver, "date")))
+    if heard != ["input", "change"]:
+        problems.append("the date field heard %r" % heard)
+    if field_value(driver, "read-only") != "kept":
+        problems.append("the read-only field changed to %r" % field_value(driver, "read-only"))
+    if problems:
+        raise Red("; ".join(problems))
+
+
+def run_chrome(folder, page, expected, log):
+    profile = tempfile.mkdtemp(prefix="nkb-ext-chrome-")
+    try:
+        driver = chrome(folder, profile)
+    except NotMeasured:
+        shutil.rmtree(profile, ignore_errors=True)
+        raise
+    try:
+        log("Chrome %s" % driver.capabilities.get("browserVersion", "?"))
+        info = chrome_extension(driver)
+        if info["errors"] or info["warnings"]:
+            raise Red("Chrome reports %r %r" % (info["errors"], info["warnings"]))
+        assigned = dict(info["commands"])
+        given = ["%s=%s" % (k, v) for k, v in sorted(assigned.items()) if v]
+        log("assigned by Chrome from the manifest: %s" % (", ".join(given) or "none"))
+        if not assigned.get("next-value"):
+            chrome_set_shortcut(driver, info["id"], "next-value", "Alt+Shift+N")
+        rows = panel_rows(driver, "chrome-extension://%s/panel.html" % info["id"])
+        if len(rows) != 14:
+            raise Red("the panel lists %d actions: %r" % (len(rows), rows))
+        press_and_check(driver, page, expected, log)
+    finally:
+        driver.quit()
+        shutil.rmtree(profile, ignore_errors=True)
+
+
+def run_firefox(folder, page, expected, log):
+    work = tempfile.mkdtemp(prefix="nkb-ext-firefox-")
+    try:
+        driver = firefox(folder, work)
+        try:
+            log("Firefox %s" % driver.capabilities.get("browserVersion", "?"))
+            # The panel is not opened here: geckodriver refuses to navigate to a
+            # page of an extension ("not allowed in this context", Firefox 161).
+            press_and_check(driver, page, expected, log)
+        finally:
+            driver.quit()
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
+RUNS = {"chrome": run_chrome, "firefox": run_firefox}
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--browsers", default="chrome,firefox")
+    parser.add_argument("--extension", type=Path, default=ROOT / "target" / "extension",
+                        help="the folder build.py wrote (default: target/extension)")
+    args = parser.parse_args(argv)
+    if not sys.platform.startswith("linux"):
+        print("NOT MEASURED: this test needs Linux, with Xvfb, openbox and xdotool")
+        return 2
+    expected = expected_value()
+    processes = start_screen()
+    server = serve()
+    page = "http://127.0.0.1:%d/page.html" % server.server_address[1]
+    verdict = 0
+    try:
+        for browser in args.browsers.split(","):
+            def log(line, browser=browser):
+                print("%s: %s" % (browser, line), flush=True)
+            try:
+                RUNS[browser](args.extension / browser, page, expected, log)
+                log("PASS")
+            except Red as red:
+                log("FAIL: %s" % red)
+                verdict = max(verdict, 1)
+            except NotMeasured as why:
+                log("NOT MEASURED: %s" % why)
+                verdict = 2
+    finally:
+        server.shutdown()
+        for process in processes:
+            process.kill()
+    return verdict
+
+
+if __name__ == "__main__":
+    sys.exit(main())

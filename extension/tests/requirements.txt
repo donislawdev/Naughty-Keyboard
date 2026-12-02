@@ -1,0 +1,9 @@
+# The one package extension/tests/browser.py needs, at an exact version: it
+# drives Chrome and Firefox, and its Selenium Manager downloads the two
+# browsers and their drivers.
+#
+# The pin keeps two runs of the same commit on one driver. Dependabot proposes a
+# newer release after a week of waiting, as it does for the Semgrep engine in
+# .github/scripts/requirements.txt, and only this package is pinned, for the
+# reason written there: the job holds no secret and a read-only token.
+selenium==4.54.0

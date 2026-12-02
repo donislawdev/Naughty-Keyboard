@@ -4080,8 +4080,8 @@
       "id": "M650",
       "why": "the lexer does not blank a line comment - words of a comment are read as names",
       "file": "crates/nkb-core/tests/repo_text/mod.rs",
-      "find": "            out.comments.push(line_comment(line, &text));\n            out.skipped.push((i, end));",
-      "replace": "            out.comments.push(line_comment(line, &text));",
+      "find": "        out.comments.push(line_comment(line, &text));\n        out.skipped.push((i, end));",
+      "replace": "        out.comments.push(line_comment(line, &text));",
       "test": "the_name_scan_reads_code_and_skips_comments_and_literals",
       "runner": "rust:nkb-core:hygiene"
     },
@@ -12983,8 +12983,8 @@
       "id": "M1662",
       "why": "packaging/ is not walked, and the guard stops at a directory it does not know",
       "file": "crates/nkb-core/tests/repo_text/mod.rs",
-      "find": "                \"crates\" | \"tests\" | \".github\" | \".cargo\" | \"web\" | \"packaging\" => {",
-      "replace": "                \"crates\" | \"tests\" | \".github\" | \".cargo\" | \"web\" => {",
+      "find": "                \"crates\" | \"tests\" | \".github\" | \".cargo\" | \"web\" | \"packaging\" | \"extension\" => {",
+      "replace": "                \"crates\" | \"tests\" | \".github\" | \".cargo\" | \"web\" | \"extension\" => {",
       "test": "product_prose_uses_no_semicolon_and_only_the_flat_hyphen",
       "runner": "rust:nkb-core:prose_punctuation"
     },

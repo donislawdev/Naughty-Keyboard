@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "actions": [
+    {"id": "next-value", "name": "Type the value shown", "key": "N", "mac_key": "N"},
+    {"id": "previous-value", "name": "Go back one value and type it", "key": "P", "mac_key": "P"},
+    {"id": "repeat-last", "name": "Repeat last value", "key": "R", "mac_key": "R"},
+    {"id": "restart-pack", "name": "Restart pack", "key": "0", "mac_key": "0"},
+    {"id": "copy-report", "name": "Copy report block", "key": "B", "mac_key": "B"},
+    {"id": "mark-ok", "name": "Mark as working", "key": "1", "mac_key": "1"},
+    {"id": "mark-problem", "name": "Mark as a problem", "key": "2", "mac_key": "2"},
+    {"id": "mark-suspect", "name": "Mark as suspect", "key": "3", "mac_key": "3"},
+    {"id": "open-packs", "name": "Find a value", "key": "Space", "mac_key": "F"},
+    {"id": "toggle-visibility", "name": "Collapse or expand the palette", "key": "H", "mac_key": "H"},
+    {"id": "skip-value", "name": "Skip value", "key": "S", "mac_key": "S"},
+    {"id": "back-one-value", "name": "Back one value", "key": "A", "mac_key": "A"},
+    {"id": "next-pack", "name": "Next pack", "key": "X", "mac_key": "X"},
+    {"id": "previous-pack", "name": "Previous pack", "key": "Z", "mac_key": "Z"}
+  ]
+}
