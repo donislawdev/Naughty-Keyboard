@@ -81,9 +81,9 @@ pub fn built_in_value_text(pack: &str, index: u32, today: i32) -> Option<String>
 /// `limit` is the field's `maxLength` - nothing, `undefined` in JavaScript,
 /// when the field declares none.
 ///
-/// The object always has `verdict`, a word of [`word`]. For a cut it also has
-/// `kept` and `sent`, each with `graphemes`, `code_points`, `utf16_units` and
-/// `bytes`, and `inside_grapheme` and `splits_pair`.
+/// The object always has `verdict`, one of the words `word` below gives. For a
+/// cut it also has `kept` and `sent`, each with `graphemes`, `code_points`,
+/// `utf16_units` and `bytes`, and `inside_grapheme` and `splits_pair`.
 #[wasm_bindgen]
 #[must_use]
 pub fn field_verdict(sent: &[u16], kept: &[u16], limit: Option<u32>) -> String {
