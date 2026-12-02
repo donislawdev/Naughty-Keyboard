@@ -1,0 +1,29 @@
+/* The gallery's own frames, around the panel drawn at the widths a side panel
+   is given: 320 px, the narrowest the browsers dock, and 480 px. */
+
+#gallery {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 24px;
+  padding: 24px;
+}
+
+.frame {
+  outline: 1px dashed var(--border-strong);
+}
+
+.frame.w320 {
+  width: 320px;
+}
+
+.frame.w480 {
+  width: 480px;
+}
+
+.caption {
+  padding: 4px 16px;
+  font: 12px monospace;
+  color: var(--text-muted);
+  background: var(--surface-sample);
+}

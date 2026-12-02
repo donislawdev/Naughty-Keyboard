@@ -172,7 +172,7 @@ fn the_workspace_still_forbids_unsafe_everywhere_else() {
     assert!(
         body.contains(r#"unsafe_code = "forbid""#),
         "the workspace manifest no longer forbids unsafe.\n\
-         `forbid` is not decoration here: it is the reason four of the six packages cannot \
+         `forbid` is not decoration here: it is the reason five of the seven packages cannot \
          acquire `unsafe` even with an `#[allow]`, and downgrading it to `deny` would make that \
          a matter of review instead of a matter of compilation."
     );
@@ -180,7 +180,7 @@ fn the_workspace_still_forbids_unsafe_everywhere_else() {
     // And the packages that are supposed to inherit it must still say so.
     let root = workspace_root();
     let mut not_inheriting = Vec::new();
-    for package in ["nkb-core", "nkb-app", "nkb-adapters", "nkb-cli"] {
+    for package in ["nkb-core", "nkb-app", "nkb-adapters", "nkb-cli", "nkb-web"] {
         let path = root.join("crates").join(package).join("Cargo.toml");
         let text = std::fs::read_to_string(&path)
             .unwrap_or_else(|e| panic!("{} must be readable: {e}", path.display()));

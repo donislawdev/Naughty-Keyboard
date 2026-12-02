@@ -7,12 +7,28 @@
     "message": "Test values that break software, typed into the field you are on with one shortcut.",
     "description": "The one line under the name in the browser's list of extensions and in the stores."
   },
+  "actionTitle": {
+    "message": "Open the Naughty Keyboard panel",
+    "description": "Tooltip of the extension's button in the browser's toolbar, which opens the side panel."
+  },
   "panelShortcuts": {
     "message": "Shortcuts",
-    "description": "Heading of the list of actions and their shortcuts in the side panel."
+    "description": "Heading of the list of actions and their shortcuts in the side panel, which folds the list."
+  },
+  "panelShortcutsAction": {
+    "message": "Show or hide the list of shortcuts",
+    "description": "What a click on the heading of the list of shortcuts does, for the tooltip and screen readers."
   },
   "panelNotSet": {
-    "message": "not set",
-    "description": "Beside an action in the side panel when the browser gives it no shortcut."
+    "message": "Not set",
+    "description": "In the place of a shortcut in the side panel, when the browser gives the action none. The button under the list says where to set one."
+  },
+  "panelChangeShortcuts": {
+    "message": "Set shortcuts",
+    "description": "Button under the list of shortcuts in the side panel."
+  },
+  "panelChangeShortcutsAction": {
+    "message": "Open the browser's page of shortcuts, where you choose the shortcut of each action",
+    "description": "What the button under the list of shortcuts does, for the tooltip and screen readers."
   }
 }

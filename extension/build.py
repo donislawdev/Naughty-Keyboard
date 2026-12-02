@@ -37,6 +37,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "extension" / "src"
 FACTS = ROOT / "extension" / "facts" / "shortcuts.json"
+# The program's design dictionary, the one place a colour, a length or a size is
+# written down. The panel takes it as CSS variables, so the two toolkits draw
+# with one palette.
+TOKENS = ROOT / "crates" / "nkb-gui" / "ui" / "tokens.slint"
+TOKENS_CSS = "tokens.css"
+# The typeface values are shown in, as the program carries it, and its licence,
+# which every copy of it carries too.
+FONTS = ROOT / "crates" / "nkb-gui" / "ui" / "fonts"
+FONT_FILE = "DejaVuSansMono.ttf"
+FONT_LICENCE = "LICENSE-DejaVu.txt"
 
 BROWSERS = ("chrome", "firefox")
 
@@ -181,6 +191,33 @@ UNSEEN_REACH = re.compile(r"(?<![.\w$])(eval|Function|Reflect|Proxy|setTimeout|s
                           r"|navigator|opener|parent|top|frames)(?![\w$])")
 MEMBER = re.compile(r"(?<!\.)(?:\?\.|\.)(?!\.)\s*([A-Za-z_$][\w$]*)")
 
+# One design token of the program, as `tokens.slint` writes it, and the form of
+# its value for each kind. A value in another form - an expression, a unit CSS
+# reads otherwise - stops the build rather than reaching a style sheet wrong.
+TOKEN = re.compile(r"^\s*out property <(\w+)> ([a-z][a-z0-9-]*): (.+?);")
+TOKEN_VALUE = {
+    "color": re.compile(r"#[0-9A-Fa-f]{6}"),
+    "length": re.compile(r"\d+(\.\d+)?px"),
+    "int": re.compile(r"\d+"),
+    "float": re.compile(r"\d+\.\d+"),
+    "string": re.compile(r'"[^"\\]*"'),
+}
+# A colour or a length written into a style sheet of the extension instead of
+# named from the dictionary (the owner's GUI rules 1 and 12): a colour in any
+# notation, or a number with a unit. A bare number is allowed - a weight of a
+# flexible box, an order - since it is no colour and no length.
+RAW_STYLE = re.compile(
+    r"#[0-9A-Fa-f]{3,8}(?![\w-])"
+    r"|(?<![\w-])(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\("
+    r"|(?<![\w.-])\d*\.?\d+(?:px|em|rem|pt|pc|cm|mm|in|ex|ch|vw|vh|vmin|vmax|%)(?![\w-])"
+)
+TOKEN_USE = re.compile(r"var\(\s*--([\w-]+)")
+STYLE_URL = re.compile(r"""url\(\s*["']?([^"')\s]+)""")
+# A style written by hand on an element, which no style sheet guard reads: in
+# a script with its strings emptied, and the attribute named in a string.
+INLINE_STYLE = re.compile(r"\.style\b|\bstyle\s*=|\bcssText\b|\bsetProperty\b")
+STYLE_ATTRIBUTE = re.compile(r"""setAttribute(?:NS)?\(\s*(?:[^,]*,\s*)?["'`]style["'`]""")
+
 
 class BuildError(Exception):
     """The build cannot go on, with the sentence that says why."""
@@ -280,7 +317,7 @@ def manifest(browser, actions):
         "version": version,
         "permissions": PERMISSIONS[browser],
         "content_security_policy": {"extension_pages": CONTENT_SECURITY_POLICY},
-        "action": {"default_title": "__MSG_extName__"},
+        "action": {"default_title": "__MSG_actionTitle__"},
         "commands": commands(browser, actions),
     }
     # The module is read by the content script from inside the page's tab, so
@@ -322,6 +359,55 @@ def messages(actions):
     return out
 
 
+def design_tokens():
+    """The program's design tokens, name to value, in the order `tokens.slint` has them.
+
+    An image has no meaning to a style sheet and is left out.
+    """
+    tokens = {}
+    for line in TOKENS.read_text(encoding="utf-8").splitlines():
+        match = TOKEN.match(line)
+        if not match or match.group(1) == "image":
+            continue
+        kind, token, value = match.groups()
+        form = TOKEN_VALUE.get(kind)
+        if form is None or not form.fullmatch(value):
+            raise BuildError("tokens.slint gives %s the %s value %s, which a style sheet cannot take"
+                             % (token, kind, value))
+        tokens[token] = value
+    if "font-mono" not in tokens:
+        raise BuildError("tokens.slint names no font-mono")
+    return tokens
+
+
+def tokens_css(tokens):
+    """The style sheet of the tokens, with the typeface values are shown in.
+
+    The face is declared here, under the family name the dictionary gives it,
+    because a variable cannot name a family inside `@font-face`.
+    """
+    lines = [
+        "/* Written by extension/build.py from crates/nkb-gui/ui/tokens.slint, the",
+        "   program's design dictionary. Not to be edited: the next build writes it again. */",
+        "",
+        "@font-face {",
+        "  font-family: %s;" % tokens["font-mono"],
+        '  src: url("fonts/%s");' % FONT_FILE,
+        "}",
+        "",
+        ":root {",
+    ]
+    lines += ["  --%s: %s;" % (token, value) for token, value in tokens.items()]
+    lines.append("}")
+    return "\n".join(lines) + "\n"
+
+
+def write_text(path, text):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
+
+
 def write_json(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", encoding="utf-8", newline="\n") as f:
@@ -338,6 +424,10 @@ def assemble(browser, bridge, out):
         shutil.copy2(bridge / name, out / name)
     write_json(out / "manifest.json", manifest(browser, actions))
     write_json(out / "_locales" / "en" / "messages.json", messages(actions))
+    write_text(out / TOKENS_CSS, tokens_css(design_tokens()))
+    for name in (FONT_FILE, FONT_LICENCE):
+        (out / "fonts").mkdir(exist_ok=True)
+        shutil.copy2(FONTS / name, out / "fonts" / name)
 
 
 # ---- the check ------------------------------------------------------------------------
@@ -443,6 +533,45 @@ def page_script_problems(folder):
     return problems
 
 
+def style_problems(folder):
+    """What the extension's style sheets and pages write by hand that the dictionary names.
+
+    The look is data in one place (`tokens.slint`): a style sheet names a token
+    and never a colour or a length, names only tokens there are, loads only the
+    extension's own files, and nothing sets a style on an element, where no
+    style sheet guard would read it.
+    """
+    problems = []
+    tokens = folder / TOKENS_CSS
+    if not tokens.exists():
+        return ["%s is missing" % TOKENS_CSS]
+    known = set(re.findall(r"^\s*--([\w-]+):", tokens.read_text(encoding="utf-8"), re.M))
+    for name in (FONT_FILE, FONT_LICENCE):
+        if not (folder / "fonts" / name).exists():
+            problems.append("fonts/%s is missing" % name)
+    for path in sorted(folder.rglob("*")):
+        name = path.relative_to(folder).as_posix()
+        if path.suffix == ".css":
+            text = re.sub(r"/\*.*?\*/", "", path.read_text(encoding="utf-8"), flags=re.S)
+            if name != TOKENS_CSS:
+                for match in RAW_STYLE.finditer(text):
+                    problems.append("%s writes %s instead of naming a token" % (name, match.group(0)))
+            for token in TOKEN_USE.findall(text):
+                if token not in known:
+                    problems.append("%s names --%s, which tokens.slint does not give" % (name, token))
+            for source in STYLE_URL.findall(text):
+                if ":" in source or source.startswith("/"):
+                    problems.append("%s loads %s" % (name, source))
+        elif path.suffix in (".js", ".html") and name != BRIDGE:
+            text = path.read_text(encoding="utf-8")
+            code = script_code(text)[0] if path.suffix == ".js" else text
+            found = [match.group(0) for match in INLINE_STYLE.finditer(code)]
+            found += [match.group(0) for match in STYLE_ATTRIBUTE.finditer(text)]
+            for what in found:
+                problems.append("%s sets a style on an element (%s)" % (name, what))
+    return problems
+
+
 def verify(browser, folder):
     """What stops this folder from shipping, one sentence each. Empty when nothing does.
 
@@ -497,6 +626,7 @@ def verify(browser, folder):
     else:
         problems.append("%s is missing" % MODULE)
     problems.extend(page_script_problems(folder))
+    problems.extend(style_problems(folder))
     return problems
 
 

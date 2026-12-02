@@ -120,6 +120,34 @@ def serve():
 
 # ---- the screen -----------------------------------------------------------------------
 
+def display_taken(number):
+    """Whether a running X server holds display `number`.
+
+    A server writes its process number into the lock and takes the lock away
+    when it ends. One that was killed leaves it behind, and Xvfb itself takes
+    such a lock for free when the process in it is gone, so this does too.
+    """
+    try:
+        holder = Path("/tmp/.X%d-lock" % number).read_text(encoding="ascii").strip()
+    except FileNotFoundError:
+        return False
+    except (OSError, UnicodeDecodeError):
+        return True
+    return not holder.isdigit() or os.path.exists("/proc/%s" % holder)
+
+
+def stop(processes):
+    """Asks each process to end, so that Xvfb takes its lock away, and kills
+    only one that has not ended after a few seconds."""
+    for process in processes:
+        process.terminate()
+    for process in processes:
+        try:
+            process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            process.kill()
+
+
 def start_screen():
     """Xvfb on the first free display from :91, and openbox on it.
 
@@ -127,7 +155,7 @@ def start_screen():
     another one is set (WSLg, for one), no browser of this test opens on it.
     """
     for number in range(91, 99):
-        if not os.path.exists("/tmp/.X%d-lock" % number):
+        if not display_taken(number):
             break
     else:
         raise NotMeasured("no free display between :91 and :98")
@@ -272,6 +300,16 @@ def wait_for(read, wanted, seconds=8.0):
     return value
 
 
+def until(read, seconds=5.0):
+    """What `read()` gives once it gives something, or the last empty answer."""
+    deadline = time.monotonic() + seconds
+    value = read()
+    while not value and time.monotonic() < deadline:
+        time.sleep(0.2)
+        value = read()
+    return value
+
+
 def wait_value(driver, name, wanted, seconds=8.0):
     return wait_for(lambda: field_value(driver, name), wanted, seconds)
 
@@ -295,14 +333,81 @@ def presses(expected):
 
 
 def panel_rows(driver, address):
+    """The panel's shortcut list as [chord, action] rows, once it is drawn."""
     driver.get(address)
     deadline = time.monotonic() + 5
     rows = []
     while len(rows) < 14 and time.monotonic() < deadline:
         time.sleep(0.2)
         rows = driver.execute_script(
-            "return [...document.querySelectorAll('#shortcuts li')].map((li) => li.textContent)")
+            "const cells = [...document.querySelectorAll('.keys dt, .keys dd')]"
+            ".map((cell) => cell.textContent);"
+            "return cells.flatMap((cell, at) => at % 2 ? [] : [[cell, cells[at + 1]]]);")
     return rows
+
+
+# The panel's look as the browser draws it under the extension's own content
+# security policy: the ground is the program's surface colour only when the
+# tokens' style sheet loaded, and the typeface is the one the extension carries.
+PANEL_LOOK = """
+const done = arguments[arguments.length - 1];
+document.fonts.ready.then(() => done(JSON.stringify({
+  ground: getComputedStyle(document.body).backgroundColor,
+  faces: [...document.fonts].filter((face) => face.status === "loaded").map((face) => face.family),
+})));
+"""
+
+
+def surface_colour():
+    """The token `surface` as the browser reports a colour: `rgb(r, g, b)`."""
+    tokens = (ROOT / "crates" / "nkb-gui" / "ui" / "tokens.slint").read_text(encoding="utf-8")
+    hex_value = re.search(r"out property <color> surface: #([0-9A-Fa-f]{6});", tokens).group(1)
+    return "rgb(%d, %d, %d)" % tuple(int(hex_value[at:at + 2], 16) for at in (0, 2, 4))
+
+
+SHORTCUTS_PAGE = "chrome://extensions/shortcuts"
+
+
+def opens_shortcuts_page(driver):
+    """The panel's button under the list opens Chrome's page of shortcuts in a tab
+    of its own, or the sentence that says what it did instead."""
+    from selenium.webdriver.common.by import By
+
+    panel = driver.current_window_handle
+    before = set(driver.window_handles)
+    driver.find_element(By.CSS_SELECTOR, '[data-does="change-shortcuts"]').click()
+    opened = until(lambda: set(driver.window_handles) - before)
+    try:
+        for handle in opened:
+            driver.switch_to.window(handle)
+            if until(lambda: driver.current_url.startswith(SHORTCUTS_PAGE)):
+                return None
+            return "the button opened %s, not %s" % (driver.current_url, SHORTCUTS_PAGE)
+        return "the button opened no tab"
+    finally:
+        for handle in opened:
+            driver.switch_to.window(handle)
+            driver.close()
+        driver.switch_to.window(panel)
+
+
+def panel_problems(driver, rows):
+    """What is wrong with the panel the browser drew, one sentence each."""
+    problems = []
+    if len(rows) != 14:
+        problems.append("the panel lists %d actions: %r" % (len(rows), rows))
+    if ["Alt+Shift+N", "Type the value shown"] not in rows:
+        problems.append("the panel does not show Alt+Shift+N beside its action: %r" % rows)
+    look = json.loads(driver.execute_async_script(PANEL_LOOK))
+    if look["ground"] != surface_colour():
+        problems.append("the panel's ground is %s, not the token surface %s"
+                        % (look["ground"], surface_colour()))
+    if not any("DejaVu Sans Mono" in face for face in look["faces"]):
+        problems.append("the panel did not load the typeface of values: %r" % look["faces"])
+    wrong = opens_shortcuts_page(driver)
+    if wrong:
+        problems.append(wrong)
+    return problems
 
 
 def press_and_check(driver, page, expected, log):
@@ -364,8 +469,9 @@ def run_chrome(folder, page, expected, log):
         if not assigned.get("next-value"):
             chrome_set_shortcut(driver, info["id"], "next-value", "Alt+Shift+N")
         rows = panel_rows(driver, "chrome-extension://%s/panel.html" % info["id"])
-        if len(rows) != 14:
-            raise Red("the panel lists %d actions: %r" % (len(rows), rows))
+        problems = panel_problems(driver, rows)
+        if problems:
+            raise Red("\n  ".join(problems))
         press_and_check(driver, page, expected, log)
     finally:
         driver.quit()
@@ -419,8 +525,7 @@ def main(argv=None):
                 verdict = 2
     finally:
         server.shutdown()
-        for process in processes:
-            process.kill()
+        stop(processes)
     return verdict
 
 
