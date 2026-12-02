@@ -138,13 +138,15 @@ export global Tokens {
     // system scale, another font size and a longer translation - and it breaks
     // on someone else's machine, never on the author's.
     //
-    // 480 since 2026-10-14, 420 before. The header's right end - three links,
-    // the counter and Collapse - measured 297 px on a render with the real
-    // words, and at 420 it cut every link and every pack name short. At 480 the
-    // links stand whole and 12 of the 18 shipped pack names do (10 did at 420
-    // with two links). The longest still give way, as the header means them
-    // to: `palette_opener.rs` holds the links whole beside the longest name.
-    out property <length> palette-width: 480px;
+    // The header's right end holds four links (GitHub, Donate, Tools, About),
+    // the counter and Collapse, and the pack's name gets what is left. At 540
+    // the links stand whole and so do 18 of the 22 shipped pack names in the
+    // system typeface of Windows and 8 in the wider DejaVu Sans of a Linux
+    // runner (renders with the real words, 2026-12-01). At 480 the four links
+    // left whole 3 names on Windows and none on Linux. The longest still give
+    // way, as the header means them to: `palette_opener.rs` holds the links
+    // whole beside the longest name and the shortest name whole beside them.
+    out property <length> palette-width: 540px;
     out property <length> sample-height: 40px;
 
     // The pack window (step 7). An ordinary window the tester resizes, so the

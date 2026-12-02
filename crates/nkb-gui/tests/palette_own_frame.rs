@@ -34,7 +34,7 @@ use offscreen::{click, point};
 use slint::platform::{PointerEventButton, WindowEvent};
 use slint::{ComponentHandle, LogicalPosition};
 
-const WIDTH: u32 = 480;
+const WIDTH: u32 = offscreen::PALETTE_WIDTH;
 const HEIGHT: u32 = 460;
 
 /// How far from the right edge the header's last button is looked for: well past its

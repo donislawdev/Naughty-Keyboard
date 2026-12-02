@@ -25,6 +25,8 @@ Changes wait under Unreleased until a release, which then gets a dated section o
   `encoding-mojibake/ideographic-space-in-name`. Its old id, `overlong-space`, suggested an overlong
   UTF-8 encoding, which the value is not: it is a name with an ideographic space in the middle. A
   report that cites the old id no longer finds the value.
+- The palette is 540 pixels wide instead of 480, so more of the pack's name shows beside the four
+  links in its header. A name too long for the room left still ends in an ellipsis.
 
 ### Fixed
 

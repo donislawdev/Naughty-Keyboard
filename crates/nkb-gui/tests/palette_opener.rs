@@ -28,7 +28,7 @@ use nkb_gui::{HeaderLinkKind, HintRow, Palette, SentValue};
 use slint::platform::{PointerEventButton, WindowEvent};
 use slint::{ComponentHandle, LogicalPosition, ModelRc, VecModel};
 
-const WIDTH: u32 = 480;
+const WIDTH: u32 = offscreen::PALETTE_WIDTH;
 const HEIGHT: u32 = 460;
 /// The header's height, generously: one row of text and a button.
 const HEADER: u32 = 48;

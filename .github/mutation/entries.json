@@ -4150,11 +4150,11 @@
     },
     {
       "id": "M658",
-      "why": "an import counts as a use - pub use in lib.rs keeps alive everything it re-exports (the KNOWN_UNUSED ratchet catches it)",
+      "why": "an import counts as a use - pub use in lib.rs keeps alive everything it re-exports",
       "file": "crates/nkb-core/tests/hygiene.rs",
       "find": "            if imports.contains(&number) {",
       "replace": "            if imports.contains(&number) && number == 0 {",
-      "test": "the_known_unused_list_only_ever_shrinks",
+      "test": "a_name_only_re_exported_is_reported_unused",
       "runner": "rust:nkb-core:hygiene"
     },
     {
@@ -7342,9 +7342,9 @@
     },
     {
       "id": "M1030",
-      "why": "the palette goes back to 420 px - three links, the count and Collapse do not fit beside the pack name",
+      "why": "the palette goes back to 420 px - four links, the count and Collapse leave the pack name no room",
       "file": "crates/nkb-gui/ui/tokens.slint",
-      "find": "    out property <length> palette-width: 480px;",
+      "find": "    out property <length> palette-width: 540px;",
       "replace": "    out property <length> palette-width: 420px;",
       "test": "a_long_pack_name_gives_way_and_the_links_keep_their_words",
       "runner": "rust:nkb-gui:palette_opener"

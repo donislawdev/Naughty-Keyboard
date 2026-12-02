@@ -32,7 +32,7 @@ use nkb_gui::{Marker, Palette, SentValue};
 use slint::platform::WindowEvent;
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
-const WIDTH: u32 = 480;
+const WIDTH: u32 = offscreen::PALETTE_WIDTH;
 /// Taller than any state below draws. 460 until the next band (UX-GUI-001): the
 /// palette with both value bands and the longest counters outgrew it, every edge
 /// measured the buffer's floor instead of the palette's, and "the counters wrap"
@@ -1317,5 +1317,24 @@ fn on_a_screen_too_short_the_next_value_and_the_status_stay_and_the_rest_scrolls
         first_difference(&cramped, 0, top, &whole, 0),
         None,
         "with no room the next value is cut. Look at {picture}"
+    );
+}
+
+/// The width every palette test draws into is the palette's own: the number in
+/// `offscreen` and the token in `tokens.slint` are one width written twice,
+/// and a test cannot read a token, so this holds the two together.
+#[test]
+fn the_tests_draw_the_palette_as_wide_as_the_token_makes_it() {
+    let tokens = include_str!("../ui/tokens.slint");
+    let line = tokens
+        .lines()
+        .find(|line| line.contains("property <length> palette-width:"))
+        .expect("tokens.slint names the palette's width");
+    let written = format!("palette-width: {}px;", offscreen::PALETTE_WIDTH);
+    assert!(
+        line.contains(&written),
+        "offscreen::PALETTE_WIDTH is {} but the token says {:?} - change both",
+        offscreen::PALETTE_WIDTH,
+        line.trim()
     );
 }
