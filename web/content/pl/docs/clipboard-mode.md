@@ -24,7 +24,7 @@ Tam, gdzie system nie pozwala palecie wpisywać, na przykład na macOS, dopóki 
 
 ## Co jeszcze kładzie wartość w schowku?
 
-Przycisk **Copy** przy następnej i przy ostatniej wartości kładzie tę wartość w schowku tak samo i nie przesuwa palety dalej w paczce. {{< kbd "Alt+Shift+B" >}} kopiuje blok do zgłoszenia dla ostatniej wartości. To jedyne trzy miejsca, w których paleta zapisuje do schowka, każde po Twoim naciśnięciu albo kliknięciu, a schowka nie czyta nigdy.
+Przycisk **Copy** przy następnej i przy ostatniej wartości kładzie tę wartość w schowku tak samo i nie przesuwa palety dalej w paczce. {{< kbd "Alt+Shift+B" >}} kopiuje blok do zgłoszenia dla ostatniej wartości. To jedyne trzy miejsca, w których paleta zapisuje do schowka, każde po Twoim naciśnięciu albo kliknięciu. Czyta go tylko pole [okna Tools](/docs/tools/), gdy do tego pola wklejasz.
 
 ## Czy wartość trafia do historii schowka?
 

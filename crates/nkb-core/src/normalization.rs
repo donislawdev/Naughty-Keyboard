@@ -1,6 +1,16 @@
-//! Whether normalizing a text could change it.
+//! Normalizing a text, and the quick answer to whether it would change.
 //!
-//! # Who asks
+//! # Two things, for two callers
+//!
+//! [`normalize`] is the normalizer of UAX #15, all four forms: the text
+//! inspector and the comparer of `nkb tool` ask it what a system that
+//! normalizes would store (`D207`). How it works is in `forms.rs`.
+//!
+//! [`may_change`] is the quick check of the same report, which answers from
+//! one property per character without building any text. The report block
+//! asks it, and the rest of this documentation is about it.
+//!
+//! # Who asks the quick check
 //!
 //! The report block (`report.rs`). Its `Typed:` line keeps visible characters
 //! as themselves, and a tracker that normalizes what it stores to NFC or NFKC
@@ -9,14 +19,12 @@
 //! value the block spells the value out in code points as well (`OBS-123`,
 //! `D70`), and this module decides which values those are.
 //!
-//! # The quick check from UAX #15, not a normalizer
+//! # The quick check from UAX #15
 //!
-//! Normalizing a text needs decomposition and composition tables - a whole
-//! normalizer, several times the data this crate carries. Knowing that
-//! normalization CANNOT change a text needs far less. UAX #15 section 9 defines
-//! a quick check that answers from one property per character: a text whose
-//! every character answers `Yes`, and whose combining marks stand in canonical
-//! order, is already normalized.
+//! Knowing that normalization CANNOT change a text needs far less than
+//! normalizing it. UAX #15 section 9 defines a quick check that answers from
+//! one property per character: a text whose every character answers `Yes`,
+//! and whose combining marks stand in canonical order, is already normalized.
 //!
 //! So [`may_change`] says `false` only when that is certain, and `true` in
 //! every other case - including a `Maybe` character with nothing to compose
@@ -42,7 +50,11 @@
 //! `Extend` - and marks already in order, so the first emoji pack would have
 //! earned lines it did not need.
 
+mod forms;
+mod mappings;
 mod table;
+
+pub use forms::{Form, normalize};
 
 /// Whether normalizing `text` to NFC or NFKC could give a different text.
 ///

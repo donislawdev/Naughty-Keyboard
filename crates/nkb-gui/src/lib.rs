@@ -100,6 +100,13 @@ pub mod limit_form;
 // decides moved onto the window, opened from the value window's first row,
 // which gives way to it and hands it the keyboard it lent (`D178`).
 pub mod length_limit;
+// The Tools window (`D207`): a box with what a key press means in it, and
+// what the window shows of its boxes - both without a window, like
+// `limit_form` - then the window itself, on the main thread, with the one
+// place that reads the clipboard, a paste (`tools/paste.rs`).
+pub mod tool_text;
+pub mod tool_view;
+pub mod tools;
 // How the three windows above that open on request stand on the screen and
 // go away - never minimized, Close as the only button (`OBS-183`, `D137`).
 // One place, because the three got it wrong the same way. And how two of them

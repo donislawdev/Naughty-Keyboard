@@ -24,7 +24,7 @@ use crate::limit_args::see_help;
 use crate::on_the_way;
 use crate::refusals::{NEEDS_PERMISSION, say_cut_short, say_not_cleared, say_not_delivered};
 use crate::send_args::{COMMAND, SendArgs, Source, say_refused, send_args};
-use crate::sent_notes::{say_pace, say_text_substitutions, sent_counts};
+use crate::sent_notes::{say_pace, say_text_substitutions, text_counts};
 use crate::target_line::{Countdown, say_where_it_goes, where_it_goes};
 
 /// `nkb send <pack> [--index N] [--delay S] [--clear] [--team-folder <folder>]`
@@ -344,7 +344,7 @@ fn report_send(err: &mut impl Write, about: &About<'_>, outcome: SendOutcome) ->
             let _ = writeln!(
                 err,
                 "  {}",
-                sent_counts(graphemes, code_points, bytes, utf16_units)
+                text_counts(graphemes, code_points, bytes, utf16_units)
             );
             if let Some(expected) = about.expected() {
                 let _ = writeln!(err, "  {expected}");
@@ -372,7 +372,7 @@ fn report_send(err: &mut impl Write, about: &About<'_>, outcome: SendOutcome) ->
         SendOutcome::Refused { errors } => {
             let _ = writeln!(err, "{}", browse_report::not_loaded("send", wanted, errors));
             let _ = writeln!(err, "Nothing was sent. Run `nkb lint` on it.");
-            ExitCode::ValidationFailed
+            ExitCode::CheckFailed
         }
         SendOutcome::NoSuchIndex { asked, available } => {
             say_no_such_index(err, about, asked, available)
@@ -382,7 +382,7 @@ fn report_send(err: &mut impl Write, about: &About<'_>, outcome: SendOutcome) ->
                 err,
                 "nkb send: value '{id}' describes more text than the format allows ({code})."
             );
-            ExitCode::ValidationFailed
+            ExitCode::CheckFailed
         }
         SendOutcome::RouteUnavailable { reason } => {
             let _ = writeln!(
@@ -886,10 +886,7 @@ mod tests {
                 },
                 ExitCode::IoFailed,
             ),
-            (
-                SendOutcome::Refused { errors: 2 },
-                ExitCode::ValidationFailed,
-            ),
+            (SendOutcome::Refused { errors: 2 }, ExitCode::CheckFailed),
             (
                 SendOutcome::NoSuchIndex {
                     asked: 9,
@@ -902,7 +899,7 @@ mod tests {
                     id: "huge".to_owned(),
                     code: "E026",
                 },
-                ExitCode::ValidationFailed,
+                ExitCode::CheckFailed,
             ),
             (
                 SendOutcome::RouteUnavailable {

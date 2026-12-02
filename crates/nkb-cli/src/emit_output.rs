@@ -196,7 +196,7 @@ pub(crate) fn print(
         err,
         "This is a fault in the tool, not in the pack. What was printed before it is incomplete."
     );
-    ExitCode::ValidationFailed
+    ExitCode::CheckFailed
 }
 
 /// Writes the values through `put`, one at a time, each built as it is reached

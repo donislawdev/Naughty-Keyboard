@@ -272,3 +272,79 @@ text = "zapisuje szkielet nowej paczki"
 [new-pack.options.--help]
 source = "9014c4c690f2"
 text = "Pokazuje tę pomoc i kończy kodem 0"
+
+[tool.summary]
+source = "21e7e75abd09"
+text = "narzędzia do dokładnego oglądania tekstu"
+
+[tool.options.--help]
+source = "9014c4c690f2"
+text = "Pokazuje tę pomoc i kończy kodem 0"
+
+[tool.inspect.summary]
+source = "2f11a20f45e8"
+text = "pokazuje każdy znak tekstu"
+
+[tool.inspect.options.--json]
+source = "75306d51d842"
+text = "Zapisuje odpowiedź jako JSON i nic poza nią"
+
+[tool.inspect.options.--file]
+source = "433b1a987ac5"
+text = "Czyta tekst z tego pliku, najwyżej 1 MiB"
+
+[tool.inspect.options.--help]
+source = "9014c4c690f2"
+text = "Pokazuje tę pomoc i kończy kodem 0"
+
+[tool.inspect.exit_codes.0]
+source = "b53a45320401"
+text = "tekst został obejrzany"
+
+[tool.inspect.exit_codes.2]
+source = "34f9b6d7f072"
+text = "polecenie wywołano niepoprawnie"
+
+[tool.inspect.exit_codes.3]
+source = "3b486ec7838d"
+text = "pod tą ścieżką nie ma pliku"
+
+[tool.inspect.exit_codes.5]
+source = "c9001a5e18b1"
+text = "pliku albo standardowego wejścia nie dało się odczytać albo mają więcej niż 1 MiB, albo odpowiedzi nie dało się zapisać na standardowe wyjście"
+
+[tool.compare.summary]
+source = "f174d838e994"
+text = "porównuje dwa teksty"
+
+[tool.compare.options.--json]
+source = "75306d51d842"
+text = "Zapisuje odpowiedź jako JSON i nic poza nią"
+
+[tool.compare.options.--file]
+source = "40ffb838ab73"
+text = "Czyta jeden z tekstów z tego pliku, najwyżej 1 MiB"
+
+[tool.compare.options.--help]
+source = "9014c4c690f2"
+text = "Pokazuje tę pomoc i kończy kodem 0"
+
+[tool.compare.exit_codes.0]
+source = "1cf64ebf8600"
+text = "teksty są identyczne"
+
+[tool.compare.exit_codes.1]
+source = "fa131f8aeb71"
+text = "teksty nie są identyczne, cokolwiek mówi pierwsze zdanie"
+
+[tool.compare.exit_codes.2]
+source = "34f9b6d7f072"
+text = "polecenie wywołano niepoprawnie"
+
+[tool.compare.exit_codes.3]
+source = "3b486ec7838d"
+text = "pod tą ścieżką nie ma pliku"
+
+[tool.compare.exit_codes.5]
+source = "a15abe3e87c5"
+text = "któregoś pliku albo standardowego wejścia nie dało się odczytać albo ma więcej niż 1 MiB, albo odpowiedzi nie dało się zapisać na standardowe wyjście"

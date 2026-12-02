@@ -1,0 +1,207 @@
+// The tools of the Tools window (`D207`), one pane each: A1, which shows every
+// character of a text, and A2, which compares two texts.
+//
+// A component per tool (GUI rule 9): each has its own boxes, its own facts and
+// its own list, and the window only chooses which stands in view. Nothing is
+// decided here - the words, the facts, the rows and what a key does arrive
+// from Rust (`nkb_gui::tools`), and the callbacks only hand on (GUI rule 11).
+//
+// # Chrome, content, chrome (PORADNIK-GUI 4)
+//
+//     the text      the box, with Paste and Clear on its line
+//     the facts     what the text comes to: its length four ways, its shape,
+//                   what normalization does to it - or the verdict
+//     the list      every character, or every character where the texts differ,
+//                   taking the room the window has left
+
+import { Tokens } from "../tokens.slint";
+import { TextBody } from "typography.slint";
+import { Zone, ZoneFill, Pill } from "chrome.slint";
+import { Fact, FactGrid } from "facts.slint";
+import { SampleBox } from "sample_box.slint";
+import { CharacterRow, CharacterList } from "character_list.slint";
+
+// The words a box is drawn with - one struct for both tools, so a box's words
+// cannot drift between them.
+export struct BoxWords {
+    label: string,
+    placeholder: string,
+    paste: string,
+    clear: string,
+}
+
+// What one box holds, as the preview draws it.
+export struct BoxText {
+    shown: string,
+    empty: bool,
+    note: string,
+}
+
+// A1: every character of one text.
+export component InspectPane inherits VerticalLayout {
+    in property <BoxWords> words;
+    in property <BoxText> text;
+    in property <int> focus-request;
+    in property <[Fact]> facts;
+    in property <[CharacterRow]> rows;
+    in property <int> first;
+    in property <int> count;
+    in property <CharacterRow> columns;
+    in property <string> empty-text;
+    callback pressed <=> box.pressed;
+    callback paste <=> box.paste;
+    callback clear <=> box.clear;
+    callback window-left <=> box.window-left;
+    callback window-entered <=> box.window-entered;
+    callback viewed <=> list.viewed;
+
+    public function scroll-by(rows: float) {
+        list.scroll-by(rows);
+    }
+
+    Zone {
+        divided: false;
+        box := SampleBox {
+            label: root.words.label;
+            placeholder: root.words.placeholder;
+            paste-label: root.words.paste;
+            clear-label: root.words.clear;
+            shown: root.text.shown;
+            empty: root.text.empty;
+            note: root.text.note;
+            focus-request: root.focus-request;
+        }
+    }
+
+    // Always there, counting nothing while the box is empty: facts that came
+    // with the first character would push the list down under the tester's
+    // eyes.
+    Zone {
+        FactGrid {
+            rows: root.facts;
+        }
+    }
+
+    ZoneFill {
+        list := CharacterList {
+            rows: root.rows;
+            first: root.first;
+            count: root.count;
+            columns: root.columns;
+            empty-text: root.empty-text;
+        }
+    }
+}
+
+// A2: two texts, how they compare, and where they differ.
+export component ComparePane inherits VerticalLayout {
+    in property <BoxWords> first-words;
+    in property <BoxWords> second-words;
+    in property <BoxText> first-text;
+    in property <BoxText> second-text;
+    // Which box asks for the keyboard: 0 the first, 1 the second. The request
+    // is the count, as for one box.
+    in property <int> focus-request;
+    in property <int> focus-box;
+    // The verdict in a word, and in a sentence - while there is none, the
+    // sentence says what to do.
+    in property <bool> has-verdict;
+    in property <string> verdict;
+    in property <string> verdict-sentence;
+    // Whether the texts are identical, which gives the word its colour: every
+    // other verdict is a difference a tester came to find.
+    in property <bool> identical;
+    in property <[Fact]> facts;
+    in property <[CharacterRow]> rows;
+    in property <int> first;
+    in property <int> count;
+    in property <CharacterRow> columns;
+    in property <string> empty-text;
+    callback first-pressed <=> first-box.pressed;
+    callback second-pressed <=> second-box.pressed;
+    callback first-paste <=> first-box.paste;
+    callback second-paste <=> second-box.paste;
+    callback first-clear <=> first-box.clear;
+    callback second-clear <=> second-box.clear;
+    callback window-left();
+    callback window-entered();
+    callback viewed <=> list.viewed;
+
+    public function scroll-by(rows: float) {
+        list.scroll-by(rows);
+    }
+
+    changed focus-request => {
+        if root.focus-box == 0 {
+            first-box.focus-box();
+        } else {
+            second-box.focus-box();
+        }
+    }
+
+    Zone {
+        divided: false;
+        first-box := SampleBox {
+            label: root.first-words.label;
+            placeholder: root.first-words.placeholder;
+            paste-label: root.first-words.paste;
+            clear-label: root.first-words.clear;
+            shown: root.first-text.shown;
+            empty: root.first-text.empty;
+            note: root.first-text.note;
+            window-left => {
+                root.window-left();
+            }
+            window-entered => {
+                root.window-entered();
+            }
+        }
+        second-box := SampleBox {
+            label: root.second-words.label;
+            placeholder: root.second-words.placeholder;
+            paste-label: root.second-words.paste;
+            clear-label: root.second-words.clear;
+            shown: root.second-text.shown;
+            empty: root.second-text.empty;
+            note: root.second-text.note;
+            window-left => {
+                root.window-left();
+            }
+            window-entered => {
+                root.window-entered();
+            }
+        }
+    }
+
+    // Always there, for the reason A1's facts are: while there is no verdict
+    // the sentence says what to do. The word comes with the first verdict -
+    // a place kept for it read as an empty line above the sentence (seen on
+    // the render, 2026-12-01) - and the sentence is as long as the verdict, so
+    // the list moves with it once, below everything the tester clicks.
+    Zone {
+        if root.has-verdict: HorizontalLayout {
+            alignment: start;
+            Pill {
+                text: root.verdict;
+                tint: root.identical ? Tokens.ok : Tokens.risk;
+            }
+        }
+        TextBody {
+            text: root.verdict-sentence;
+            wrap: word-wrap;
+        }
+        FactGrid {
+            rows: root.facts;
+        }
+    }
+
+    ZoneFill {
+        list := CharacterList {
+            rows: root.rows;
+            first: root.first;
+            count: root.count;
+            columns: root.columns;
+            empty-text: root.empty-text;
+        }
+    }
+}

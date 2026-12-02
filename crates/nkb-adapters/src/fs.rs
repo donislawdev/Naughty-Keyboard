@@ -123,24 +123,48 @@ impl DirectoryPackSource {
     }
 }
 
+/// Every byte `reader` gives, unless there are more than `limit`.
+///
+/// At most one byte past the limit is read (R06): enough to tell "too large"
+/// from "exactly at the limit" without holding more of a stranger's bytes than
+/// the limit allows. For a pack file, and for the text `nkb tool inspect` reads
+/// from a file or a pipe (`D207`).
+///
+/// # Errors
+///
+/// [`SourceError::TooLarge`] past the limit, [`SourceError::Unreadable`] when
+/// reading fails. Never [`SourceError::NotUtf8`]: the bytes are not judged.
+pub fn read_at_most(reader: impl Read, limit: u64) -> Result<Vec<u8>, SourceError> {
+    let mut bytes = Vec::new();
+    reader
+        .take(limit.saturating_add(1))
+        .read_to_end(&mut bytes)
+        .map_err(|_| SourceError::Unreadable)?;
+    let within = u64::try_from(bytes.len()).is_ok_and(|read| read <= limit);
+    if !within {
+        return Err(SourceError::TooLarge);
+    }
+    Ok(bytes)
+}
+
+/// Every byte of the file at `path`, unless there are more than `limit`.
+///
+/// # Errors
+///
+/// [`SourceError::NotFound`] when nothing is there, and what [`read_at_most`]
+/// answers otherwise.
+pub fn read_file_at_most(path: &Path, limit: u64) -> Result<Vec<u8>, SourceError> {
+    let file = std::fs::File::open(path).map_err(|error| match error.kind() {
+        std::io::ErrorKind::NotFound => SourceError::NotFound,
+        _ => SourceError::Unreadable,
+    })?;
+    read_at_most(file, limit)
+}
+
 impl PackSource for DirectoryPackSource {
     fn read(&self, id: &str) -> Result<String, SourceError> {
         let path = self.path_of(id).ok_or(SourceError::NotFound)?;
-        let file = std::fs::File::open(&path).map_err(|error| match error.kind() {
-            std::io::ErrorKind::NotFound => SourceError::NotFound,
-            _ => SourceError::Unreadable,
-        })?;
-        // At most one byte past the limit (R06): enough to tell "too large" from
-        // "exactly at the limit" without holding more of a stranger's file than
-        // the limit allows.
-        let mut bytes = Vec::new();
-        file.take(PACK_FILE_LIMIT + 1)
-            .read_to_end(&mut bytes)
-            .map_err(|_| SourceError::Unreadable)?;
-        let within = u64::try_from(bytes.len()).is_ok_and(|read| read <= PACK_FILE_LIMIT);
-        if !within {
-            return Err(SourceError::TooLarge);
-        }
+        let bytes = read_file_at_most(&path, PACK_FILE_LIMIT)?;
 
         // Read as bytes and converted here rather than read as text, so that a
         // file which is not valid UTF-8 comes back as its own answer instead of

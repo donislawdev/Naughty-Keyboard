@@ -1044,6 +1044,10 @@ const ALLOWED_DEPENDENCIES: &[(&str, &[&str])] = &[
             "slint",
             "raw-window-handle",
             "arboard",
+            // The clipboard of Windows read as UTF-16 for a paste into the
+            // Tools window - already linked by arboard, and named by the one
+            // file that uses the clipboard (`clipboard_has_named_doors.rs`).
+            "clipboard-win",
             // The two pages of the header's links, GitHub and Donate - already
             // linked by Slint, and named by one file only
             // (`nothing_reaches_the_network.rs`, register 3).
@@ -1259,13 +1263,7 @@ fn unreferenced(
 /// shrink and may not grow without somebody deciding that it should. A list
 /// that absorbs whatever the scan finds is not a guard but a place to put
 /// things.
-const KNOWN_UNUSED: &[(&str, &str)] = &[(
-    "UNICODE_VERSION",
-    "The version of the vendored Unicode data, written once. `tests/unicode_data.rs` checks \
-     every vendored file against it, and the shipped code reads the tables built from those \
-     files rather than the number. The pin exists for the tests, and deleting it would leave \
-     the version written nowhere.",
-)];
+const KNOWN_UNUSED: &[(&str, &str)] = &[];
 
 /// Top-level `pub` definitions of one source, with the line each starts on.
 ///
@@ -1404,7 +1402,19 @@ fn collect_rust() -> (
             tests,
         });
     }
+    let (definitions, mentions) = scan(&sources);
+    (definitions, mentions, sources.len())
+}
 
+/// The definitions the sources make, and where each tracked name is mentioned
+/// from - apart from reading the workspace, so that a test can hand it sources
+/// of its own (`a_name_only_re_exported_is_reported_unused`).
+fn scan(
+    sources: &[Source],
+) -> (
+    Vec<Definition>,
+    std::collections::BTreeMap<String, Vec<Site>>,
+) {
     let mut definitions = Vec::new();
     for source in sources.iter().filter(|s| s.shipped) {
         definitions.extend(pub_definitions(&source.file, shipped_part(&source.text)));
@@ -1413,7 +1423,7 @@ fn collect_rust() -> (
 
     let mut mentions: std::collections::BTreeMap<String, Vec<Site>> =
         std::collections::BTreeMap::new();
-    for source in &sources {
+    for source in sources {
         let shipped_lines = if source.shipped {
             shipped_part(&source.text).lines().count()
         } else {
@@ -1460,7 +1470,7 @@ fn collect_rust() -> (
             }
         }
     }
-    (definitions, mentions, sources.len())
+    (definitions, mentions)
 }
 
 /// Nothing in the workspace is left over from a change that moved on without it.
@@ -1555,6 +1565,43 @@ fn a_definition_that_only_names_itself_is_reported() {
     let mentions =
         std::collections::BTreeMap::from([("recursive".to_string(), vec![Site::Inside(0)])]);
     assert_eq!(unreferenced(&definitions, &mentions), [0]);
+}
+
+fn shipped_source(file: &str, text: &str) -> Source {
+    Source {
+        file: file.to_string(),
+        text: text.to_string(),
+        shipped: true,
+        tests: false,
+    }
+}
+
+/// A `pub use` in a `lib.rs` is not a use: a definition the crate only
+/// re-exports, and nobody calls, is reported. Without this the check rested on
+/// `KNOWN_UNUSED` holding such a name, and an empty list could not tell an
+/// import from a call. The same sources with a caller added must keep it.
+#[test]
+fn a_name_only_re_exported_is_reported_unused() {
+    let mut sources = vec![
+        shipped_source("crates/x/src/lib.rs", "pub mod a;\npub use a::Thing;\n"),
+        shipped_source("crates/x/src/a.rs", "pub struct Thing;\n"),
+    ];
+    let dead = |sources: &[Source]| -> Vec<String> {
+        let (definitions, mentions) = scan(sources);
+        unreferenced(&definitions, &mentions)
+            .iter()
+            .map(|i| definitions[*i].name.clone())
+            .collect()
+    };
+    assert_eq!(dead(&sources), ["Thing"], "an import kept the name alive");
+    sources.push(shipped_source(
+        "crates/x/src/main.rs",
+        "fn main() {\n    let _ = x::Thing;\n}\n",
+    ));
+    assert!(
+        dead(&sources).is_empty(),
+        "a name with a caller was reported unused - the fixture measures nothing"
+    );
 }
 
 /// The modifiers are read with `async` and `extern`. The third one, which marks

@@ -27,7 +27,7 @@ import { PickerOpener } from "list.slint";
 
 // Which link of the header was clicked: what it opens. Matched in Rust, so no
 // word of the view is ever read back (GUI rule 11).
-export enum HeaderLinkKind { source-code, donate, about }
+export enum HeaderLinkKind { source-code, donate, tools, about }
 
 // One link of the header: what it opens, and its words, which are also what a
 // click does, as UI Automation reads it - the way every link of the palette

@@ -90,6 +90,7 @@ mod palette;
 mod registration;
 mod stop;
 mod substitutions;
+mod tools;
 mod typing;
 mod windows;
 
@@ -116,6 +117,11 @@ pub use palette::{
 pub use registration::{ended, entry_news, registration, registrations, shortcuts_unavailable};
 pub use stop::stop_reason;
 pub use substitutions::substitution_names;
+pub use tools::{
+    PasteNote, ToolsLabel, bad_byte_name, box_placeholder, broken_items, change_heading,
+    compare_waiting, inspect_empty, lone_surrogate_name, name_column, normalization_line,
+    paste_note, too_many_changes, tool_words, tools_label, verdict_pill, verdict_sentence,
+};
 pub use windows::{
     AboutLabel, MatchPlace, PacksLabel, ShortcutsLabel, WelcomeLabel, about_copyright, about_label,
     found_in, no_match, pack_problems, pack_refused, pack_unreadable, packs_label, packs_summary,

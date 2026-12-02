@@ -76,9 +76,10 @@ Shift or Win is held down, so the value is not turned into shortcuts, and refuse
 on a button, a link or a list item. Where it cannot tell what has the focus, it sends, and says so
 in its help.
 
-**It uses the clipboard in three places, and only writes to it.** Copying the report block, clipboard
-mode and the palette's Copy buttons, each after a press or a click of yours. It never pastes for you
-and never reads the clipboard. The test `clipboard_has_named_doors` names the places. The system's
+**It writes to the clipboard in three places and reads it in one.** Copying the report block,
+clipboard mode and the palette's Copy buttons write to it, and a box of the Tools window reads it when
+you paste into that box, each after a press or a click of yours. It never pastes into another program
+for you. The test `clipboard_has_named_doors` names the places. The system's
 folder window, which the Pack folders window opens on Windows and macOS, has a path box of its own that
 copies and pastes when you press the keys for that in it, as it does in any program.
 

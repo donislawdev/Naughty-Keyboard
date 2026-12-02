@@ -1,2 +1,2 @@
-{{- /* A command is named the way it is typed, in the typeface of code. */ -}}
-{{- with .Params.command }}<code>nkb {{ . }}</code>{{ else }}{{ with .Params.pack }}<code>{{ . }}</code>{{ else }}{{ $.LinkTitle }}{{ end }}{{ end -}}
+{{- /* A command, and a tool of `nkb tool`, is named the way it is typed, in the typeface of code. */ -}}
+{{- with .Params.command }}<code>nkb {{ . }}{{ with $.Params.tool }} {{ . }}{{ end }}</code>{{ else }}{{ with .Params.pack }}<code>{{ . }}</code>{{ else }}{{ $.LinkTitle }}{{ end }}{{ end -}}

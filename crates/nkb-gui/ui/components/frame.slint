@@ -234,6 +234,37 @@ export component WindowScroll inherits Rectangle {
     }
 }
 
+// A column at the left of a window's content, for what chooses what the rest
+// of it shows - the Tools window's list of tools (`D207`). On the window's own
+// ground, not the chrome's: the list in it marks the row under the pointer with
+// the raised ground, which on a raised column would not show. A rule parts it
+// from the content, from the header down to the footer.
+export component WindowRail inherits Rectangle {
+    HorizontalLayout {
+        VerticalLayout {
+            padding-left: Tokens.space-2;
+            padding-right: Tokens.space-2;
+            padding-top: Tokens.space-3;
+            padding-bottom: Tokens.space-3;
+            @children
+        }
+        Rectangle {
+            width: Tokens.hairline;
+            background: Tokens.border;
+        }
+    }
+}
+
+// Panes that stand in one place, one of them shown: the tools of the Tools
+// window. Each child fills the whole of it and the window shows one by
+// `visible`. Not an `if`: a pane made again at every choice would lose where
+// its list was scrolled and could not be handed the keyboard by name.
+export component WindowPanes inherits Rectangle {
+    horizontal-stretch: 1;
+    vertical-stretch: 1;
+    @children
+}
+
 // The bottom of a window's chrome: the keys it answers, or its main action.
 export component WindowFooter inherits Rectangle {
     height: band.preferred-height;

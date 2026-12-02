@@ -11,9 +11,10 @@
 //!   for it: the preview with its markers, the recipe of a generated value, the
 //!   facts about its shape and its four counts, all worked out by the same
 //!   functions the palette uses (`ValueFacts::of`).
-//! - `cli.json` - the general help and the help of every command, verbatim, and
-//!   what this test reads out of it: the usage, the options, the formats and
-//!   the exit codes each help names.
+//! - `cli.json` - the general help and the help of every command, verbatim,
+//!   with the help of every tool `nkb tool` names under it, and what this test
+//!   reads out of each: the usage, the options, the formats and the exit codes
+//!   it names.
 //! - `pack-format.json` - the closed lists and the limits of the pack format,
 //!   from the constants the validator checks a file against, for the page that
 //!   teaches somebody to write a pack.
@@ -490,8 +491,8 @@ fn options_json(options: &[Option_]) -> Json {
     )
 }
 
-fn help_json(name: &str, raw: &str, help: &Help) -> Json {
-    Json::Object(vec![
+fn help_fields(name: &str, raw: &str, help: &Help) -> Vec<(&'static str, Json)> {
+    vec![
         ("name", text(name)),
         ("summary", text(&help.summary)),
         ("usage", texts(&help.usage)),
@@ -502,37 +503,93 @@ fn help_json(name: &str, raw: &str, help: &Help) -> Json {
         ("formats", entries_json(&help.formats)),
         ("exit_codes", entries_json(&help.exit_codes)),
         ("help", text(raw)),
-    ])
+    ]
 }
 
-fn cli_facts() -> Json {
-    let general_raw = nkb(&["--help"]);
-    let general = read_help(&general_raw);
+/// The name a `Commands:` entry starts with: `emit` of `emit <pack>`.
+fn command_name(entry: &Entry) -> &str {
+    entry
+        .name
+        .split_whitespace()
+        .next()
+        .expect("a command entry starts with its name")
+}
+
+/// The help of one command, as printed and as read.
+struct Asked {
+    /// `emit` for `nkb emit`, `inspect` for `nkb tool inspect`.
+    name: String,
+    raw: String,
+    help: Help,
+}
+
+/// The help of `nkb <words> --help`, checked to be titled for that command.
+fn ask_help(words: &[&str]) -> Asked {
+    let mut args = words.to_vec();
+    args.push("--help");
+    let raw = nkb(&args);
+    let help = read_help(&raw);
+    let command = words.join(" ");
+    assert_eq!(
+        help.title,
+        format!("nkb {command}"),
+        "the help of {command} is titled for another command"
+    );
+    Asked {
+        name: words.last().expect("a command has a name").to_string(),
+        raw,
+        help,
+    }
+}
+
+/// Every command `nkb --help` names, each with the commands its own help names
+/// in turn: `nkb tool --help` names the tools, and each tool has a help and a
+/// page of its own.
+fn every_help() -> Vec<(Asked, Vec<Asked>)> {
+    let general = read_help(&nkb(&["--help"]));
     assert!(
         general.commands.len() >= 7,
         "the general help named {} commands - the reader missed them",
         general.commands.len()
     );
+    general
+        .commands
+        .iter()
+        .map(|entry| {
+            let name = command_name(entry);
+            let asked = ask_help(&[name]);
+            let below = asked
+                .help
+                .commands
+                .iter()
+                .map(|entry| ask_help(&[name, command_name(entry)]))
+                .collect();
+            (asked, below)
+        })
+        .collect()
+}
+
+fn cli_facts() -> Json {
+    let general_raw = nkb(&["--help"]);
+    let general = read_help(&general_raw);
     let version = nkb(&["--version"]);
     let mut commands = Vec::new();
-    for entry in &general.commands {
-        let name = entry
-            .name
-            .split_whitespace()
-            .next()
-            .expect("a command entry starts with its name");
-        let raw = nkb(&[name, "--help"]);
-        let help = read_help(&raw);
-        assert_eq!(
-            help.title,
-            format!("nkb {name}"),
-            "the help of {name} is titled for another command"
-        );
-        commands.push(help_json(name, &raw, &help));
+    for (command, below) in every_help() {
+        let mut fields = help_fields(&command.name, &command.raw, &command.help);
+        let tools = below
+            .iter()
+            .map(|tool| Json::Object(help_fields(&tool.name, &tool.raw, &tool.help)))
+            .collect();
+        // Before the help itself, which stays the last and longest field.
+        fields.insert(fields.len() - 1, ("tools", Json::List(tools)));
+        commands.push(Json::Object(fields));
     }
     Json::Object(vec![
         ("version", text(version.trim())),
-        ("general", help_json("nkb", &general_raw, &general)),
+        (
+            "general",
+            Json::Object(help_fields("nkb", &general_raw, &general)),
+        ),
         ("commands", Json::List(commands)),
     ])
 }
@@ -1075,14 +1132,10 @@ fn the_help_reader_keeps_each_section_apart_and_joins_what_carries_on() {
 fn every_option_of_every_command_is_listed_once_and_says_what_it_does() {
     let general = read_help(&nkb(&["--help"]));
     let mut problems = option_problems("nkb", &options_of(&general));
-    for entry in &general.commands {
-        let name = entry
-            .name
-            .split_whitespace()
-            .next()
-            .expect("a command entry starts with its name");
-        let help = read_help(&nkb(&[name, "--help"]));
-        problems.extend(option_problems(name, &options_of(&help)));
+    for (command, below) in every_help() {
+        for asked in std::iter::once(command).chain(below) {
+            problems.extend(option_problems(&asked.help.title, &options_of(&asked.help)));
+        }
     }
     assert!(problems.is_empty(), "\n{}\n", problems.join("\n"));
 }

@@ -31,7 +31,7 @@ use offscreen::{Ink, click};
 use slint::platform::software_renderer::MinimalSoftwareWindow;
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
-const WIDTH: u32 = 480;
+const WIDTH: u32 = offscreen::PALETTE_WIDTH;
 const HEIGHT: u32 = 460;
 
 const ROUTE: [&str; 2] = ["Keyboard", "Clipboard"];

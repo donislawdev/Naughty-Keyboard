@@ -13,6 +13,13 @@ use slint::platform::software_renderer::{
 };
 use slint::platform::{Platform, PlatformError, WindowAdapter};
 
+/// The palette's width, `Tokens.palette-width`, in pixels at a scale of one:
+/// the width of the buffer every test draws the palette or the gallery into.
+/// A buffer narrower than the palette cuts its right end off and a wider one
+/// measures the ground beside it, so the tests take the width from here and
+/// `palette_appearance.rs` holds this number to the token.
+pub const PALETTE_WIDTH: u32 = 540;
+
 /// One pixel of the target buffer. Slint blends into it, we read it back.
 #[derive(Clone, Copy, Default, PartialEq, Eq, Debug)]
 pub struct Pixel {

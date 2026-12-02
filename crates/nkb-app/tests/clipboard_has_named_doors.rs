@@ -1,12 +1,14 @@
-//! The clipboard is written from the places named here and from nowhere else.
+//! The clipboard is written and read from the places named here and from
+//! nowhere else.
 //!
 //! # The promise this stands for
 //!
-//! Untouchable rule 17, third promise: the tool uses the clipboard in exactly
+//! Untouchable rule 17, third promise: the tool writes the clipboard in exactly
 //! three places - copying the report block, clipboard mode delivering a value
 //! (for one window with higher privileges too), and the palette's Copy buttons -
-//! and only after a press or a click of the tester's (`D98`, two places until
-//! then). architektura.md 5 turns that into a count, and until the report block
+//! and reads it in one, a box of the Tools window, when the tester pastes into
+//! it - and only after a press or a click of the tester's (`D98`, `D207`).
+//! architektura.md 5 turns that into a count, and until the report block
 //! arrived the row read "nothing" in the column of what goes red, because there
 //! was no port. This file is the guard that row promised, written together with
 //! the port, as the row said it would be.
@@ -27,12 +29,14 @@
 //!
 //! # Four ways round a port, and one check for each
 //!
-//! 1. the port - `.put_text(` called from the named doors and nowhere else.
+//! 1. the ports - `.put_text(` called from the named doors and nowhere else,
+//!    and `.read_text(` from the one door that reads.
 //! 2. the route - `.by_clipboard` read only by the named places, and
 //!    `ClipboardDelivery::new(` written only where the ports are built. A fourth
 //!    place taking the route would otherwise pass the first check untouched.
-//! 3. the library - `arboard` named in ONE manifest and ONE source file, the
-//!    adapter. Another package reaching for it directly would write the
+//! 3. the libraries - `arboard`, and `clipboard-win` that reads the clipboard
+//!    of Windows as it is kept, named in ONE manifest and ONE source file, the
+//!    adapter. Another package reaching for either directly would use the
 //!    clipboard without passing a door.
 //! 4. the toolkit - Slint copies and pastes on its own inside a text field.
 //!    No view has one, and a view gaining one opens a clipboard path no Rust
@@ -63,6 +67,12 @@ const DOORS: &[(&str, usize)] = &[
 
 const THE_CALL: &str = ".put_text(";
 
+/// The door that reads, with the number of calls it may hold: a paste into a
+/// box of the Tools window, read on a helper thread from here alone (`D207`).
+const READ_DOORS: &[(&str, usize)] = &[("nkb-gui/src/tools/paste.rs", 1)];
+
+const THE_READ: &str = ".read_text(";
+
 /// The places that take the clipboard route, as `crates/<package>/src/<file>`
 /// with the number of reads of [`THE_ROUTE`] each may hold: the sequence, where
 /// clipboard mode sends a value and the window with higher privileges gets the
@@ -90,7 +100,9 @@ const THE_ADAPTER: &str = "nkb-gui/src/clipboard.rs";
 /// of versions, which declares and does not use).
 const THE_MANIFEST: &str = "nkb-gui/Cargo.toml";
 
-const THE_LIBRARY: &str = "arboard";
+/// The clipboard libraries, as source code names them and as a manifest does.
+const THE_LIBRARIES: &[(&str, &str)] =
+    &[("arboard", "arboard"), ("clipboard_win", "clipboard-win")];
 
 /// Slint elements that carry their own copy and paste.
 const TEXT_FIELDS: &[&str] = &["TextInput", "LineEdit", "TextEdit"];
@@ -243,14 +255,16 @@ fn count_against(
     (problems, seen)
 }
 
-fn names_the_library(text: &str) -> bool {
-    production_code(text).contains(&format!("{THE_LIBRARY}::"))
+fn names_the_library(text: &str, library: &str) -> bool {
+    production_code(text).contains(&format!("{library}::"))
 }
 
-fn depends_on_the_library(manifest: &str) -> bool {
-    without_line_comments(manifest, "#")
-        .lines()
-        .any(|line| line.trim_start().starts_with(THE_LIBRARY))
+fn depends_on_the_library(manifest: &str, library: &str) -> bool {
+    without_line_comments(manifest, "#").lines().any(|line| {
+        line.trim_start()
+            .strip_prefix(library)
+            .is_some_and(|rest| rest.starts_with(['.', ' ', '=']))
+    })
 }
 
 fn has_a_text_field(view: &str) -> bool {
@@ -303,6 +317,26 @@ fn the_clipboard_port_is_called_only_through_the_named_doors() {
 }
 
 #[test]
+fn the_clipboard_is_read_only_through_the_named_door() {
+    let files = under_every_package("src", "rs");
+    let (problems, seen) = count_against(&files, READ_DOORS, THE_READ);
+    assert_eq!(
+        seen,
+        READ_DOORS.len(),
+        "every door that reads must exist as a file. A renamed file would \
+         otherwise drop its door and this would guard nothing"
+    );
+    assert!(
+        problems.is_empty(),
+        "the clipboard is read from unexpected places:\n  {}\n\n\
+         Untouchable rule 17: a box of the Tools window, when the tester \
+         pastes, and nowhere else (D207). Add a door to READ_DOORS on purpose, \
+         with a decision behind it.",
+        problems.join("\n  ")
+    );
+}
+
+#[test]
 fn the_clipboard_route_is_taken_only_by_the_named_places_and_built_once() {
     let files = under_every_package("src", "rs");
     let mut problems = Vec::new();
@@ -319,7 +353,7 @@ fn the_clipboard_route_is_taken_only_by_the_named_places_and_built_once() {
     assert!(
         problems.is_empty(),
         "the clipboard route is reached from unexpected places:\n  {}\n\n\
-         Untouchable rule 17: three places use the clipboard (D98). A fourth \
+         Untouchable rule 17: three places write the clipboard (D98). A fourth \
          taking the route is a fourth place, whatever door it passes - add it \
          to ROUTE_TAKERS on purpose, with a decision behind it.",
         problems.join("\n  ")
@@ -327,30 +361,34 @@ fn the_clipboard_route_is_taken_only_by_the_named_places_and_built_once() {
 }
 
 #[test]
-fn only_the_adapter_names_the_clipboard_library() {
-    let naming: Vec<String> = under_every_package("src", "rs")
-        .into_iter()
-        .filter(|(_, text)| names_the_library(text))
-        .map(|(relative, _)| relative)
-        .collect();
-    assert_eq!(
-        naming,
-        vec![THE_ADAPTER.to_owned()],
-        "`{THE_LIBRARY}` reached from outside the adapter writes the clipboard \
-         without passing a door"
-    );
+fn only_the_adapter_names_the_clipboard_libraries() {
+    let sources = under_every_package("src", "rs");
+    let manifests = manifests();
+    for (library, package) in THE_LIBRARIES {
+        let naming: Vec<&str> = sources
+            .iter()
+            .filter(|(_, text)| names_the_library(text, library))
+            .map(|(relative, _)| relative.as_str())
+            .collect();
+        assert_eq!(
+            naming,
+            [THE_ADAPTER],
+            "`{library}` reached from outside the adapter uses the clipboard \
+             without passing a door"
+        );
 
-    let depending: Vec<String> = manifests()
-        .into_iter()
-        .filter(|(_, text)| depends_on_the_library(text))
-        .map(|(relative, _)| relative)
-        .collect();
-    assert_eq!(
-        depending,
-        vec![THE_MANIFEST.to_owned()],
-        "only the GUI package may depend on `{THE_LIBRARY}` - in any package `nkb` \
-         links it would also break D25"
-    );
+        let depending: Vec<&str> = manifests
+            .iter()
+            .filter(|(_, text)| depends_on_the_library(text, package))
+            .map(|(relative, _)| relative.as_str())
+            .collect();
+        assert_eq!(
+            depending,
+            [THE_MANIFEST],
+            "only the GUI package may depend on `{package}` - in any package `nkb` \
+             links it would also break D25"
+        );
+    }
 }
 
 #[test]
@@ -380,6 +418,17 @@ fn the_scans_see_what_they_look_for_when_it_is_there() {
         total, expected,
         "zero calls found means the scanner is blind"
     );
+    let reads: usize = under_every_package("src", "rs")
+        .iter()
+        .map(|(_, text)| production_code(text).matches(THE_READ).count())
+        .sum();
+    assert_eq!(reads, 1, "the one paste of the Tools window is seen");
+    let elsewhere = vec![(
+        "nkb-gui/src/elsewhere.rs".to_owned(),
+        "fn f(reader: &dyn ClipboardReader) { let _ = reader.read_text(10); }\n".to_owned(),
+    )];
+    let (problems, _) = count_against(&elsewhere, READ_DOORS, THE_READ);
+    assert_eq!(problems.len(), 1, "a second reader is seen: {problems:?}");
 
     assert_eq!(
         calls_in("    fn put_text(&self, text: &str)\n"),
@@ -425,15 +474,37 @@ fn the_scans_see_what_they_look_for_when_it_is_there() {
         "a test module is not a door"
     );
 
-    assert!(names_the_library("let c = arboard::Clipboard::new();\n"));
+    assert!(names_the_library(
+        "let c = arboard::Clipboard::new();\n",
+        "arboard"
+    ));
+    assert!(names_the_library(
+        "use clipboard_win::raw;\n",
+        "clipboard_win"
+    ));
     assert!(!names_the_library(
-        "// arboard::Clipboard is used by the adapter\n"
+        "// arboard::Clipboard is used by the adapter\n",
+        "arboard"
     ));
     assert!(depends_on_the_library(
-        "[dependencies]\narboard.workspace = true\n"
+        "[dependencies]\narboard.workspace = true\n",
+        "arboard"
+    ));
+    assert!(depends_on_the_library(
+        "[target.'cfg(windows)'.dependencies]\nclipboard-win.workspace = true\n",
+        "clipboard-win"
+    ));
+    assert!(depends_on_the_library(
+        "clipboard-win = \"5\"\n",
+        "clipboard-win"
     ));
     assert!(!depends_on_the_library(
-        "# arboard is not here\nslint = \"1\"\n"
+        "# arboard is not here\nslint = \"1\"\n",
+        "arboard"
+    ));
+    assert!(!depends_on_the_library(
+        "arboard-ish.workspace = true\n",
+        "arboard"
     ));
 
     assert!(has_a_text_field("    TextInput { text: root.query; }\n"));

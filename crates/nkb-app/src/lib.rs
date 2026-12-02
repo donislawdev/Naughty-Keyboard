@@ -23,6 +23,7 @@ pub mod ports;
 pub mod send_value;
 #[cfg(test)]
 pub(crate) mod test_support;
+pub mod tools;
 
 pub use advance_sequence::{
     AdvanceSequence, ChooseError, InFlight, Message, Outcome, RouteRequest, Sent, UpcomingValue,
@@ -54,3 +55,4 @@ pub use send_value::{
     Chosen, Clearing, ClearingOutcome, Means, OnTheWay, SendOutcome, SendRequest, Sending,
     SkipReason, ValueFacts, Wanted, deliver_value, send_value,
 };
+pub use tools::Tool;

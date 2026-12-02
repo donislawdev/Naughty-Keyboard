@@ -4,8 +4,8 @@
 //!
 //! A Slint text field copies and pastes on its own: `Ctrl+C` and `Ctrl+X` write
 //! the clipboard, `Ctrl+V` reads it, and on Linux a selection is a clipboard of
-//! its own. Untouchable rule 17 promises the clipboard in two places, and a
-//! field in the pack window would have been a third that no Rust call shows.
+//! its own. Untouchable rule 17 names every place the clipboard is used, and a
+//! field in the pack window would have been one more that no Rust call shows.
 //! Swallowing the paste keys inside the field would hold the promise by
 //! discipline - until the toolkit learns one more key. So the window has no
 //! field: a focus scope hands every key press to [`Query::press`], and the view
@@ -115,7 +115,7 @@ pub(crate) fn is_shortcut(press: KeyPress<'_>) -> bool {
 /// Enter, Escape, Delete, the modifiers themselves) and with characters from
 /// the private use area (the arrows, Home, the function keys) - read in
 /// `i-slint-common` 1.18.1, `key_codes.rs`. Neither kind is ever the query.
-fn is_typed_text(text: &str) -> bool {
+pub(crate) fn is_typed_text(text: &str) -> bool {
     !text.is_empty() && text.chars().all(|c| !c.is_control() && !is_private_use(c))
 }
 

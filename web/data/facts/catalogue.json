@@ -5026,8 +5026,8 @@
       "id": "encoding-mojibake",
       "name": "Encoding and mojibake",
       "description": "Text that went through the wrong encoding and never came back.",
-      "version": "1.0",
-      "updated": "2026-10-14",
+      "version": "2.0",
+      "updated": "2026-11-30",
       "license": "CC-BY-4.0",
       "language": "en",
       "fields": [
@@ -5295,8 +5295,8 @@
           }
         },
         {
-          "id": "overlong-space",
-          "ref": "encoding-mojibake/overlong-space",
+          "id": "ideographic-space-in-name",
+          "ref": "encoding-mojibake/ideographic-space-in-name",
           "name": "Ideographic space in a name",
           "escaped": "Jan\\u3000Kowalski",
           "breaks": "An ideographic space: a real space character that most trimming routines do not know about.",
@@ -5307,7 +5307,7 @@
           ],
           "tags": [],
           "risk": "normal",
-          "since": "1.0",
+          "since": "2.0",
           "source": null,
           "generated": false,
           "preview": {

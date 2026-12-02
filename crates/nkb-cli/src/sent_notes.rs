@@ -9,14 +9,15 @@ use crate::english::plural;
 use nkb_app::Following;
 use nkb_core::substitutions::Substitutions;
 
-/// How much text `nkb send` sent, in the four units that differ.
+/// How much text there is, in the four units that differ: what `nkb send`
+/// sent, and what `nkb tool inspect` was given.
 ///
 /// Four, because the difference is the point: a family emoji is one cluster,
 /// five code points and eighteen bytes, and characters above the basic plane
 /// cross as two units each. In the singular where the count is one - "1
 /// graphemes" stood here until 2026-09-24, next to the shortest values in the
 /// catalogue (`OBS-120`).
-pub(crate) fn sent_counts(
+pub(crate) fn text_counts(
     graphemes: usize,
     code_points: usize,
     bytes: usize,
@@ -130,11 +131,11 @@ mod tests {
         // The shortest values in the catalogue are the ones this reads out
         // most: `magic-values/dash-only` is one of everything.
         assert_eq!(
-            sent_counts(1, 1, 1, 1),
+            text_counts(1, 1, 1, 1),
             "1 grapheme, 1 code point, 1 byte, 1 UTF-16 unit"
         );
         assert_eq!(
-            sent_counts(1, 5, 18, 8),
+            text_counts(1, 5, 18, 8),
             "1 grapheme, 5 code points, 18 bytes, 8 UTF-16 units"
         );
     }

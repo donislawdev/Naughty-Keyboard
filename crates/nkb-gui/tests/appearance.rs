@@ -51,6 +51,10 @@
 // A failed expectation in a test is a failed test.
 #![allow(clippy::panic, clippy::expect_used)]
 
+// For the palette's width alone: the gallery is as wide as the palette.
+#[allow(dead_code)]
+mod offscreen;
+
 use std::rc::Rc;
 
 use slint::platform::software_renderer::{
@@ -92,7 +96,7 @@ impl Platform for Headless {
     }
 }
 
-const WIDTH: u32 = 480;
+const WIDTH: u32 = offscreen::PALETTE_WIDTH;
 /// Taller than the catalogue. 1280 until 2026-10-07, when the switch, the
 /// fold and the mark came in: the catalogue outgrew it, its lists were squeezed
 /// to a row each and the newest entries fell below the picture - a catalogue
@@ -105,8 +109,9 @@ const WIDTH: u32 = 480;
 /// until the folder sections of the pack folders window came in (`D175`: 4133 px
 /// with the wider DejaVu Sans of the Linux runner), 4400 until the windows that
 /// scroll on a short screen came in (`WindowScroll`, 4517 px here), 4700 until
-/// Slint 1.19 drew the prose in the system's interface typeface (4789 px here).
-const HEIGHT: u32 = 5100;
+/// Slint 1.19 drew the prose in the system's interface typeface (4789 px here),
+/// 5100 until the pieces of the Tools window came in (`D207`).
+const HEIGHT: u32 = 6600;
 
 fn draw(window: &Rc<MinimalSoftwareWindow>) -> Vec<Pixel> {
     let mut buffer = vec![Pixel::default(); (WIDTH * HEIGHT) as usize];

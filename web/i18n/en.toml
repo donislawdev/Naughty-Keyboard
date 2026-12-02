@@ -351,6 +351,9 @@ other = "identity"
 [commands]
 other = "Commands"
 
+[tools]
+other = "Tools"
+
 [options]
 other = "Options"
 

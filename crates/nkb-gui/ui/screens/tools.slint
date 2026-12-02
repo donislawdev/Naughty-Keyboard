@@ -1,0 +1,210 @@
+// The Tools window (`D207`): the list of tools at the left, the tool chosen at
+// the right - A1, which shows every character of a text, and A2, which
+// compares two texts. Opened by the Tools link in the palette's header.
+//
+// # A window of its own, and why it stays when the tester goes elsewhere
+//
+// The palette refuses the keyboard (`D62`), and a text has to be typed or
+// pasted. The text usually comes from another application - copied there,
+// pasted here - so this window does not close when the tester clicks away,
+// unlike the value window (`OBS-147`): it is the pack folders window's way
+// (`D175`). Rust says so, this file only lays the window out.
+//
+// # Chrome, content, chrome (PORADNIK-GUI 4)
+//
+//     header    the window's heading
+//     rail      the tools, one row each - the chosen one edged in the accent
+//     content   the chosen tool (`tool_panes.slint`)
+//     footer    the keys the window answers
+//     status    what came of the last paste, while there is something to say
+//
+// The frame every window stands in (`components/frame.slint`, `D110`).
+//
+// The main action has no button: a tool's text arrives by typing and pasting,
+// and what it comes to is shown as it changes. Paste stands on each box's own
+// line, where the text goes.
+//
+// # Nothing is decided here
+//
+// Which tool is chosen, what each key does, what the boxes hold and every row
+// of every list are Rust's (`nkb_gui::tools`), every word arrives finished from
+// `nkb-adapters::i18n` (untouchable rule 9), and the callbacks are aliases or
+// hand on one call (GUI rule 11).
+
+import {
+    Tokens,
+    TextBody,
+    HintRow,
+    HintBar,
+    WindowFrame,
+    WindowHeader,
+    WindowRail,
+    WindowPanes,
+    WindowFooter,
+    WindowStatus,
+    PickRow,
+    PickList,
+    Fact,
+    CharacterRow,
+    BoxWords,
+    BoxText,
+    InspectPane,
+    ComparePane,
+} from "../components.slint";
+
+export component ToolsWindow inherits Window {
+    in property <string> window-title;
+    in property <string> heading;
+    // The tools, and the one chosen: 0 inspects, 1 compares.
+    in property <[PickRow]> tools;
+    in property <int> tool;
+    in property <string> current-label;
+    in property <[HintRow]> hints;
+    // What came of the last paste. Empty while there is nothing to say.
+    in property <[string]> notes;
+    // The headings of the columns of both lists.
+    in property <CharacterRow> inspect-columns;
+    in property <CharacterRow> compare-columns;
+
+    // A1.
+    in property <BoxWords> inspect-words;
+    in property <BoxText> inspect-text;
+    in property <int> inspect-focus;
+    in property <[Fact]> inspect-facts;
+    in property <[CharacterRow]> inspect-rows;
+    in property <int> inspect-first;
+    in property <int> inspect-count;
+    in property <string> inspect-empty;
+
+    // A2.
+    in property <BoxWords> first-words;
+    in property <BoxWords> second-words;
+    in property <BoxText> first-text;
+    in property <BoxText> second-text;
+    in property <int> compare-focus;
+    in property <int> compare-focus-box;
+    in property <bool> has-verdict;
+    in property <string> verdict;
+    in property <string> verdict-sentence;
+    in property <bool> identical;
+    in property <[Fact]> compare-facts;
+    in property <[CharacterRow]> compare-rows;
+    in property <int> compare-first;
+    in property <int> compare-count;
+    in property <string> compare-empty;
+
+    callback chosen <=> rail.clicked;
+    callback inspect-pressed <=> inspect.pressed;
+    callback inspect-paste <=> inspect.paste;
+    callback inspect-clear <=> inspect.clear;
+    callback inspect-viewed <=> inspect.viewed;
+    callback first-pressed <=> compare.first-pressed;
+    callback second-pressed <=> compare.second-pressed;
+    callback first-paste <=> compare.first-paste;
+    callback second-paste <=> compare.second-paste;
+    callback first-clear <=> compare.first-clear;
+    callback second-clear <=> compare.second-clear;
+    callback compare-viewed <=> compare.viewed;
+    callback deactivated();
+    callback activated();
+
+    // Moves the list of the tool in view by `rows` rows - Rust's answer to the
+    // arrows and the page keys, which the boxes hand on.
+    public function scroll-inspect(rows: float) {
+        inspect.scroll-by(rows);
+    }
+    public function scroll-compare(rows: float) {
+        compare.scroll-by(rows);
+    }
+
+    title: root.window-title;
+    icon: Tokens.app-icon;
+    background: Tokens.surface;
+    // A preferred size, not a bound one: the tester may resize this window,
+    // as the value window - and for its reason, it is built before the event
+    // loop makes it (`OBS-154`).
+    preferred-width: Tokens.tools-width;
+    preferred-height: Tokens.tools-height;
+    min-width: Tokens.tools-min-width;
+    min-height: Tokens.tools-min-height;
+
+    WindowFrame {
+        WindowHeader {
+            title: root.heading;
+        }
+
+        HorizontalLayout {
+            vertical-stretch: 1;
+
+            WindowRail {
+                width: Tokens.tools-rail-width;
+                rail := PickList {
+                    rows: root.tools;
+                    selected: root.tool;
+                    current-label: root.current-label;
+                    vertical-stretch: 1;
+                }
+            }
+
+            WindowPanes {
+                inspect := InspectPane {
+                    visible: root.tool == 0;
+                    words: root.inspect-words;
+                    text: root.inspect-text;
+                    focus-request: root.inspect-focus;
+                    facts: root.inspect-facts;
+                    rows: root.inspect-rows;
+                    first: root.inspect-first;
+                    count: root.inspect-count;
+                    columns: root.inspect-columns;
+                    empty-text: root.inspect-empty;
+                    window-left => {
+                        root.deactivated();
+                    }
+                    window-entered => {
+                        root.activated();
+                    }
+                }
+                compare := ComparePane {
+                    visible: root.tool == 1;
+                    first-words: root.first-words;
+                    second-words: root.second-words;
+                    first-text: root.first-text;
+                    second-text: root.second-text;
+                    focus-request: root.compare-focus;
+                    focus-box: root.compare-focus-box;
+                    has-verdict: root.has-verdict;
+                    verdict: root.verdict;
+                    verdict-sentence: root.verdict-sentence;
+                    identical: root.identical;
+                    facts: root.compare-facts;
+                    rows: root.compare-rows;
+                    first: root.compare-first;
+                    count: root.compare-count;
+                    columns: root.compare-columns;
+                    empty-text: root.compare-empty;
+                    window-left => {
+                        root.deactivated();
+                    }
+                    window-entered => {
+                        root.activated();
+                    }
+                }
+            }
+        }
+
+        WindowFooter {
+            HintBar {
+                rows: root.hints;
+            }
+        }
+
+        // Wrapped, for the value window's reason (`slint.md` 2.29).
+        if root.notes.length > 0: WindowStatus {
+            for note in root.notes: TextBody {
+                text: note;
+                wrap: word-wrap;
+            }
+        }
+    }
+}

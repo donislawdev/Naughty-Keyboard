@@ -59,11 +59,15 @@ licence-text = "crates/nkb-core/unicode/LICENSE-UNICODE.txt"
 source = "https://www.unicode.org/Public/17.0.0/ucd/"
 programs = ["nkb", "nkb-gui"]
 # The data files themselves are kept in crates/nkb-core/unicode/ and nothing
-# there is compiled in. These three tables are, and a test derives each of them
-# again from those files for every code point.
+# there is compiled in. These tables are, and the names of the characters,
+# packed into names.bin, and a test derives each of them again from those files
+# for every code point.
+files = [{ path = "crates/nkb-core/src/character/names.bin" }]
 derived = [
+    "crates/nkb-core/src/character/table.rs",
     "crates/nkb-core/src/graphemes/table.rs",
     "crates/nkb-core/src/ignorable/table.rs",
+    "crates/nkb-core/src/normalization/mappings.rs",
     "crates/nkb-core/src/normalization/table.rs",
 ]
 

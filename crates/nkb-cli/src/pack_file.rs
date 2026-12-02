@@ -99,7 +99,7 @@ pub fn say_not_read(command: &str, shown: &str, why: NotRead) -> ExitCode {
 pub fn lint_exit(outcome: &LintOutcome) -> ExitCode {
     match outcome {
         LintOutcome::Judged(report) if report.accepted() => ExitCode::Ok,
-        LintOutcome::Judged(_) => ExitCode::ValidationFailed,
+        LintOutcome::Judged(_) => ExitCode::CheckFailed,
         LintOutcome::NotFound => NotRead::NotFound.exit(),
         LintOutcome::Unreadable => NotRead::Unreadable.exit(),
         LintOutcome::TooLarge => NotRead::TooLarge.exit(),
@@ -129,7 +129,7 @@ mod tests {
         refused.push(LintProblem::new(RuleCode::NotUtf8OrByteOrderMark));
         assert_eq!(
             lint_exit(&LintOutcome::Judged(refused)),
-            ExitCode::ValidationFailed
+            ExitCode::CheckFailed
         );
     }
 
