@@ -875,8 +875,8 @@
     {
       "id": "M76",
       "why": "the palette shows the unit alone without the count - 'a' instead of '100000 x \"a\"', a value a hundred thousand times shorter than the one sent",
-      "file": "crates/nkb-gui/src/live/view.rs",
-      "find": "ValuePreview::Recipe(recipe) => (i18n::recipe(recipe.count, &recipe.unit), String::new()),",
+      "file": "crates/nkb-adapters/src/i18n/palette.rs",
+      "find": "ValuePreview::Recipe(recipe) => (super::recipe(recipe.count, &recipe.unit), String::new()),",
       "replace": "ValuePreview::Recipe(recipe) => (recipe.unit.clone(), String::new()),",
       "test": "live::tests::a_view_reaches_the_window_field_by_field",
       "runner": "rust:nkb-gui:lib"
@@ -7190,11 +7190,11 @@
     {
       "id": "M1004",
       "why": "the back arrow carries the number of the next value instead of the one it will step to (D127)",
-      "file": "crates/nkb-gui/src/live/view.rs",
-      "find": "            (can_go_back && index > 1).then(|| index - 1),",
-      "replace": "            (can_go_back && index > 1).then_some(index),",
-      "test": "live::view::tests::each_arrow_carries_the_value_it_steps_to",
-      "runner": "rust:nkb-gui:lib"
+      "file": "crates/nkb-core/src/sequence/arrows.rs",
+      "find": "                Some(index - 1)",
+      "replace": "                Some(index)",
+      "test": "sequence::arrows::tests::each_arrow_names_the_value_its_step_makes_next",
+      "runner": "rust:nkb-core:lib"
     },
     {
       "id": "M1005",

@@ -1,0 +1,425 @@
+//! The side panel as a model for its view, built from what the extension
+//! keeps: the pack and its place, the value that went out last and what the
+//! last press said. The same words as the palette's where it has them, and
+//! the browser's own from `nkb_adapters::i18n::browser`.
+
+use nkb_adapters::i18n::browser::{
+    BrowserLabel, browser_label, next_end_heading, next_heading, no_value_yet, pack_gone,
+    previous_line, repeat_line,
+};
+use nkb_adapters::i18n::{
+    PaletteLabel, back_to, counter, label, limit_side, pair_half, preview_line, skip_to,
+};
+use nkb_app::advance_sequence::{AdvanceSequence, UpcomingValue};
+use nkb_core::calendar::Day;
+use nkb_core::hotkeys::HotkeyAction;
+use nkb_core::text::{SHOWN_EXPLANATION, SHOWN_NAME, shown_prose};
+
+use crate::model::{
+    Button, Choice, Fold, Last, Model, Next, NextValue, Pill, Report, Said, Tone, pieces,
+};
+use crate::press::held;
+use crate::state::{LastSent, Session, Settings, Way};
+
+/// The shortcut the browser gives each action, as it writes it.
+pub struct Shortcuts(Vec<(HotkeyAction, String)>);
+
+impl Shortcuts {
+    /// From the browser's list of the extension's commands: their names and
+    /// their shortcuts, side by side, an empty shortcut for one not set. A
+    /// name this version does not know is passed over.
+    pub fn from(names: &[String], shortcuts: &[String]) -> Self {
+        Self(
+            names
+                .iter()
+                .zip(shortcuts)
+                .filter(|(_, shortcut)| !shortcut.is_empty())
+                .filter_map(|(name, shortcut)| {
+                    Some((HotkeyAction::from_id(name)?, shortcut.clone()))
+                })
+                .collect(),
+        )
+    }
+
+    fn of(&self, action: HotkeyAction) -> Option<&str> {
+        self.0
+            .iter()
+            .find(|(bound, _)| *bound == action)
+            .map(|(_, shortcut)| shortcut.as_str())
+    }
+}
+
+/// Which of the panel's folds the tester has open.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Folds {
+    pub last: bool,
+    pub report: bool,
+}
+
+/// The whole panel, but for the list of shortcuts, which is the browser's.
+pub fn model(
+    settings: &Settings,
+    session: &Session,
+    shortcuts: &Shortcuts,
+    folds: Folds,
+    today: Day,
+) -> Model {
+    let held = held(settings, session.place.as_ref(), today);
+    let advance = held.as_ref().map(|held| &held.advance);
+    let mut said: Vec<Said> = held
+        .as_ref()
+        .and_then(|held| held.gone.as_deref())
+        .map(|gone| Said::plain(pack_gone(gone)))
+        .into_iter()
+        .collect();
+    said.extend(session.said.iter().cloned());
+    Model {
+        title: advance
+            .and_then(AdvanceSequence::pack_name)
+            .map(|name| shown_prose(name, SHOWN_NAME))
+            .unwrap_or_default(),
+        counter: advance
+            .and_then(AdvanceSequence::counter)
+            .map(|(done, total)| counter(done, total))
+            .unwrap_or_default(),
+        next: advance.and_then(|advance| next_band(advance, shortcuts)),
+        last: last_band(session.last.as_ref(), shortcuts, folds),
+        choices: vec![way_choice(settings.way)],
+        said,
+    }
+}
+
+/// The band of the value the next press types, or of the end of the pack.
+fn next_band(advance: &AdvanceSequence, shortcuts: &Shortcuts) -> Option<Next> {
+    let sequence = advance.sequence();
+    let typing = shortcuts.of(HotkeyAction::NextValue);
+    let (heading, value) = match advance.upcoming()? {
+        UpcomingValue::EndOfPack { total } => (next_end_heading(total, typing), None),
+        UpcomingValue::Value {
+            index,
+            total,
+            key,
+            name,
+            preview,
+            offensive,
+            breaks,
+            halves,
+            within,
+        } => {
+            let mut pills = Vec::new();
+            if offensive {
+                pills.push(Pill::new(label(PaletteLabel::Offensive), Tone::Risk));
+            }
+            pills.extend(within.map(|within| Pill::new(limit_side(within), Tone::Plain)));
+            pills.extend(
+                halves
+                    .iter()
+                    .map(|half| Pill::new(pair_half(*half), Tone::Plain)),
+            );
+            let (line, elided) = preview_line(&preview);
+            let mut lines = Vec::new();
+            lines.extend(
+                sequence
+                    .previous_index()
+                    .zip(shortcuts.of(HotkeyAction::PreviousValue))
+                    .map(|(index, shortcut)| previous_line(index, shortcut)),
+            );
+            lines.extend(
+                sequence
+                    .repeat_index()
+                    .zip(shortcuts.of(HotkeyAction::RepeatLast))
+                    .map(|(index, shortcut)| repeat_line(index, shortcut)),
+            );
+            let mut copy = Button::new(
+                label(PaletteLabel::Copy),
+                "copy-next",
+                label(PaletteLabel::CopyNext),
+            );
+            copy.value = Some(format!("{}/{}", key.pack, key.value));
+            let value = NextValue {
+                name: shown_prose(&name, SHOWN_NAME),
+                pills,
+                copy,
+                preview: pieces(&line),
+                facts: [elided]
+                    .into_iter()
+                    .filter(|fact| !fact.is_empty())
+                    .collect(),
+                breaks: breaks
+                    .as_deref()
+                    .map(|breaks| shown_prose(breaks, SHOWN_EXPLANATION))
+                    .unwrap_or_default(),
+                lines,
+            };
+            (next_heading(index, total, typing), Some(value))
+        }
+    };
+    let (back, skip) = sequence.arrow_targets();
+    Some(Next {
+        heading,
+        back: arrow(
+            back.map(back_to),
+            "back",
+            PaletteLabel::BackAction,
+            sequence.steps_back(),
+        ),
+        // Skip moves at every place of a pack: from its last value to its end,
+        // and from its end to its first value.
+        skip: arrow(skip.map(skip_to), "skip", PaletteLabel::SkipAction, true),
+        value,
+    })
+}
+
+/// An arrow that walks the pack without typing: it carries the number of the
+/// value it steps to, and none where it steps to the end of the pack.
+fn arrow(number: Option<String>, way: &'static str, action: PaletteLabel, enabled: bool) -> Button {
+    let mut button = Button::new(&number.unwrap_or_default(), way, label(action));
+    button.arrow = Some(way);
+    button.enabled = enabled;
+    button
+}
+
+/// The band of the value that went out last, folded as the tester left it.
+fn last_band(last: Option<&LastSent>, shortcuts: &Shortcuts, folds: Folds) -> Last {
+    let fold = Fold {
+        label: label(PaletteLabel::LastSent).to_owned(),
+        open: folds.last,
+        does: "fold-last",
+        action: label(PaletteLabel::LastSentAction).to_owned(),
+    };
+    Last {
+        fold,
+        empty: no_value_yet(shortcuts.of(HotkeyAction::NextValue)),
+        copy: last.map(|_| {
+            Button::new(
+                label(PaletteLabel::Copy),
+                "copy-last",
+                label(PaletteLabel::CopyLast),
+            )
+        }),
+        value: last.map(|last| last.shown.clone()),
+        report: last.map(|last| Report {
+            fold: Fold {
+                label: label(PaletteLabel::ReportBlock).to_owned(),
+                open: folds.report,
+                does: "fold-report",
+                action: label(PaletteLabel::ReportBlockAction).to_owned(),
+            },
+            copy: Button::new(
+                label(PaletteLabel::Copy),
+                "copy-report",
+                label(PaletteLabel::CopyReport),
+            ),
+            text: last.report.clone(),
+        }),
+    }
+}
+
+/// The choice of how each value meets what the field holds.
+fn way_choice(way: Way) -> Choice {
+    let option = |label_text: &str, way: Way, action: BrowserLabel| {
+        let mut button = Button::new(label_text, "way", browser_label(action));
+        button.value = Some(way.word().to_owned());
+        button
+    };
+    Choice {
+        label: label(PaletteLabel::EachValue).to_owned(),
+        options: vec![
+            option(
+                browser_label(BrowserLabel::ReplaceField),
+                Way::Replace,
+                BrowserLabel::ReplaceFieldAction,
+            ),
+            option(
+                label(PaletteLabel::InsertAtCursor),
+                Way::Insert,
+                BrowserLabel::InsertAtCursorAction,
+            ),
+        ],
+        chosen: match way {
+            Way::Replace => 0,
+            Way::Insert => 1,
+        },
+    }
+}
+
+#[cfg(test)]
+#[allow(
+    clippy::expect_used,
+    clippy::panic,
+    reason = "a failed expectation in a test is a failed test"
+)]
+mod tests {
+    use super::*;
+    use crate::state::Place;
+    use nkb_core::sequence::Position;
+
+    const TODAY: Day = Day::from_days_since_1970(20_790);
+
+    fn browser_shortcuts() -> Shortcuts {
+        let names = [
+            "next-value",
+            "previous-value",
+            "repeat-last",
+            "copy-report",
+            "unknown",
+        ];
+        let shortcuts = [
+            "Alt+Shift+N",
+            "Alt+Shift+P",
+            "",
+            "Alt+Shift+B",
+            "Alt+Shift+Q",
+        ];
+        Shortcuts::from(&names.map(str::to_owned), &shortcuts.map(str::to_owned))
+    }
+
+    fn at(position: Position) -> Session {
+        Session {
+            place: Some(Place {
+                pack: "whitespace".to_owned(),
+                version: "1.0".to_owned(),
+                position,
+            }),
+            ..Session::default()
+        }
+    }
+
+    fn settings() -> Settings {
+        Settings {
+            pack: Some("whitespace".to_owned()),
+            way: Way::Insert,
+        }
+    }
+
+    /// How many values the pack of [`settings`] holds.
+    fn total() -> usize {
+        held(&settings(), None, TODAY)
+            .and_then(|held| held.advance.counter())
+            .map(|(_, total)| total)
+            .expect("a built-in pack")
+    }
+
+    #[test]
+    fn the_panel_names_the_pack_its_place_and_the_value_next() {
+        let model = model(
+            &settings(),
+            &at(Position::Running {
+                done: 2,
+                total: total(),
+            }),
+            &browser_shortcuts(),
+            Folds::default(),
+            TODAY,
+        );
+        let total = total();
+        assert_eq!(model.title, "Whitespace");
+        assert_eq!(model.counter, format!("2 / {total}"));
+        let next = model.next.expect("a next value");
+        assert_eq!(
+            next.heading,
+            format!("Alt+Shift+N types: value 3 of {total}")
+        );
+        assert_eq!(
+            (next.back.label.as_str(), next.skip.label.as_str()),
+            ("2", "4")
+        );
+        assert!(next.back.enabled);
+        let value = next.value.expect("a value");
+        assert_eq!(value.name, "A single space");
+        // The repeat shortcut is not set, so its line is not there.
+        assert_eq!(value.lines, ["Alt+Shift+P goes back and types value 1"]);
+        assert_eq!(value.copy.value.as_deref(), Some("whitespace/space-only"));
+        assert_eq!(model.choices[0].chosen, 1);
+        assert!(model.said.is_empty());
+    }
+
+    #[test]
+    fn at_the_end_of_a_pack_the_band_says_so_and_holds_no_value() {
+        let fresh = model(
+            &settings(),
+            &Session::default(),
+            &browser_shortcuts(),
+            Folds::default(),
+            TODAY,
+        );
+        let total = total();
+        let end = model(
+            &settings(),
+            &at(Position::Exhausted {
+                total,
+                warned: false,
+            }),
+            &Shortcuts::from(&[], &[]),
+            Folds::default(),
+            TODAY,
+        );
+        let next = end.next.expect("a band");
+        assert_eq!(
+            next.heading,
+            format!("Next to type: end of pack ({total}/{total})")
+        );
+        assert!(next.value.is_none());
+        assert_eq!(next.skip.label, "1");
+        assert_eq!(next.back.label, total.to_string());
+        // A fresh pack cannot step back, and says how to type its first value.
+        let fresh_next = fresh.next.expect("a band");
+        assert!(!fresh_next.back.enabled);
+        assert_eq!(
+            fresh.last.empty,
+            "Nothing sent yet. Put the cursor in any field and press Alt+Shift+N."
+        );
+        assert!(fresh.last.value.is_none() && fresh.last.report.is_none());
+    }
+
+    #[test]
+    fn a_remembered_pack_that_is_gone_is_said_on_top() {
+        let gone = Settings {
+            pack: Some("no-such-pack".to_owned()),
+            way: Way::Replace,
+        };
+        let session = Session {
+            said: vec![Said::plain("last".to_owned())],
+            ..Session::default()
+        };
+        let model = model(
+            &gone,
+            &session,
+            &browser_shortcuts(),
+            Folds::default(),
+            TODAY,
+        );
+        assert_eq!(model.said.len(), 2);
+        assert!(
+            model.said[0].text.contains("\"no-such-pack\""),
+            "{:?}",
+            model.said
+        );
+        assert_eq!(model.said[1].text, "last");
+        assert_eq!(model.choices[0].chosen, 0);
+    }
+
+    #[test]
+    fn the_model_is_json_the_view_reads() {
+        let model = model(
+            &settings(),
+            &at(Position::Ready { total: 1 }),
+            &browser_shortcuts(),
+            Folds {
+                last: true,
+                report: false,
+            },
+            TODAY,
+        );
+        let json = model.json();
+        for member in [
+            r#""title":"Whitespace""#,
+            r#""opens":null"#,
+            r#""keys":null"#,
+            r#""fold":{"label":"Last sent","open":true"#,
+            r#""does":"way","value":"insert""#,
+        ] {
+            assert!(json.contains(member), "{member} not in {json}");
+        }
+    }
+}

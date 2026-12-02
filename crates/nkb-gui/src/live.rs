@@ -109,7 +109,6 @@ use nkb_app::{
 };
 use nkb_core::boundary::Limit;
 use nkb_core::hotkeys::{Bindings, HotkeyAction, HotkeyChord};
-use nkb_core::preview::ValuePreview;
 use nkb_core::report::Arrival;
 use nkb_core::sequence::Delivery;
 use nkb_core::typeface::outside_guarantee;
@@ -1073,10 +1072,10 @@ mod tests {
     use super::{
         Command, CopyButton, Delivery, Duration, HotkeyAction, InFlight, LiveShortcuts, Memory,
         Outcome, Palette, Progress, ShortcutRegistration, ShownKey, Standing, ValueBand, ValueKey,
-        ValuePreview, Wait, apply, apply_in_flight, choose, clipboard_bar, copy_command,
-        in_flight_view, markers_in_flight, markers_of, set_compact, share, view_between, view_of,
-        with_standing,
+        Wait, apply, apply_in_flight, choose, clipboard_bar, copy_command, in_flight_view,
+        markers_in_flight, markers_of, set_compact, share, view_between, view_of, with_standing,
     };
+    use nkb_core::preview::ValuePreview;
 
     /// No standing sentence: the ordinary case, and the one the field-by-field
     /// test is about.

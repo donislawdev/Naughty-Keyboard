@@ -8,6 +8,15 @@ use super::AdvanceSequence;
 use nkb_core::sequence::Position;
 
 impl AdvanceSequence {
+    /// The version of the chosen pack, if a pack is chosen: with
+    /// [`Self::pack_id`], the identity a kept place belongs to.
+    #[must_use]
+    pub fn pack_version(&self) -> Option<&str> {
+        self.loaded
+            .as_ref()
+            .map(|loaded| loaded.pack.version.as_str())
+    }
+
     /// Puts the pack in use back at `position`, and says whether it did.
     ///
     /// Only a place a press leaves the sequence at is taken, and only for a

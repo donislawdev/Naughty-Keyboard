@@ -16,8 +16,15 @@
 //! calls each by its name here, unchanged, so one search finds both the
 //! function and every call of it. Each takes and returns plain values -
 //! strings, numbers and arrays of numbers, and JSON text where an answer has
-//! parts - so the JavaScript side holds no state of this module
-//! between two calls.
+//! parts - and one object, the field of the page a press types into
+//! ([`field::PageField`]).
+//!
+//! # What the extension keeps, it keeps as text of this module
+//!
+//! The settings and the session (`state.rs`) are texts this module writes and
+//! reads. A script stores them where the browser keeps an extension's data and
+//! hands them back unread, so the form of what the extension remembers is
+//! decided here, in one place.
 //!
 //! # What this package must never do
 //!
@@ -30,13 +37,30 @@
 
 #![forbid(unsafe_code)]
 
+mod field;
+mod json;
+mod model;
+mod press;
+mod state;
+mod view;
+
+use nkb_adapters::i18n::browser::{field_refusal, said as message_said};
 use nkb_adapters::{BUILT_IN_PACKS, TomlPackFormat};
 use nkb_app::PackFormat;
+use nkb_app::advance_sequence::Message;
 use nkb_core::boundary::Sizes;
 use nkb_core::calendar::Day;
+use nkb_core::hotkeys::HotkeyAction;
 use nkb_core::inspect::items_of_utf16;
 use nkb_core::kept::Kept;
 use wasm_bindgen::prelude::wasm_bindgen;
+
+pub use field::PageField;
+use field::{Field, Typed, refusal_of};
+use nkb_adapters::i18n::browser::FieldRefusal;
+use press::Pressed;
+use state::{Session, Settings, Way};
+use view::{Folds, Shortcuts};
 
 /// The identifiers of the packs built into the extension, in the order the
 /// program lists them.
@@ -125,6 +149,194 @@ fn sizes_json(sizes: Sizes) -> String {
         r#"{{"graphemes":{},"code_points":{},"utf16_units":{},"bytes":{}}}"#,
         sizes.graphemes, sizes.code_points, sizes.utf16_units, sizes.bytes
     )
+}
+
+/// A day as a script gives it: counted in UTC from 1970-01-01, as
+/// `Math.floor(Date.now() / 86400000)` gives it.
+fn day(today: i32) -> Day {
+    Day::from_days_since_1970(i64::from(today))
+}
+
+/// One press of the extension's shortcut `action` on a page, with the field
+/// the script found there: the session the press leaves.
+///
+/// `settings` and `session` are the texts the extension keeps (`state.rs`),
+/// `action` the name of the extension's command, which is the program's name
+/// of the action, and `page` the origin and path of the page, as the
+/// background read them from the tab. A name this version does not know does
+/// nothing: the background sends only names the manifest gives it.
+#[wasm_bindgen]
+#[must_use]
+pub fn press(
+    settings: &str,
+    session: &str,
+    action: &str,
+    field: &PageField,
+    page: &str,
+    today: i32,
+) -> String {
+    press_with(settings, session, action, field, page, today)
+}
+
+/// A press from the panel, with no page behind it: walking the pack, starting
+/// it over. One that would type says the panel cannot reach a page.
+#[wasm_bindgen]
+#[must_use]
+pub fn press_in_panel(settings: &str, session: &str, action: &str, today: i32) -> String {
+    press_with(settings, session, action, &NoPage, "", today)
+}
+
+fn press_with(
+    settings: &str,
+    session: &str,
+    action: &str,
+    field: &dyn Field,
+    page: &str,
+    today: i32,
+) -> String {
+    let found = Session::read(session);
+    let Some(action) = HotkeyAction::from_id(action) else {
+        return found.write();
+    };
+    press::press(
+        &Settings::read(settings),
+        found,
+        &Pressed {
+            action,
+            field,
+            page,
+            today: day(today),
+        },
+    )
+    .write()
+}
+
+/// The field of the panel, which has none: the panel reaches a page only
+/// through the press of a shortcut there.
+struct NoPage;
+
+impl Field for NoPage {
+    fn focus(&self) -> Result<(), FieldRefusal> {
+        Err(FieldRefusal::NotGranted)
+    }
+
+    fn type_text(&self, _text: &str, _way: Way) -> Typed {
+        Typed::default()
+    }
+}
+
+/// The report block a press of "copy report block" puts on the clipboard: the
+/// block of the value that went out last, as it was when it went out. Nothing
+/// before a value went out.
+#[wasm_bindgen]
+#[must_use]
+pub fn report_to_copy(session: &str) -> Option<String> {
+    press::report_to_copy(&Session::read(session)).map(str::to_owned)
+}
+
+/// The session, saying the browser did not take the report block, in its
+/// words.
+#[wasm_bindgen]
+#[must_use]
+pub fn report_failed(session: &str, detail: &str) -> String {
+    press::report_failed(Session::read(session), detail).write()
+}
+
+/// The session, saying why a press did not reach the page: the word of the
+/// background's refusal, and what it carries.
+#[wasm_bindgen]
+#[must_use]
+pub fn refused(session: &str, word: &str, detail: &str) -> String {
+    let sentence = field_refusal(&refusal_of(word, detail));
+    press::said(Session::read(session), vec![sentence]).write()
+}
+
+/// The session, saying the shortcut `action` came while the last press was
+/// still going and was dropped, not queued (`W1`).
+#[wasm_bindgen]
+#[must_use]
+pub fn pressed_while_busy(session: &str, action: &str) -> String {
+    let found = Session::read(session);
+    let Some(action) = HotkeyAction::from_id(action) else {
+        return found.write();
+    };
+    press::said(
+        found,
+        vec![message_said(&Message::PressedWhileBusy { action })],
+    )
+    .write()
+}
+
+/// The side panel as JSON for its view: `Model` in `panel-view.js`, with the
+/// list of shortcuts left to the panel's script.
+///
+/// `names` and `shortcuts` are the browser's list of the extension's commands,
+/// side by side, an empty shortcut for one not set. `open` names the folds the
+/// tester has open: `last`, `report`.
+#[wasm_bindgen]
+#[must_use]
+pub fn panel_model(
+    settings: &str,
+    session: &str,
+    names: Vec<String>,
+    shortcuts: Vec<String>,
+    open: Vec<String>,
+    today: i32,
+) -> String {
+    let is_open = |fold: &str| open.iter().any(|name| name == fold);
+    view::model(
+        &Settings::read(settings),
+        &Session::read(session),
+        &Shortcuts::from(&names, &shortcuts),
+        Folds {
+            last: is_open("last"),
+            report: is_open("report"),
+        },
+        day(today),
+    )
+    .json()
+}
+
+/// The settings with the way each value meets the field changed to `way`, a
+/// word of the panel's choice: `replace` or `insert`. Another word changes
+/// nothing.
+#[wasm_bindgen]
+#[must_use]
+pub fn settings_with_way(settings: &str, way: &str) -> String {
+    let mut settings = Settings::read(settings);
+    if let Some(way) = Way::from_word(way) {
+        settings.way = way;
+    }
+    settings.write()
+}
+
+/// The text of the value `reference` names, `pack/value`, on `today`: what
+/// the Copy button beside the next value copies. Nothing for a value this
+/// extension does not carry.
+#[wasm_bindgen]
+#[must_use]
+pub fn value_text(reference: &str, today: i32) -> Option<String> {
+    let (pack, value) = reference.split_once('/')?;
+    text_of(pack, value, day(today))
+}
+
+/// The text of the value that went out last, as it went out: a value of type
+/// `next-date` gives the date of that day, not today's.
+#[wasm_bindgen]
+#[must_use]
+pub fn last_value_text(session: &str) -> Option<String> {
+    let last = Session::read(session).last?;
+    text_of(&last.pack, &last.value, Day::from_days_since_1970(last.day))
+}
+
+fn text_of(pack: &str, value: &str, on: Day) -> Option<String> {
+    let (_, text) = BUILT_IN_PACKS.iter().find(|(id, _)| *id == pack)?;
+    let parsed = TomlPackFormat.parse(text)?;
+    let value = parsed
+        .values
+        .iter()
+        .find(|candidate| candidate.id == value)?;
+    value.definition.on(on).materialise().ok()
 }
 
 #[cfg(test)]

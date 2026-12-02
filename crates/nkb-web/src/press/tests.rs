@@ -1,0 +1,361 @@
+use super::*;
+use crate::field::Declared;
+use nkb_core::sequence::Position;
+
+/// 2026-12-03.
+const TODAY: Day = Day::from_days_since_1970(20_790);
+
+/// A field of a page, as a test lays it out: it keeps what `keeps` makes of
+/// what is typed, and remembers what was typed and how.
+struct FakeField {
+    refusal: Option<FieldRefusal>,
+    kind: &'static str,
+    /// What the field holds after `text` is typed: `None` for a field that is
+    /// never read.
+    keeps: fn(&str) -> Option<String>,
+    declared: Declared,
+    typed: RefCell<Vec<(String, Way)>>,
+}
+
+impl FakeField {
+    fn keeping_all() -> Self {
+        Self {
+            refusal: None,
+            kind: "text",
+            keeps: |text| Some(text.to_owned()),
+            declared: Declared::default(),
+            typed: RefCell::new(Vec::new()),
+        }
+    }
+
+    fn refusing(refusal: FieldRefusal) -> Self {
+        Self {
+            refusal: Some(refusal),
+            ..Self::keeping_all()
+        }
+    }
+
+    fn texts(&self) -> Vec<String> {
+        self.typed
+            .borrow()
+            .iter()
+            .map(|(text, _)| text.clone())
+            .collect()
+    }
+}
+
+impl Field for FakeField {
+    fn focus(&self) -> Result<(), FieldRefusal> {
+        self.refusal.clone().map_or(Ok(()), Err)
+    }
+
+    fn type_text(&self, text: &str, way: Way) -> Typed {
+        self.typed.borrow_mut().push((text.to_owned(), way));
+        Typed {
+            kind: self.kind.to_owned(),
+            set: false,
+            heard: true,
+            held: (self.keeps)(text).map(|held| held.encode_utf16().collect()),
+            declared: self.declared.clone(),
+            failed: Vec::new(),
+            message: String::new(),
+        }
+    }
+}
+
+fn whitespace(way: Way) -> Settings {
+    Settings {
+        pack: Some("whitespace".to_owned()),
+        way,
+    }
+}
+
+fn press_on(field: &FakeField, action: HotkeyAction, session: Session) -> Session {
+    press(
+        &whitespace(Way::Replace),
+        session,
+        &Pressed {
+            action,
+            field,
+            page: "a.example/form",
+            today: TODAY,
+        },
+    )
+}
+
+fn position(session: &Session) -> Option<Position> {
+    session.place.as_ref().map(|place| place.position)
+}
+
+#[test]
+fn a_press_types_the_first_value_and_keeps_its_place_and_its_band() {
+    let field = FakeField::keeping_all();
+    let session = press_on(&field, HotkeyAction::NextValue, Session::default());
+    assert_eq!(field.texts(), ["Kowalski "]);
+    let place = session.place.clone().expect("a place");
+    assert_eq!(
+        (place.pack.as_str(), place.version.as_str()),
+        ("whitespace", "1.0")
+    );
+    assert!(matches!(place.position, Position::Running { done: 1, .. }));
+    assert!(session.said.is_empty(), "{:?}", session.said);
+
+    let last = session.last.expect("the value that went out");
+    assert_eq!(last.reference, "whitespace/trailing-space");
+    assert_eq!(last.day, 20_790);
+    assert_eq!(last.shown.name, "Trailing space");
+    assert_eq!(last.shown.target, "into a text field on a.example/form");
+    assert_eq!(last.shown.lines[0], "whitespace/trailing-space");
+    let kept = last.shown.kept.expect("a verdict");
+    assert_eq!(kept.pill, Pill::new("kept whole", Tone::Ok));
+    assert!(kept.notes.is_empty(), "{:?}", kept.notes);
+    assert!(
+        last.shown
+            .pills
+            .contains(&Pill::new("cleared first", Tone::Plain)),
+        "{:?}",
+        last.shown.pills
+    );
+    // The block the shortcut copies is the program's, with the page where the
+    // program names itself.
+    assert!(last.report.starts_with("Value:"), "{}", last.report);
+    assert!(last.report.contains("a.example/form"), "{}", last.report);
+}
+
+#[test]
+fn the_next_press_goes_on_from_the_kept_place_across_a_new_page() {
+    let first = FakeField::keeping_all();
+    let session = press_on(&first, HotkeyAction::NextValue, Session::default());
+    // The script of the first page is gone: only the text of the session goes on.
+    let session = Session::read(&session.write());
+    let second = FakeField::keeping_all();
+    let session = press_on(&second, HotkeyAction::NextValue, session);
+    assert_eq!(second.texts(), [" Kowalski"]);
+    let again = FakeField::keeping_all();
+    let _ = press_on(&again, HotkeyAction::RepeatLast, session);
+    assert_eq!(again.texts(), [" Kowalski"]);
+}
+
+#[test]
+fn a_place_kept_for_another_version_of_the_pack_starts_it_over() {
+    let session = Session {
+        place: Some(Place {
+            pack: "whitespace".to_owned(),
+            version: "0.9".to_owned(),
+            position: Position::Running { done: 2, total: 99 },
+        }),
+        ..Session::default()
+    };
+    let field = FakeField::keeping_all();
+    let _ = press_on(&field, HotkeyAction::NextValue, session);
+    assert_eq!(field.texts(), ["Kowalski "]);
+}
+
+#[test]
+fn a_field_that_refuses_is_said_and_nothing_moves() {
+    let field = FakeField::keeping_all();
+    let before = press_on(&field, HotkeyAction::NextValue, Session::default());
+    let refusing = FakeField::refusing(FieldRefusal::OtherOriginFrame {
+        origin: "https://pay.example".to_owned(),
+    });
+    let after = press_on(&refusing, HotkeyAction::NextValue, before.clone());
+    assert!(refusing.texts().is_empty());
+    assert_eq!(position(&after), position(&before));
+    assert_eq!(after.last, before.last);
+    assert_eq!(
+        after.said,
+        [Said::plain(
+            "The field is in a frame from https://pay.example, which the extension may not enter, so nothing was typed."
+                .to_owned()
+        )]
+    );
+}
+
+#[test]
+fn a_cut_names_its_limit_and_what_the_page_declares() {
+    let field = FakeField {
+        keeps: |text| Some(text.chars().take(3).collect()),
+        declared: Declared::from(|name| match name {
+            "maxlength" => Some("3".to_owned()),
+            "required" => Some(String::new()),
+            _ => None,
+        }),
+        ..FakeField::keeping_all()
+    };
+    let session = press_on(&field, HotkeyAction::NextValue, Session::default());
+    let kept = session
+        .last
+        .and_then(|last| last.shown.kept)
+        .expect("a verdict");
+    assert_eq!(kept.pill, Pill::new("cut at its limit", Tone::Risk));
+    assert_eq!(
+        kept.sentence,
+        "The field kept 3 of 9 UTF-16 units: its limit cut the value."
+    );
+    assert_eq!(kept.notes, ["The page declares: maxlength 3, required"]);
+}
+
+#[test]
+fn a_field_that_is_never_read_says_so_and_holds_no_verdict() {
+    let field = FakeField {
+        kind: "password",
+        keeps: |_| None,
+        ..FakeField::keeping_all()
+    };
+    let session = press_on(&field, HotkeyAction::NextValue, Session::default());
+    let last = session.last.expect("the value went out");
+    assert_eq!(last.shown.target, "into a password field on a.example/form");
+    let kept = last.shown.kept.expect("a band");
+    assert_eq!(kept.pill, Pill::new("not read", Tone::Plain));
+    assert!(kept.sentence.contains("never read"), "{}", kept.sentence);
+}
+
+#[test]
+fn the_end_of_a_pack_is_said_before_it_starts_over_and_nothing_is_typed() {
+    let session = Session {
+        place: Some(Place {
+            pack: "whitespace".to_owned(),
+            version: "1.0".to_owned(),
+            position: Position::Exhausted {
+                total: total_of("whitespace"),
+                warned: false,
+            },
+        }),
+        ..Session::default()
+    };
+    let field = FakeField::keeping_all();
+    let session = press_on(&field, HotkeyAction::NextValue, session);
+    assert!(field.texts().is_empty());
+    let total = total_of("whitespace");
+    assert_eq!(
+        session.said,
+        [Said::plain(format!(
+            "End of pack ({total}/{total}). Press again to start over."
+        ))]
+    );
+    let _ = press_on(&field, HotkeyAction::NextValue, session);
+    assert_eq!(field.texts(), ["Kowalski "]);
+}
+
+fn total_of(pack: &str) -> usize {
+    held(
+        &Settings {
+            pack: Some(pack.to_owned()),
+            way: Way::Replace,
+        },
+        None,
+        TODAY,
+    )
+    .and_then(|held| held.advance.counter())
+    .map(|(_, total)| total)
+    .expect("a built-in pack")
+}
+
+#[test]
+fn walking_the_pack_needs_no_field() {
+    let nowhere = FakeField::refusing(FieldRefusal::NotGranted);
+    let session = press_on(&nowhere, HotkeyAction::SkipValue, Session::default());
+    let session = press_on(&nowhere, HotkeyAction::SkipValue, session);
+    assert!(session.said.is_empty(), "{:?}", session.said);
+    let session = press_on(&nowhere, HotkeyAction::BackOneValue, session);
+    let field = FakeField::keeping_all();
+    let _ = press_on(&field, HotkeyAction::NextValue, session);
+    assert_eq!(field.texts(), [" Kowalski"]);
+    // Typing is what needs a page the extension may enter.
+    let refused = press_on(&nowhere, HotkeyAction::NextValue, Session::default());
+    assert_eq!(
+        refused.said,
+        [Said::plain(field_refusal(&FieldRefusal::NotGranted))]
+    );
+}
+
+#[test]
+fn the_way_of_each_value_reaches_the_field() {
+    let field = FakeField::keeping_all();
+    let session = press(
+        &whitespace(Way::Insert),
+        Session::default(),
+        &Pressed {
+            action: HotkeyAction::NextValue,
+            field: &field,
+            page: "",
+            today: TODAY,
+        },
+    );
+    assert_eq!(field.typed.borrow()[0].1, Way::Insert);
+    let last = session.last.expect("a value");
+    assert!(
+        !last
+            .shown
+            .pills
+            .iter()
+            .any(|pill| pill.text == "cleared first")
+    );
+    assert_eq!(last.shown.target, "into a text field");
+}
+
+#[test]
+fn the_report_block_is_said_copied_or_absent_and_its_text_is_the_kept_one() {
+    let nothing = press_on(
+        &FakeField::keeping_all(),
+        HotkeyAction::CopyReport,
+        Session::default(),
+    );
+    assert_eq!(report_to_copy(&nothing), None);
+    assert_eq!(
+        nothing.said,
+        [Said::plain(browser::said(&Message::NothingToReport))]
+    );
+
+    let field = FakeField::keeping_all();
+    let sent = press_on(&field, HotkeyAction::NextValue, Session::default());
+    let copied = press_on(&field, HotkeyAction::CopyReport, sent.clone());
+    assert_eq!(
+        report_to_copy(&copied),
+        sent.last.as_ref().map(|last| last.report.as_str())
+    );
+    assert_eq!(
+        copied.said,
+        [Said::plain(
+            "Report block for whitespace/trailing-space copied. Paste it into the ticket."
+                .to_owned()
+        )]
+    );
+    assert_eq!(position(&copied), position(&sent));
+    let failed = report_failed(copied, "Document is not focused.");
+    assert_eq!(
+        failed.said,
+        [Said::plain(
+            "The report block was not copied: Document is not focused.".to_owned()
+        )]
+    );
+}
+
+#[test]
+fn an_action_the_extension_does_not_carry_out_says_so() {
+    let session = press_on(
+        &FakeField::keeping_all(),
+        HotkeyAction::MarkOk,
+        Session::default(),
+    );
+    assert_eq!(
+        session.said,
+        [Said::plain(
+            "\"Mark as working\" does nothing in the extension yet.".to_owned()
+        )]
+    );
+}
+
+#[test]
+fn a_pack_this_extension_does_not_carry_gives_way_to_the_first() {
+    let settings = Settings {
+        pack: Some("no-such-pack".to_owned()),
+        way: Way::Replace,
+    };
+    let held = held(&settings, None, TODAY).expect("the first pack");
+    assert_eq!(held.gone.as_deref(), Some("no-such-pack"));
+    assert_eq!(
+        Some(held.pack.as_str()),
+        BUILT_IN_PACKS.first().map(|(id, _)| *id)
+    );
+}

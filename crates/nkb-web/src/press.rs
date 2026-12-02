@@ -1,0 +1,447 @@
+//! One press of the extension: the program's loop, [`AdvanceSequence`], run
+//! once over the page's field and handed back as the session it leaves.
+//!
+//! # The same loop, put back where it stood
+//!
+//! The extension's script ends with the page it runs in, so the loop does not
+//! outlive a press. Each press builds it again from the settings and the
+//! session - the pack chosen, then the place kept for that pack and version
+//! ([`AdvanceSequence::resume`]) - acts once, and keeps the place it leaves.
+//! What a press does is the program's: the same events, the same end of a
+//! pack said before it starts over, the same refusals. No second copy of the
+//! walk exists (`D8`, `D209`).
+//!
+//! # The ports, in a browser
+//!
+//! The direct route is the field ([`Field`]): its target is whether something
+//! that takes typing holds the focus, its delivery the typing, which the field
+//! does at once and whole. No key is pressed: the field is replaced or typed
+//! into at the cursor by the field itself, so the loop clears nothing
+//! (`Clearing::Keep`). There is no clipboard mode. The report block goes to
+//! the clipboard beside the press ([`report_to_copy`]): a browser's clipboard
+//! answers later than a press returns.
+//!
+//! What the field kept is compared with the value here, with the comparer of
+//! the core ([`nkb_core::kept`]), and only the verdict is kept: what a field
+//! holds never leaves the press.
+
+use std::cell::RefCell;
+use std::sync::atomic::AtomicBool;
+
+use nkb_adapters::i18n::browser::{
+    self, BrowserLabel, FieldRefusal, browser_label, cut_notes, declares, fails, field_refusal,
+    kept_pill, kept_sentence, page_text, typed_into,
+};
+use nkb_adapters::i18n::{PaletteLabel, counts, label, preview_line, shape_line, warnings};
+use nkb_adapters::report_text::EnglishReport;
+use nkb_adapters::{BUILT_IN_PACKS, BuiltInCatalogue, TomlPackFormat};
+use nkb_app::advance_sequence::{AdvanceSequence, Message, Ports, Sent};
+use nkb_app::ports::{
+    Availability, Clipboard, ClipboardError, Clock, Delivered, DeliveryError, Following, History,
+    KeystrokeError, KeystrokeSender, Progress, TargetInspector, TargetRef, ValueDelivery, Waiting,
+};
+use nkb_app::send_value::Clearing;
+use nkb_core::calendar::Day;
+use nkb_core::hotkeys::HotkeyAction;
+use nkb_core::inspect::items_of_utf16;
+use nkb_core::kept::{Kept, kept};
+use nkb_core::keys::KeyChord;
+use nkb_core::report::{ControlKind, Target};
+use nkb_core::text::{SHOWN_NAME, shown_prose};
+
+use crate::field::{Field, Typed};
+use crate::model::{KeptShown, Pill, Said, SentValue, Tone, pieces};
+use crate::state::{LastSent, Place, Session, Settings, Way};
+
+/// Today, as the browser's clock gave it to the press.
+#[derive(Debug)]
+struct Today(Day);
+
+impl Clock for Today {
+    fn today(&self) -> Day {
+        self.0
+    }
+}
+
+/// The sequence as it stands between two presses, put back.
+pub struct Held {
+    pub advance: AdvanceSequence,
+    pub pack: String,
+    pub version: String,
+    /// The pack the settings name, when this extension does not carry it and
+    /// the first pack stands in its place.
+    pub gone: Option<String>,
+}
+
+/// Builds the sequence from what the extension keeps: the pack the settings
+/// name, or the first built-in pack, at the place the session kept for that
+/// pack and version. `None` only for an extension with no pack at all.
+pub fn held(settings: &Settings, place: Option<&Place>, today: Day) -> Option<Held> {
+    let mut advance = AdvanceSequence::new(Box::new(Today(today)));
+    let catalogue = BuiltInCatalogue::new();
+    let mut gone = None;
+    if let Some(pack) = &settings.pack
+        && advance
+            .choose_pack(&catalogue, &TomlPackFormat, pack)
+            .is_err()
+    {
+        gone = Some(pack.clone());
+    }
+    if advance.pack_id().is_none() {
+        let (first, _) = BUILT_IN_PACKS.first()?;
+        advance
+            .choose_pack(&catalogue, &TomlPackFormat, first)
+            .ok()?;
+    }
+    let pack = advance.pack_id()?.to_owned();
+    let version = advance.pack_version()?.to_owned();
+    if let Some(place) = place.filter(|place| place.pack == pack && place.version == version) {
+        advance.resume(place.position);
+    }
+    // No key is pressed in a page: the field itself types in place of what it
+    // holds, or at the cursor, as the settings say.
+    advance.set_clearing(Clearing::Keep);
+    Some(Held {
+        advance,
+        pack,
+        version,
+        gone,
+    })
+}
+
+/// What came of one typing into the field: what the field answered and, for
+/// a field that is read, what it kept of the value.
+struct FieldResult {
+    typed: Typed,
+    kept: Option<Kept>,
+}
+
+/// The field as the loop's direct route.
+struct Route<'a> {
+    field: &'a dyn Field,
+    way: Way,
+    refused: RefCell<Option<FieldRefusal>>,
+    result: RefCell<Option<FieldResult>>,
+}
+
+/// The one target a page has: the field with the focus.
+const THE_FIELD: TargetRef = TargetRef(1);
+
+impl ValueDelivery for Route<'_> {
+    fn availability(&self) -> Availability {
+        Availability::Ready
+    }
+
+    fn target(&self) -> Option<TargetRef> {
+        match self.field.focus() {
+            Ok(()) => Some(THE_FIELD),
+            Err(refusal) => {
+                *self.refused.borrow_mut() = Some(refusal);
+                None
+            }
+        }
+    }
+
+    fn deliver(
+        &self,
+        text: &str,
+        _target: TargetRef,
+        _halt: &AtomicBool,
+        _progress: &mut dyn FnMut(Progress),
+    ) -> Result<Delivered, DeliveryError> {
+        let mut typed = self.field.type_text(text, self.way);
+        let sent: Vec<u16> = text.encode_utf16().collect();
+        let limit = typed
+            .declared
+            .max_length
+            .and_then(|limit| usize::try_from(limit).ok());
+        // Compared once and dropped: only the verdict outlives the press.
+        let kept = typed
+            .held
+            .take()
+            .map(|held| kept(&items_of_utf16(&sent), &items_of_utf16(&held), limit));
+        *self.result.borrow_mut() = Some(FieldResult { typed, kept });
+        Ok(Delivered {
+            utf16_units: sent.len(),
+            following: Following::Application,
+        })
+    }
+}
+
+/// A route the loop never takes in a browser: there is no clipboard mode,
+/// and no key is pressed.
+struct Nowhere;
+
+const NOWHERE: &str = "browser";
+
+impl ValueDelivery for Nowhere {
+    fn availability(&self) -> Availability {
+        Availability::Unavailable {
+            reason: NOWHERE.to_owned(),
+        }
+    }
+
+    fn target(&self) -> Option<TargetRef> {
+        None
+    }
+
+    fn deliver(
+        &self,
+        _text: &str,
+        _target: TargetRef,
+        _halt: &AtomicBool,
+        _progress: &mut dyn FnMut(Progress),
+    ) -> Result<Delivered, DeliveryError> {
+        Err(DeliveryError::Unsupported {
+            system: NOWHERE.to_owned(),
+        })
+    }
+}
+
+impl KeystrokeSender for Nowhere {
+    fn send_keystrokes(
+        &self,
+        _chords: &[KeyChord],
+        _target: TargetRef,
+        _halt: &AtomicBool,
+        _waiting: &mut dyn FnMut(Waiting),
+    ) -> Result<(), KeystrokeError> {
+        Err(KeystrokeError::Unsupported {
+            system: NOWHERE.to_owned(),
+        })
+    }
+}
+
+impl Clipboard for Nowhere {
+    fn put_text(&self, _text: &str, _history: History) -> Result<(), ClipboardError> {
+        Err(ClipboardError::Failed {
+            detail: NOWHERE.to_owned(),
+        })
+    }
+}
+
+/// Where a typed value went, for the report block: the page, in the place of
+/// the program's name, and a text field.
+struct Page<'a>(&'a str);
+
+impl TargetInspector for Page<'_> {
+    fn inspect(&self, _target: TargetRef) -> Target {
+        Target {
+            program: (!self.0.is_empty()).then(|| self.0.to_owned()),
+            field: ControlKind::TextField,
+        }
+    }
+}
+
+/// What the tester pressed, where.
+pub struct Pressed<'a> {
+    pub action: HotkeyAction,
+    pub field: &'a dyn Field,
+    /// The page's origin and path, as the background read it from the tab.
+    pub page: &'a str,
+    pub today: Day,
+}
+
+/// One press: the session it leaves, from the settings and the session it
+/// found. What the press said replaces what the last one said.
+pub fn press(settings: &Settings, session: Session, pressed: &Pressed<'_>) -> Session {
+    if pressed.action == HotkeyAction::CopyReport {
+        return report_said(session);
+    }
+    let Some(mut held) = held(settings, session.place.as_ref(), pressed.today) else {
+        return said(session, vec![browser::said(&Message::NoPack)]);
+    };
+    let route = Route {
+        field: pressed.field,
+        way: settings.way,
+        refused: RefCell::new(None),
+        result: RefCell::new(None),
+    };
+    let halt = AtomicBool::new(false);
+    let ports = Ports {
+        direct: &route,
+        by_clipboard: &Nowhere,
+        keys: &Nowhere,
+        inspector: &Page(pressed.page),
+        clipboard: &Nowhere,
+        report_text: &EnglishReport,
+        progress: &|_| {},
+        waiting: &|_| {},
+        halt: &halt,
+    };
+    let outcome = held.advance.on_action(pressed.action, &ports);
+    let refused = route.refused.take();
+    let sentences: Vec<String> = outcome
+        .messages
+        .iter()
+        .map(|message| match (message, &refused) {
+            (Message::NoTarget, Some(refusal)) => field_refusal(refusal),
+            _ => browser::said(message),
+        })
+        .collect();
+    let last = match (outcome.sent, route.result.take()) {
+        (Some(sent), Some(result)) => Some(last_sent(&held, &sent, &result, settings.way, pressed)),
+        _ => session.last,
+    };
+    Session {
+        place: Some(Place {
+            pack: held.pack,
+            version: held.version,
+            position: outcome.sequence.position,
+        }),
+        last,
+        said: sentences.into_iter().map(Said::plain).collect(),
+    }
+}
+
+/// The session with what was said replaced.
+pub fn said(session: Session, sentences: Vec<String>) -> Session {
+    Session {
+        said: sentences.into_iter().map(Said::plain).collect(),
+        ..session
+    }
+}
+
+/// What a press of "copy report block" says before the script copies it:
+/// that the block of the last value is copied, or that nothing went out yet.
+/// The script says otherwise with [`report_failed`] when the browser refuses.
+fn report_said(session: Session) -> Session {
+    let message = match &session.last {
+        Some(last) => Message::ReportCopied {
+            reference: last.reference.clone(),
+        },
+        None => Message::NothingToReport,
+    };
+    said(session, vec![browser::said(&message)])
+}
+
+/// The report block of the value that went out last, as it was when it went
+/// out: what the script puts on the clipboard.
+pub fn report_to_copy(session: &Session) -> Option<&str> {
+    session.last.as_ref().map(|last| last.report.as_str())
+}
+
+/// The browser did not take the report block, in its own words.
+pub fn report_failed(session: Session, detail: &str) -> Session {
+    said(
+        session,
+        vec![browser::said(&Message::ReportFailed {
+            detail: detail.to_owned(),
+        })],
+    )
+}
+
+/// The value that went out, and the band the panel shows of it, said now.
+fn last_sent(
+    held: &Held,
+    sent: &Sent,
+    result: &FieldResult,
+    way: Way,
+    pressed: &Pressed<'_>,
+) -> LastSent {
+    LastSent {
+        pack: sent.key.pack.clone(),
+        version: held.version.clone(),
+        value: sent.key.value.clone(),
+        day: pressed.today.days_since_1970(),
+        reference: sent.facts.reference.clone(),
+        shown: shown(sent, result, way, pressed.page),
+        report: sent.report.clone().unwrap_or_default(),
+    }
+}
+
+/// The band of the value that went out, every line finished.
+fn shown(sent: &Sent, result: &FieldResult, way: Way, page: &str) -> SentValue {
+    let (line, elided) = preview_line(&sent.facts.preview);
+    let shape = shape_line(&sent.facts.shape);
+    let facts = [elided, shape]
+        .into_iter()
+        .filter(|fact| !fact.is_empty())
+        .collect();
+    let mut pills = Vec::new();
+    if sent.offensive {
+        pills.push(Pill::new(label(PaletteLabel::Offensive), Tone::Risk));
+    }
+    if sent.facts.warnings > 0 {
+        pills.push(Pill::new(&warnings(sent.facts.warnings), Tone::Risk));
+    }
+    if way == Way::Replace {
+        pills.push(Pill::new(label(PaletteLabel::Cleared), Tone::Plain));
+    }
+    SentValue {
+        name: shown_prose(&sent.facts.name, SHOWN_NAME),
+        target: typed_into(&result.typed.kind, page),
+        preview: pieces(&line),
+        facts,
+        lines: vec![
+            sent.facts.reference.clone(),
+            counts(
+                sent.facts.graphemes,
+                sent.facts.code_points,
+                sent.facts.bytes,
+                sent.utf16_units,
+            ),
+        ],
+        pills,
+        kept: Some(kept_shown(result)),
+    }
+}
+
+/// What the field kept, with what the page declares about it and what the
+/// browser's own checks say.
+fn kept_shown(result: &FieldResult) -> KeptShown {
+    let typed = &result.typed;
+    let (pill, sentence, mut notes) = match &result.kept {
+        Some(kept) => {
+            let (text, risk) = kept_pill(kept);
+            let notes = match kept {
+                Kept::CutAtLimit(cut) | Kept::Cut(cut) => cut_notes(cut),
+                _ => Vec::new(),
+            };
+            (
+                Pill::new(text, if risk { Tone::Risk } else { Tone::Ok }),
+                kept_sentence(kept),
+                notes.into_iter().map(str::to_owned).collect(),
+            )
+        }
+        None => (
+            Pill::new(browser_label(BrowserLabel::Unread), Tone::Plain),
+            browser_label(BrowserLabel::UnreadSentence).to_owned(),
+            Vec::new(),
+        ),
+    };
+    if typed.set {
+        notes.push(browser_label(BrowserLabel::SetNotTyped).to_owned());
+    } else if !typed.heard {
+        notes.push(browser_label(BrowserLabel::NotHeard).to_owned());
+    }
+    if !typed.declared.all.is_empty() {
+        let items: Vec<String> = typed
+            .declared
+            .all
+            .iter()
+            .map(|(name, value)| {
+                if value.is_empty() {
+                    (*name).to_owned()
+                } else {
+                    format!("{name} {}", page_text(value))
+                }
+            })
+            .collect();
+        notes.push(declares(&items));
+    }
+    notes.extend(fails(&typed.failed, &typed.message));
+    KeptShown {
+        pill,
+        sentence,
+        notes,
+    }
+}
+
+#[cfg(test)]
+#[allow(
+    clippy::expect_used,
+    clippy::panic,
+    reason = "a failed expectation in a test is a failed test"
+)]
+mod tests;

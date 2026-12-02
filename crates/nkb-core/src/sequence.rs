@@ -39,6 +39,8 @@
 //! would have had to be kept true by every step, skip and choice that moves the
 //! counter, and none of them would ever have needed it.
 
+mod arrows;
+pub use arrows::arrow_targets;
 use core::fmt;
 
 /// How far through a pack the tester is.
