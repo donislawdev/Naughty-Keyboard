@@ -1,14 +1,29 @@
 // The extension's background: a service worker in Chrome, an event page in
-// Firefox. It hears the tester's shortcuts and acts in the tab they were pressed
-// in, and nowhere else.
+// Firefox. It hears the tester's shortcuts and the clicks of the side panel,
+// runs each press once, and is the one place that writes what the extension
+// keeps.
 //
 // Access to a page comes from the press alone (the `activeTab` permission). The
 // shortcut grants the page in front and the frames of its own origin, and the
 // grant ends when the tab goes to another page. A click in the side panel grants
-// nothing (measured in both browsers on 2026-12-02), so the panel can only act
-// on a page where a shortcut was pressed first.
+// nothing (measured in both browsers on 2026-12-02), so the panel walks the pack
+// and copies, and only a shortcut types.
+//
+// What the extension keeps is two texts the module writes and reads
+// (crates/nkb-web/src/state.rs). The settings - the pack, and how each value
+// meets the field - stay in the extension's storage. The session - the place in
+// the pack, the value that went out last with what the field kept, and what the
+// last press said - stays in the memory of this browser session only. It names
+// the page a value went into by its address without query, fragment or
+// credentials, for the report block, and never holds what a field holds.
 
 "use strict";
+
+// Chrome runs the background as one worker file, which loads the module's
+// bridge itself. Firefox loads the bridge before this file (manifest.json).
+if (typeof importScripts === "function") {
+  importScripts("nkb_web.js");
+}
 
 const ext = globalThis.browser ?? globalThis.chrome;
 
@@ -17,6 +32,85 @@ const ext = globalThis.browser ?? globalThis.chrome;
 // drives the two. All run in the extension's own world beside the page, never
 // in the page's.
 const PAGE_FILES = ["nkb_web.js", "field.js", "content.js"];
+
+// The module's file, part of the extension.
+const MODULE_FILE = "nkb_web_bg.wasm";
+
+// A day of the calendar in milliseconds: the module counts days in UTC from
+// 1970-01-01, as the program does.
+const DAY_MS = 86400000;
+
+// Where each text is kept, and under which key.
+const SETTINGS = "settings";
+const SESSION = "session";
+
+let module = null;
+
+/** The module, compiled once while the background runs. */
+function loadModule() {
+  module ??= fetch(ext.runtime.getURL(MODULE_FILE))
+    .then((response) => response.arrayBuffer())
+    .then((bytes) => wasm_bindgen({ module_or_path: bytes }))
+    .then(() => wasm_bindgen)
+    .catch((error) => {
+      module = null;
+      throw error;
+    });
+  return module;
+}
+
+function today() {
+  return Math.floor(Date.now() / DAY_MS);
+}
+
+/** The settings and the session as the extension keeps them: an empty text
+ *  for one not kept yet, which the module reads as the defaults. */
+async function kept() {
+  const [local, session] = await Promise.all([
+    ext.storage.local.get(SETTINGS),
+    ext.storage.session.get(SESSION),
+  ]);
+  return { settings: local[SETTINGS] ?? "", session: session[SESSION] ?? "" };
+}
+
+async function keepSession(session) {
+  await ext.storage.session.set({ [SESSION]: session });
+}
+
+/**
+ * The page as the report block names it: its address without the query and
+ * the fragment, which may hold what the tester typed, and without a name and
+ * password. Nothing where the browser gives no address, and only the scheme of
+ * an address that is the page's whole content.
+ */
+function pageOf(address) {
+  try {
+    const url = new URL(address);
+    if (url.protocol === "data:") {
+      return url.protocol;
+    }
+    url.username = "";
+    url.password = "";
+    url.search = "";
+    url.hash = "";
+    return url.href;
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * The tab the shortcut was pressed in. Both browsers hand it to the listener,
+ * and the tab in front of the window in front is the same tab where one does
+ * not.
+ */
+async function pressedIn(tab) {
+  if (tab?.id !== undefined) {
+    return tab;
+  }
+  const [front] = await ext.tabs.query({ active: true, lastFocusedWindow: true });
+  return front;
+}
 
 /** Whether the extension's scripts already run in the tab's top frame. */
 async function loaded(tabId) {
@@ -38,60 +132,156 @@ async function ensureLoaded(tabId) {
   }
 }
 
-/** Types the first value of the first built-in pack into the focused field. */
-async function typeValue(tabId) {
+/** Runs `func` with `args` in the tab, once the extension's scripts are
+ *  there, and gives what it answered. Each `func` only calls the scripts. */
+async function inTab(tabId, func, args) {
   await ensureLoaded(tabId);
-  const [first] = await ext.scripting.executeScript({
-    target: { tabId },
-    func: () => globalThis.nkbField.typeFirstValue(),
-  });
-  return first?.result ?? { refused: "no-answer" };
+  const [first] = await ext.scripting.executeScript({ target: { tabId }, func, args });
+  return first?.result;
 }
 
 /**
- * What happened, kept for the panel in the memory of this browser session
- * only: the verdict on what the field kept, with lengths, and what the page
- * declares about that one field. Never the value, never what the field holds,
- * and never the page's address - only a frame the extension could not enter
- * is named by its origin, which the tester needs to let the extension in.
+ * A press of a shortcut that types: run in the tab, beside the field. A page
+ * the browser keeps from every extension (its own pages, the store) ends in
+ * the refusal, and so does a page whose grant has gone.
  */
-async function remember(outcome) {
-  await ext.storage.session.set({ lastOutcome: outcome });
-}
-
-/**
- * The tab the shortcut was pressed in. Both browsers hand it to the listener,
- * and the tab in front of the window in front is the same tab where one does
- * not.
- */
-async function pressedIn(tab) {
-  if (tab?.id !== undefined) {
-    return tab.id;
-  }
-  const [front] = await ext.tabs.query({ active: true, lastFocusedWindow: true });
-  return front?.id;
-}
-
-async function onCommand(command, tab) {
-  const tabId = await pressedIn(tab);
-  if (tabId === undefined) {
-    await remember({ refused: "no-tab" });
-    return;
-  }
-  if (command !== "next-value") {
-    await remember({ refused: "not-yet", command });
-    return;
+async function typedIn(nkb, settings, session, action, tab) {
+  const front = await pressedIn(tab);
+  if (front?.id === undefined) {
+    return nkb.refused(session, "no-tab", "");
   }
   try {
-    await remember(await typeValue(tabId));
+    const address = front.url ?? (await ext.tabs.get(front.id)).url ?? "";
+    const answer = await inTab(front.id, (...given) => globalThis.nkbField.press(...given),
+      [settings, session, action, pageOf(address), today()]);
+    if (typeof answer?.session === "string") {
+      return answer.session;
+    }
+    return nkb.refused(session, answer?.refused ?? "no-access", answer?.detail ?? "");
   } catch (error) {
-    // A page the browser keeps from every extension (its own pages, the store)
-    // ends here, and so does a page whose grant has gone.
-    await remember({ refused: "no-access", detail: String(error?.message ?? error) });
+    return nkb.refused(session, "no-access", String(error?.message ?? error));
+  }
+}
+
+/**
+ * A press of "copy report block": what the module's press says - copied, or
+ * nothing went out yet - and the block put on the clipboard from the page the
+ * shortcut was pressed in. A worker has no clipboard, and the page holds the
+ * focus a clipboard asks for. Where the browser refuses, its words are said.
+ */
+async function reportCopied(nkb, settings, session, tab) {
+  const said = nkb.press_in_panel(settings, session, "copy-report", today());
+  const text = nkb.report_to_copy(session);
+  if (text === undefined) {
+    return said;
+  }
+  const front = await pressedIn(tab);
+  if (front?.id === undefined) {
+    return nkb.refused(session, "no-tab", "");
+  }
+  let failed;
+  try {
+    failed = await inTab(front.id, (given) => globalThis.nkbField.copy(given), [text]);
+  } catch (error) {
+    failed = String(error?.message ?? error);
+  }
+  return failed ? nkb.report_failed(said, failed) : said;
+}
+
+/** The session one press of the shortcut `action` leaves, from the tab `tab`. */
+async function pressed(nkb, settings, session, action, tab) {
+  if (action === "copy-report") {
+    return reportCopied(nkb, settings, session, tab);
+  }
+  if (nkb.types_a_value(action)) {
+    return typedIn(nkb, settings, session, action, tab);
+  }
+  // Walking the pack and starting it over need no page.
+  return nkb.press_in_panel(settings, session, action, today());
+}
+
+// One press at a time: a shortcut pressed while the last press still runs is
+// said and dropped, not queued (`W1`), as the program does.
+let busy = false;
+
+/**
+ * Runs one press, `press(nkb, settings, session)`, and keeps the session it
+ * leaves - or says `action` came while the last press still ran.
+ */
+async function run(action, press) {
+  const nkb = await loadModule();
+  if (busy) {
+    const { session } = await kept();
+    await keepSession(nkb.pressed_while_busy(session, action));
+    return;
+  }
+  busy = true;
+  try {
+    const { settings, session } = await kept();
+    await keepSession(await press(nkb, settings, session));
+  } finally {
+    busy = false;
+  }
+}
+
+/**
+ * Shows or hides the side panel. A browser opens one only from the tester's
+ * own press, so this runs before anything is awaited. Firefox's sidebar
+ * toggles, and Chrome's panel opens: its own close is not used yet.
+ */
+function togglePanel(tab) {
+  if (ext.sidebarAction?.toggle) {
+    ext.sidebarAction.toggle();
+  } else if (ext.sidePanel?.open && tab?.windowId !== undefined) {
+    ext.sidePanel.open({ windowId: tab.windowId }).catch(() => {});
+  }
+}
+
+function onCommand(command, tab) {
+  if (command === "toggle-visibility") {
+    togglePanel(tab);
+    return;
+  }
+  run(command, (nkb, settings, session) => pressed(nkb, settings, session, command, tab))
+    .catch((error) => console.error("Naughty Keyboard:", error));
+}
+
+/**
+ * What the side panel asks for: a press that walks the pack, the way each
+ * value meets the field, a Copy the browser refused. The panel types nothing:
+ * its press of an action that types says so.
+ */
+async function fromPanel(message) {
+  if (typeof message?.press === "string") {
+    const action = message.press;
+    await run(action, (nkb, settings, session) =>
+      nkb.press_in_panel(settings, session, action, today()));
+    return;
+  }
+  const nkb = await loadModule();
+  if (typeof message?.way === "string") {
+    const { settings } = await kept();
+    await ext.storage.local.set({ [SETTINGS]: nkb.settings_with_way(settings, message.way) });
+  } else if (message?.failed === "copy" || message?.failed === "report") {
+    const { session } = await kept();
+    const detail = String(message.detail ?? "");
+    await keepSession(message.failed === "copy"
+      ? nkb.copy_failed(session, detail)
+      : nkb.report_failed(session, detail));
   }
 }
 
 ext.commands.onCommand.addListener(onCommand);
+
+// Only the extension's own pages send messages: it lets in no page and no
+// other extension (no `externally_connectable`), and its script in a page
+// sends none.
+ext.runtime.onMessage.addListener((message, sender) => {
+  if (sender.id === ext.runtime.id && !sender.tab) {
+    fromPanel(message).catch((error) => console.error("Naughty Keyboard:", error));
+  }
+  return false;
+});
 
 // The toolbar button opens the panel. Chrome does it itself when asked once,
 // Firefox opens its sidebar from the button's click.

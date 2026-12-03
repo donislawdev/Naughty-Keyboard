@@ -7,11 +7,13 @@ built and is not released yet.
 ## What is here
 
 - `src/` - the extension's scripts and pages: the background, which hears the
-  shortcuts, the field adapter (`field.js`), which finds the field, types into
-  it and reads back what the field kept, the content script, which loads the
-  module and hands the adapter a value, and the side panel: its view
-  (`panel-view.js`), which draws a model of finished text and holds no logic,
-  its controller (`panel.js`) and its style sheet.
+  shortcuts and the panel's clicks, runs each press and is the one place that
+  writes what the extension keeps, the field adapter (`field.js`), which finds
+  the field, types into it - in place of all it holds, or at the cursor - and
+  reads back what it holds, the content script, which runs a press that types
+  in the page, and the side panel: its view (`panel-view.js`), which draws a
+  model of finished text and holds no logic, its controller (`panel.js`) and
+  its style sheet.
 - `gallery/` - every state of the side panel, drawn by the panel's own view
   and style sheets from models of test data. Not part of the extension.
 - `facts/shortcuts.json` - every action of the program with its keys and its
@@ -29,10 +31,14 @@ design tokens: `build.py` writes `tokens.css` from
 `crates/nkb-gui/ui/tokens.slint`, and the panel carries the program's
 typeface for values, DejaVu Sans Mono, with its licence.
 
-The catalogue, the packs' format and everything that decides what a value is
-come from `crates/nkb-web`, compiled to WebAssembly - the verdict on what a
-field kept of a value too. The scripts here find the field, type into it and
-read it back, and keep nothing of the catalogue themselves.
+The catalogue, the packs' format, the walk through a pack and everything that
+decides what a value is come from `crates/nkb-web`, compiled to WebAssembly -
+the program's own sequence, the verdict on what a field kept of a value and
+the panel's model too. The module runs in three places: the background, the
+page a shortcut typed into, and the panel. What the extension keeps are two
+texts the module writes and reads, which the scripts only store. The scripts
+here find the field, type into it and read it back, and keep nothing of the
+catalogue themselves.
 
 ## Build
 
@@ -90,5 +96,5 @@ screen, saves a picture of each in `target/tmp/extension-render/`, and fails
 on a state wider than the panel, a cut text with no tooltip, or the next value
 and the status line scrolled out of a short panel. `browser.py` needs Linux
 with Xvfb, openbox and xdotool: it opens both browsers on a screen with no
-monitor and presses the shortcut there. The `extension` job of CI runs all
-four.
+monitor and presses the shortcut there, one value of the pack after another,
+and reads the panel the presses left. The `extension` job of CI runs all four.

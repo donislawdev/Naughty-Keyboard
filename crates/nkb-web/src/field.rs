@@ -16,8 +16,12 @@
 //! `None` for one.
 
 use nkb_adapters::i18n::browser::{Check, FieldRefusal};
+use nkb_core::boundary::Sizes;
+use nkb_core::inspect::items_of_utf16;
+use nkb_core::kept::{Kept, kept};
 use wasm_bindgen::prelude::wasm_bindgen;
 
+use crate::json::{Object, texts};
 use crate::state::Way;
 
 /// A field of a page, as a press uses it.
@@ -48,6 +52,11 @@ pub struct Typed {
     /// with the value and kept no longer. `None` for a password field, which
     /// is never read.
     pub held: Option<Vec<u16>>,
+    /// What the field held before a value went in at the cursor, read once to
+    /// tell the value apart from the text around it ([`inserted`]). `None`
+    /// where the value took the place of all the field held, and for a
+    /// password field.
+    pub before: Option<Vec<u16>>,
     pub declared: Declared,
     /// The browser's own checks that fail on what the field holds.
     pub failed: Vec<Check>,
@@ -92,6 +101,153 @@ impl Declared {
             .find(|(name, _)| *name == "maxlength")
             .and_then(|(_, value)| value.parse().ok());
         Self { max_length, all }
+    }
+}
+
+/// The part of what a field holds that a value typed at the cursor took, and
+/// how many units of the field's own text stand around it: what the field
+/// held `before` and holds `after`, without the start and the end the two
+/// share.
+///
+/// The text around the value is the field's, not the value's, so the verdict
+/// is said of the part alone, and a limit the field declares leaves the value
+/// only the room that text did not take. A page that changed its own text
+/// too, as a field kept in upper case does, leaves a part wider than the
+/// value, and the verdict says it changed.
+pub fn inserted<'a>(before: &[u16], after: &'a [u16]) -> (&'a [u16], usize) {
+    let start = before
+        .iter()
+        .zip(after)
+        .take_while(|(old, new)| old == new)
+        .count();
+    let end = before[start..]
+        .iter()
+        .rev()
+        .zip(after[start..].iter().rev())
+        .take_while(|(old, new)| old == new)
+        .count();
+    (&after[start..after.len() - end], start + end)
+}
+
+/// What the field kept of the value `sent`, by the core's comparer: the part
+/// the value took ([`inserted`]) where it went in at the cursor, against the
+/// room the field's limit left it. `None` for a field that is never read.
+pub fn judged(sent: &str, typed: &Typed) -> Option<Kept> {
+    let held = typed.held.as_deref()?;
+    let (part, around) = typed
+        .before
+        .as_deref()
+        .map_or((held, 0), |before| inserted(before, held));
+    let limit = typed
+        .declared
+        .max_length
+        .and_then(|limit| usize::try_from(limit).ok())
+        .map(|limit| limit.saturating_sub(around));
+    let sent: Vec<u16> = sent.encode_utf16().collect();
+    Some(kept(&items_of_utf16(&sent), &items_of_utf16(part), limit))
+}
+
+/// One typing into `field` the way a press types, and what came of it, as
+/// JSON text: the field adapter as a press runs it, without the pack, for the
+/// tests on pages.
+///
+/// `refused` with its `detail` where nothing takes typing, and otherwise
+/// `kind`, `set`, `heard`, `declared` (each declaration by its name in HTML),
+/// `failed`, `message` and `judged` - [`verdict_json`], or the verdict
+/// `unread` for a field that is never read.
+pub fn tried(field: &dyn Field, text: &str, way: Way) -> String {
+    if let Err(refusal) = field.focus() {
+        let (word, detail) = word_of(&refusal);
+        return Object::new()
+            .text("refused", word)
+            .text("detail", &detail)
+            .close();
+    }
+    let typed = field.type_text(text, way);
+    let judged = judged(text, &typed).map_or_else(
+        || Object::new().text("verdict", "unread").close(),
+        verdict_json,
+    );
+    let declared = typed
+        .declared
+        .all
+        .iter()
+        .fold(Object::new(), |object, (name, value)| {
+            object.text(name, value)
+        })
+        .close();
+    let failed: Vec<String> = typed
+        .failed
+        .iter()
+        .map(|check| check.name().to_owned())
+        .collect();
+    Object::new()
+        .text("kind", &typed.kind)
+        .flag("set", typed.set)
+        .flag("heard", typed.heard)
+        .raw("declared", &declared)
+        .raw("failed", &texts(&failed))
+        .text("message", &typed.message)
+        .raw("judged", &judged)
+        .close()
+}
+
+/// A verdict as JSON text: always `verdict`, a word of [`verdict_word`], and
+/// for a cut also `kept` and `sent`, each with `graphemes`, `code_points`,
+/// `utf16_units` and `bytes`, and `inside_grapheme` and `splits_pair`.
+pub fn verdict_json(found: Kept) -> String {
+    let object = Object::new().text("verdict", verdict_word(found));
+    match found {
+        Kept::CutAtLimit(cut) | Kept::Cut(cut) => object
+            .raw("kept", &sizes_json(cut.kept))
+            .raw("sent", &sizes_json(cut.sent))
+            .flag("inside_grapheme", cut.inside_grapheme)
+            .flag("splits_pair", cut.splits_pair),
+        _ => object,
+    }
+    .close()
+}
+
+/// The word of a verdict. The rungs the comparer shares with `nkb tool
+/// compare` carry its words, so a tester who uses both reads one word for one
+/// thing.
+const fn verdict_word(kept: Kept) -> &'static str {
+    match kept {
+        Kept::Identical => "identical",
+        Kept::CutAtLimit(_) => "cut-at-limit",
+        Kept::SameAfterNfc => "same-after-nfc",
+        Kept::SameAfterNfkc => "same-after-nfkc",
+        Kept::WhiteSpaceAtEnds => "white-space-at-ends",
+        Kept::Invisible => "invisible-characters",
+        Kept::LineBreaksAsSpaces => "line-breaks-as-spaces",
+        Kept::Empty => "empty",
+        Kept::Cut(_) => "cut",
+        Kept::Different => "different",
+    }
+}
+
+fn sizes_json(sizes: Sizes) -> String {
+    Object::new()
+        .number("graphemes", sizes.graphemes)
+        .number("code_points", sizes.code_points)
+        .number("utf16_units", sizes.utf16_units)
+        .number("bytes", sizes.bytes)
+        .close()
+}
+
+/// The word and the detail a script names a refusal with: what [`refusal_of`]
+/// reads back.
+pub fn word_of(refusal: &FieldRefusal) -> (&'static str, String) {
+    match refusal {
+        FieldRefusal::NoField => ("no-field", String::new()),
+        FieldRefusal::NotText { kind } => ("not-text", kind.clone()),
+        FieldRefusal::Disabled => ("disabled", String::new()),
+        FieldRefusal::ReadOnly => ("read-only", String::new()),
+        FieldRefusal::OtherOriginFrame { origin } => ("other-origin-frame", origin.clone()),
+        FieldRefusal::NoAccess => ("no-access", String::new()),
+        FieldRefusal::NotGranted => ("not-granted", String::new()),
+        FieldRefusal::Module { detail } => ("module", detail.clone()),
+        FieldRefusal::NoTab => ("no-tab", String::new()),
     }
 }
 
@@ -145,6 +301,12 @@ extern "C" {
     #[wasm_bindgen(method)]
     fn held(this: &PageField) -> Option<Vec<u16>>;
 
+    /// What the field held before `put` typed at the cursor, as UTF-16 code
+    /// units - nothing after a `put` that replaced it all, and for a password
+    /// field.
+    #[wasm_bindgen(method)]
+    fn held_before(this: &PageField) -> Option<Vec<u16>>;
+
     /// The value of the attribute `name` of [`DECLARATIONS`], or nothing.
     #[wasm_bindgen(method)]
     fn declared(this: &PageField, name: &str) -> Option<String>;
@@ -175,6 +337,10 @@ impl Field for PageField {
             set: self.was_set(),
             heard,
             held: self.held(),
+            before: match way {
+                Way::Replace => None,
+                Way::Insert => self.held_before(),
+            },
             declared: Declared::from(|name| self.declared(name)),
             failed: self
                 .failed()
@@ -187,6 +353,10 @@ impl Field for PageField {
 }
 
 #[cfg(test)]
+#[allow(
+    clippy::expect_used,
+    reason = "a failed expectation in a test is a failed test"
+)]
 mod tests {
     use super::*;
 
@@ -214,6 +384,142 @@ mod tests {
             ("something-new", FieldRefusal::NoField),
         ] {
             assert_eq!(refusal_of(word, ""), refusal, "{word}");
+        }
+    }
+
+    fn units(text: &str) -> Vec<u16> {
+        text.encode_utf16().collect()
+    }
+
+    #[test]
+    fn every_refusal_reads_back_as_itself_from_its_word() {
+        for refusal in [
+            FieldRefusal::NoField,
+            FieldRefusal::NotText {
+                kind: "checkbox".to_owned(),
+            },
+            FieldRefusal::Disabled,
+            FieldRefusal::ReadOnly,
+            FieldRefusal::OtherOriginFrame {
+                origin: "https://pay.example".to_owned(),
+            },
+            FieldRefusal::NoAccess,
+            FieldRefusal::NotGranted,
+            FieldRefusal::Module {
+                detail: "no memory".to_owned(),
+            },
+            FieldRefusal::NoTab,
+        ] {
+            let (word, detail) = word_of(&refusal);
+            assert_eq!(refusal_of(word, &detail), refusal);
+        }
+    }
+
+    fn verdict_of(sent: &str, held: &str, limit: Option<usize>) -> String {
+        verdict_json(kept(
+            &items_of_utf16(&units(sent)),
+            &items_of_utf16(&units(held)),
+            limit,
+        ))
+    }
+
+    #[test]
+    fn every_verdict_has_its_own_word() {
+        let words: Vec<String> = [
+            ("abc", "abc", None),
+            ("abcdef", "abc", Some(3)),
+            ("cafe\u{301}", "caf\u{E9}", None),
+            ("\u{FB01}le", "file", None),
+            (" abc", "abc", None),
+            ("a\u{200B}b", "ab", None),
+            ("one\ntwo", "one two", None),
+            ("abc", "", None),
+            ("abcdef", "abc", None),
+            ("abc", "abd", None),
+        ]
+        .into_iter()
+        .map(|(sent, held, limit)| verdict_of(sent, held, limit))
+        .map(|json| {
+            let start = json.find(r#""verdict":""#).expect("a verdict") + 11;
+            json.get(start..)
+                .and_then(|rest| rest.split('"').next())
+                .expect("a word")
+                .to_owned()
+        })
+        .collect();
+        assert_eq!(
+            words,
+            [
+                "identical",
+                "cut-at-limit",
+                "same-after-nfc",
+                "same-after-nfkc",
+                "white-space-at-ends",
+                "invisible-characters",
+                "line-breaks-as-spaces",
+                "empty",
+                "cut",
+                "different",
+            ]
+        );
+    }
+
+    #[test]
+    fn a_cut_says_how_much_of_the_value_the_field_kept() {
+        assert_eq!(
+            verdict_of("Kowalski ", "Kowalski", Some(8)),
+            concat!(
+                r#"{"verdict":"cut-at-limit","#,
+                r#""kept":{"graphemes":8,"code_points":8,"utf16_units":8,"bytes":8},"#,
+                r#""sent":{"graphemes":9,"code_points":9,"utf16_units":9,"bytes":9},"#,
+                r#""inside_grapheme":false,"splits_pair":false}"#,
+            )
+        );
+        assert_eq!(
+            verdict_of("abc", "abc", Some(3)),
+            r#"{"verdict":"identical"}"#
+        );
+    }
+
+    #[test]
+    fn the_first_unit_of_a_pair_arrives_as_itself() {
+        // What a page's `slice(0, 3)` leaves of "ab" and an emoji.
+        let found = verdict_json(kept(
+            &items_of_utf16(&units("ab\u{1F600}")),
+            &items_of_utf16(&[0x61, 0x62, 0xD83D]),
+            Some(3),
+        ));
+        assert!(found.contains(r#""splits_pair":true"#), "{found}");
+        assert!(found.contains(r#""utf16_units":3"#), "{found}");
+    }
+
+    #[test]
+    fn the_part_a_value_took_is_what_the_field_gained_between_its_own_text() {
+        for (before, after, part, around) in [
+            ("ab", "aXYb", "XY", 2),
+            ("", "XY", "XY", 0),
+            ("ab", "abXY", "XY", 2),
+            ("ab", "XYab", "XY", 2),
+            // Typed over a selection: the selected text is gone, and the
+            // part is what took its place.
+            ("a--b", "aXYb", "XY", 2),
+            // A page that drops the value keeps its own text and nothing else.
+            ("12", "12", "", 2),
+            // A value made of the field's own letters is told apart all the
+            // same: only its length can be.
+            ("aa", "aaa", "a", 2),
+            // A page that changed its own text as well: the part is wider
+            // than the value.
+            ("ab", "AXYB", "AXYB", 0),
+        ] {
+            let after = units(after);
+            let (found, beside) = inserted(&units(before), &after);
+            assert_eq!(
+                (String::from_utf16_lossy(found), beside),
+                (part.to_owned(), around),
+                "{before} -> {}",
+                String::from_utf16_lossy(&after)
+            );
         }
     }
 

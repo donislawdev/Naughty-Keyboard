@@ -105,6 +105,8 @@ pub struct Button {
     pub enabled: bool,
     /// The way an arrow that walks the pack points: `back` or `skip`.
     pub arrow: Option<&'static str>,
+    /// The word a Copy button says for a moment after it copied.
+    pub done: Option<String>,
 }
 
 impl Button {
@@ -116,6 +118,7 @@ impl Button {
             action: Some(action.to_owned()),
             enabled: true,
             arrow: None,
+            done: None,
         }
     }
 
@@ -125,7 +128,8 @@ impl Button {
             .text("does", self.does)
             .text_if("value", self.value.as_deref())
             .text_if("action", self.action.as_deref())
-            .text_if("arrow", self.arrow);
+            .text_if("arrow", self.arrow)
+            .text_if("done", self.done.as_deref());
         if self.enabled {
             object
         } else {

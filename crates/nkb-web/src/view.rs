@@ -49,11 +49,13 @@ impl Shortcuts {
     }
 }
 
-/// Which of the panel's folds the tester has open.
+/// What the panel holds for as long as it is open: the folds the tester
+/// opened, and the Copy button that copied a moment ago, by what it does.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct Folds {
+pub struct PanelState {
     pub last: bool,
     pub report: bool,
+    pub copied: Option<&'static str>,
 }
 
 /// The whole panel, but for the list of shortcuts, which is the browser's.
@@ -61,7 +63,7 @@ pub fn model(
     settings: &Settings,
     session: &Session,
     shortcuts: &Shortcuts,
-    folds: Folds,
+    state: PanelState,
     today: Day,
 ) -> Model {
     let held = held(settings, session.place.as_ref(), today);
@@ -73,7 +75,7 @@ pub fn model(
         .into_iter()
         .collect();
     said.extend(session.said.iter().cloned());
-    Model {
+    let mut model = Model {
         title: advance
             .and_then(AdvanceSequence::pack_name)
             .map(|name| shown_prose(name, SHOWN_NAME))
@@ -83,9 +85,34 @@ pub fn model(
             .map(|(done, total)| counter(done, total))
             .unwrap_or_default(),
         next: advance.and_then(|advance| next_band(advance, shortcuts)),
-        last: last_band(session.last.as_ref(), shortcuts, folds),
+        last: last_band(session.last.as_ref(), shortcuts, state),
         choices: vec![way_choice(settings.way)],
         said,
+    };
+    if let Some(does) = state.copied {
+        mark_copied(&mut model, does);
+    }
+    model
+}
+
+/// Puts the palette's word for a copy that worked on the Copy button `does`
+/// names, for the moment the panel shows it.
+fn mark_copied(model: &mut Model, does: &str) {
+    let buttons = [
+        model
+            .next
+            .as_mut()
+            .and_then(|next| next.value.as_mut())
+            .map(|value| &mut value.copy),
+        model.last.copy.as_mut(),
+        model.last.report.as_mut().map(|report| &mut report.copy),
+    ];
+    for button in buttons
+        .into_iter()
+        .flatten()
+        .filter(|button| button.does == does)
+    {
+        button.done = Some(label(PaletteLabel::Copied).to_owned());
     }
 }
 
@@ -159,31 +186,45 @@ fn next_band(advance: &AdvanceSequence, shortcuts: &Shortcuts) -> Option<Next> {
         heading,
         back: arrow(
             back.map(back_to),
+            HotkeyAction::BackOneValue,
             "back",
             PaletteLabel::BackAction,
             sequence.steps_back(),
         ),
         // Skip moves at every place of a pack: from its last value to its end,
         // and from its end to its first value.
-        skip: arrow(skip.map(skip_to), "skip", PaletteLabel::SkipAction, true),
+        skip: arrow(
+            skip.map(skip_to),
+            HotkeyAction::SkipValue,
+            "skip",
+            PaletteLabel::SkipAction,
+            true,
+        ),
         value,
     })
 }
 
 /// An arrow that walks the pack without typing: it carries the number of the
-/// value it steps to, and none where it steps to the end of the pack.
-fn arrow(number: Option<String>, way: &'static str, action: PaletteLabel, enabled: bool) -> Button {
-    let mut button = Button::new(&number.unwrap_or_default(), way, label(action));
+/// value it steps to, and none where it steps to the end of the pack. A click
+/// does what the shortcut of `action` does.
+fn arrow(
+    number: Option<String>,
+    action: HotkeyAction,
+    way: &'static str,
+    said: PaletteLabel,
+    enabled: bool,
+) -> Button {
+    let mut button = Button::new(&number.unwrap_or_default(), action.id(), label(said));
     button.arrow = Some(way);
     button.enabled = enabled;
     button
 }
 
 /// The band of the value that went out last, folded as the tester left it.
-fn last_band(last: Option<&LastSent>, shortcuts: &Shortcuts, folds: Folds) -> Last {
+fn last_band(last: Option<&LastSent>, shortcuts: &Shortcuts, state: PanelState) -> Last {
     let fold = Fold {
         label: label(PaletteLabel::LastSent).to_owned(),
-        open: folds.last,
+        open: state.last,
         does: "fold-last",
         action: label(PaletteLabel::LastSentAction).to_owned(),
     };
@@ -201,7 +242,7 @@ fn last_band(last: Option<&LastSent>, shortcuts: &Shortcuts, folds: Folds) -> La
         report: last.map(|last| Report {
             fold: Fold {
                 label: label(PaletteLabel::ReportBlock).to_owned(),
-                open: folds.report,
+                open: state.report,
                 does: "fold-report",
                 action: label(PaletteLabel::ReportBlockAction).to_owned(),
             },
@@ -309,7 +350,7 @@ mod tests {
                 total: total(),
             }),
             &browser_shortcuts(),
-            Folds::default(),
+            PanelState::default(),
             TODAY,
         );
         let total = total();
@@ -325,6 +366,11 @@ mod tests {
             ("2", "4")
         );
         assert!(next.back.enabled);
+        // A click on an arrow does what the shortcut of its action does.
+        assert_eq!(
+            (next.back.does, next.skip.does),
+            ("back-one-value", "skip-value")
+        );
         let value = next.value.expect("a value");
         assert_eq!(value.name, "A single space");
         // The repeat shortcut is not set, so its line is not there.
@@ -340,7 +386,7 @@ mod tests {
             &settings(),
             &Session::default(),
             &browser_shortcuts(),
-            Folds::default(),
+            PanelState::default(),
             TODAY,
         );
         let total = total();
@@ -351,7 +397,7 @@ mod tests {
                 warned: false,
             }),
             &Shortcuts::from(&[], &[]),
-            Folds::default(),
+            PanelState::default(),
             TODAY,
         );
         let next = end.next.expect("a band");
@@ -386,7 +432,7 @@ mod tests {
             &gone,
             &session,
             &browser_shortcuts(),
-            Folds::default(),
+            PanelState::default(),
             TODAY,
         );
         assert_eq!(model.said.len(), 2);
@@ -405,9 +451,10 @@ mod tests {
             &settings(),
             &at(Position::Ready { total: 1 }),
             &browser_shortcuts(),
-            Folds {
+            PanelState {
                 last: true,
-                report: false,
+                copied: Some("copy-next"),
+                ..PanelState::default()
             },
             TODAY,
         );
@@ -418,6 +465,8 @@ mod tests {
             r#""keys":null"#,
             r#""fold":{"label":"Last sent","open":true"#,
             r#""does":"way","value":"insert""#,
+            // The Copy of the next value copied a moment ago.
+            r#""action":"Copy the next value","done":"Copied""#,
         ] {
             assert!(json.contains(member), "{member} not in {json}");
         }

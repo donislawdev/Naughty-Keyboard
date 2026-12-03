@@ -123,18 +123,33 @@ CONTROL_WITH_ALT = re.compile(r"\b(Ctrl|Command|MacCtrl)\+Alt\b|\bAlt\+(Ctrl|Com
 # variable is found too.
 NO_NETWORK = re.compile(
     r"\b(XMLHttpRequest|WebSocket|WebTransport|EventSource|sendBeacon|RTCPeerConnection"
-    r"|importScripts|Worker|SharedWorker|navigator\.connection)\b|https?://|wss?://"
+    r"|Worker|SharedWorker|navigator\.connection)\b|https?://|wss?://"
 )
-# `fetch(` is the one way in that the extension needs: the content script reads
-# the module from the extension itself. Allowed only where registered, and only
-# as many times as registered, with the reason.
+# `fetch(` is the one way in that the extension needs: each of the three places
+# the module runs reads it from the extension itself. Allowed only where
+# registered, only as many times as registered, with the reason, and in the
+# extension's own scripts only on the module's file.
 FETCHES = {
-    # The module's file, by `runtime.getURL`.
+    # The module's file, by `runtime.getURL`: the press that types, in a page.
     "content.js": 1,
-    # wasm-bindgen's loader, for a caller that hands it an address. The content
-    # script hands it the bytes, so this path never runs.
+    # The same: every other press, and what the extension keeps.
+    "background.js": 1,
+    # The same: the panel's model and the texts its Copy buttons copy.
+    "panel.js": 1,
+    # wasm-bindgen's loader, for a caller that hands it an address. Every
+    # caller hands it the bytes, so this path never runs.
     BRIDGE: 1,
 }
+MODULE_FETCH = re.compile(r"\bfetch\(ext\.runtime\.getURL\(MODULE_FILE\)\)")
+MODULE_FILE_NAME = re.compile(r'\bconst MODULE_FILE = "([^"]+)";')
+# `importScripts(` loads a script into a worker from wherever it names: Chrome's
+# background loads the module's bridge with it, which Firefox lists in the
+# manifest instead. Allowed only where registered, and only on the bridge;
+# the word itself only there and in a test of whether the worker has it.
+IMPORTS = {"background.js": ['"%s"' % BRIDGE]}
+IMPORT_CALL = re.compile(r"\bimportScripts\s*\(\s*([^)]*?)\s*\)")
+IMPORT_WORD = re.compile(r"\bimportScripts\b")
+IMPORT_TEST = re.compile(r"\btypeof\s+importScripts\b")
 
 # An import of the module is the bridge that wasm-bindgen writes, or nothing.
 MODULE_IMPORTS = re.compile(r"__wbindgen_\w+|__wbg_\w+")
@@ -158,27 +173,30 @@ PAGE_MEMBERS = frozenset({
     # editor that holds a rich text field. A frame of another origin is named
     # by its origin alone.
     "activeElement", "contentDocument", "shadowRoot", "openOrClosedShadowRoot", "dom",
-    "getRootNode", "parentElement", "isContentEditable", "isConnected", "localName", "type",
+    "getRootNode", "parentElement", "isContentEditable", "localName", "type",
     "disabled", "readOnly", "src", "origin", "ownerDocument", "defaultView", "Event",
-    # Typing in place of what the field holds: its whole content selected, one
-    # edit, and whether the field heard it.
+    # Typing in place of what the field holds - its whole content selected -
+    # or where its cursor is: one edit, and whether the field heard it.
     "select", "getSelection", "selectAllChildren", "execCommand", "addEventListener",
     "removeEventListener", "dispatchEvent",
-    # What the field holds after the edit - never asked of a password field -
-    # what the page declares about it and what the browser's checks say.
+    # What the field holds before an edit at the cursor and after the edit -
+    # never asked of a password field - what the page declares about it and
+    # what the browser's checks say.
     "value", "innerText", "maxLength", "minLength", "pattern", "min", "max", "step", "required",
     "inputMode", "autocomplete", "validity", "valueMissing", "typeMismatch", "patternMismatch",
     "tooLong", "tooShort", "rangeUnderflow", "rangeOverflow", "stepMismatch", "badInput",
     "customError", "validationMessage",
-    # The extension and its module.
-    "browser", "chrome", "runtime", "getURL", "arrayBuffer", "then", "built_in_pack_ids",
-    "built_in_value_text", "field_verdict", "nkbField", "nkbFieldAdapter",
-    # The scripts' own objects: a field found, a refusal and an outcome.
-    "element", "kind", "how", "password", "refused", "limits", "failed", "message", "verdict",
-    "find", "typeInto",
+    # The extension and its module: the press, over the field the adapter
+    # hands it.
+    "browser", "chrome", "runtime", "getURL", "arrayBuffer", "then", "press", "pageField",
+    "nkbField", "nkbFieldAdapter",
+    # The report block on the clipboard, after the tester pressed "copy report
+    # block" on the page: writing only (NAVIGATOR above).
+    "clipboard", "writeText",
+    # The scripts' own objects: a field found, a refusal, an error's words.
+    "element", "kind", "how", "password", "refused", "message",
     # JavaScript itself.
-    "assign", "charCodeAt", "floor", "freeze", "from", "has", "includes", "length", "now",
-    "parse", "push",
+    "charCodeAt", "freeze", "from", "has", "includes", "join", "length", "push",
 })
 
 # Ways to reach a member the list cannot see, and names that reach the page or
@@ -188,7 +206,12 @@ COMPUTED_MEMBER = re.compile(r"(?:\?\.|(?<![\w$])(?!(?:const|let|var|return|of|i
 TAKEN_APART = re.compile(r"\b(?:const|let|var)\s*\{")
 UNSEEN_REACH = re.compile(r"(?<![.\w$])(eval|Function|Reflect|Proxy|setTimeout|setInterval"
                           r"|location|localStorage|sessionStorage|indexedDB|cookieStore|history"
-                          r"|navigator|opener|parent|top|frames)(?![\w$])")
+                          r"|opener|parent|top|frames)(?![\w$])")
+# The browser's description of the person and their machine, and its ways out:
+# a page script names it only to put the report block on the clipboard, after
+# the tester's own press of "copy report block" there.
+NAVIGATOR = re.compile(r"(?<![.\w$])navigator(?![\w$])")
+NAVIGATOR_USE = re.compile(r"(?<![.\w$])navigator\.clipboard\.writeText\(")
 MEMBER = re.compile(r"(?<!\.)(?:\?\.|\.)(?!\.)\s*([A-Za-z_$][\w$]*)")
 
 # One design token of the program, as `tokens.slint` writes it, and the form of
@@ -333,7 +356,8 @@ def manifest(browser, actions):
         out["side_panel"] = {"default_path": "panel.html"}
         resource["use_dynamic_url"] = True
     else:
-        out["background"] = {"scripts": ["background.js"]}
+        # The module's bridge first: Chrome's worker loads it itself.
+        out["background"] = {"scripts": [BRIDGE, "background.js"]}
         out["sidebar_action"] = {
             "default_panel": "panel.html",
             "default_title": "__MSG_extName__",
@@ -525,6 +549,8 @@ def page_script_problems(folder):
                               (UNSEEN_REACH, None)):
             for match in pattern.finditer(code):
                 problems.append("%s reaches %s" % (name, what or repr(match.group(1))))
+        if len(NAVIGATOR.findall(code)) != len(NAVIGATOR_USE.findall(code)):
+            problems.append("%s reaches navigator other than to write the clipboard" % name)
         used.update(MEMBER.findall(code))
     for member in sorted(used - PAGE_MEMBERS):
         problems.append("a page script reaches .%s, which PAGE_MEMBERS does not list" % member)
@@ -609,14 +635,23 @@ def verify(browser, folder):
             if calls != FETCHES.get(name, 0):
                 problems.append("%s calls fetch %d times, and %d are registered"
                                 % (name, calls, FETCHES.get(name, 0)))
+            imports = IMPORT_CALL.findall(text)
+            if imports != IMPORTS.get(name, []):
+                problems.append("%s loads %r with importScripts, and %r is registered"
+                                % (name, imports, IMPORTS.get(name, [])))
+            if len(IMPORT_WORD.findall(text)) != len(imports) + len(IMPORT_TEST.findall(text)):
+                problems.append("%s names importScripts other than to load the bridge" % name)
         if path.suffix == ".html":
             for source in re.findall(r"""(?:src|href)\s*=\s*["']?([^"'\s>]+)""", text):
                 if ":" in source or source.startswith("/"):
                     problems.append("%s loads %s" % (name, source))
-    if (folder / "content.js").exists():
-        content = (folder / "content.js").read_text(encoding="utf-8")
-        if not re.search(r"\bfetch\(ext\.runtime\.getURL\(MODULE_FILE\)\)", content):
-            problems.append("content.js fetches something other than the module's file")
+    for name in sorted(FETCHES):
+        script = folder / name
+        if name == BRIDGE or not script.exists():
+            continue
+        text = script.read_text(encoding="utf-8")
+        if not MODULE_FETCH.search(text) or MODULE_FILE_NAME.findall(text) != [MODULE]:
+            problems.append("%s fetches something other than the module's file" % name)
 
     module = folder / MODULE
     if module.exists():

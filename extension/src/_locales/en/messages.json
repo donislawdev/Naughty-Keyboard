@@ -27,6 +27,16 @@
     "message": "Set shortcuts",
     "description": "Button under the list of shortcuts in the side panel."
   },
+  "panelModuleFailed": {
+    "message": "The panel could not start: $DETAIL$. Reinstall the extension.",
+    "description": "Said in the side panel when the extension's own module did not load, with the browser's words for why.",
+    "placeholders": {
+      "detail": {
+        "content": "$1",
+        "example": "out of memory"
+      }
+    }
+  },
   "panelChangeShortcutsAction": {
     "message": "Open the browser's page of shortcuts, where you choose the shortcut of each action",
     "description": "What the button under the list of shortcuts does, for the tooltip and screen readers."

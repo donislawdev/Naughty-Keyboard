@@ -3,10 +3,11 @@
     python extension/tests/fields.py [--browsers chrome,firefox] [--extension DIR] [--show]
 
 Opens fields.html in each browser without a screen and runs the adapter of the
-built extension (field.js, with the module) the way content.js runs it, once a
-case: a field with the focus, a value typed by the adapter, and what the field
-holds after - read by the page, not by the adapter - beside what the adapter
-says it kept. The extension itself is not loaded: its scripts run in the
+built extension (field.js, with the module) the way a press runs it, once a
+case: a field with the focus and its cursor where the case puts it, a value
+typed through the adapter's field - in place of all it holds, or at the cursor
+- and what the field holds after, read by the page, not by the adapter, beside
+what the module says it kept. The extension itself is not loaded: its scripts run in the
 page's world here, and browser.py presses the real shortcut on a few of these
 fields. `--show` prints every answer, for a case whose answer is being measured.
 
@@ -53,12 +54,16 @@ OTHER_ORIGIN = "the origin of the other frame"
 
 class Case:
     """A field, the text the adapter types, the text the field held before,
-    and what each browser must answer."""
+    how the text goes in - in place of it all, or at the cursor `at` - and what
+    each browser must answer."""
 
-    def __init__(self, field, text, old="old", expect=None, chrome=None, firefox=None):
+    def __init__(self, field, text, old="old", expect=None, chrome=None, firefox=None,
+                 way="replace", at=None):
         self.field = field
         self.text = text
         self.old = old
+        self.way = way
+        self.at = at
         self.expect = dict(expect or {})
         self.by_browser = {"chrome": chrome or {}, "firefox": firefox or {}}
 
@@ -95,18 +100,18 @@ CASES = [
     Case("slices", EMOJI, expect=cut("ab\ud83d", "cut", 3, inside_grapheme=True,
                                      splits_pair=True)),
     Case("number", KOWALSKI, old="12", expect=typed("", "empty")),
-    Case("date", "2027-03-28", old="", expect={**typed("2027-03-28"), "how": "set"}),
-    Case("date", KOWALSKI, old="", expect={**typed("", "empty"), "how": "set"}),
+    Case("date", "2027-03-28", old="", expect={**typed("2027-03-28"), "set": True}),
+    Case("date", KOWALSKI, old="", expect={**typed("", "empty"), "set": True}),
     Case("email", " a\b.example ", expect=typed("a\b.example", "white-space-at-ends")),
     # The value of a password field is never read: the page counts the reads.
     Case("password", KOWALSKI,
          expect={"heard": True, "verdict": "unread", "reads": 0, "holds": KOWALSKI,
-                 "limits": {"minLength": 12, "autocomplete": "new-password"}},
+                 "declared": {"minlength": "12", "autocomplete": "new-password"}},
          chrome={"failed": [], "message": ""},
          firefox={"failed": ["tooShort"]}),
     Case("pattern", KOWALSKI,
          expect={**typed(KOWALSKI), "failed": ["patternMismatch"],
-                 "limits": {"pattern": "[0-9]+", "required": True}}),
+                 "declared": {"pattern": "[0-9]+", "required": ""}}),
     Case("read-only", KOWALSKI, old=None, expect={"refused": "read-only", "holds": "kept"}),
     Case("check", KOWALSKI, old=None, expect={"refused": "not-text", "holds": "false"}),
     Case("choice", KOWALSKI, old=None, expect={"refused": "not-text", "holds": "one"}),
@@ -126,22 +131,35 @@ CASES = [
     # root instead left the old text beside the new in Firefox 161.
     Case("design", KOWALSKI, old=None, expect=typed("design|Kowalski\u00a0", "same-after-nfkc")),
     Case("other", KOWALSKI, old=None,
-         expect={"refused": "other-origin-frame", "origin": OTHER_ORIGIN}),
+         expect={"refused": "other-origin-frame", "detail": OTHER_ORIGIN}),
     Case("open-shadow", KOWALSKI, expect=typed(KOWALSKI)),
     Case("open-shadow-editor", KOWALSKI, old=None,
          expect=typed("Kowalski\u00a0", "same-after-nfkc")),
     # A closed shadow root is closed to the page's world: the content script
     # sees into it, and browser.py presses the shortcut there.
     Case("closed-shadow", KOWALSKI, expect={"refused": "no-field", "holds": "old"}),
+    # At the cursor: the value goes in between the field's own text, and what
+    # the field kept is said of the value alone.
+    Case("text", "XY", old="ab", way="insert", at=1, expect=typed("aXYb")),
+    Case("area", KOWALSKI, old="ab", way="insert", at=2, expect=typed("ab" + KOWALSKI)),
+    # The field's own two units take their share of its limit of five.
+    Case("five", KOWALSKI, old="ab", way="insert", at=2,
+         expect=cut("abKow", "cut-at-limit", 3)),
+    # What a password field held before is never read either.
+    Case("password", KOWALSKI, old="ab", way="insert", at=1,
+         expect={"heard": True, "verdict": "unread", "reads": 0, "holds": "a" + KOWALSKI + "b"},
+         chrome={"failed": [], "message": ""},
+         firefox={"failed": ["tooShort"]}),
 ]
 
 
 def flat(answer):
-    """The answer of one case with the adapter's outcome at the top."""
+    """The answer of one case with the module's outcome and its verdict at the top."""
     outcome = answer["outcome"]
     found = {key: value for key, value in answer.items() if key != "outcome"}
     found.update(outcome)
-    kept = outcome.get("kept")
+    found.update(outcome.get("judged", {}))
+    kept = found.get("kept")
     if isinstance(kept, dict):
         found["kept_utf16"] = kept["utf16_units"]
     return found
@@ -237,12 +255,12 @@ def run_cases(browser, driver, page, show, log):
     problems = []
     for case in CASES:
         answer = flat(json.loads(driver.execute_script(
-            "return run(arguments[0], arguments[1], arguments[2])", case.field, case.text, case.old)))
+            "return run(...arguments)", case.field, case.text, case.old, case.way, case.at)))
         # Control B: the case starts from its own text.
         if case.old is not None and answer["before"] != case.old:
             raise NotMeasured("control B: %s held %r before the adapter, not %r"
                               % (case.field, answer["before"], case.old))
-        name = "%s %r" % (case.field, case.text)
+        name = "%s %r%s" % (case.field, case.text, " at %s" % case.at if case.way == "insert" else "")
         if show:
             log("%s -> %s" % (name, json.dumps(answer, ensure_ascii=True, sort_keys=True)))
         if answer.get("beside") != "beside the editor":

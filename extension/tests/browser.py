@@ -18,10 +18,11 @@ What it requires:
   of an extension, so Firefox's panel waits for the tests of the panel itself),
 - the press types the first value of the first built-in pack into the field,
   exactly - the value read from the pack file by Python, not by the extension,
-- and, pressed again with the focus elsewhere on the same page, cuts it at the
-  limit of a field that declares one, types it into a frame of the page's
-  origin and behind a closed shadow root, leaves a read-only field alone and
-  puts it into a date field with the events the page hears. The many cases of
+- and each press after it, with the focus elsewhere on the same page, the next
+  value of the pack: cut at the limit of a field that declares one, into a
+  frame of the page's origin and behind a closed shadow root, and into a date
+  field with the events the page hears - while a read-only field is left alone
+  and the pack stays where it was. The many cases of
   the field adapter run in fields.py, without the extension: here the content
   script runs in the extension's own world, which is what these few cases are
   for.
@@ -74,21 +75,26 @@ class NotMeasured(Exception):
     """A control failed: the run cannot tell anything about the extension."""
 
 
-# ---- the expected value ---------------------------------------------------------------
+# ---- the expected values --------------------------------------------------------------
 
-def expected_value():
-    """The first value of the first built-in pack, read the way Python reads TOML.
+def expected():
+    """The first built-in pack, read the way Python reads TOML: its name, how
+    many values it holds, and its first values in order - what one press of
+    the shortcut after another types.
 
     The order of the packs is the list in the adapters' source, the one the
-    extension's module is built from. The value is decoded by `tomllib`, not by
-    the project's own reader, so the two meet only in the file.
+    extension's module is built from. The values are decoded by `tomllib`, not
+    by the project's own reader, so the two meet only in the file.
     """
     listing = (ROOT / "crates" / "nkb-adapters" / "src" / "built_in.rs").read_text(encoding="utf-8")
     first = re.search(r'\("([a-z0-9-]+)",\s*include_str!', listing)
     if not first:
         raise NotMeasured("no pack found in built_in.rs")
     pack = tomllib.loads((ROOT / "packs" / (first.group(1) + ".toml")).read_text(encoding="utf-8"))
-    return pack["values"][0]["value"]
+    values = [value.get("value") for value in pack["values"][:5]]
+    if not all(isinstance(value, str) for value in values):
+        raise NotMeasured("the first five values of %s are not all texts" % first.group(1))
+    return {"name": pack["pack"]["name"], "total": len(pack["values"]), "values": values}
 
 
 # ---- the page -------------------------------------------------------------------------
@@ -314,21 +320,22 @@ def wait_value(driver, name, wanted, seconds=8.0):
     return wait_for(lambda: field_value(driver, name), wanted, seconds)
 
 
-def presses(expected):
+def presses(values):
     """The fields pressed after the first, with what each must hold after.
 
-    The read-only field comes before a field that changes, so the wait for
-    that one also waits for the press on it, and it is looked at again at the
-    end.
+    Each press that types goes on to the next value of the pack. The read-only
+    field types nothing and the pack stays where it is: it comes before a
+    field that changes, so the wait for that one also waits for the press on
+    it, and it is looked at again at the end.
     """
     return [
         ("read-only", "kept"),
         # A limit the field declares cuts the value.
-        ("five", expected[:5]),
+        ("five", values[1][:5]),
         # A frame of the page's own origin.
-        ("frame", expected),
+        ("frame", values[2]),
         # A closed shadow root, which a page's own code cannot see into.
-        ("closed", expected),
+        ("closed", values[3]),
     ]
 
 
@@ -391,6 +398,26 @@ def opens_shortcuts_page(driver):
         driver.switch_to.window(panel)
 
 
+# A picture of Chrome's panel after the presses, beside the pictures of the
+# gallery (panel_render.py).
+LIVE_PANEL = ROOT / "target" / "tmp" / "extension-render" / "chrome-live-after-presses.png"
+
+# The heading of the panel as the module's model draws it: the pack's name and
+# where the tester stands in it.
+PANEL_HEADING = """
+const title = document.querySelector('header .title');
+const counter = document.querySelector('header .counter');
+return [title ? title.textContent : '', counter ? counter.textContent : ''];
+"""
+
+
+def panel_heading(driver, address, wanted):
+    """The panel's title and counter once they are `wanted`, or as they stand
+    after a few seconds: the panel draws when its module has loaded."""
+    driver.get(address)
+    return wait_for(lambda: driver.execute_script(PANEL_HEADING), wanted)
+
+
 def panel_problems(driver, rows):
     """What is wrong with the panel the browser drew, one sentence each."""
     problems = []
@@ -410,7 +437,7 @@ def panel_problems(driver, rows):
     return problems
 
 
-def press_and_check(driver, page, expected, log):
+def press_and_check(driver, page, values, log):
     driver.get(page)
     bring_to_front("nkb-extension-test")
     # Control A: keys reach the browser.
@@ -424,21 +451,21 @@ def press_and_check(driver, page, expected, log):
     if field_value(driver, FIELD_ID) != "":
         raise NotMeasured("control B: the field is not empty before the press")
     xdo("key", "--clearmodifiers", "alt+shift+n")
-    got = wait_value(driver, FIELD_ID, expected)
+    got = wait_value(driver, FIELD_ID, values[0])
     log("press: the field holds %r" % got)
-    if got != expected:
-        raise Red("Alt+Shift+N typed %r, the pack holds %r" % (got, expected))
+    if got != values[0]:
+        raise Red("Alt+Shift+N typed %r, the pack opens with %r" % (got, values[0]))
 
     problems = []
-    for name, wanted in presses(expected):
+    for name, wanted in presses(values):
         driver.execute_script("focusOn(arguments[0])", name)
         xdo("key", "--clearmodifiers", "alt+shift+n")
         got = wait_value(driver, name, wanted)
         log("press in %s: it holds %r" % (name, got))
         if got != wanted:
             problems.append("%s holds %r, not %r" % (name, got, wanted))
-    # A date field takes no text: the value goes in the way a page's code puts
-    # it, and the page hears the events the extension sends from its world.
+    # A date field takes no text: the fifth value goes in the way a page's code
+    # puts it, and the page hears the events the extension sends from its world.
     driver.execute_script("focusOn('date')")
     xdo("key", "--clearmodifiers", "alt+shift+n")
     heard = wait_for(lambda: driver.execute_script("return heardOnDate()"), ["input", "change"])
@@ -468,11 +495,31 @@ def run_chrome(folder, page, expected, log):
         log("assigned by Chrome from the manifest: %s" % (", ".join(given) or "none"))
         if not assigned.get("next-value"):
             chrome_set_shortcut(driver, info["id"], "next-value", "Alt+Shift+N")
-        rows = panel_rows(driver, "chrome-extension://%s/panel.html" % info["id"])
+        panel = "chrome-extension://%s/panel.html" % info["id"]
+        rows = panel_rows(driver, panel)
         problems = panel_problems(driver, rows)
+        # The module draws the panel: the pack the first press types from.
+        heading = panel_heading(driver, panel, [expected["name"], "0 / %d" % expected["total"]])
+        log("panel before the presses: %r" % heading)
+        if heading[0] != expected["name"]:
+            problems.append("the panel is headed %r, not the first pack %r" % (heading, expected["name"]))
         if problems:
             raise Red("\n  ".join(problems))
-        press_and_check(driver, page, expected, log)
+        press_and_check(driver, page, expected["values"], log)
+        # Five presses typed, one did not: the panel reads what the background
+        # kept of the presses in the page.
+        counter = "5 / %d" % expected["total"]
+        heading = panel_heading(driver, panel, [expected["name"], counter])
+        log("panel after the presses: %r" % heading)
+        if heading[1] != counter:
+            raise Red("after five values the panel counts %r, not %r" % (heading[1], counter))
+        # The panel the presses left, to look at: its bands come from the
+        # module, with the words of the browser.
+        driver.execute_script("document.querySelector('[data-does=\"fold-report\"]')?.click()")
+        until(lambda: driver.execute_script("return Boolean(document.querySelector('pre.report'))"))
+        LIVE_PANEL.parent.mkdir(parents=True, exist_ok=True)
+        driver.save_screenshot(str(LIVE_PANEL))
+        log("the panel after the presses: %s" % LIVE_PANEL)
     finally:
         driver.quit()
         shutil.rmtree(profile, ignore_errors=True)
@@ -486,7 +533,7 @@ def run_firefox(folder, page, expected, log):
             log("Firefox %s" % driver.capabilities.get("browserVersion", "?"))
             # The panel is not opened here: geckodriver refuses to navigate to a
             # page of an extension ("not allowed in this context", Firefox 161).
-            press_and_check(driver, page, expected, log)
+            press_and_check(driver, page, expected["values"], log)
         finally:
             driver.quit()
     finally:
@@ -505,7 +552,7 @@ def main(argv=None):
     if not sys.platform.startswith("linux"):
         print("NOT MEASURED: this test needs Linux, with Xvfb, openbox and xdotool")
         return 2
-    expected = expected_value()
+    pack = expected()
     processes = start_screen()
     server = serve()
     page = "http://127.0.0.1:%d/page.html" % server.server_address[1]
@@ -515,7 +562,7 @@ def main(argv=None):
             def log(line, browser=browser):
                 print("%s: %s" % (browser, line), flush=True)
             try:
-                RUNS[browser](args.extension / browser, page, expected, log)
+                RUNS[browser](args.extension / browser, page, pack, log)
                 log("PASS")
             except Red as red:
                 log("FAIL: %s" % red)

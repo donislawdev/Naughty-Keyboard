@@ -13,6 +13,8 @@ struct FakeField {
     /// What the field holds after `text` is typed: `None` for a field that is
     /// never read.
     keeps: fn(&str) -> Option<String>,
+    /// What the field held before a value went in at the cursor.
+    before: Option<&'static str>,
     declared: Declared,
     typed: RefCell<Vec<(String, Way)>>,
 }
@@ -23,6 +25,7 @@ impl FakeField {
             refusal: None,
             kind: "text",
             keeps: |text| Some(text.to_owned()),
+            before: None,
             declared: Declared::default(),
             typed: RefCell::new(Vec::new()),
         }
@@ -56,6 +59,10 @@ impl Field for FakeField {
             set: false,
             heard: true,
             held: (self.keeps)(text).map(|held| held.encode_utf16().collect()),
+            before: match way {
+                Way::Replace => None,
+                Way::Insert => self.before.map(|before| before.encode_utf16().collect()),
+            },
             declared: self.declared.clone(),
             failed: Vec::new(),
             message: String::new(),
@@ -71,8 +78,12 @@ fn whitespace(way: Way) -> Settings {
 }
 
 fn press_on(field: &FakeField, action: HotkeyAction, session: Session) -> Session {
+    press_in_way(field, action, session, Way::Replace)
+}
+
+fn press_in_way(field: &FakeField, action: HotkeyAction, session: Session, way: Way) -> Session {
     press(
-        &whitespace(Way::Replace),
+        &whitespace(way),
         session,
         &Pressed {
             action,
@@ -193,6 +204,44 @@ fn a_cut_names_its_limit_and_what_the_page_declares() {
         "The field kept 3 of 9 UTF-16 units: its limit cut the value."
     );
     assert_eq!(kept.notes, ["The page declares: maxlength 3, required"]);
+}
+
+#[test]
+fn a_value_typed_at_the_cursor_is_judged_apart_from_the_field_s_own_text() {
+    let verdict = |field: &FakeField| {
+        let session = press_in_way(
+            field,
+            HotkeyAction::NextValue,
+            Session::default(),
+            Way::Insert,
+        );
+        let kept = session
+            .last
+            .and_then(|last| last.shown.kept)
+            .expect("a verdict");
+        (kept.pill, kept.sentence)
+    };
+    let whole = FakeField {
+        before: Some("ab"),
+        keeps: |text| Some(format!("a{text}b")),
+        ..FakeField::keeping_all()
+    };
+    assert_eq!(verdict(&whole).0, Pill::new("kept whole", Tone::Ok));
+    // The two letters of the field take two of its five units: the value had
+    // three, and its limit cut it there.
+    let limited = FakeField {
+        before: Some("ab"),
+        keeps: |text| Some(format!("a{}b", text.chars().take(3).collect::<String>())),
+        declared: Declared::from(|name| (name == "maxlength").then(|| "5".to_owned())),
+        ..FakeField::keeping_all()
+    };
+    assert_eq!(
+        verdict(&limited),
+        (
+            Pill::new("cut at its limit", Tone::Risk),
+            "The field kept 3 of 9 UTF-16 units: its limit cut the value.".to_owned()
+        )
+    );
 }
 
 #[test]

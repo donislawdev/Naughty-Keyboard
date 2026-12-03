@@ -43,13 +43,12 @@ use nkb_app::ports::{
 use nkb_app::send_value::Clearing;
 use nkb_core::calendar::Day;
 use nkb_core::hotkeys::HotkeyAction;
-use nkb_core::inspect::items_of_utf16;
-use nkb_core::kept::{Kept, kept};
+use nkb_core::kept::Kept;
 use nkb_core::keys::KeyChord;
 use nkb_core::report::{ControlKind, Target};
 use nkb_core::text::{SHOWN_NAME, shown_prose};
 
-use crate::field::{Field, Typed};
+use crate::field::{Field, Typed, judged};
 use crate::model::{KeptShown, Pill, Said, SentValue, Tone, pieces};
 use crate::state::{LastSent, Place, Session, Settings, Way};
 
@@ -150,19 +149,13 @@ impl ValueDelivery for Route<'_> {
         _progress: &mut dyn FnMut(Progress),
     ) -> Result<Delivered, DeliveryError> {
         let mut typed = self.field.type_text(text, self.way);
-        let sent: Vec<u16> = text.encode_utf16().collect();
-        let limit = typed
-            .declared
-            .max_length
-            .and_then(|limit| usize::try_from(limit).ok());
         // Compared once and dropped: only the verdict outlives the press.
-        let kept = typed
-            .held
-            .take()
-            .map(|held| kept(&items_of_utf16(&sent), &items_of_utf16(&held), limit));
+        let kept = judged(text, &typed);
+        typed.held = None;
+        typed.before = None;
         *self.result.borrow_mut() = Some(FieldResult { typed, kept });
         Ok(Delivered {
-            utf16_units: sent.len(),
+            utf16_units: text.encode_utf16().count(),
             following: Following::Application,
         })
     }
@@ -326,6 +319,17 @@ pub fn report_failed(session: Session, detail: &str) -> Session {
     said(
         session,
         vec![browser::said(&Message::ReportFailed {
+            detail: detail.to_owned(),
+        })],
+    )
+}
+
+/// The browser did not take a value the panel's Copy button copies, in its
+/// own words.
+pub fn copy_failed(session: Session, detail: &str) -> Session {
+    said(
+        session,
+        vec![browser::said(&Message::CopyFailed {
             detail: detail.to_owned(),
         })],
     )

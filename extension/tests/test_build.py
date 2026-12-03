@@ -155,6 +155,32 @@ class TheCheck(unittest.TestCase):
         folder.append("content.js", "\nfetch(ext.runtime.getURL(MODULE_FILE));\n")
         self.assertTrue(folder.problems())
 
+    def test_each_place_of_the_module_fetches_only_its_file(self):
+        for script in ("content.js", "background.js", "panel.js"):
+            folder = self.folder()
+            text = (folder.path / script).read_text(encoding="utf-8")
+            self.assertIn('const MODULE_FILE = "%s";' % build.MODULE, text, script)
+            (folder.path / script).write_text(
+                text.replace('const MODULE_FILE = "%s";' % build.MODULE,
+                             'const MODULE_FILE = "other.wasm";'), encoding="utf-8")
+            self.assertEqual(len(folder.problems()), 1, (script, folder.problems()))
+
+    def test_only_the_background_loads_a_script_and_only_the_bridge(self):
+        for script, line in (("background.js", "importScripts('panel.js');"),
+                             ("panel.js", 'importScripts("nkb_web.js");'),
+                             ("background.js", "const load = importScripts;")):
+            folder = self.folder()
+            folder.append(script, "\n%s\n" % line)
+            self.assertTrue(folder.problems(), (script, line))
+
+    def test_a_page_script_names_navigator_only_to_write_the_clipboard(self):
+        for reach, problems in (("navigator.clipboard.writeText('x');", 0),
+                                ("navigator.clipboard.readText();", 2),
+                                ("String(navigator.userAgent);", 2)):
+            folder = self.folder()
+            folder.append("content.js", "\n%s\n" % reach)
+            self.assertEqual(len(folder.problems()), problems, (reach, folder.problems()))
+
     def test_a_page_that_loads_from_elsewhere_is_refused(self):
         folder = self.folder()
         text = (folder.path / "panel.html").read_text(encoding="utf-8")

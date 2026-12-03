@@ -36,9 +36,9 @@ const CHOICES = [{
   label: "Each value",
   chosen: 0,
   options: [
-    { label: "Replace the field", does: "clearing", value: "replace",
+    { label: "Replace the field", does: "way", value: "replace",
       action: "Type each value in place of everything the field holds" },
-    { label: "Insert at cursor", does: "clearing", value: "keep",
+    { label: "Insert at cursor", does: "way", value: "insert",
       action: "Type each value where the cursor is, keeping what the field holds" },
   ],
 }];
@@ -50,9 +50,9 @@ function plain(text) {
 function next(index, total, value) {
   return {
     heading: "Alt+Shift+N types: value " + index + " of " + total,
-    back: { label: String(index - 1), arrow: "back", does: "back", enabled: index > 1,
+    back: { label: String(index - 1), arrow: "back", does: "back-one-value", enabled: index > 1,
       action: "Back one value, without typing it" },
-    skip: { label: String(index + 1), arrow: "skip", does: "skip", enabled: index < total,
+    skip: { label: String(index + 1), arrow: "skip", does: "skip-value", enabled: index < total,
       action: "Skip this value, without typing it" },
     value,
   };
