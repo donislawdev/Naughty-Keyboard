@@ -1,74 +1,10 @@
 use super::*;
+use crate::fake_field::FakeField;
 use crate::field::Declared;
 use nkb_core::sequence::Position;
 
 /// 2026-12-03.
 const TODAY: Day = Day::from_days_since_1970(20_790);
-
-/// A field of a page, as a test lays it out: it keeps what `keeps` makes of
-/// what is typed, and remembers what was typed and how.
-struct FakeField {
-    refusal: Option<FieldRefusal>,
-    kind: &'static str,
-    /// What the field holds after `text` is typed: `None` for a field that is
-    /// never read.
-    keeps: fn(&str) -> Option<String>,
-    /// What the field held before a value went in at the cursor.
-    before: Option<&'static str>,
-    declared: Declared,
-    typed: RefCell<Vec<(String, Way)>>,
-}
-
-impl FakeField {
-    fn keeping_all() -> Self {
-        Self {
-            refusal: None,
-            kind: "text",
-            keeps: |text| Some(text.to_owned()),
-            before: None,
-            declared: Declared::default(),
-            typed: RefCell::new(Vec::new()),
-        }
-    }
-
-    fn refusing(refusal: FieldRefusal) -> Self {
-        Self {
-            refusal: Some(refusal),
-            ..Self::keeping_all()
-        }
-    }
-
-    fn texts(&self) -> Vec<String> {
-        self.typed
-            .borrow()
-            .iter()
-            .map(|(text, _)| text.clone())
-            .collect()
-    }
-}
-
-impl Field for FakeField {
-    fn focus(&self) -> Result<(), FieldRefusal> {
-        self.refusal.clone().map_or(Ok(()), Err)
-    }
-
-    fn type_text(&self, text: &str, way: Way) -> Typed {
-        self.typed.borrow_mut().push((text.to_owned(), way));
-        Typed {
-            kind: self.kind.to_owned(),
-            set: false,
-            heard: true,
-            held: (self.keeps)(text).map(|held| held.encode_utf16().collect()),
-            before: match way {
-                Way::Replace => None,
-                Way::Insert => self.before.map(|before| before.encode_utf16().collect()),
-            },
-            declared: self.declared.clone(),
-            failed: Vec::new(),
-            message: String::new(),
-        }
-    }
-}
 
 fn whitespace(way: Way) -> Settings {
     Settings {

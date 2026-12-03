@@ -40,5 +40,17 @@
   "panelChangeShortcutsAction": {
     "message": "Open the browser's page of shortcuts, where you choose the shortcut of each action",
     "description": "What the button under the list of shortcuts does, for the tooltip and screen readers."
+  },
+  "command_toggle_visibility": {
+    "message": "Show or hide the panel",
+    "description": "The name of the shortcut that shows or hides the side panel. The program's own action of the same letter collapses its palette, so the extension names it in its own words."
+  },
+  "copyRefused": {
+    "message": "the browser did not let the extension write to the clipboard",
+    "description": "Why the report block was not copied, when the browser refused and gave no words of its own. It ends the sentence \"The report block was not copied: ...\"."
+  },
+  "offscreenWhy": {
+    "message": "Puts the report block on the clipboard.",
+    "description": "Chrome only: why the extension opens a page with no window, which Chrome keeps for the review of the extension."
   }
 }

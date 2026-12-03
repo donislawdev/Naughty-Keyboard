@@ -197,6 +197,33 @@
     }
   }
 
+  // The name of the port to the background (background.js).
+  const PANEL_PORT = "panel";
+
+  /**
+   * Tells Chrome's background that this panel is open, and in which window,
+   * so the shortcut that opened it closes it: the background asks, the panel
+   * closes itself. A background that ends takes the port with it, and the
+   * panel tells the next one. Firefox toggles its sidebar itself.
+   */
+  async function holdPort() {
+    const { id } = await ext.windows.getCurrent();
+    const port = ext.runtime.connect({ name: PANEL_PORT });
+    port.onMessage.addListener((message) => {
+      if (message?.close === true) {
+        window.close();
+      }
+    });
+    port.onDisconnect.addListener(() => {
+      holdPort().catch(() => {});
+    });
+    port.postMessage({ window: id });
+  }
+
+  if (ext.sidePanel) {
+    holdPort().catch(() => {});
+  }
+
   // What the background wrote, a shortcut set on the browser's page while the
   // panel is open (Firefox says so, Chrome does not, and the panel reads the
   // shortcuts again when it comes back into view).

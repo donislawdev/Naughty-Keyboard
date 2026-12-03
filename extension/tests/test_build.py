@@ -120,7 +120,14 @@ class TheShortcuts(unittest.TestCase):
     def test_every_action_has_a_name(self):
         named = build.messages(ACTIONS)
         for action in ACTIONS:
-            self.assertEqual(named[build.message_name(action["id"])]["message"], action["name"])
+            if action["id"] not in build.OWN_NAMES:
+                self.assertEqual(named[build.message_name(action["id"])]["message"], action["name"])
+        self.assertEqual(named["command_toggle_visibility"]["message"], "Show or hide the panel")
+
+    def test_an_own_name_the_messages_do_not_give_stops_the_build(self):
+        with mock.patch.object(build, "OWN_NAMES", ("toggle-visibility", "next-pack")):
+            with self.assertRaises(build.BuildError):
+                build.messages(ACTIONS)
 
 
 class TheVersion(unittest.TestCase):
@@ -173,13 +180,17 @@ class TheCheck(unittest.TestCase):
             folder.append(script, "\n%s\n" % line)
             self.assertTrue(folder.problems(), (script, line))
 
-    def test_a_page_script_names_navigator_only_to_write_the_clipboard(self):
-        for reach, problems in (("navigator.clipboard.writeText('x');", 0),
-                                ("navigator.clipboard.readText();", 2),
-                                ("String(navigator.userAgent);", 2)):
-            folder = self.folder()
-            folder.append("content.js", "\n%s\n" % reach)
-            self.assertEqual(len(folder.problems()), problems, (reach, folder.problems()))
+    def test_a_page_script_never_names_navigator(self):
+        for reach in ("navigator.clipboard.writeText('x');", "const seen = navigator;"):
+            for script in build.PAGE_SCRIPTS:
+                folder = self.folder()
+                folder.append(script, "\n%s\n" % reach)
+                self.assertIn("%s reaches navigator" % script, folder.problems(), (script, reach))
+
+    def test_the_page_with_no_window_is_chromes_alone(self):
+        self.assertTrue((self.folder("chrome").path / "offscreen.html").exists())
+        firefox = self.folder("firefox").path
+        self.assertEqual([path.name for path in firefox.glob("offscreen.*")], [])
 
     def test_a_page_that_loads_from_elsewhere_is_refused(self):
         folder = self.folder()

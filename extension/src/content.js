@@ -56,19 +56,5 @@
     return { session: nkb.press(settings, session, action, field, page, today) };
   }
 
-  /**
-   * Puts the report block on the clipboard from the page the shortcut was
-   * pressed in, which holds the focus a clipboard asks for: an empty text when
-   * it went there, and the browser's words when it did not.
-   */
-  async function copy(text) {
-    try {
-      await navigator.clipboard.writeText(text);
-      return "";
-    } catch (error) {
-      return String(error?.message ?? error);
-    }
-  }
-
-  globalThis.nkbField = Object.freeze({ press, copy });
+  globalThis.nkbField = Object.freeze({ press });
 })();

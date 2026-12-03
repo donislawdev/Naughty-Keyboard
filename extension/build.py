@@ -87,10 +87,20 @@ CONTENT_SECURITY_POLICY = "; ".join((
 # tester pressed a shortcut on, `scripting` puts the content script there,
 # `storage` keeps the extension's own state. `sidePanel` is Chrome's panel,
 # which Firefox has as a manifest key instead.
+#
+# The report block goes to the clipboard from a page of the extension's own,
+# because a page that is not a secure context gives a script no clipboard. In
+# Chrome that page is a document with no window (`offscreen`), which writes the
+# clipboard only with `clipboardWrite`: Chrome says at install that the
+# extension may change what is copied. Firefox's background writes it with no
+# permission. Measured on Linux on 2026-12-03.
 PERMISSIONS = {
-    "chrome": ["activeTab", "scripting", "storage", "sidePanel"],
+    "chrome": ["activeTab", "scripting", "storage", "sidePanel", "offscreen", "clipboardWrite"],
     "firefox": ["activeTab", "scripting", "storage"],
 }
+
+# Pages only one browser needs, and the browser that gets them.
+ONLY_IN = {"offscreen.html": "chrome", "offscreen.js": "chrome"}
 
 # Chrome takes four suggested shortcuts at most, and a manifest with a fifth
 # does not load at all ("Too many shortcuts specified"). These four are the
@@ -144,8 +154,8 @@ MODULE_FETCH = re.compile(r"\bfetch\(ext\.runtime\.getURL\(MODULE_FILE\)\)")
 MODULE_FILE_NAME = re.compile(r'\bconst MODULE_FILE = "([^"]+)";')
 # `importScripts(` loads a script into a worker from wherever it names: Chrome's
 # background loads the module's bridge with it, which Firefox lists in the
-# manifest instead. Allowed only where registered, and only on the bridge;
-# the word itself only there and in a test of whether the worker has it.
+# manifest instead. Allowed only where registered, and only on the bridge. The
+# word itself stands only there and in a test of whether the worker has it.
 IMPORTS = {"background.js": ['"%s"' % BRIDGE]}
 IMPORT_CALL = re.compile(r"\bimportScripts\s*\(\s*([^)]*?)\s*\)")
 IMPORT_WORD = re.compile(r"\bimportScripts\b")
@@ -190,9 +200,6 @@ PAGE_MEMBERS = frozenset({
     # hands it.
     "browser", "chrome", "runtime", "getURL", "arrayBuffer", "then", "press", "pageField",
     "nkbField", "nkbFieldAdapter",
-    # The report block on the clipboard, after the tester pressed "copy report
-    # block" on the page: writing only (NAVIGATOR above).
-    "clipboard", "writeText",
     # The scripts' own objects: a field found, a refusal, an error's words.
     "element", "kind", "how", "password", "refused", "message",
     # JavaScript itself.
@@ -207,11 +214,10 @@ TAKEN_APART = re.compile(r"\b(?:const|let|var)\s*\{")
 UNSEEN_REACH = re.compile(r"(?<![.\w$])(eval|Function|Reflect|Proxy|setTimeout|setInterval"
                           r"|location|localStorage|sessionStorage|indexedDB|cookieStore|history"
                           r"|opener|parent|top|frames)(?![\w$])")
-# The browser's description of the person and their machine, and its ways out:
-# a page script names it only to put the report block on the clipboard, after
-# the tester's own press of "copy report block" there.
+# The browser's description of the person and their machine, its clipboard and
+# its ways out: never named in a page script. The report block goes to the
+# clipboard from a page of the extension's own (PERMISSIONS).
 NAVIGATOR = re.compile(r"(?<![.\w$])navigator(?![\w$])")
-NAVIGATOR_USE = re.compile(r"(?<![.\w$])navigator\.clipboard\.writeText\(")
 MEMBER = re.compile(r"(?<!\.)(?:\?\.|\.)(?!\.)\s*([A-Za-z_$][\w$]*)")
 
 # One design token of the program, as `tokens.slint` writes it, and the form of
@@ -372,11 +378,22 @@ def manifest(browser, actions):
     return out
 
 
+# The actions whose name in the extension is its own, because in a browser the
+# action does something else: the program's palette collapses, the extension's
+# side panel shows or hides. Their names stand in _locales/en/messages.json.
+OWN_NAMES = ("toggle-visibility",)
+
+
 def messages(actions):
     """The extension's own messages, and the name of every action beside them."""
     out = json.loads((SOURCE / "_locales" / "en" / "messages.json").read_text(encoding="utf-8"))
     for action in actions:
-        out[message_name(action["id"])] = {
+        name = message_name(action["id"])
+        if action["id"] in OWN_NAMES:
+            if name not in out:
+                raise BuildError("messages.json gives %s no name of its own" % action["id"])
+            continue
+        out[name] = {
             "message": action["name"],
             "description": "The name of a shortcut's action, the same words the program uses.",
         }
@@ -444,6 +461,9 @@ def assemble(browser, bridge, out):
     if out.exists():
         shutil.rmtree(out)
     shutil.copytree(SOURCE, out)
+    for name, only in ONLY_IN.items():
+        if only != browser:
+            (out / name).unlink()
     for name in (BRIDGE, MODULE):
         shutil.copy2(bridge / name, out / name)
     write_json(out / "manifest.json", manifest(browser, actions))
@@ -549,8 +569,8 @@ def page_script_problems(folder):
                               (UNSEEN_REACH, None)):
             for match in pattern.finditer(code):
                 problems.append("%s reaches %s" % (name, what or repr(match.group(1))))
-        if len(NAVIGATOR.findall(code)) != len(NAVIGATOR_USE.findall(code)):
-            problems.append("%s reaches navigator other than to write the clipboard" % name)
+        if NAVIGATOR.search(code):
+            problems.append("%s reaches navigator" % name)
         used.update(MEMBER.findall(code))
     for member in sorted(used - PAGE_MEMBERS):
         problems.append("a page script reaches .%s, which PAGE_MEMBERS does not list" % member)

@@ -163,35 +163,63 @@ async function typedIn(nkb, settings, session, action, tab) {
   }
 }
 
+// Chrome's page with no window that writes the clipboard (offscreen.html).
+const OFFSCREEN_PAGE = "offscreen.html";
+
+/**
+ * Puts `text` on the clipboard from a page of the extension's own, never from
+ * the page the tester pressed in: that one names no clipboard at all when it
+ * is not a secure context (a plain `http` address other than the machine's
+ * own), and the extension's pages always are. Firefox's background is such a
+ * page and writes it there. Chrome's worker has no clipboard, and a document
+ * with no window has one only through `execCommand`, with the
+ * `clipboardWrite` permission. Measured in both browsers on Linux on
+ * 2026-12-03 (tools/sondy/rozszerzenie/schowek-panel.py). The words of a
+ * refusal, or nothing when the text went there.
+ */
+async function toClipboard(text) {
+  if (!ext.offscreen) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return "";
+    } catch (error) {
+      return String(error?.message ?? error);
+    }
+  }
+  try {
+    await ext.offscreen.createDocument({
+      url: OFFSCREEN_PAGE,
+      reasons: ["CLIPBOARD"],
+      justification: ext.i18n.getMessage("offscreenWhy"),
+    });
+    const answer = await ext.runtime.sendMessage({ clipboard: text });
+    return answer?.copied ? "" : answer?.detail || ext.i18n.getMessage("copyRefused");
+  } catch (error) {
+    return String(error?.message ?? error);
+  } finally {
+    await ext.offscreen.closeDocument().catch(() => {});
+  }
+}
+
 /**
  * A press of "copy report block": what the module's press says - copied, or
- * nothing went out yet - and the block put on the clipboard from the page the
- * shortcut was pressed in. A worker has no clipboard, and the page holds the
- * focus a clipboard asks for. Where the browser refuses, its words are said.
+ * nothing went out yet - with the block on the clipboard. Where the browser
+ * refuses, its words are said.
  */
-async function reportCopied(nkb, settings, session, tab) {
+async function reportCopied(nkb, settings, session) {
   const said = nkb.press_in_panel(settings, session, "copy-report", today());
   const text = nkb.report_to_copy(session);
   if (text === undefined) {
     return said;
   }
-  const front = await pressedIn(tab);
-  if (front?.id === undefined) {
-    return nkb.refused(session, "no-tab", "");
-  }
-  let failed;
-  try {
-    failed = await inTab(front.id, (given) => globalThis.nkbField.copy(given), [text]);
-  } catch (error) {
-    failed = String(error?.message ?? error);
-  }
+  const failed = await toClipboard(text);
   return failed ? nkb.report_failed(said, failed) : said;
 }
 
 /** The session one press of the shortcut `action` leaves, from the tab `tab`. */
 async function pressed(nkb, settings, session, action, tab) {
   if (action === "copy-report") {
-    return reportCopied(nkb, settings, session, tab);
+    return reportCopied(nkb, settings, session);
   }
   if (nkb.types_a_value(action)) {
     return typedIn(nkb, settings, session, action, tab);
@@ -224,15 +252,53 @@ async function run(action, press) {
   }
 }
 
+// The name of the port an open side panel of Chrome holds to the background.
+const PANEL_PORT = "panel";
+
+// Chrome's side panels that are open, by the window each is in: the port each
+// holds to the background (panel.js). A panel that closes takes its port with
+// it, and so does a background that ends, after which each open panel holds
+// a port to the next one.
+const panels = new Map();
+
+ext.runtime.onConnect.addListener((port) => {
+  if (port.name !== PANEL_PORT || port.sender?.id !== ext.runtime.id || port.sender?.tab) {
+    return;
+  }
+  port.onMessage.addListener((message) => {
+    if (Number.isInteger(message?.window)) {
+      panels.set(message.window, port);
+    }
+  });
+  port.onDisconnect.addListener(() => {
+    for (const [windowId, held] of panels) {
+      if (held === port) {
+        panels.delete(windowId);
+      }
+    }
+  });
+});
+
 /**
  * Shows or hides the side panel. A browser opens one only from the tester's
- * own press, so this runs before anything is awaited. Firefox's sidebar
- * toggles, and Chrome's panel opens: its own close is not used yet.
+ * own press, and only before the handler awaits anything, so whether the
+ * panel is open is known here at once. Firefox's sidebar toggles. Chrome's
+ * panel opens, and an open one is asked to close itself. Measured in Chrome
+ * 158 on 2026-12-03: a panel's own `window.close()` closes it, and an open
+ * after an `await` is refused.
  */
 function togglePanel(tab) {
   if (ext.sidebarAction?.toggle) {
     ext.sidebarAction.toggle();
-  } else if (ext.sidePanel?.open && tab?.windowId !== undefined) {
+    return;
+  }
+  if (!ext.sidePanel?.open || tab?.windowId === undefined) {
+    return;
+  }
+  const open = panels.get(tab.windowId);
+  if (open) {
+    open.postMessage({ close: true });
+  } else {
     ext.sidePanel.open({ windowId: tab.windowId }).catch(() => {});
   }
 }

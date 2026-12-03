@@ -3,9 +3,9 @@
     python extension/tests/browser.py [--browsers chrome,firefox] [--extension DIR]
 
 Loads the folders `extension/build.py` wrote, opens a page with a field, puts the
-caret in the field and presses `Alt+Shift+N` on a real keyboard as far as the
-browser can tell: an X server without a screen (Xvfb) with a window manager
-(openbox), and the keys sent by `xdotool` through the X server's test
+caret in the field and presses the extension's shortcuts on a real keyboard as
+far as the browser can tell: an X server without a screen (Xvfb) with a window
+manager (openbox), and the keys sent by `xdotool` through the X server's test
 extension. A browser's own shortcuts, an extension's among them, live in the
 browser's window and not in the page, so nothing short of a window and a key
 press reaches them, and that press is also what gives the extension the page
@@ -16,30 +16,44 @@ What it requires:
 - the extension loads in each browser, with no error and no warning in Chrome,
 - the side panel lists all fourteen actions (in Chrome: geckodriver opens no page
   of an extension, so Firefox's panel waits for the tests of the panel itself),
-- the press types the first value of the first built-in pack into the field,
+- `Alt+Shift+N` types the first value of the first built-in pack into the field,
   exactly - the value read from the pack file by Python, not by the extension,
 - and each press after it, with the focus elsewhere on the same page, the next
   value of the pack: cut at the limit of a field that declares one, into a
   frame of the page's origin and behind a closed shadow root, and into a date
   field with the events the page hears - while a read-only field is left alone
-  and the pack stays where it was. The many cases of
-  the field adapter run in fields.py, without the extension: here the content
-  script runs in the extension's own world, which is what these few cases are
-  for.
+  and the pack stays where it was,
+- on a second page, of another origin and not a secure context, the presses go
+  on from where the first page left the pack: repeat, back one and type it,
+  back one, skip, start over - each value typed the one the program's sequence
+  types, and each press that types nothing leaving the field alone,
+- copy report block puts on the clipboard the block of the value that went out
+  last, read from the X clipboard by `xclip`, not by the browser,
+- in Chrome, the panel's counter says where the presses left the pack, and the
+  same shortcut opens the side panel and closes it.
 
-Two controls run first, and without them the run means nothing (exit code 2):
+The many cases of the field adapter run in fields.py, without the extension:
+here the content script runs in the extension's own world, which is what these
+few cases are for.
+
+Three controls run first, and without them the run means nothing (exit code 2):
 
 - A: `xdotool type` into a field gives exactly what was typed, so key presses
   reach the browser at all.
-- B: the field is still empty before the press, so the value comes from the
-  press and from nothing else.
+- B: the field is still empty before the first press, so the value comes from
+  the press and from nothing else.
+- C: `xclip` reads back what it put on the clipboard, so the clipboard read
+  after copy report block is the one the browser wrote.
 
-Chrome does not assign a suggested `Alt+Shift+N` on Linux, where it is Chrome's
-own shortcut. The test sets it the way a tester sets it on the browser's
-shortcut page, through the same function of that page, and says what Chrome had
-assigned before.
+Chrome does not assign the suggested `Alt+Shift+N`, `P`, `R` and `B` on Linux,
+where they are Chrome's own shortcuts, nor any shortcut it is not offered. The
+test sets each one the way a tester sets it on the browser's shortcut page,
+through the same function of that page, and says what Chrome had assigned
+before. Firefox assigns every shortcut it is offered, but not `Alt+Shift+B` and
+`S`, which open its menus: the test gives those two other keys, through the
+function of Firefox's own page of shortcuts.
 
-Needs Xvfb, openbox and xdotool on the path, and `pip install -r
+Needs Xvfb, openbox, xdotool and xclip on the path, and `pip install -r
 extension/tests/requirements.txt`. The browsers and their drivers come from
 Selenium Manager: Chrome for Testing, because the branded Chrome no longer loads
 an extension from the command line, and Firefox. Linux only.
@@ -48,7 +62,6 @@ an extension from the command line, and Firefox. Linux only.
 import argparse
 import http.server
 import json
-import os
 import re
 import shutil
 import subprocess
@@ -59,28 +72,42 @@ import time
 import tomllib
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+from kit import (ROOT, NotMeasured, Red, bring_to_front, chrome, chrome_extension, chrome_set_shortcut,
+                 firefox, start_screen, stop, until, wait_for, xdo)
+
 HERE = Path(__file__).resolve().parent
 
 FIELD_ID = "field"
 CONTROL_ID = "control"
 TYPED = "nkb control 123"
+TITLE = "nkb-extension-test"
 
+# A name of the test's own machine that is not `localhost`, so a page served
+# under it is not a secure context: each browser sends it to 127.0.0.1.
+INSECURE_HOST = "nkb.test"
 
-class Red(Exception):
-    """A requirement the extension did not meet."""
+# The actions the test presses, with the letter of the program's table each
+# answers to, in the family `Alt+Shift` (`D209` point 7).
+LETTERS = {
+    "next-value": "N", "previous-value": "P", "repeat-last": "R", "skip-value": "S",
+    "back-one-value": "A", "restart-pack": "0", "copy-report": "B", "toggle-visibility": "H",
+}
+# Firefox opens its History and Bookmarks menus on `Alt+Shift+S` and `B`, and
+# the command never fires (build.py): a tester gives these two other keys.
+FIREFOX_CHOSEN = {"skip-value": "Alt+Shift+K", "copy-report": "Alt+Shift+C"}
 
-
-class NotMeasured(Exception):
-    """A control failed: the run cannot tell anything about the extension."""
+# A press that types nothing leaves nothing in the page to wait for: the test
+# waits this long for the background to keep what the press left, because a
+# press that comes while the last one still runs is dropped (`W1`).
+SETTLE = 0.8
 
 
 # ---- the expected values --------------------------------------------------------------
 
 def expected():
-    """The first built-in pack, read the way Python reads TOML: its name, how
-    many values it holds, and its first values in order - what one press of
-    the shortcut after another types.
+    """The first built-in pack, read the way Python reads TOML: its id, name and
+    version, how many values it holds, and its first values in order - what one
+    press of the shortcut after another types.
 
     The order of the packs is the list in the adapters' source, the one the
     extension's module is built from. The values are decoded by `tomllib`, not
@@ -91,10 +118,12 @@ def expected():
     if not first:
         raise NotMeasured("no pack found in built_in.rs")
     pack = tomllib.loads((ROOT / "packs" / (first.group(1) + ".toml")).read_text(encoding="utf-8"))
-    values = [value.get("value") for value in pack["values"][:5]]
+    values = [value.get("value") for value in pack["values"][:7]]
     if not all(isinstance(value, str) for value in values):
-        raise NotMeasured("the first five values of %s are not all texts" % first.group(1))
-    return {"name": pack["pack"]["name"], "total": len(pack["values"]), "values": values}
+        raise NotMeasured("the first seven values of %s are not all texts" % first.group(1))
+    return {"id": pack["pack"]["id"], "name": pack["pack"]["name"], "version": pack["pack"]["version"],
+            "total": len(pack["values"]), "values": values,
+            "ids": [value["id"] for value in pack["values"][:7]]}
 
 
 # ---- the page -------------------------------------------------------------------------
@@ -124,196 +153,85 @@ def serve():
     return server
 
 
-# ---- the screen -----------------------------------------------------------------------
+# ---- the keys -------------------------------------------------------------------------
 
-def display_taken(number):
-    """Whether a running X server holds display `number`.
-
-    A server writes its process number into the lock and takes the lock away
-    when it ends. One that was killed leaves it behind, and Xvfb itself takes
-    such a lock for free when the process in it is gone, so this does too.
-    """
-    try:
-        holder = Path("/tmp/.X%d-lock" % number).read_text(encoding="ascii").strip()
-    except FileNotFoundError:
-        return False
-    except (OSError, UnicodeDecodeError):
-        return True
-    return not holder.isdigit() or os.path.exists("/proc/%s" % holder)
+def press(keys, action):
+    """Presses the keys of `action`, named as xdotool names them: `alt+shift+n`."""
+    xdo("key", "--clearmodifiers", keys[action].lower())
 
 
-def stop(processes):
-    """Asks each process to end, so that Xvfb takes its lock away, and kills
-    only one that has not ended after a few seconds."""
-    for process in processes:
-        process.terminate()
-    for process in processes:
-        try:
-            process.wait(timeout=5)
-        except subprocess.TimeoutExpired:
-            process.kill()
+def chrome_keys(driver, info):
+    """Sets the keys of every action the test presses that Chrome did not
+    assign, and gives the keys of all of them."""
+    assigned = dict(info["commands"])
+    keys = {}
+    for action, letter in LETTERS.items():
+        keys[action] = assigned.get(action) or "Alt+Shift+" + letter
+        if not assigned.get(action):
+            chrome_set_shortcut(driver, info["id"], action, keys[action])
+    return keys
 
 
-def start_screen():
-    """Xvfb on the first free display from :91, and openbox on it.
-
-    From here on this process points at that display alone: on a desktop where
-    another one is set (WSLg, for one), no browser of this test opens on it.
-    """
-    for number in range(91, 99):
-        if not display_taken(number):
-            break
-    else:
-        raise NotMeasured("no free display between :91 and :98")
-    display = ":%d" % number
-    xvfb = subprocess.Popen(["Xvfb", display, "-screen", "0", "1600x1000x24", "-nolisten", "tcp"],
-                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    os.environ.pop("WAYLAND_DISPLAY", None)
-    os.environ.update(DISPLAY=display, XDG_SESSION_TYPE="x11", MOZ_ENABLE_WAYLAND="0",
-                      GDK_BACKEND="x11")
-    for _ in range(50):
-        if subprocess.run(["xdotool", "getdisplaygeometry"], capture_output=True).returncode == 0:
-            break
-        time.sleep(0.1)
-    else:
-        xvfb.kill()
-        raise NotMeasured("Xvfb did not start on " + display)
-    manager = subprocess.Popen(["openbox", "--sm-disable"], stdout=subprocess.DEVNULL,
-                               stderr=subprocess.DEVNULL)
-    time.sleep(0.5)
-    return [manager, xvfb]
+def firefox_keys(driver, addon):
+    """Gives the two actions whose keys open Firefox's menus other keys,
+    through the function Firefox's own page of shortcuts calls
+    (`about:addons`, Manage Extension Shortcuts), and the keys of every action
+    the test presses in Firefox."""
+    for action, keys in FIREFOX_CHOSEN.items():
+        with driver.context(driver.CONTEXT_CHROME):
+            answer = driver.execute_async_script("""
+              const done = arguments[arguments.length - 1];
+              const extension = WebExtensionPolicy.getByID(arguments[0])?.extension;
+              if (!extension?.shortcuts) {
+                done("ERR the extension is not running");
+                return;
+              }
+              extension.shortcuts.updateCommand({name: arguments[1], shortcut: arguments[2]})
+                .then(() => done("ok"), (e) => done("ERR " + e));""", addon, action, keys)
+        if answer != "ok":
+            raise NotMeasured("Firefox did not set %s: %s" % (keys, answer))
+    keys = {action: "Alt+Shift+" + letter for action, letter in LETTERS.items()}
+    keys.update(FIREFOX_CHOSEN)
+    return keys
 
 
-def xdo(*args):
-    return subprocess.run(["xdotool", *args], capture_output=True, text=True, timeout=15).stdout.strip()
+# ---- the clipboard --------------------------------------------------------------------
+
+class Clipboard:
+    """The X clipboard through xclip: what the test puts there stays as long as
+    the xclip that holds it, until another program takes the clipboard."""
+
+    def __init__(self):
+        self.holders = []
+
+    def put(self, text):
+        holder = subprocess.Popen(["xclip", "-selection", "clipboard", "-i", "-quiet"],
+                                  stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
+                                  stderr=subprocess.DEVNULL)
+        holder.stdin.write(text.encode("utf-8"))
+        holder.stdin.close()
+        self.holders.append(holder)
+        time.sleep(0.3)
+
+    def read(self):
+        got = subprocess.run(["xclip", "-selection", "clipboard", "-o"], capture_output=True, timeout=10)
+        return got.stdout.decode("utf-8", errors="replace") if got.returncode == 0 else ""
+
+    def close(self):
+        stop(self.holders)
 
 
-def bring_to_front(title):
-    """Gives the browser window whose title holds `title` the keyboard."""
-    for _ in range(50):
-        found = xdo("search", "--onlyvisible", "--name", title).split()
-        if found:
-            xdo("windowactivate", "--sync", found[-1])
-            time.sleep(0.3)
-            return
-        time.sleep(0.1)
-    raise NotMeasured("no window titled %r" % title)
-
-
-# ---- the browsers ---------------------------------------------------------------------
-
-def downloaded(options):
-    """Asks Selenium Manager for the browser itself, never one installed on the machine."""
-    options.browser_version = "stable"
-    os.environ["SE_FORCE_BROWSER_DOWNLOAD"] = "true"
-
-
-def started(start, log):
-    """A browser `start()` opened, or the reason it did not, with the end of its driver's log.
-
-    A browser that does not start says nothing about the extension, so it is a
-    run that measured nothing, not a failure of the extension.
-    """
-    from selenium.common.exceptions import WebDriverException
-
-    try:
-        return start()
-    except WebDriverException as error:
-        tail = ""
-        if log.exists():
-            tail = "\n".join(log.read_text(encoding="utf-8", errors="replace").splitlines()[-25:])
-        raise NotMeasured("the browser did not start: %s\n%s"
-                          % (str(error.msg or error).splitlines()[0], tail)) from None
-
-
-def chrome(folder, profile):
-    from selenium import webdriver
-    from selenium.webdriver.chrome.service import Service
-
-    options = webdriver.ChromeOptions()
-    downloaded(options)
-    for argument in ("--load-extension=%s" % folder, "--disable-extensions-except=%s" % folder,
-                     # Chrome for Testing ignores --load-extension without this, as the branded
-                     # Chrome does since 137 (measured with Chrome for Testing 158 on Windows).
-                     "--disable-features=DisableLoadExtensionCommandLineSwitch",
-                     "--ozone-platform=x11", "--no-first-run", "--no-default-browser-check",
-                     "--user-data-dir=%s" % profile, "--window-position=0,0",
-                     "--window-size=1400,900"):
-        options.add_argument(argument)
-    options.add_experimental_option("excludeSwitches", ["disable-extensions"])
-    log = Path(profile) / "chromedriver.log"
-    service = Service(log_output=str(log), service_args=["--verbose"])
-    return started(lambda: webdriver.Chrome(options=options, service=service), log)
-
-
-def firefox(folder, work):
-    from selenium import webdriver
-    from selenium.webdriver.firefox.service import Service
-
-    options = webdriver.FirefoxOptions()
-    downloaded(options)
-    options.set_preference("browser.shell.checkDefaultBrowser", False)
-    log = Path(work) / "geckodriver.log"
-    service = Service(log_output=str(log))
-    driver = started(lambda: webdriver.Firefox(options=options, service=service), log)
-    driver.set_window_rect(0, 0, 1400, 900)
-    driver.install_addon(str(folder), temporary=True)
-    return driver
-
-
-def chrome_extension(driver):
-    """What Chrome says about the loaded extension, from its extensions page."""
-    driver.get("chrome://extensions")
-    time.sleep(1)
-    raw = driver.execute_async_script("""
-      const done = arguments[arguments.length - 1];
-      chrome.developerPrivate.getExtensionsInfo({includeDisabled: true, includeTerminated: true})
-        .then((all) => done(JSON.stringify(all.map((e) => ({id: e.id, state: e.state,
-          warnings: e.installWarnings, errors: (e.manifestErrors || []).map((m) => m.message),
-          commands: (e.commands || []).map((c) => [c.name, c.keybinding])})))))
-        .catch((e) => done("ERR " + e));""")
-    if raw.startswith("ERR"):
-        raise NotMeasured("chrome://extensions did not answer: " + raw)
-    found = json.loads(raw)
-    if len(found) != 1:
-        raise Red("Chrome lists %d extensions, not the one under test" % len(found))
-    return found[0]
-
-
-def chrome_set_shortcut(driver, extension_id, command, chord):
-    """Sets a shortcut through the function the browser's shortcut page calls."""
-    answer = driver.execute_async_script("""
-      const done = arguments[arguments.length - 1];
-      chrome.developerPrivate.updateExtensionCommand({extensionId: arguments[0],
-        commandName: arguments[1], keybinding: arguments[2]})
-        .then(() => done("ok")).catch((e) => done("ERR " + e));""", extension_id, command, chord)
-    if answer != "ok":
-        raise NotMeasured("Chrome did not set %s: %s" % (chord, answer))
+def check_clipboard(clipboard):
+    """Control C."""
+    clipboard.put("nkb control C")
+    if until(clipboard.read) != "nkb control C":
+        raise NotMeasured("control C: xclip did not read back what it put on the clipboard")
 
 
 # ---- the checks -----------------------------------------------------------------------
 
 def field_value(driver, name):
     return driver.execute_script("return holds(arguments[0])", name)
-
-
-def wait_for(read, wanted, seconds=8.0):
-    deadline = time.monotonic() + seconds
-    value = read()
-    while value != wanted and time.monotonic() < deadline:
-        time.sleep(0.2)
-        value = read()
-    return value
-
-
-def until(read, seconds=5.0):
-    """What `read()` gives once it gives something, or the last empty answer."""
-    deadline = time.monotonic() + seconds
-    value = read()
-    while not value and time.monotonic() < deadline:
-        time.sleep(0.2)
-        value = read()
-    return value
 
 
 def wait_value(driver, name, wanted, seconds=8.0):
@@ -338,6 +256,113 @@ def presses(values):
         ("closed", values[3]),
     ]
 
+
+def walk(values):
+    """The presses on the second page, with what the field must hold after
+    each: the value the program's sequence types, or None for a press that
+    types nothing. The first page left the pack after its fifth value.
+    """
+    return [
+        # The value that went out last, again: the counter stays.
+        ("repeat-last", values[4]),
+        # The value before it, typed: the pack steps back to it.
+        ("previous-value", values[3]),
+        # One back without typing, so the next press types the same again.
+        ("back-one-value", None),
+        ("next-value", values[3]),
+        # Two values skipped without typing: the fifth and the sixth.
+        ("skip-value", None),
+        ("skip-value", None),
+        ("next-value", values[6]),
+        # The pack from its start.
+        ("restart-pack", None),
+        ("next-value", values[0]),
+    ]
+
+
+def first_page(driver, page, keys, values, log):
+    driver.get(page)
+    bring_to_front(TITLE)
+    # Control A: keys reach the browser.
+    driver.find_element("id", CONTROL_ID).click()
+    xdo("type", "--delay", "40", TYPED)
+    got = wait_value(driver, CONTROL_ID, TYPED)
+    if got != TYPED:
+        raise NotMeasured("control A: typed %r, the field holds %r" % (TYPED, got))
+    driver.find_element("id", FIELD_ID).click()
+    # Control B: nothing is in the field before the press.
+    if field_value(driver, FIELD_ID) != "":
+        raise NotMeasured("control B: the field is not empty before the press")
+    press(keys, "next-value")
+    got = wait_value(driver, FIELD_ID, values[0])
+    log("press: the field holds %r" % got)
+    if got != values[0]:
+        raise Red("%s typed %r, the pack opens with %r" % (keys["next-value"], got, values[0]))
+
+    problems = []
+    for name, wanted in presses(values):
+        driver.execute_script("focusOn(arguments[0])", name)
+        press(keys, "next-value")
+        got = wait_value(driver, name, wanted)
+        log("press in %s: it holds %r" % (name, got))
+        if got != wanted:
+            problems.append("%s holds %r, not %r" % (name, got, wanted))
+    # A date field takes no text: the fifth value goes in the way a page's code
+    # puts it, and the page hears the events the extension sends from its world.
+    driver.execute_script("focusOn('date')")
+    press(keys, "next-value")
+    heard = wait_for(lambda: driver.execute_script("return heardOnDate()"), ["input", "change"])
+    log("press in date: it heard %r and holds %r" % (heard, field_value(driver, "date")))
+    if heard != ["input", "change"]:
+        problems.append("the date field heard %r" % heard)
+    if field_value(driver, "read-only") != "kept":
+        problems.append("the read-only field changed to %r" % field_value(driver, "read-only"))
+    if problems:
+        raise Red("; ".join(problems))
+    time.sleep(SETTLE)
+
+
+def second_page(driver, page, keys, values, log):
+    """The walk through the pack on another page, from where the first page
+    left it: what went wrong, one sentence each."""
+    driver.get(page)
+    bring_to_front(TITLE)
+    driver.find_element("id", FIELD_ID).click()
+    problems = []
+    for action, wanted in walk(values):
+        before = field_value(driver, FIELD_ID)
+        if wanted is not None:
+            driver.execute_script("empty(arguments[0])", FIELD_ID)
+        press(keys, action)
+        if wanted is None:
+            time.sleep(SETTLE)
+            got, wanted = field_value(driver, FIELD_ID), before
+        else:
+            got = wait_value(driver, FIELD_ID, wanted)
+            time.sleep(SETTLE)
+        log("%s on the second page: the field holds %r" % (keys[action], got))
+        if got != wanted:
+            problems.append("after %s the field holds %r, not %r" % (keys[action], got, wanted))
+    return problems
+
+
+def report_copied(driver, keys, clipboard, pack, log):
+    """Copy report block, pressed on the second page: the block of the value
+    the walk typed last, the first of the pack, is what the clipboard holds.
+    What went wrong, one sentence each."""
+    driver.find_element("id", FIELD_ID).click()
+    clipboard.put("nkb before the report block")
+    press(keys, "copy-report")
+    wanted = "Value:    %s/%s @ pack %s" % (pack["id"], pack["ids"][0], pack["version"])
+    got = wait_for(lambda: clipboard.read().split("\n", 1)[0], wanted)
+    log("%s: the clipboard opens with %r" % (keys["copy-report"], got))
+    time.sleep(SETTLE)
+    if got != wanted:
+        return ["after %s the clipboard opens with %r, not %r" % (keys["copy-report"], got, wanted)]
+    return []
+
+
+# ---- the panel ------------------------------------------------------------------------
 
 def panel_rows(driver, address):
     """The panel's shortcut list as [chord, action] rows, once it is drawn."""
@@ -437,51 +462,40 @@ def panel_problems(driver, rows):
     return problems
 
 
-def press_and_check(driver, page, values, log):
-    driver.get(page)
-    bring_to_front("nkb-extension-test")
-    # Control A: keys reach the browser.
-    driver.find_element("id", CONTROL_ID).click()
-    xdo("type", "--delay", "40", TYPED)
-    got = wait_value(driver, CONTROL_ID, TYPED)
-    if got != TYPED:
-        raise NotMeasured("control A: typed %r, the field holds %r" % (TYPED, got))
-    driver.find_element("id", FIELD_ID).click()
-    # Control B: nothing is in the field before the press.
-    if field_value(driver, FIELD_ID) != "":
-        raise NotMeasured("control B: the field is not empty before the press")
-    xdo("key", "--clearmodifiers", "alt+shift+n")
-    got = wait_value(driver, FIELD_ID, values[0])
-    log("press: the field holds %r" % got)
-    if got != values[0]:
-        raise Red("Alt+Shift+N typed %r, the pack opens with %r" % (got, values[0]))
+def side_panels(driver):
+    """How many side panels of the extension Chrome holds open: the targets of
+    its developer protocol that show the panel's page. A tab is not one of them
+    while the test shows the page with the field."""
+    found = driver.execute_cdp_cmd("Target.getTargets", {})["targetInfos"]
+    return len([target for target in found if target.get("url", "").endswith("/panel.html")])
 
+
+# A panel tells the background it is open once its script runs, a moment after
+# Chrome shows it: a second press before that opens it again (panel.js).
+PANEL_READY = 1.5
+
+
+def panel_toggles(driver, keys, log):
+    """The same shortcut opens the side panel and closes it again: what went
+    wrong, one sentence each."""
     problems = []
-    for name, wanted in presses(values):
-        driver.execute_script("focusOn(arguments[0])", name)
-        xdo("key", "--clearmodifiers", "alt+shift+n")
-        got = wait_value(driver, name, wanted)
-        log("press in %s: it holds %r" % (name, got))
+    for wanted in (1, 0):
+        press(keys, "toggle-visibility")
+        got = wait_for(lambda: side_panels(driver), wanted)
+        log("%s: %d side panel open" % (keys["toggle-visibility"], got))
         if got != wanted:
-            problems.append("%s holds %r, not %r" % (name, got, wanted))
-    # A date field takes no text: the fifth value goes in the way a page's code
-    # puts it, and the page hears the events the extension sends from its world.
-    driver.execute_script("focusOn('date')")
-    xdo("key", "--clearmodifiers", "alt+shift+n")
-    heard = wait_for(lambda: driver.execute_script("return heardOnDate()"), ["input", "change"])
-    log("press in date: it heard %r and holds %r" % (heard, field_value(driver, "date")))
-    if heard != ["input", "change"]:
-        problems.append("the date field heard %r" % heard)
-    if field_value(driver, "read-only") != "kept":
-        problems.append("the read-only field changed to %r" % field_value(driver, "read-only"))
-    if problems:
-        raise Red("; ".join(problems))
+            problems.append("after %s Chrome holds %d side panels open, not %d"
+                            % (keys["toggle-visibility"], got, wanted))
+        time.sleep(PANEL_READY)
+    return problems
 
 
-def run_chrome(folder, page, expected, log):
+# ---- the runs -------------------------------------------------------------------------
+
+def run_chrome(folder, pages, pack, clipboard, log):
     profile = tempfile.mkdtemp(prefix="nkb-ext-chrome-")
     try:
-        driver = chrome(folder, profile)
+        driver = chrome(folder, profile, ["--host-resolver-rules=MAP %s 127.0.0.1" % INSECURE_HOST])
     except NotMeasured:
         shutil.rmtree(profile, ignore_errors=True)
         raise
@@ -490,29 +504,32 @@ def run_chrome(folder, page, expected, log):
         info = chrome_extension(driver)
         if info["errors"] or info["warnings"]:
             raise Red("Chrome reports %r %r" % (info["errors"], info["warnings"]))
-        assigned = dict(info["commands"])
-        given = ["%s=%s" % (k, v) for k, v in sorted(assigned.items()) if v]
+        given = ["%s=%s" % (k, v) for k, v in sorted(info["commands"]) if v]
         log("assigned by Chrome from the manifest: %s" % (", ".join(given) or "none"))
-        if not assigned.get("next-value"):
-            chrome_set_shortcut(driver, info["id"], "next-value", "Alt+Shift+N")
+        keys = chrome_keys(driver, info)
         panel = "chrome-extension://%s/panel.html" % info["id"]
         rows = panel_rows(driver, panel)
         problems = panel_problems(driver, rows)
         # The module draws the panel: the pack the first press types from.
-        heading = panel_heading(driver, panel, [expected["name"], "0 / %d" % expected["total"]])
+        heading = panel_heading(driver, panel, [pack["name"], "0 / %d" % pack["total"]])
         log("panel before the presses: %r" % heading)
-        if heading[0] != expected["name"]:
-            problems.append("the panel is headed %r, not the first pack %r" % (heading, expected["name"]))
+        if heading[0] != pack["name"]:
+            problems.append("the panel is headed %r, not the first pack %r" % (heading, pack["name"]))
         if problems:
             raise Red("\n  ".join(problems))
-        press_and_check(driver, page, expected["values"], log)
-        # Five presses typed, one did not: the panel reads what the background
-        # kept of the presses in the page.
-        counter = "5 / %d" % expected["total"]
-        heading = panel_heading(driver, panel, [expected["name"], counter])
+        first_page(driver, pages[0], keys, pack["values"], log)
+        problems = second_page(driver, pages[1], keys, pack["values"], log)
+        problems += report_copied(driver, keys, clipboard, pack, log)
+        problems += panel_toggles(driver, keys, log)
+        # The walk ended on the first value: the panel reads what the
+        # background kept of the presses in the pages.
+        counter = "1 / %d" % pack["total"]
+        heading = panel_heading(driver, panel, [pack["name"], counter])
         log("panel after the presses: %r" % heading)
         if heading[1] != counter:
-            raise Red("after five values the panel counts %r, not %r" % (heading[1], counter))
+            problems.append("after the walk the panel counts %r, not %r" % (heading[1], counter))
+        if problems:
+            raise Red("\n  ".join(problems))
         # The panel the presses left, to look at: its bands come from the
         # module, with the words of the browser.
         driver.execute_script("document.querySelector('[data-does=\"fold-report\"]')?.click()")
@@ -525,15 +542,21 @@ def run_chrome(folder, page, expected, log):
         shutil.rmtree(profile, ignore_errors=True)
 
 
-def run_firefox(folder, page, expected, log):
+def run_firefox(folder, pages, pack, clipboard, log):
     work = tempfile.mkdtemp(prefix="nkb-ext-firefox-")
     try:
-        driver = firefox(folder, work)
+        driver, addon = firefox(folder, work, {"network.dns.localDomains": INSECURE_HOST},
+                                system_access=True)
         try:
             log("Firefox %s" % driver.capabilities.get("browserVersion", "?"))
+            keys = firefox_keys(driver, addon)
             # The panel is not opened here: geckodriver refuses to navigate to a
             # page of an extension ("not allowed in this context", Firefox 161).
-            press_and_check(driver, page, expected["values"], log)
+            first_page(driver, pages[0], keys, pack["values"], log)
+            problems = second_page(driver, pages[1], keys, pack["values"], log)
+            problems += report_copied(driver, keys, clipboard, pack, log)
+            if problems:
+                raise Red("\n  ".join(problems))
         finally:
             driver.quit()
     finally:
@@ -550,19 +573,22 @@ def main(argv=None):
                         help="the folder build.py wrote (default: target/extension)")
     args = parser.parse_args(argv)
     if not sys.platform.startswith("linux"):
-        print("NOT MEASURED: this test needs Linux, with Xvfb, openbox and xdotool")
+        print("NOT MEASURED: this test needs Linux, with Xvfb, openbox, xdotool and xclip")
         return 2
     pack = expected()
     processes = start_screen()
     server = serve()
-    page = "http://127.0.0.1:%d/page.html" % server.server_address[1]
+    port = server.server_address[1]
+    pages = ["http://127.0.0.1:%d/page.html" % port, "http://%s:%d/page.html" % (INSECURE_HOST, port)]
+    clipboard = Clipboard()
     verdict = 0
     try:
+        check_clipboard(clipboard)
         for browser in args.browsers.split(","):
             def log(line, browser=browser):
                 print("%s: %s" % (browser, line), flush=True)
             try:
-                RUNS[browser](args.extension / browser, page, pack, log)
+                RUNS[browser](args.extension / browser, pages, pack, clipboard, log)
                 log("PASS")
             except Red as red:
                 log("FAIL: %s" % red)
@@ -570,7 +596,11 @@ def main(argv=None):
             except NotMeasured as why:
                 log("NOT MEASURED: %s" % why)
                 verdict = 2
+    except NotMeasured as why:
+        print("NOT MEASURED: %s" % why)
+        verdict = 2
     finally:
+        clipboard.close()
         server.shutdown()
         stop(processes)
     return verdict

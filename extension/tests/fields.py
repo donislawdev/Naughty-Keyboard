@@ -35,7 +35,7 @@ from urllib.parse import urlsplit
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-from browser import ROOT, NotMeasured, Red, downloaded, started  # noqa: E402
+from kit import ROOT, NotMeasured, Red, downloaded, started  # noqa: E402
 
 PAGE_FILES = ("fields.html", "fields-page.js")
 BUILT_FILES = ("field.js", "nkb_web.js", "nkb_web_bg.wasm")

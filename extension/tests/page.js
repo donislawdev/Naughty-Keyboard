@@ -36,6 +36,11 @@ function holds(name) {
   return fields[name]().value;
 }
 
+/** Empties the field named `name`, so that what a press types is all it holds. */
+function empty(name) {
+  fields[name]().value = "";
+}
+
 /** The events the date field heard, in order. */
 function heardOnDate() {
   return dateHeard.slice();

@@ -1,8 +1,9 @@
 <!doctype html>
-<!-- The page extension/tests/browser.py presses the shortcut on: one field for
+<!-- The page extension/tests/browser.py presses the shortcuts on: one field for
      the control that keys reach the browser, and the fields a press may land
-     in. One page for all of them, because the press grants the extension this
-     page and a new page takes the grant away. page.js builds the rest. -->
+     in. The test opens it twice, from two origins, one of them not a secure
+     context: the extension keeps its place in the pack from one page to the
+     next. page.js builds the rest. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">

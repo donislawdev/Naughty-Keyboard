@@ -37,7 +37,11 @@
 
 #![forbid(unsafe_code)]
 
+#[cfg(test)]
+mod fake_field;
 mod field;
+#[cfg(test)]
+mod gallery;
 mod json;
 mod model;
 mod press;

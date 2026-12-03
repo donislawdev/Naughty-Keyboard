@@ -11,11 +11,16 @@ built and is not released yet.
   writes what the extension keeps, the field adapter (`field.js`), which finds
   the field, types into it - in place of all it holds, or at the cursor - and
   reads back what it holds, the content script, which runs a press that types
-  in the page, and the side panel: its view (`panel-view.js`), which draws a
+  in the page, the side panel: its view (`panel-view.js`), which draws a
   model of finished text and holds no logic, its controller (`panel.js`) and
-  its style sheet.
+  its style sheet, and in Chrome a page with no window (`offscreen.html`),
+  which puts the report block on the clipboard.
 - `gallery/` - every state of the side panel, drawn by the panel's own view
-  and style sheets from models of test data. Not part of the extension.
+  and style sheets from the models the module makes after real presses
+  (`states.js`, written by
+  `NKB_WRITE_EXTENSION=1 cargo test -p nkb-web --lib gallery`, never edited by
+  hand: the same test fails when the file and the module disagree). Not part
+  of the extension.
 - `facts/shortcuts.json` - every action of the program with its keys and its
   name, written from the program's own tables by
   `NKB_WRITE_EXTENSION=1 cargo test -p nkb-web --test extension_facts`. Never
@@ -95,6 +100,9 @@ screen, on fields of every kind and on pages whose code changes what goes in.
 screen, saves a picture of each in `target/tmp/extension-render/`, and fails
 on a state wider than the panel, a cut text with no tooltip, or the next value
 and the status line scrolled out of a short panel. `browser.py` needs Linux
-with Xvfb, openbox and xdotool: it opens both browsers on a screen with no
-monitor and presses the shortcut there, one value of the pack after another,
-and reads the panel the presses left. The `extension` job of CI runs all four.
+with Xvfb, openbox, xdotool and xclip: it opens both browsers on a screen with
+no monitor and presses the shortcuts there - one value of the pack after
+another, then on a second page the walk back and forward through the pack and
+the copy of the report block, which it reads from the system's clipboard - and
+in Chrome reads the panel the presses left and opens and closes it with its
+shortcut. The `extension` job of CI runs all four.

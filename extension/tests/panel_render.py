@@ -42,7 +42,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-from browser import ROOT, NotMeasured, Red  # noqa: E402
+from kit import ROOT, NotMeasured, Red  # noqa: E402
 from fields import STARTS  # noqa: E402
 
 spec = importlib.util.spec_from_file_location("build", ROOT / "extension" / "build.py")
@@ -107,7 +107,7 @@ const style = document.createElement("style");
 style.textContent = ".top, .status { position: static !important; }";
 document.head.append(style);
 """
-STUCK_STATE = "refusals"
+STUCK_STATE = "report-copied"
 
 FONT_LOADED = """
 const done = arguments[arguments.length - 1];
