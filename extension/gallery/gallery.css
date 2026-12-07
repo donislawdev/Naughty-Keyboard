@@ -21,6 +21,13 @@
   width: 480px;
 }
 
+/* "Find a value" fills the panel it is drawn in, so its frame is a panel of
+   a height a browser gives one, and holds the window as the panel does. */
+.frame.finding main {
+  height: 600px;
+  contain: layout;
+}
+
 .caption {
   padding: 4px 16px;
   font: 12px monospace;

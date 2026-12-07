@@ -487,7 +487,7 @@ mod tests {
         let json = model.json();
         for member in [
             r#""title":"Whitespace""#,
-            r#""opens":null"#,
+            r#""does":"open-packs","action":"Find a value""#,
             r#""keys":null"#,
             r#""fold":{"label":"Last sent","open":true"#,
             r#""does":"way","value":"insert""#,

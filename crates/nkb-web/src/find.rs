@@ -21,8 +21,10 @@
 //! are read here ([`Key`]), and everything else goes to the query as the
 //! program's does.
 
+use std::cell::RefCell;
+
 use nkb_adapters::i18n::{PacksLabel, packs_label, value_gone};
-use nkb_adapters::picker::{Badge, Chosen, PackPicker, Row, RowKind, Stance};
+use nkb_adapters::picker::{Badge, Chosen, PackChoices, PackPicker, Row, RowKind, Stance};
 use nkb_adapters::query::{BACKSPACE, KeyPress, Pressed};
 use nkb_adapters::{BuiltInCatalogue, TomlPackFormat};
 use nkb_app::UpcomingValue;
@@ -71,6 +73,33 @@ pub fn write(stance: &Stance) -> String {
     out.done()
 }
 
+thread_local! {
+    /// The packs as the window offers them, and the day their previews are
+    /// of. The packs are part of the module and never change while it runs,
+    /// and reading them - every file, a preview of every value - was most of
+    /// the time a key in the window took: 16 ms of each call in Chrome 158,
+    /// 1 ms with the packs kept (measured 2026-12-07). So they are read once
+    /// a day rather than at every key. The window itself is still built anew
+    /// from its text each time.
+    static CHOICES: RefCell<Option<(Day, PackChoices)>> = const { RefCell::new(None) };
+}
+
+/// The packs this extension carries, as the window offers them on `today`.
+fn choices(today: Day) -> PackChoices {
+    CHOICES.with(|kept| {
+        let mut kept = kept.borrow_mut();
+        match kept.as_ref() {
+            Some((day, choices)) if *day == today => choices.clone(),
+            _ => {
+                let choices =
+                    PackChoices::of(list_packs(&BuiltInCatalogue::new(), &TomlPackFormat), today);
+                *kept = Some((today, choices.clone()));
+                choices
+            }
+        }
+    })
+}
+
 /// The picker over the packs this extension carries, opening on the pack in
 /// use with the value the next press types marked - and without the row of
 /// the length limit, whose window the extension does not have yet.
@@ -82,9 +111,8 @@ fn picker(settings: &Settings, session: &Session, stance: &Stance, today: Day) -
             UpcomingValue::Value { key, .. } => Some(key.value),
             UpcomingValue::EndOfPack { .. } => None,
         });
-    PackPicker::new(
-        list_packs(&BuiltInCatalogue::new(), &TomlPackFormat),
-        today,
+    PackPicker::over(
+        choices(today),
         held.as_ref().map(|held| held.pack.as_str()),
         next.as_deref(),
     )
@@ -124,6 +152,7 @@ pub fn model(
     json::Object::new()
         .text("heading", packs_label(PacksLabel::Heading))
         .text("close", packs_label(PacksLabel::Close))
+        .text("current", packs_label(PacksLabel::InUse))
         .text("query", picker.query())
         .text("prompt", packs_label(PacksLabel::Search))
         .text("summary", &picker.summary())

@@ -31,7 +31,8 @@ use nkb_core::hotkeys::{Convention, HotkeyAction, default_bindings};
 
 use crate::fake_field::FakeField;
 use crate::field::{About, Declared};
-use crate::state::{Settings, Way};
+use crate::state::{Session, Settings, Way};
+use nkb_adapters::picker::Stance;
 
 /// 2026-12-03.
 const TODAY: i32 = 20_790;
@@ -90,6 +91,9 @@ struct State {
     session: String,
     open: &'static [&'static str],
     shows: &'static str,
+    /// Where "Find a value" stands, when it is open: the text the keys
+    /// pressed in it left.
+    find: Option<String>,
 }
 
 impl State {
@@ -97,6 +101,24 @@ impl State {
         let (names, shortcuts) = self.browser.commands();
         let open = self.open.iter().map(|&fold| fold.to_owned()).collect();
         crate::panel_model(&self.settings, &self.session, names, shortcuts, open, TODAY)
+    }
+
+    fn find_model(&self) -> Option<String> {
+        let finding = self.find.as_ref()?;
+        let (names, shortcuts) = self.browser.commands();
+        Some(crate::find_model(
+            &self.settings,
+            &self.session,
+            finding,
+            names,
+            shortcuts,
+            TODAY,
+        ))
+    }
+
+    /// The panel and the window open over it, as the panel draws them.
+    fn drawn(&self) -> String {
+        format!("{}{}", self.model(), self.find_model().unwrap_or_default())
     }
 }
 
@@ -132,6 +154,26 @@ fn state(
         session: session.to_owned(),
         open,
         shows,
+        find: None,
+    }
+}
+
+/// A state with "Find a value" open over the panel, after `keys` pressed in it,
+/// named as the browser names them.
+fn finding(
+    name: &'static str,
+    browser: Browser,
+    (settings, session): (&str, &str),
+    keys: &[&str],
+    shows: &'static str,
+) -> State {
+    let (kept, now) = (Settings::read(settings), Session::read(session));
+    let stance = keys.iter().fold(Stance::default(), |stance, key| {
+        crate::find::key(&kept, &now, &stance, key, &[], crate::day(TODAY)).stance
+    });
+    State {
+        find: Some(crate::find::write(&stance)),
+        ..state(name, browser, (settings, session), &[], shows)
     }
 }
 
@@ -347,6 +389,34 @@ fn states() -> Vec<State> {
             &[],
             "is not in this version",
         ),
+        finding(
+            "find-opened",
+            firefox,
+            (fresh, &first),
+            &[],
+            "Search values and packs",
+        ),
+        finding(
+            "find-pack-open",
+            firefox,
+            (fresh, &first),
+            &["ArrowRight", "ArrowDown", "ArrowDown"],
+            "\"kind\":\"restart\"",
+        ),
+        finding(
+            "find-query",
+            chrome,
+            (fresh, &first),
+            &["b", "o", "m"],
+            "in its",
+        ),
+        finding(
+            "find-nothing",
+            chrome,
+            (fresh, &first),
+            &["q", "q", "q"],
+            "Nothing matches",
+        ),
     ]
 }
 
@@ -388,14 +458,17 @@ fn file_text(states: &[State]) -> String {
     );
     for state in states {
         let model = ascii(&state.model());
-        if quotes_a_semicolon(&model) {
+        let find = state
+            .find_model()
+            .map_or_else(String::new, |find| format!(", \"find\": {}", ascii(&find)));
+        if quotes_a_semicolon(&model) || quotes_a_semicolon(&find) {
             out.push_str(
                 "  // prose-punctuation-exempt: the pack's own prose, where a semicolon is allowed (D31)\n",
             );
         }
         let _ = writeln!(
             out,
-            "  \"{}\": {{ \"browser\": \"{}\", \"model\": {model} }},",
+            "  \"{}\": {{ \"browser\": \"{}\", \"model\": {model}{find} }},",
             state.name,
             state.browser.word(),
         );
@@ -407,7 +480,7 @@ fn file_text(states: &[State]) -> String {
 #[test]
 fn every_state_holds_the_words_it_is_there_for_and_no_two_are_alike() {
     let all = states();
-    let models: Vec<String> = all.iter().map(State::model).collect();
+    let models: Vec<String> = all.iter().map(State::drawn).collect();
     for (state, model) in all.iter().zip(&models) {
         assert!(
             model.contains(state.shows),

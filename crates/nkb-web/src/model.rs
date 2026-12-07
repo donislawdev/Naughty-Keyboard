@@ -6,6 +6,9 @@
 //! place, so that a band is built where its facts are and written the same
 //! way wherever it is built.
 
+use nkb_adapters::i18n::action_name;
+use nkb_core::hotkeys::HotkeyAction;
+
 use crate::json::{Object, array, texts};
 
 /// How a pill or a sentence is coloured: the risk colour, the colour of a
@@ -333,8 +336,8 @@ impl Said {
 }
 
 /// The whole panel. The list of shortcuts is the browser's own and the
-/// panel's script adds it, so it is `null` here, and so is the button that
-/// opens the values, which is to come.
+/// panel's script adds it, so it is `null` here. The pack's name opens
+/// "Find a value", as a click on it does in the palette.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Model {
     pub title: String,
@@ -349,7 +352,15 @@ impl Model {
     pub fn json(&self) -> String {
         Object::new()
             .text("title", &self.title)
-            .raw("opens", "null")
+            .raw(
+                "opens",
+                &Button::new(
+                    &self.title,
+                    "open-packs",
+                    action_name(HotkeyAction::OpenPacks),
+                )
+                .json(),
+            )
             .text("counter", &self.counter)
             .or_null("next", self.next.as_ref().map(Next::json))
             .raw("last", &self.last.json())

@@ -364,15 +364,25 @@ function onCommand(command, tab) {
 }
 
 /**
- * What the side panel asks for: a press that walks the pack, the way each
- * value meets the field, a Copy the browser refused. The panel types nothing:
- * its press of an action that types says so.
+ * What the side panel asks for: a press that walks the pack, a choice in
+ * "Find a value", the way each value meets the field, a Copy the browser
+ * refused. The panel types nothing: its press of an action that types says so.
  */
 async function fromPanel(message) {
   if (typeof message?.press === "string") {
     const action = message.press;
     await run(action, (nkb, settings, session) =>
       nkb.press_in_panel(settings, session, action, today()));
+    return;
+  }
+  // A choice runs as a press of the window's shortcut does: one that comes
+  // while a press still runs is said and dropped, so it never changes the
+  // pack under a value being typed.
+  const choice = message?.choose;
+  if (typeof choice?.pack === "string") {
+    const value = typeof choice.value === "string" ? choice.value : "";
+    await run("open-packs", (nkb, settings, session) =>
+      JSON.parse(nkb.choose_value(settings, session, choice.pack, value, today())));
     return;
   }
   const nkb = await loadModule();
@@ -392,9 +402,12 @@ ext.commands.onCommand.addListener(onCommand);
 
 // Only the extension's own pages send messages: it lets in no page and no
 // other extension (no `externally_connectable`), and its script in a page
-// sends none.
+// sends none. A page of its own is known by its address, in the side panel
+// and in a tab alike, and the script in a page has the page's address.
+const OWN_PAGES = ext.runtime.getURL("");
+
 ext.runtime.onMessage.addListener((message, sender) => {
-  if (sender.id === ext.runtime.id && !sender.tab) {
+  if (sender.id === ext.runtime.id && String(sender.url ?? "").startsWith(OWN_PAGES)) {
     fromPanel(message).catch((error) => console.error("Naughty Keyboard:", error));
   }
   return false;

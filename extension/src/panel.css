@@ -203,6 +203,11 @@ dd {
   color: var(--ok);
 }
 
+/* Where the tester stands: the pack in use, the value the next press sends. */
+.pill.accent {
+  color: var(--accent);
+}
+
 .kept {
   display: flex;
   flex-direction: column;
@@ -370,8 +375,224 @@ button:focus-visible {
   content: "";
 }
 
-.fold[aria-expanded="false"]::before {
+.fold[aria-expanded="false"]::before,
+.chevron.closed {
   transform: rotate(-90deg);
+}
+
+/* The button that closes a window: a cross drawn as two strokes, in the
+   button's own colour, so cross and frame answer the pointer together. */
+.close {
+  display: grid;
+  place-items: center;
+  padding: var(--space-1);
+}
+
+.close::before,
+.close::after {
+  content: "";
+  grid-area: 1 / 1;
+  width: var(--cross-size);
+  height: var(--cross-stroke);
+  border-radius: var(--cross-stroke);
+  background: currentColor;
+  transform: rotate(45deg);
+}
+
+.close::after {
+  transform: rotate(-45deg);
+}
+
+/* ---- "Find a value" ----------------------------------------------------- */
+
+/* The window over the whole panel: its heading and the query line at the top,
+   the keys it takes at the bottom, and the list scrolling between them, so the
+   line the tester types into never scrolls away. */
+.finder {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+}
+
+/* The query line: the look of a field, the keyboard's mark in the accent. */
+.query {
+  display: flex;
+  padding: var(--space-2);
+  background: var(--surface-sample);
+  border: var(--hairline) solid var(--border);
+  border-radius: var(--radius);
+  font-size: var(--type-body);
+  color: var(--text-primary);
+  cursor: text;
+}
+
+.query:hover {
+  border-color: var(--border-strong);
+}
+
+.query:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+/* What was typed, whole spaces and all. A query longer than the line keeps
+   its end in view, where the caret is. */
+.query .typed {
+  display: flex;
+  justify-content: flex-end;
+  min-width: 0;
+  overflow: hidden;
+  white-space: pre;
+  unicode-bidi: plaintext;
+}
+
+/* An empty query keeps the line one line tall. */
+.query .typed:empty::before {
+  content: "\200b";
+}
+
+.query .caret {
+  flex: none;
+  width: var(--caret-width);
+  background: var(--accent);
+  visibility: hidden;
+}
+
+.query:focus .caret {
+  visibility: visible;
+}
+
+.find-list {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2) calc(var(--space-4) - var(--space-2));
+  overflow-y: auto;
+  border-top: var(--hairline) solid var(--border);
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+.find-list .empty {
+  padding: var(--space-2);
+}
+
+/* One row of the list, in every state, as the program's list draws it:
+
+     pointer here     ground one step brighter
+     pressed          ground one step darker
+     selected         the edge in the accent - the row Enter chooses
+     in use           a pill with the word, never the colour alone
+     cannot be used   faded as a whole, no pointer state
+
+   The fold mark stands in a column of its own beside the name, and what the
+   row says under the name starts under the name. */
+.pick {
+  flex: none;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  row-gap: var(--space-1);
+  align-items: center;
+  padding: var(--space-2);
+  border: var(--hairline) solid transparent;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.pick:hover {
+  background: var(--surface-raised);
+}
+
+.pick:active {
+  background: var(--surface-sample);
+}
+
+.pick.selected {
+  border-color: var(--accent);
+}
+
+.pick.heading,
+.pick.disabled {
+  cursor: default;
+}
+
+.pick.heading:hover,
+.pick.heading:active,
+.pick.disabled:hover,
+.pick.disabled:active {
+  background: none;
+}
+
+/* A heading cannot be chosen either, but it is a label, not a thing that is
+   unavailable, so it is not faded. */
+.pick.disabled:not(.heading) {
+  opacity: var(--alpha-disabled);
+}
+
+.pick > .lead {
+  grid-column: 1;
+  grid-row: 1;
+  margin-inline-end: var(--space-2);
+}
+
+.pick > .line {
+  grid-column: 2;
+}
+
+/* A row under another: one step in from the name of the row it stands under. */
+.pick > .indent {
+  width: calc(var(--fold-column) + var(--space-4));
+}
+
+.pick > .folds {
+  display: flex;
+  justify-content: center;
+  width: var(--fold-column);
+  color: var(--text-secondary);
+}
+
+.pick > .folds:hover {
+  color: var(--accent);
+}
+
+.pick .key {
+  flex: none;
+  color: var(--text-secondary);
+}
+
+/* What a value types, in the typeface of values. */
+.preview {
+  font-size: var(--type-body);
+  color: var(--text-secondary);
+  unicode-bidi: isolate;
+}
+
+/* The keys the window takes, at its bottom on the chrome's ground. */
+.hints {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface-raised);
+  border-top: var(--hairline) solid var(--border);
+  font-size: var(--type-small);
+  color: var(--text-muted);
+}
+
+.hint {
+  display: flex;
+  gap: var(--space-1);
+  white-space: nowrap;
+}
+
+.hint .key {
+  color: var(--text-secondary);
 }
 
 /* ---- the keys ----------------------------------------------------------- */

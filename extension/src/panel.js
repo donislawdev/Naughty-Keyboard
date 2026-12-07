@@ -35,6 +35,14 @@
   let drawn = "";
   // The drawing under way: a later one makes an earlier one stop short.
   let drawing = 0;
+  // What the panel drew last - the two kept texts, the browser's commands and
+  // the model - so a key in "Find a value" is answered and drawn at once,
+  // without a round to the storage. Null while the module did not load.
+  let last = null;
+  // "Find a value" while it is open: where it stands, as the text the module
+  // wrote for it. Null while it is closed. The window starts afresh at every
+  // opening, as the program's does.
+  let finding = null;
 
   let module = null;
   let nkb = null;
@@ -100,24 +108,83 @@
     };
   }
 
+  /**
+   * Draws the panel from what it drew last, with "Find a value" over it while
+   * that is open - at once, for a key or a click in the window.
+   */
+  function redraw() {
+    if (!last) {
+      return;
+    }
+    const find = finding === null ? null : JSON.parse(nkb.find_model(
+      last.settings, last.session, finding, last.names, last.shortcuts, today()));
+    view.render(root, { ...last.model, find }, on);
+  }
+
   async function draw() {
     const mine = ++drawing;
     const commands = await ext.commands.getAll();
-    let model;
+    let read;
     try {
       nkb = await loadModule();
       const { settings, session } = await kept();
-      drawn = session;
-      model = JSON.parse(nkb.panel_model(settings, session,
-        commands.map((command) => command.name),
-        commands.map((command) => command.shortcut ?? ""),
-        state(), today()));
+      const names = commands.map((command) => command.name);
+      const shortcuts = commands.map((command) => command.shortcut ?? "");
+      const model = JSON.parse(nkb.panel_model(settings, session, names, shortcuts, state(), today()));
       model.keys = keys(commands);
+      read = { settings, session, names, shortcuts, model };
     } catch (error) {
-      model = broken(error, commands);
+      if (mine === drawing) {
+        last = null;
+        finding = null;
+        view.render(root, broken(error, commands), on);
+      }
+      return;
     }
     if (mine === drawing) {
-      view.render(root, model, on);
+      drawn = read.session;
+      last = read;
+      redraw();
+    }
+  }
+
+  /**
+   * What a key or a click in "Find a value" came to, `text` as the module
+   * gives it: where the window stands, or that it closed, and a choice for the
+   * background to make. Answers whether the key was the window's.
+   */
+  function acted(text) {
+    const done = JSON.parse(text);
+    finding = done.close ? null : done.finding;
+    if (done.choose) {
+      ask({ choose: done.choose });
+    }
+    redraw();
+    return done.taken;
+  }
+
+  /** What the panel's "Find a value" hears: true when a key was its own. */
+  function inFind(does, value) {
+    if (finding === null || !last) {
+      return false;
+    }
+    switch (does) {
+      case "find-key":
+        return acted(nkb.find_key(last.settings, last.session, finding,
+          String(value?.key ?? ""), value?.modifiers ?? [], today()));
+      case "find-click":
+        acted(nkb.find_click(last.settings, last.session, finding, value, today()));
+        return true;
+      case "find-toggle":
+        finding = nkb.find_toggle(last.settings, last.session, finding, value, today());
+        redraw();
+        return true;
+      case "find-close":
+        finding = null;
+        redraw();
+        return true;
+      default:
+        return false;
     }
   }
 
@@ -159,7 +226,15 @@
   }
 
   function on(does, value) {
+    if (String(does).startsWith("find-")) {
+      return inFind(does, value);
+    }
     switch (does) {
+      case "open-packs":
+        // The pack's name opens "Find a value", on the pack in use.
+        finding = "";
+        redraw();
+        break;
       case "fold-keys":
         open.keys = !open.keys;
         draw();

@@ -104,5 +104,6 @@ with Xvfb, openbox, xdotool and xclip: it opens both browsers on a screen with
 no monitor and presses the shortcuts there - one value of the pack after
 another, then on a second page the walk back and forward through the pack and
 the copy of the report block, which it reads from the system's clipboard - and
-in Chrome reads the panel the presses left and opens and closes it with its
-shortcut. The `extension` job of CI runs all four.
+in Chrome reads the panel the presses left, opens and closes it with its
+shortcut, and types a query into the panel's "Find a value", whose choice is
+the value the next press types. The `extension` job of CI runs all four.

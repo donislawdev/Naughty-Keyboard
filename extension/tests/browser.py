@@ -32,7 +32,12 @@ What it requires:
   in, what the field kept, and the browser, the page and the field by the name
   the page gives it,
 - in Chrome, the panel's counter says where the presses left the pack, and the
-  same shortcut opens the side panel and closes it.
+  same shortcut opens the side panel and closes it,
+- in Chrome, the pack's name in the panel opens "Find a value" with the
+  keyboard on its query line, Escape closes it and gives the keyboard back to
+  the name, and a query typed on the keyboard and Enter make the selected value
+  of another pack the one the next press in a page types - the value read from
+  the pack file by Python.
 
 The many cases of the field adapter run in fields.py, without the extension:
 here the content script runs in the extension's own world, which is what these
@@ -111,16 +116,9 @@ BRANDS = {"chrome": "Chromium", "firefox": "Firefox"}
 
 # ---- the expected values --------------------------------------------------------------
 
-def expected(at=0):
-    """The built-in pack at `at` on the list, the first by default, read the way
-    Python reads TOML: its id, name and version, how many values it holds, and
-    its first values in order - what one press of the shortcut after another
-    types.
-
-    The order of the packs is the list in the adapters' source, the one the
-    extension's module is built from. The values are decoded by `tomllib`, not
-    by the project's own reader, so the two meet only in the file.
-    """
+def built_in():
+    """The ids of the built-in packs, in the order of the list in the adapters'
+    source, the one the extension's module is built from."""
     listing = (ROOT / "crates" / "nkb-adapters" / "src" / "built_in.rs").read_text(encoding="utf-8")
     # An entry stands on one line or, when rustfmt breaks it, over four.
     listed = re.findall(r'\(\s*"([a-z0-9-]+)",\s*include_str!', listing)
@@ -128,9 +126,25 @@ def expected(at=0):
     if len(listed) != files:
         raise NotMeasured("read %d pack names from built_in.rs, but it includes %d pack files"
                           % (len(listed), files))
+    return listed
+
+
+def read_pack(pack_id):
+    """A built-in pack's file, decoded by `tomllib`, not by the project's own
+    reader, so the two meet only in the file."""
+    return tomllib.loads((ROOT / "packs" / (pack_id + ".toml")).read_text(encoding="utf-8"))
+
+
+def expected(at=0):
+    """The built-in pack at `at` on the list, the first by default, read the way
+    Python reads TOML: its id, name and version, how many values it holds, and
+    its first values in order - what one press of the shortcut after another
+    types.
+    """
+    listed = built_in()
     if len(listed) <= at:
         raise NotMeasured("built_in.rs lists %d packs, not %d" % (len(listed), at + 1))
-    pack = tomllib.loads((ROOT / "packs" / (listed[at] + ".toml")).read_text(encoding="utf-8"))
+    pack = read_pack(listed[at])
     values = [value.get("value") for value in pack["values"][:7]]
     if not all(isinstance(value, str) for value in values):
         raise NotMeasured("the first seven values of %s are not all texts" % listed[at])
@@ -520,6 +534,92 @@ def panel_problems(driver, rows):
     return problems
 
 
+# What "Find a value" shows: whether it is open, where the keyboard is, what
+# the query line holds, and the selected row's name and the pack beside it.
+FINDER = """
+const finder = document.querySelector('.finder');
+const row = document.querySelector('.pick.selected');
+const name = row?.querySelector('.name');
+const aside = row ? [...row.querySelectorAll('.small.muted')].pop() : null;
+return {
+  open: Boolean(finder),
+  focused: document.activeElement?.className ?? '',
+  query: document.querySelector('.query .typed')?.textContent ?? null,
+  name: name ? name.textContent : '',
+  aside: aside ? aside.textContent : '',
+  title: document.querySelector('header .title')?.textContent ?? '',
+};
+"""
+
+# The query typed into "Find a value", which finds values of more than one pack.
+QUERY = "bom"
+
+
+def values_named(name):
+    """The built-in values called `name`, as (pack name, value) pairs."""
+    found = []
+    for pack_id in built_in():
+        pack = read_pack(pack_id)
+        found += [(pack["pack"]["name"], value.get("value")) for value in pack["values"]
+                  if value.get("name") == name]
+    return found
+
+
+def value_found(driver, panel, page, keys, log):
+    """"Find a value" in the panel, typed into on the keyboard: the pack's name
+    opens it with the keyboard on its query line, Escape closes it, and a query
+    typed there and Enter make the selected value - of another pack - the one
+    the next press in the page types. What went wrong, one sentence each."""
+    from selenium.webdriver.common.by import By
+
+    driver.get(panel)
+    bring_to_front("Naughty Keyboard")
+    until(lambda: driver.find_elements(By.CSS_SELECTOR, ".opener"))
+    driver.find_element(By.CSS_SELECTOR, ".opener").click()
+    shown = wait_for(lambda: driver.execute_script(FINDER)["focused"], "query")
+    if shown != "query":
+        return ["the pack's name opened no query line with the keyboard: %r"
+                % driver.execute_script(FINDER)]
+    xdo("key", "Escape")
+    still_open = wait_for(lambda: driver.execute_script(FINDER)["open"], False)
+    focus = driver.execute_script(FINDER)["focused"]
+    log("Escape: the window is %s, the keyboard on %r" % ("open" if still_open else "closed", focus))
+    problems = []
+    if still_open or "opener" not in focus:
+        problems.append("Escape left the window %s and the keyboard on %r, not on the pack's name"
+                        % ("open" if still_open else "closed", focus))
+    driver.find_element(By.CSS_SELECTOR, ".opener").click()
+    wait_for(lambda: driver.execute_script(FINDER)["focused"], "query")
+    xdo("type", "--delay", "80", QUERY)
+    typed = wait_for(lambda: driver.execute_script(FINDER)["query"], QUERY)
+    chosen = driver.execute_script(FINDER)
+    log("typed %r: the query line holds %r, %r selected in %r"
+        % (QUERY, typed, chosen["name"], chosen["aside"]))
+    if typed != QUERY:
+        return problems + ["the query line holds %r after typing %r" % (typed, QUERY)]
+    named = values_named(chosen["name"])
+    if len(named) != 1 or not chosen["aside"].startswith(named[0][0]):
+        return problems + ["the selected row %r in %r is not one value of the packs: %r"
+                           % (chosen["name"], chosen["aside"], named)]
+    pack_name, wanted = named[0]
+    xdo("key", "Return")
+    after = wait_for(lambda: driver.execute_script(FINDER)["title"], pack_name)
+    if after != pack_name or driver.execute_script(FINDER)["open"]:
+        problems.append("after Enter the panel is headed %r, not %r, and the window is %s"
+                        % (after, pack_name, "open" if driver.execute_script(FINDER)["open"] else "closed"))
+    driver.get(page)
+    bring_to_front(TITLE)
+    driver.find_element("id", FIELD_ID).click()
+    driver.execute_script("empty(arguments[0])", FIELD_ID)
+    press(keys, "next-value")
+    got = wait_value(driver, FIELD_ID, wanted)
+    time.sleep(SETTLE)
+    log("Enter, then %s in the page: the field holds %r" % (keys["next-value"], got))
+    if got != wanted:
+        problems.append("after choosing %r the field holds %r, not %r" % (chosen["name"], got, wanted))
+    return problems
+
+
 def side_panels(driver):
     """How many side panels of the extension Chrome holds open: the targets of
     its developer protocol that show the panel's page. A tab is not one of them
@@ -582,7 +682,8 @@ def run_chrome(folder, pages, packs, clipboard, log):
         problems += packs_stepped(driver, keys, pack, second, log)
         problems += panel_toggles(driver, keys, log)
         # The walk ended on the first value: the panel reads what the
-        # background kept of the presses in the pages.
+        # background kept of the presses in the pages. "Find a value" comes
+        # after it, since its choice moves the tester to another pack.
         counter = "1 / %d" % pack["total"]
         heading = panel_heading(driver, panel, [pack["name"], counter])
         log("panel after the presses: %r" % heading)
@@ -597,6 +698,9 @@ def run_chrome(folder, pages, packs, clipboard, log):
         LIVE_PANEL.parent.mkdir(parents=True, exist_ok=True)
         driver.save_screenshot(str(LIVE_PANEL))
         log("the panel after the presses: %s" % LIVE_PANEL)
+        problems = value_found(driver, panel, pages[1], keys, log)
+        if problems:
+            raise Red("\n  ".join(problems))
     finally:
         driver.quit()
         shutil.rmtree(profile, ignore_errors=True)
