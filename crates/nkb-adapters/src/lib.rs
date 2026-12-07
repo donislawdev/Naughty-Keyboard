@@ -20,7 +20,13 @@ pub mod i18n;
 pub mod keyboard;
 pub mod pack_folder;
 pub mod portal_entry;
+// The value window's list - the packs, the query and the selected row - and
+// the query line typed without a text field (`OBS-145`). No toolkit in them,
+// so the palette's window and the extension's panel draw what one picker
+// decides, tested without a window (GUI rule 15, `D209`).
+pub mod picker;
 pub mod portal_shortcuts;
+pub mod query;
 pub(crate) mod read_pack;
 pub mod report_text;
 pub mod screens;

@@ -60,8 +60,8 @@ use crate::live::{Command, InUse, in_use_now};
 use crate::on_request::{self, Later, Ready, Requested};
 use crate::pack_folders::HandedOver;
 use crate::packs::{Keyboard, SystemKeyboard, build_before_the_loop, forget_held_modifiers};
-use crate::query::{KeyPress, Pressed};
 use crate::{HintRow, LimitWindow, PickRow};
+use nkb_adapters::query::{KeyPress, Pressed};
 
 /// The number the tester typed in the value window's search, for this window
 /// to open with as the most (`D178`). Taken at the opening it was left for.

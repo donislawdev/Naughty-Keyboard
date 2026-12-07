@@ -16,7 +16,7 @@ use crate::{KeyLines, SentValue};
 
 /// The line a preview draws - one function for every window, and for the
 /// browser extension's panel.
-pub(crate) use nkb_adapters::i18n::preview_line;
+use nkb_adapters::i18n::preview_line;
 
 use super::*;
 

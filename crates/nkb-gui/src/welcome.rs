@@ -48,9 +48,9 @@ use slint::{ComponentHandle, ModelRc, VecModel};
 use crate::focus::{HANDLE_WAIT, POLL, window_handle};
 use crate::live::{Command, InUse, in_use_now};
 use crate::packs::{Keyboard, build_before_the_loop, forget_held_modifiers};
-use crate::query::Pressed;
 use crate::trial::{Trial, TrialKey};
 use crate::{HintRow, WelcomeWindow};
+use nkb_adapters::query::Pressed;
 
 /// The welcome window and the box in it.
 pub struct Welcome {

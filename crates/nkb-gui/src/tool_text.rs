@@ -27,7 +27,7 @@ use nkb_core::graphemes::last_cluster_start;
 use nkb_core::inspect::Item;
 use nkb_core::preview::{PREVIEW_LIMIT, shown};
 
-use crate::query::{KeyPress, is_shortcut, is_typed_text};
+use nkb_adapters::query::{KeyPress, is_shortcut, is_typed_text};
 
 /// The most items a box holds: 65 536, as much as a field of 64 Ki
 /// characters takes.

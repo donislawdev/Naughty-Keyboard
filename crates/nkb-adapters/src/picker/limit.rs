@@ -14,8 +14,8 @@
 //! words find: a tester typing the first letters of a pack's name must not
 //! have Enter open this window instead.
 
-use nkb_adapters::boundary_text::set_name;
-use nkb_adapters::i18n::{self, LimitLabel};
+use crate::boundary_text::set_name;
+use crate::i18n::{self, LimitLabel};
 use nkb_core::boundary::{Limit, Unit};
 
 use super::{Haystack, Row, RowKind};

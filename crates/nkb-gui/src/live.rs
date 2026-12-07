@@ -150,7 +150,6 @@ use made::{in_play, publish};
 use memory::Memory;
 use presses::{PaletteShortcuts, between_presses};
 use recent::{after_press, carry_out_noting, keep_recent};
-pub(crate) use view::preview_line;
 use view::*;
 pub use view::{
     Legend, View, clearing_command, label_arrows, label_switches, legend, route_command,

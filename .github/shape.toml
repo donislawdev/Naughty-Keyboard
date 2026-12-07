@@ -127,9 +127,12 @@ near = 13
 # went from nkb-app/src/advance_sequence.rs to advance_sequence/classify.rs beside
 # the sentences it goes with, and nkb-gui/src/live.rs is the largest. 2112 on
 # 2026-12-03, when a type only its tests read left the imports of live.rs for
-# its test module, as the preview line went to the words of the palette.
+# its test module, as the preview line went to the words of the palette. 2111
+# on 2026-12-07, when the value window's picker went from nkb-gui to
+# nkb-adapters for the browser extension, and live.rs no longer hands it the
+# preview line.
 [files.rust-whole]
-ceiling = 2112
+ceiling = 2111
 # 5 since 2026-10-10, the owner's choice twice that day: the ceiling came down
 # from 2907 to 2481, 2408, 2407 and 2363 as live.rs moved code into modules, the
 # band came down with it, and it reached advance_sequence.rs, settings_file.rs

@@ -27,7 +27,7 @@ use nkb_adapters::boundary_text::value_name;
 use nkb_adapters::i18n;
 use nkb_core::boundary::{self, BoundaryValue, Limit, LimitProblem, MAX_LIMIT, Unit};
 
-use crate::query::{BACKSPACE, KeyPress, Pressed, is_shortcut};
+use nkb_adapters::query::{BACKSPACE, KeyPress, Pressed, is_shortcut};
 
 /// Which of the two numbers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -1,16 +1,18 @@
 //! Finding a value or a pack: the list, the query and the selected row, with no
 //! window.
 //!
-//! # Why this is not in the view and not in `app`
+//! # Why this is here, and not in a view or in `app`
 //!
-//! Not in the view: which rows match, which one is selected and what Enter
-//! does are decisions, and a view holds layout and bindings only (GUI rules 11
-//! and 15). Here they are tested without a window.
+//! Not in a view: which rows match, which one is selected and what Enter does
+//! are decisions, and a view holds layout and bindings only (GUI rules 11 and
+//! 15). Here they are tested without a window.
 //!
-//! Not in `app`: the command line lists packs (`nkb packs`) but never searches
-//! them, so a use case here would have one caller, and `architektura.md` 8 asks
-//! for a second concrete variant before an extension point is built. If `nkb`
-//! ever grows a search, the filter moves down a layer with its tests.
+//! Here, beside the words its rows are made of (`i18n`), because two windows
+//! draw what it decides: the palette's value window and the side panel of the
+//! browser extension (`D209`). Neither can hold it for the other - the palette
+//! is built on Slint, the panel's module for WebAssembly - and two pickers
+//! would drift apart. Not in `app`: the command line lists packs (`nkb packs`)
+//! but never searches them, and a row is worded, which `app` never is.
 //!
 //! # What the list is made of - a tree of packs (the owner's points 4 to 6)
 //!
@@ -27,7 +29,7 @@
 //! the description in full.
 //!
 //! Each value row says what the value types, in the palette's own preview
-//! (`live::preview_line`, one function for both) - `Kowalski␣`, `255 × "a"` -
+//! (`i18n::preview_line`, one function for both) - `Kowalski␣`, `255 × "a"` -
 //! where until then it said which pack and which position (the owner's point
 //! 5: "what does it do, like the main window shows what goes in"). A value
 //! listed away from its pack - used last, or found - names its pack beside it.
@@ -80,7 +82,7 @@
 
 use std::collections::BTreeSet;
 
-use nkb_adapters::i18n::{self, PacksLabel};
+use crate::i18n::{self, PacksLabel};
 use nkb_app::browse_packs::Listing;
 use nkb_app::ports::SourceError;
 use nkb_core::boundary::Limit;
@@ -307,7 +309,7 @@ impl PackPicker {
     }
 
     /// The picker over packs made into choices already - on the thread that
-    /// read them (`packs/reading.rs`) - as [`PackPicker::new`] opens.
+    /// read them (`nkb-gui/src/packs/reading.rs`) - as [`PackPicker::new`] opens.
     #[must_use]
     pub fn over(choices: PackChoices, in_use: Option<&str>, next: Option<&str>) -> Self {
         let PackChoices { packs, empty } = choices;
@@ -935,7 +937,7 @@ impl PackPicker {
 )]
 mod tests {
     use super::*;
-    use nkb_adapters::{BuiltInCatalogue, TomlPackFormat};
+    use crate::{BuiltInCatalogue, TomlPackFormat};
 
     /// 2026-10-15, so that a `next-date` value previews the same in every run.
     pub(super) const TODAY: Day = Day::from_days_since_1970(20_741);
@@ -944,7 +946,7 @@ mod tests {
     use nkb_core::pack::Risk;
     use nkb_core::preview::preview_of;
 
-    use crate::live::preview_line;
+    use crate::i18n::preview_line;
 
     pub(super) fn key(text: &str) -> KeyPress<'_> {
         KeyPress {

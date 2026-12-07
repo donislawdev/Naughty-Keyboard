@@ -2,7 +2,7 @@
 //! Out of `picker.rs`, which stands at the ceiling of `D113` - moved word for
 //! word.
 
-use nkb_adapters::i18n::MatchPlace;
+use crate::i18n::MatchPlace;
 
 /// What a query is matched in, lower-cased once: the parts a row shows, and
 /// the parts it does not, each under its place (`UX-GUI-008`).
