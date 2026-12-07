@@ -1,6 +1,6 @@
 use super::*;
 use crate::fake_field::FakeField;
-use crate::field::Declared;
+use crate::field::{About, Declared};
 use nkb_core::sequence::Position;
 
 /// 2026-12-03.
@@ -25,6 +25,7 @@ fn press_in_way(field: &FakeField, action: HotkeyAction, session: Session, way: 
             action,
             field,
             page: "a.example/form",
+            browser: "Firefox 161",
             today: TODAY,
         },
     )
@@ -59,14 +60,90 @@ fn a_press_types_the_first_value_and_keeps_its_place_and_its_band() {
     assert!(
         last.shown
             .pills
-            .contains(&Pill::new("cleared first", Tone::Plain)),
+            .contains(&Pill::new("field replaced", Tone::Plain)),
         "{:?}",
         last.shown.pills
     );
-    // The block the shortcut copies is the program's, with the page where the
-    // program names itself.
-    assert!(last.report.starts_with("Value:"), "{}", last.report);
-    assert!(last.report.contains("a.example/form"), "{}", last.report);
+    // The block the shortcut copies is the program's, with the browser, the
+    // page and the field where the program names a window.
+    let report = &last.report;
+    assert!(report.starts_with("Value:"), "{report}");
+    for line in [
+        "Delivery: typed as one edit in place of everything the field held · one input event and no key events",
+        "Kept:     the whole value",
+        "Target:   Firefox 161 · a.example/form · input type=\"text\"",
+    ] {
+        assert!(report.lines().any(|got| got == line), "{line}\n{report}");
+    }
+}
+
+/// A form's field the way a page names it: a label, an `id`, a `name`, a
+/// limit, and a style that shows it in capitals.
+fn email_field() -> FakeField {
+    FakeField {
+        kind: "email",
+        declared: Declared::from(|name| (name == "maxlength").then(|| "5".to_owned())),
+        about: About {
+            tag: "input".to_owned(),
+            label: "Email address".to_owned(),
+            id: "email".to_owned(),
+            name: "user_email".to_owned(),
+            transform: "uppercase".to_owned(),
+        },
+        keeps: |text| Some(text.chars().take(5).collect()),
+        ..FakeField::keeping_all()
+    }
+}
+
+#[test]
+fn the_block_and_the_band_name_the_field_as_the_page_does() {
+    let field = email_field();
+    let session = press_on(&field, HotkeyAction::NextValue, Session::default());
+    let last = session.last.expect("a value");
+    assert_eq!(
+        last.shown.target,
+        "into an email field \"Email address\" on a.example/form"
+    );
+    let notes = last.shown.kept.expect("a verdict").notes;
+    assert!(
+        notes
+            .iter()
+            .any(|note| note.contains("text-transform: uppercase")),
+        "{notes:?}"
+    );
+    let report = &last.report;
+    for line in [
+        "Target:   Firefox 161 · a.example/form · field \"Email address\" · input type=\"email\" id=\"email\" name=\"user_email\" maxlength=\"5\"",
+        "Kept:     5 of 9 UTF-16 units - cut at the limit the field declares · shown with text-transform: uppercase, so the letters on screen may differ from what the field holds",
+    ] {
+        assert!(report.lines().any(|got| got == line), "{line}\n{report}");
+    }
+}
+
+#[test]
+fn a_value_set_rather_than_typed_says_so_in_the_block_and_earns_no_replaced_pill() {
+    let field = FakeField {
+        kind: "date",
+        set: true,
+        ..FakeField::keeping_all()
+    };
+    let last = press_on(&field, HotkeyAction::NextValue, Session::default())
+        .last
+        .expect("a value");
+    assert!(
+        last.report.lines().any(|line| line
+            == "Delivery: set the way a page's own code sets it, with input and change events - the field takes no typing"),
+        "{}",
+        last.report
+    );
+    assert!(
+        !last
+            .shown
+            .pills
+            .contains(&Pill::new("field replaced", Tone::Plain)),
+        "a set value replaced nothing by typing: {:?}",
+        last.shown.pills
+    );
 }
 
 #[test]
@@ -264,6 +341,7 @@ fn the_way_of_each_value_reaches_the_field() {
             action: HotkeyAction::NextValue,
             field: &field,
             page: "",
+            browser: "",
             today: TODAY,
         },
     );

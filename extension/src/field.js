@@ -1,7 +1,8 @@
 // The field adapter: finds the field the tester is typing into, types a value
 // into it - in place of all it holds, or where its cursor is - and reads back
 // what the field holds, what the page declares about it and what the
-// browser's own checks say.
+// browser's own checks say. Before the value goes in it reads what names the
+// field - its label, its id and name - and the style that changes its letters.
 //
 // Plain DOM and nothing of the extension. The press of the module reaches the
 // field through an object made here (pageField), with the methods the
@@ -225,6 +226,106 @@
     return failed;
   }
 
+  // Elements whose text is what a field holds or code, never a label: left
+  // out of every label, as is every editable element, so a label never
+  // carries what a field holds.
+  const NOT_LABEL = new Set(["input", "textarea", "select", "option", "script", "style"]);
+
+  // Elements a line of text runs on through: "Last <b>na</b>me" is one word.
+  // Every other element is a break, as a block or a <br> is on screen. The
+  // tag says it without asking the page's style, which would cost a layout.
+  const INLINE = new Set([
+    "a", "abbr", "b", "bdi", "bdo", "cite", "code", "data", "dfn", "em", "i", "kbd",
+    "label", "mark", "q", "s", "samp", "small", "span", "strong", "sub", "sup", "time",
+    "u", "var",
+  ]);
+
+  // How much text a label is read to, and how many nodes it is looked for in.
+  // The block and the panel show 120 characters of it, and a page that points
+  // its label at the whole page gets no more read than that.
+  const LABEL_TEXT = 200;
+  const LABEL_NODES = 500;
+  // How many of the ids in aria-labelledby are looked up.
+  const LABEL_IDS = 20;
+
+  /**
+   * The text of `elements`, without the text of any field inside them, read
+   * to LABEL_TEXT characters at most, white space made single spaces. A text
+   * node is read to a few times that and an element to its first LABEL_NODES
+   * children, so a node of megabytes or of a million children costs no more.
+   */
+  function labelText(elements) {
+    let text = "";
+    let nodes = 0;
+    // The nodes still to read, the next one last, and " " where a break goes.
+    const waiting = [...elements].reverse();
+    while (waiting.length > 0 && text.length < LABEL_TEXT && nodes < LABEL_NODES) {
+      const node = waiting.pop();
+      if (node === " ") {
+        text += node;
+        continue;
+      }
+      nodes += 1;
+      // 3 is a text node, 1 an element.
+      if (node.nodeType === 3) {
+        text = (text + node.nodeValue.slice(0, 4 * LABEL_TEXT)).replace(/\s+/g, " ");
+      } else if (node.nodeType === 1 && !NOT_LABEL.has(node.localName) && !node.isContentEditable) {
+        const children = node.childNodes;
+        const inline = INLINE.has(node.localName);
+        if (!inline) {
+          waiting.push(" ");
+        }
+        for (let at = Math.min(children.length, LABEL_NODES) - 1; at >= 0; at -= 1) {
+          waiting.push(children.item(at));
+        }
+        if (!inline) {
+          waiting.push(" ");
+        }
+      }
+    }
+    return text.replace(/\s+/g, " ").trim().slice(0, LABEL_TEXT);
+  }
+
+  /** An attribute's text as a label: its start, white space made single spaces. */
+  function attributeText(text) {
+    return (text ?? "").slice(0, 4 * LABEL_TEXT).replace(/\s+/g, " ").trim();
+  }
+
+  /**
+   * What names the field to a person, the first that says something: the
+   * elements its aria-labelledby points at, its aria-label, its label
+   * elements, its placeholder - the order assistive technology reads them in.
+   */
+  function labelOf(field) {
+    const element = field.element;
+    const root = element.getRootNode();
+    const pointed = (element.getAttribute("aria-labelledby") ?? "")
+      .trim()
+      .split(/\s+/, LABEL_IDS)
+      .filter((id) => id !== "")
+      .map((id) => root.getElementById?.(id))
+      .filter((found) => found && found !== element);
+    const form = field.kind !== "editable";
+    const candidates = [
+      () => labelText(pointed),
+      () => attributeText(element.getAttribute("aria-label")),
+      () => (form ? labelText(element.labels ?? []) : ""),
+      () => (form ? attributeText(element.placeholder) : ""),
+    ];
+    for (const candidate of candidates) {
+      const label = candidate().slice(0, LABEL_TEXT);
+      if (label !== "") {
+        return label;
+      }
+    }
+    return "";
+  }
+
+  /** The style the page gives the field's letters: `uppercase`, `none`. */
+  function transformOf(element) {
+    return element.ownerDocument.defaultView.getComputedStyle(element).textTransform ?? "";
+  }
+
   /** A text as the UTF-16 code units it is made of. */
   function units(text) {
     return Uint16Array.from({ length: text.length }, (_, at) => text.charCodeAt(at));
@@ -274,6 +375,21 @@
       },
       message() {
         return form() ? field.element.validationMessage : "";
+      },
+      tag() {
+        return field.element.localName;
+      },
+      label() {
+        return labelOf(field);
+      },
+      id() {
+        return field.element.id;
+      },
+      name() {
+        return field.element.getAttribute("name") ?? "";
+      },
+      transform() {
+        return transformOf(field.element);
       },
     };
   }

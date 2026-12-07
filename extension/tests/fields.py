@@ -75,6 +75,11 @@ def typed(holds, verdict="identical"):
     return {"heard": True, "verdict": verdict, "holds": holds}
 
 
+def named(label, ident, tag="input", name="", transform="none"):
+    """What names a field: what the adapter reads before the value goes in."""
+    return {"label": label, "id": ident, "tag": tag, "name": name, "transform": transform}
+
+
 def cut(holds, verdict, kept_utf16, inside_grapheme=False, splits_pair=False):
     return {**typed(holds, verdict), "kept_utf16": kept_utf16,
             "inside_grapheme": inside_grapheme, "splits_pair": splits_pair}
@@ -83,14 +88,15 @@ def cut(holds, verdict, kept_utf16, inside_grapheme=False, splits_pair=False):
 # The answers measured in Chrome 158 and Firefox 161 on 2026-12-02, the same in
 # both but where a case says otherwise.
 CASES = [
-    Case("text", KOWALSKI, expect=typed(KOWALSKI)),
+    Case("text", KOWALSKI, expect={**typed(KOWALSKI), **named("Text", "text")}),
     # A field of one line: each line break a space, those at the end gone.
     Case("text", "one\ntwo", expect=typed("one two", "line-breaks-as-spaces")),
     Case("text", "one\r\ntwo\r\n", expect=typed("one two", "line-breaks-as-spaces")),
     Case("text", "\none\n\ntwo\n\n", expect=typed(" one  two", "line-breaks-as-spaces")),
     Case("text", "one\rtwo\u2028three",
          expect=typed("one two\u2028three", "line-breaks-as-spaces")),
-    Case("area", "one\ntwo", expect=typed("one\ntwo")),
+    Case("area", "one\ntwo",
+         expect={**typed("one\ntwo"), **named("Area", "area", tag="textarea")}),
     # A limit keeps a pair whole and may break a cluster.
     Case("five", KOWALSKI, expect=cut("Kowal", "cut-at-limit", 5)),
     Case("three", EMOJI, expect=cut("ab", "cut-at-limit", 2)),
@@ -138,6 +144,22 @@ CASES = [
     # A closed shadow root is closed to the page's world: the content script
     # sees into it, and browser.py presses the shortcut there.
     Case("closed-shadow", KOWALSKI, expect={"refused": "no-field", "holds": "old"}),
+    # What names a field: its label without the text of the fields inside it,
+    # its aria-label, the elements its aria-labelledby points at - never
+    # itself, never an editor - its placeholder, and the style of its letters.
+    Case("labelled", KOWALSKI,
+         expect={**typed(KOWALSKI), **named("Last name", "labelled", name="lastName")}),
+    Case("aria-named", KOWALSKI, expect={**typed(KOWALSKI), **named("Search the site", "aria-named")}),
+    Case("pointed", KOWALSKI, expect={**typed(KOWALSKI), **named("Card number for", "pointed")}),
+    Case("placeheld", KOWALSKI, expect={**typed(KOWALSKI), **named("e.g. 00-950", "placeheld")}),
+    Case("styled", KOWALSKI,
+         expect={**typed(KOWALSKI), **named("Styled", "styled", transform="uppercase")}),
+    Case("notes", KOWALSKI, old=None,
+         expect={**typed("Kowalski\u00a0", "same-after-nfkc"), **named("Notes", "notes", tag="div")}),
+    # A label of a megabyte is read to 200 characters, one behind a hundred
+    # thousand elements not at all: the placeholder names the field.
+    Case("huge-text", KOWALSKI, expect={**typed(KOWALSKI), **named("x" * 200, "huge-text")}),
+    Case("many-children", KOWALSKI, expect={**typed(KOWALSKI), **named("many", "many-children")}),
     # At the cursor: the value goes in between the field's own text, and what
     # the field kept is said of the value alone.
     Case("text", "XY", old="ab", way="insert", at=1, expect=typed("aXYb")),
@@ -158,6 +180,7 @@ def flat(answer):
     outcome = answer["outcome"]
     found = {key: value for key, value in answer.items() if key != "outcome"}
     found.update(outcome)
+    found.update(outcome.get("about", {}))
     found.update(outcome.get("judged", {}))
     kept = found.get("kept")
     if isinstance(kept, dict):

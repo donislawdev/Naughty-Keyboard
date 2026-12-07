@@ -64,6 +64,12 @@ const openRoot = shadowWith("open-host", "open", "<input>");
 const openEditorRoot = shadowWith("open-editor-host", "open", "<div contenteditable='true'>old</div>");
 const closedRoot = shadowWith("closed-host", "closed", "<input>");
 
+// Labels a page could point a field at to make the adapter read without end:
+// a text of a megabyte, and a hundred thousand elements before any text.
+byId("huge-text-label").textContent = "x".repeat(1000000);
+byId("many-children-label").append(
+  ...Array.from({ length: 100000 }, () => document.createElement("i")), "kept out");
+
 const EDITABLE = "old <b>text</b>";
 const EDITOR = "<p>first <span id='inner' tabindex='0'>inner</span></p><p>second</p>";
 
@@ -117,6 +123,14 @@ const targets = {
   slices: () => formField(byId("slices")),
   upper: () => formField(byId("upper")),
   pattern: () => formField(byId("pattern")),
+  labelled: () => formField(byId("labelled")),
+  "aria-named": () => formField(byId("aria-named")),
+  pointed: () => formField(byId("pointed")),
+  placeheld: () => formField(byId("placeheld")),
+  styled: () => formField(byId("styled")),
+  notes: () => editableField(byId("notes"), byId("notes"), "kept out"),
+  "huge-text": () => formField(byId("huge-text")),
+  "many-children": () => formField(byId("many-children")),
   editable: () => editableField(byId("editable"), byId("editable"), EDITABLE),
   inner: () => {
     const field = editableField(null, byId("editor"), EDITOR);

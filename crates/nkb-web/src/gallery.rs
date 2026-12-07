@@ -30,12 +30,13 @@ use nkb_adapters::i18n::browser::Check;
 use nkb_core::hotkeys::{Convention, HotkeyAction, default_bindings};
 
 use crate::fake_field::FakeField;
-use crate::field::Declared;
+use crate::field::{About, Declared};
 use crate::state::{Settings, Way};
 
 /// 2026-12-03.
 const TODAY: i32 = 20_790;
 const PAGE: &str = "https://shop.example/checkout";
+const BROWSER: &str = "Firefox 161";
 const FILE: &str = "states.js";
 const WRITE: &str = "NKB_WRITE_EXTENSION=1 cargo test -p nkb-web --lib gallery";
 
@@ -100,7 +101,14 @@ impl State {
 }
 
 fn press(settings: &str, session: &str, action: HotkeyAction, field: &FakeField) -> String {
-    crate::press_with(settings, session, action.id(), field, PAGE, TODAY)
+    crate::press_with(
+        settings,
+        session,
+        action.id(),
+        field,
+        (PAGE, BROWSER),
+        TODAY,
+    )
 }
 
 /// The session `count` presses of "type the value shown" leave, from the start.
@@ -130,7 +138,18 @@ fn state(
 /// Every state the gallery draws, in the order it draws them.
 fn states() -> Vec<State> {
     let fresh = "";
-    let whole = FakeField::keeping_all();
+    // A form's field as a page names it, so the band and the block show a
+    // label and the attributes a developer finds it by.
+    let whole = FakeField {
+        about: About {
+            tag: "input".to_owned(),
+            label: "Last name".to_owned(),
+            id: "last-name".to_owned(),
+            name: "lastName".to_owned(),
+            transform: String::new(),
+        },
+        ..FakeField::keeping_all()
+    };
     let first = typed(fresh, 1, &whole);
     let third = typed(fresh, 3, &whole);
     let cut = FakeField {
@@ -140,6 +159,10 @@ fn states() -> Vec<State> {
             "required" => Some(String::new()),
             _ => None,
         }),
+        about: About {
+            transform: "uppercase".to_owned(),
+            ..whole.about.clone()
+        },
         ..FakeField::keeping_all()
     };
     let password = FakeField {

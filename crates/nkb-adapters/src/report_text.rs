@@ -46,6 +46,10 @@ use nkb_core::text::escaped_prose;
 
 use crate::i18n::{fill, shape_line, substitution_names};
 
+mod browser;
+
+pub use browser::{InBrowser, PageElement, Put};
+
 /// The report block in English, ready to paste.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct EnglishReport;
@@ -66,8 +70,12 @@ pub enum ReportLabel {
     Unicode,
     Shape,
     Size,
-    /// Only when the value arrived in part.
+    /// Only when the value arrived in part - and always from the browser
+    /// extension, which presses no key.
     Delivery,
+    /// Only from the browser extension: what the field kept of the value,
+    /// read back after it went in (`D209`).
+    Kept,
     Breaks,
     Expected,
     Target,
@@ -84,6 +92,7 @@ fn pattern_report_label(label: ReportLabel) -> &'static str {
         ReportLabel::Shape => "Shape:",
         ReportLabel::Size => "Size:",
         ReportLabel::Delivery => "Delivery:",
+        ReportLabel::Kept => "Kept:",
         ReportLabel::Breaks => "Breaks:",
         ReportLabel::Expected => "Expected:",
         ReportLabel::Target => "Target:",
@@ -172,6 +181,41 @@ pub enum ReportPhrase {
     MayBeAltered,
     /// This program and its version.
     Tool,
+    /// The same, for the browser extension (`D209`).
+    ToolExtension,
+    /// The page in the browser extension's `Target:` line, when the browser
+    /// gave none. The phrases from here to the end are the extension's lines,
+    /// which [`InBrowser`] says (`D209`, plan 3.1).
+    BrowserPageUnnamed,
+    BrowserLabelled,
+    /// How the browser extension put a value in: one edit of the browser,
+    /// never a key, so an application that checks every keystroke meets it
+    /// the way it meets a paste.
+    BrowserInPlaceOfAll,
+    BrowserAtCursor,
+    BrowserSet,
+    BrowserHeard,
+    BrowserNotHeard,
+    /// What the field kept, one phrase for each verdict of `nkb_core::kept`.
+    KeptIdentical,
+    KeptCutAtLimit,
+    KeptSameAfterNfc,
+    KeptSameAfterNfkc,
+    KeptWhiteSpaceAtEnds,
+    KeptInvisible,
+    KeptLineBreaksAsSpaces,
+    KeptEmpty,
+    KeptCut,
+    KeptDifferent,
+    /// A password field, which the extension never reads.
+    KeptNotRead,
+    KeptInsideCharacter,
+    KeptSplitsPair,
+    /// The browser's own checks that fail, by the names of their flags.
+    KeptFails,
+    /// The page's style shows the field's letters otherwise than it holds
+    /// them.
+    KeptTransformed,
 }
 
 fn pattern_report_phrase(phrase: ReportPhrase) -> &'static str {
@@ -223,6 +267,49 @@ fn pattern_report_phrase(phrase: ReportPhrase) -> &'static str {
             "the system's text substitutions were on and may have changed the value: {what}"
         }
         ReportPhrase::Tool => "Naughty Keyboard {version}",
+        ReportPhrase::ToolExtension => "Naughty Keyboard {version}, browser extension",
+        ReportPhrase::BrowserPageUnnamed => "a page the browser did not name",
+        ReportPhrase::BrowserLabelled => "field \"{label}\"",
+        ReportPhrase::BrowserInPlaceOfAll => {
+            "typed as one edit in place of everything the field held"
+        }
+        ReportPhrase::BrowserAtCursor => {
+            "typed as one edit at the cursor, beside what the field held"
+        }
+        ReportPhrase::BrowserSet => {
+            "set the way a page's own code sets it, with input and change events - the field takes no typing"
+        }
+        ReportPhrase::BrowserHeard => "one input event and no key events",
+        ReportPhrase::BrowserNotHeard => "no key events, and the page heard no input event",
+        ReportPhrase::KeptIdentical => "the whole value",
+        ReportPhrase::KeptCutAtLimit => {
+            "{kept} of {sent} UTF-16 units - cut at the limit the field declares"
+        }
+        ReportPhrase::KeptSameAfterNfc => {
+            "the value in another Unicode form - the same after NFC, in other code points"
+        }
+        ReportPhrase::KeptSameAfterNfkc => "a folded form of the value - the same only after NFKC",
+        ReportPhrase::KeptWhiteSpaceAtEnds => {
+            "the value without some of the white space at its start or end"
+        }
+        ReportPhrase::KeptInvisible => {
+            "the value without some of its characters that cannot be seen"
+        }
+        ReportPhrase::KeptLineBreaksAsSpaces => {
+            "the value on one line - its line breaks became spaces"
+        }
+        ReportPhrase::KeptEmpty => "nothing - the value did not stay in the field",
+        ReportPhrase::KeptCut => {
+            "{kept} of {sent} UTF-16 units - no limit the field declares says why"
+        }
+        ReportPhrase::KeptDifferent => "something other than the value",
+        ReportPhrase::KeptNotRead => "not read - a password field is never read",
+        ReportPhrase::KeptInsideCharacter => "the cut falls inside a character",
+        ReportPhrase::KeptSplitsPair => "the first half of a UTF-16 pair stays without the second",
+        ReportPhrase::KeptFails => "the browser's own checks fail: {checks}",
+        ReportPhrase::KeptTransformed => {
+            "shown with text-transform: {transform}, so the letters on screen may differ from what the field holds"
+        }
     }
 }
 
@@ -262,6 +349,20 @@ const LINE_END: &str = "\n";
 /// pasting into a single-line field must not leave an empty line behind.
 #[must_use]
 pub fn report_text(block: &ReportBlock) -> String {
+    written(block, None)
+}
+
+/// The block of a value the browser extension typed: the program's lines, with
+/// what the extension knows of the page and the field in place of what the
+/// program reads of a window (`D209`, plan 3.1). The labels and their order
+/// are the program's, with `Delivery:` always present - the extension presses
+/// no key - and `Kept:` after it.
+#[must_use]
+pub fn report_text_in_browser(block: &ReportBlock, in_browser: &InBrowser) -> String {
+    written(block, Some(in_browser))
+}
+
+fn written(block: &ReportBlock, in_browser: Option<&InBrowser>) -> String {
     let mut lines: Vec<(ReportLabel, String)> = vec![
         (ReportLabel::Value, reference(block)),
         (ReportLabel::Name, escaped_prose(&block.name)),
@@ -282,13 +383,24 @@ pub fn report_text(block: &ReportBlock) -> String {
             .join(" · "),
         ),
     ]);
-    if let Some(delivery) = delivery(block) {
-        lines.push((ReportLabel::Delivery, delivery));
+    match in_browser {
+        None => {
+            if let Some(delivery) = delivery(block) {
+                lines.push((ReportLabel::Delivery, delivery));
+            }
+        }
+        Some(in_browser) => lines.extend([
+            (ReportLabel::Delivery, browser::delivery(in_browser)),
+            (ReportLabel::Kept, browser::kept(in_browser)),
+        ]),
     }
     lines.extend([
         (ReportLabel::Breaks, given(block.breaks.as_deref())),
         (ReportLabel::Expected, given(block.expected.as_deref())),
-        (ReportLabel::Target, target(block)),
+        (
+            ReportLabel::Target,
+            in_browser.map_or_else(|| target(block), browser::target),
+        ),
         (
             ReportLabel::Session,
             pattern_report_phrase(ReportPhrase::SessionNotRecorded).to_owned(),
@@ -296,7 +408,11 @@ pub fn report_text(block: &ReportBlock) -> String {
         (
             ReportLabel::Tool,
             fill(
-                pattern_report_phrase(ReportPhrase::Tool),
+                pattern_report_phrase(if in_browser.is_some() {
+                    ReportPhrase::ToolExtension
+                } else {
+                    ReportPhrase::Tool
+                }),
                 &[("version", env!("CARGO_PKG_VERSION"))],
             ),
         ),

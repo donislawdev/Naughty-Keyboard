@@ -196,6 +196,13 @@ PAGE_MEMBERS = frozenset({
     "inputMode", "autocomplete", "validity", "valueMissing", "typeMismatch", "patternMismatch",
     "tooLong", "tooShort", "rangeUnderflow", "rangeOverflow", "stepMismatch", "badInput",
     "customError", "validationMessage",
+    # What names the field, read before a value goes in, for the report block
+    # and the panel: its id and name, its label - the elements its
+    # aria-labelledby points at, its aria-label, its label elements, its
+    # placeholder, without the text of any field inside them - and the style
+    # that changes its letters.
+    "getAttribute", "id", "labels", "placeholder", "getElementById", "childNodes", "nodeType",
+    "nodeValue", "item", "getComputedStyle", "textTransform",
     # The extension and its module: the press, over the field the adapter
     # hands it.
     "browser", "chrome", "runtime", "getURL", "arrayBuffer", "then", "press", "pageField",
@@ -203,7 +210,8 @@ PAGE_MEMBERS = frozenset({
     # The scripts' own objects: a field found, a refusal, an error's words.
     "element", "kind", "how", "password", "refused", "message",
     # JavaScript itself.
-    "charCodeAt", "freeze", "from", "has", "includes", "join", "length", "push",
+    "charCodeAt", "filter", "freeze", "from", "has", "includes", "join", "length", "map", "pop",
+    "push", "replace", "reverse", "slice", "split", "trim",
 })
 
 # Ways to reach a member the list cannot see, and names that reach the page or

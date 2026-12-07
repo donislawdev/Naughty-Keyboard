@@ -5,7 +5,7 @@ use std::cell::RefCell;
 
 use nkb_adapters::i18n::browser::{Check, FieldRefusal};
 
-use crate::field::{Declared, Field, Typed};
+use crate::field::{About, Declared, Field, Typed};
 use crate::state::Way;
 
 /// A field that keeps what `keeps` makes of what is typed, says what the page
@@ -24,6 +24,7 @@ pub struct FakeField {
     pub declared: Declared,
     pub failed: Vec<Check>,
     pub message: &'static str,
+    pub about: About,
     pub typed: RefCell<Vec<(String, Way)>>,
 }
 
@@ -39,6 +40,10 @@ impl FakeField {
             declared: Declared::default(),
             failed: Vec::new(),
             message: "",
+            about: About {
+                tag: "input".to_owned(),
+                ..About::default()
+            },
             typed: RefCell::new(Vec::new()),
         }
     }
@@ -80,6 +85,7 @@ impl Field for FakeField {
             declared: self.declared.clone(),
             failed: self.failed.clone(),
             message: self.message.to_owned(),
+            about: self.about.clone(),
         }
     }
 }

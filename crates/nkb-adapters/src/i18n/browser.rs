@@ -30,6 +30,10 @@ use nkb_app::advance_sequence::Message;
 use nkb_core::hotkeys::{Bindings, Convention, HotkeyAction};
 use nkb_core::kept::{Cut, Kept};
 
+mod checks;
+
+pub use checks::{Check, fails};
+
 /// A word or a sentence of the panel that the program does not have.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BrowserLabel {
@@ -37,6 +41,9 @@ pub enum BrowserLabel {
     /// the field holds. The program clears the line first, the extension
     /// selects all the field holds and types over it, so the word is its own.
     ReplaceField,
+    /// The pill of a value typed that way: the program's "cleared first" says
+    /// two steps, and the browser takes one.
+    Replaced,
     ReplaceFieldAction,
     InsertAtCursorAction,
     /// The pills of what the field kept: one for each verdict of
@@ -58,6 +65,9 @@ pub enum BrowserLabel {
     CutSplitsPair,
     /// A page that heard no input event from the edit.
     NotHeard,
+    /// A page whose style shows the field's letters otherwise than it holds
+    /// them.
+    Transformed,
     /// A field of a kind the browser does not type into.
     SetNotTyped,
     /// What the page declares about the field, and the browser's own check.
@@ -95,6 +105,8 @@ pub enum BrowserLabel {
     KindRange,
     /// A kind of field no word above names: the page's own word for it.
     KindOther,
+    /// A field and the label the page gives it.
+    KindLabelled,
     /// The band of the value that went out before the first value, when no
     /// shortcut is set for typing one.
     NoValueYetUnset,
@@ -112,6 +124,7 @@ pub enum BrowserLabel {
 pub(super) fn pattern_browser_label(label: BrowserLabel) -> &'static str {
     match label {
         BrowserLabel::ReplaceField => "Replace the field",
+        BrowserLabel::Replaced => "field replaced",
         BrowserLabel::ReplaceFieldAction => {
             "Type each value in place of everything the field holds"
         }
@@ -137,6 +150,9 @@ pub(super) fn pattern_browser_label(label: BrowserLabel) -> &'static str {
         }
         BrowserLabel::CutSplitsPair => {
             "The field holds the first half of a character's UTF-16 pair without the second."
+        }
+        BrowserLabel::Transformed => {
+            "The page's style shows this field with text-transform: {transform}, so the letters on screen may differ from what it holds."
         }
         BrowserLabel::NotHeard => {
             "The page heard no input event, so its own code may not know the field changed."
@@ -178,6 +194,7 @@ pub(super) fn pattern_browser_label(label: BrowserLabel) -> &'static str {
         BrowserLabel::KindColor => "a color field",
         BrowserLabel::KindRange => "a slider",
         BrowserLabel::KindOther => "a field of type \"{kind}\"",
+        BrowserLabel::KindLabelled => "{field} \"{label}\"",
         BrowserLabel::NoValueYetUnset => {
             "Nothing sent yet. Set a shortcut for \"{action}\" on the browser's page of shortcuts, then put the cursor in any field and press it."
         }
@@ -371,6 +388,19 @@ pub fn cut_notes(cut: &Cut) -> Vec<&'static str> {
     notes
 }
 
+/// The note of a page whose style shows the field's letters otherwise than
+/// it holds them, from the `text-transform` the page gives it. `None` for
+/// `none`, and for nothing read.
+#[must_use]
+pub fn transformed(transform: &str) -> Option<String> {
+    (!transform.is_empty() && transform != "none").then(|| {
+        fill(
+            pattern_browser_label(BrowserLabel::Transformed),
+            &[("transform", &page_text(transform))],
+        )
+    })
+}
+
 /// What the page declares about the field, as one note: `The page declares:
 /// maxlength 50, required`. `items` are the declarations, each already
 /// written as the page's attribute and its value.
@@ -380,103 +410,6 @@ pub fn declares(items: &[String]) -> String {
         pattern_browser_label(BrowserLabel::Declares),
         &[("list", &items.join(", "))],
     )
-}
-
-/// One of the browser's own checks of a field, by the name the browser gives
-/// it (`ValidityState`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Check {
-    ValueMissing,
-    TypeMismatch,
-    PatternMismatch,
-    TooLong,
-    TooShort,
-    RangeUnderflow,
-    RangeOverflow,
-    StepMismatch,
-    BadInput,
-    CustomError,
-}
-
-impl Check {
-    /// Every check, in the order the browser lists them.
-    pub const ALL: [Self; 10] = [
-        Self::ValueMissing,
-        Self::TypeMismatch,
-        Self::PatternMismatch,
-        Self::TooLong,
-        Self::TooShort,
-        Self::RangeUnderflow,
-        Self::RangeOverflow,
-        Self::StepMismatch,
-        Self::BadInput,
-        Self::CustomError,
-    ];
-
-    /// The check the browser names `name`, as the extension's script hands it
-    /// on: the name of the flag of `ValidityState`.
-    #[must_use]
-    pub fn from_name(name: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|check| check.name() == name)
-    }
-
-    /// The browser's name of the check.
-    #[must_use]
-    pub const fn name(self) -> &'static str {
-        match self {
-            Self::ValueMissing => "valueMissing",
-            Self::TypeMismatch => "typeMismatch",
-            Self::PatternMismatch => "patternMismatch",
-            Self::TooLong => "tooLong",
-            Self::TooShort => "tooShort",
-            Self::RangeUnderflow => "rangeUnderflow",
-            Self::RangeOverflow => "rangeOverflow",
-            Self::StepMismatch => "stepMismatch",
-            Self::BadInput => "badInput",
-            Self::CustomError => "customError",
-        }
-    }
-
-    const fn label(self) -> BrowserLabel {
-        match self {
-            Self::ValueMissing => BrowserLabel::CheckValueMissing,
-            Self::TypeMismatch => BrowserLabel::CheckTypeMismatch,
-            Self::PatternMismatch => BrowserLabel::CheckPatternMismatch,
-            Self::TooLong => BrowserLabel::CheckTooLong,
-            Self::TooShort => BrowserLabel::CheckTooShort,
-            Self::RangeUnderflow => BrowserLabel::CheckRangeUnderflow,
-            Self::RangeOverflow => BrowserLabel::CheckRangeOverflow,
-            Self::StepMismatch => BrowserLabel::CheckStepMismatch,
-            Self::BadInput => BrowserLabel::CheckBadInput,
-            Self::CustomError => BrowserLabel::CheckCustomError,
-        }
-    }
-}
-
-/// The browser's own checks that fail on what the field holds, as one note,
-/// with what the browser says of them when it says something. `None` when no
-/// check fails.
-#[must_use]
-pub fn fails(checks: &[Check], message: &str) -> Option<String> {
-    if checks.is_empty() {
-        return None;
-    }
-    let checks = checks
-        .iter()
-        .map(|check| browser_label(check.label()))
-        .collect::<Vec<_>>()
-        .join(", ");
-    Some(if message.is_empty() {
-        fill(
-            pattern_browser_label(BrowserLabel::Fails),
-            &[("checks", &checks)],
-        )
-    } else {
-        fill(
-            pattern_browser_label(BrowserLabel::FailsSaying),
-            &[("checks", &checks), ("message", &page_text(message))],
-        )
-    })
 }
 
 /// A field as the panel names it, from its kind: `an email field`.
@@ -512,12 +445,21 @@ pub fn field_kind(kind: &str) -> String {
     browser_label(label).to_owned()
 }
 
-/// Where the value that went out last was typed: `into an email field on
-/// shop.example/checkout`. `page` is the origin and the path of the page, with
-/// nothing after the path, and empty where the browser gave none.
+/// Where the value that went out last was typed: `into an email field
+/// "Email" on shop.example/checkout`. `label` is the field's label as the page
+/// gives it, empty where it gives none. `page` is the origin and the path of
+/// the page, with nothing after the path, and empty where the browser gave
+/// none.
 #[must_use]
-pub fn typed_into(kind: &str, page: &str) -> String {
-    let field = field_kind(kind);
+pub fn typed_into(kind: &str, label: &str, page: &str) -> String {
+    let field = if label.is_empty() {
+        field_kind(kind)
+    } else {
+        fill(
+            pattern_browser_label(BrowserLabel::KindLabelled),
+            &[("field", &field_kind(kind)), ("label", &page_text(label))],
+        )
+    };
     if page.is_empty() {
         fill(
             pattern_browser_label(BrowserLabel::TypedIntoNoPage),
@@ -667,8 +609,10 @@ mod tests {
             fails(&[Check::TooLong], "").unwrap_or_default(),
             fails(&[Check::TooLong], "Too long.").unwrap_or_default(),
             field_kind("checkbox"),
-            typed_into("email", "a.example/form"),
-            typed_into("email", ""),
+            typed_into("email", "", "a.example/form"),
+            typed_into("email", "", ""),
+            typed_into("email", "Email", "a.example/form"),
+            transformed("uppercase").unwrap_or_default(),
             next_heading(1, 2, Some("Alt+Shift+N")),
             next_heading(1, 2, None),
             next_end_heading(2, Some("Alt+Shift+N")),
@@ -803,10 +747,27 @@ mod tests {
     #[test]
     fn where_the_value_went_names_the_field_and_the_page() {
         assert_eq!(
-            typed_into("email", "shop.example/checkout"),
+            typed_into("email", "", "shop.example/checkout"),
             "into an email field on shop.example/checkout"
         );
-        assert_eq!(typed_into("textarea", ""), "into a text area");
+        assert_eq!(
+            typed_into("email", "Email\naddress", "shop.example/checkout"),
+            "into an email field \"Email\\u000Aaddress\" on shop.example/checkout",
+            "the label is the page's text, escaped"
+        );
+        assert_eq!(typed_into("textarea", "", ""), "into a text area");
+    }
+
+    #[test]
+    fn a_style_that_changes_no_letter_says_nothing() {
+        assert_eq!(transformed("none"), None);
+        assert_eq!(transformed(""), None);
+        assert_eq!(
+            transformed("uppercase").as_deref(),
+            Some(
+                "The page's style shows this field with text-transform: uppercase, so the letters on screen may differ from what it holds."
+            )
+        );
     }
 
     #[test]

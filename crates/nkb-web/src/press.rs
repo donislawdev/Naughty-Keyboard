@@ -24,28 +24,37 @@
 //! What the field kept is compared with the value here, with the comparer of
 //! the core ([`nkb_core::kept`]), and only the verdict is kept: what a field
 //! holds never leaves the press.
+//!
+//! # The report block, from the page
+//!
+//! The loop writes the block through its port of words ([`ReportText`]), as
+//! in the program. The extension's port ([`InPage`]) writes the program's
+//! lines with what the press knows of the page in place of what the program
+//! reads of a window: the browser, the page, the field's label and element,
+//! how the value went in and what the field kept (`D209`, plan 3.1).
 
 use std::cell::RefCell;
 use std::sync::atomic::AtomicBool;
 
 use nkb_adapters::i18n::browser::{
     self, BrowserLabel, FieldRefusal, browser_label, cut_notes, declares, fails, field_refusal,
-    kept_pill, kept_sentence, page_text, typed_into,
+    kept_pill, kept_sentence, page_text, transformed, typed_into,
 };
 use nkb_adapters::i18n::{PaletteLabel, counts, label, preview_line, shape_line, warnings};
-use nkb_adapters::report_text::EnglishReport;
+use nkb_adapters::report_text::{InBrowser, PageElement, Put, report_text, report_text_in_browser};
 use nkb_adapters::{BUILT_IN_PACKS, BuiltInCatalogue, TomlPackFormat};
 use nkb_app::advance_sequence::{AdvanceSequence, Message, Ports, Sent};
 use nkb_app::ports::{
     Availability, Clipboard, ClipboardError, Clock, Delivered, DeliveryError, Following, History,
-    KeystrokeError, KeystrokeSender, Progress, TargetInspector, TargetRef, ValueDelivery, Waiting,
+    KeystrokeError, KeystrokeSender, Progress, ReportText, TargetInspector, TargetRef,
+    ValueDelivery, Waiting,
 };
 use nkb_app::send_value::Clearing;
 use nkb_core::calendar::Day;
 use nkb_core::hotkeys::HotkeyAction;
 use nkb_core::kept::Kept;
 use nkb_core::keys::KeyChord;
-use nkb_core::report::{ControlKind, Target};
+use nkb_core::report::{ControlKind, ReportBlock, Target};
 use nkb_core::text::{SHOWN_NAME, shown_prose};
 
 use crate::field::{Field, Typed, judged};
@@ -232,7 +241,66 @@ pub struct Pressed<'a> {
     pub field: &'a dyn Field,
     /// The page's origin and path, as the background read it from the tab.
     pub page: &'a str,
+    /// The browser and its major version, as the background read them.
+    pub browser: &'a str,
     pub today: Day,
+}
+
+/// The extension's words for the report block: the program's block, with what
+/// the press learned of the page and the field.
+struct InPage<'a> {
+    route: &'a Route<'a>,
+    pressed: &'a Pressed<'a>,
+}
+
+impl ReportText for InPage<'_> {
+    fn report_text(&self, block: &ReportBlock) -> String {
+        // The loop asks for the block only after the field took the value, so
+        // the field's answer is there. Without it, the program's block is
+        // still true of the value.
+        self.route.result.borrow().as_ref().map_or_else(
+            || report_text(block),
+            |result| {
+                report_text_in_browser(block, &in_browser(result, self.route.way, self.pressed))
+            },
+        )
+    }
+}
+
+/// What the block says of the page and the field, from the press.
+fn in_browser(result: &FieldResult, way: Way, pressed: &Pressed<'_>) -> InBrowser {
+    let typed = &result.typed;
+    let about = &typed.about;
+    let attributes = [("id", &about.id), ("name", &about.name)]
+        .into_iter()
+        .filter(|(_, value)| !value.is_empty())
+        .map(|(name, value)| (name, value.clone()))
+        .chain(typed.declared.all.iter().cloned())
+        .collect();
+    InBrowser {
+        browser: pressed.browser.to_owned(),
+        page: pressed.page.to_owned(),
+        element: PageElement {
+            tag: about.tag.clone(),
+            kind: if about.tag == "input" {
+                typed.kind.clone()
+            } else {
+                String::new()
+            },
+            editable: typed.kind == "editable",
+            attributes,
+            label: about.label.clone(),
+        },
+        put: match (typed.set, way) {
+            (true, _) => Put::Set,
+            (false, Way::Replace) => Put::InPlaceOfAll,
+            (false, Way::Insert) => Put::AtCursor,
+        },
+        heard: typed.heard,
+        kept: result.kept,
+        failed: typed.failed.clone(),
+        transform: about.transform.clone(),
+    }
 }
 
 /// One press: the session it leaves, from the settings and the session it
@@ -251,13 +319,17 @@ pub fn press(settings: &Settings, session: Session, pressed: &Pressed<'_>) -> Se
         result: RefCell::new(None),
     };
     let halt = AtomicBool::new(false);
+    let words = InPage {
+        route: &route,
+        pressed,
+    };
     let ports = Ports {
         direct: &route,
         by_clipboard: &Nowhere,
         keys: &Nowhere,
         inspector: &Page(pressed.page),
         clipboard: &Nowhere,
-        report_text: &EnglishReport,
+        report_text: &words,
         progress: &|_| {},
         waiting: &|_| {},
         halt: &halt,
@@ -369,12 +441,15 @@ fn shown(sent: &Sent, result: &FieldResult, way: Way, page: &str) -> SentValue {
     if sent.facts.warnings > 0 {
         pills.push(Pill::new(&warnings(sent.facts.warnings), Tone::Risk));
     }
-    if way == Way::Replace {
-        pills.push(Pill::new(label(PaletteLabel::Cleared), Tone::Plain));
+    if way == Way::Replace && !result.typed.set {
+        pills.push(Pill::new(
+            browser_label(BrowserLabel::Replaced),
+            Tone::Plain,
+        ));
     }
     SentValue {
         name: shown_prose(&sent.facts.name, SHOWN_NAME),
-        target: typed_into(&result.typed.kind, page),
+        target: typed_into(&result.typed.kind, &result.typed.about.label, page),
         preview: pieces(&line),
         facts,
         lines: vec![
@@ -435,6 +510,7 @@ fn kept_shown(result: &FieldResult) -> KeptShown {
         notes.push(declares(&items));
     }
     notes.extend(fails(&typed.failed, &typed.message));
+    notes.extend(transformed(&typed.about.transform));
     KeptShown {
         pill,
         sentence,

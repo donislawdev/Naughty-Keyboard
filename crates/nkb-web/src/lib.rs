@@ -104,7 +104,8 @@ pub fn built_in_value_text(pack: &str, index: u32, today: i32) -> Option<String>
 /// `way` is `replace` or `insert`, as the panel's choice names it, and
 /// another word replaces. The object is `refused` with its `detail` where nothing
 /// takes typing, and otherwise the field's `kind`, `set`, `heard`, `declared`
-/// (each declaration by its name in HTML), `failed`, `message` and `judged`:
+/// (each declaration by its name in HTML), `failed`, `message`, `about` - what
+/// names the field: its `tag`, `label`, `id`, `name` and `transform` - and `judged`:
 /// a `verdict` word - `unread` for a field that is never read - and for a cut
 /// its `kept` and `sent` sizes, `inside_grapheme` and `splits_pair`.
 #[wasm_bindgen]
@@ -124,9 +125,11 @@ fn day(today: i32) -> Day {
 ///
 /// `settings` and `session` are the texts the extension keeps (`state.rs`),
 /// `action` the name of the extension's command, which is the program's name
-/// of the action, and `page` the origin and path of the page, as the
-/// background read them from the tab. A name this version does not know does
-/// nothing: the background sends only names the manifest gives it.
+/// of the action, `page` the origin and path of the page, as the background
+/// read them from the tab, and `browser` the browser and its major version as
+/// the background read them (`Firefox 161`), for the report block. A name this
+/// version does not know does nothing: the background sends only names the
+/// manifest gives it.
 #[wasm_bindgen]
 #[must_use]
 pub fn press(
@@ -135,9 +138,10 @@ pub fn press(
     action: &str,
     field: &PageField,
     page: &str,
+    browser: &str,
     today: i32,
 ) -> String {
-    press_with(settings, session, action, field, page, today)
+    press_with(settings, session, action, field, (page, browser), today)
 }
 
 /// Whether the extension's shortcut `action` types a value into the page's
@@ -154,15 +158,16 @@ pub fn types_a_value(action: &str) -> bool {
 #[wasm_bindgen]
 #[must_use]
 pub fn press_in_panel(settings: &str, session: &str, action: &str, today: i32) -> String {
-    press_with(settings, session, action, &NoPage, "", today)
+    press_with(settings, session, action, &NoPage, ("", ""), today)
 }
 
+/// `at` is the page and the browser, as [`press`] takes them.
 fn press_with(
     settings: &str,
     session: &str,
     action: &str,
     field: &dyn Field,
-    page: &str,
+    at: (&str, &str),
     today: i32,
 ) -> String {
     let found = Session::read(session);
@@ -175,7 +180,8 @@ fn press_with(
         &Pressed {
             action,
             field,
-            page,
+            page: at.0,
+            browser: at.1,
             today: day(today),
         },
     )

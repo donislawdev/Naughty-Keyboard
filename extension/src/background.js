@@ -99,6 +99,34 @@ function pageOf(address) {
   }
 }
 
+let browserName = null;
+
+/**
+ * The browser and its major version, as the report block names them -
+ * `Firefox 161`, `Microsoft Edge 158` - from the browser's own words about
+ * itself, never from a page. Read once. Empty where the browser does not say.
+ */
+function browserNamed() {
+  browserName ??= (async () => {
+    try {
+      if (ext.runtime.getBrowserInfo) {
+        const info = await ext.runtime.getBrowserInfo();
+        return `${info.name} ${String(info.version).split(".")[0]}`;
+      }
+      // Chromium lists a made-up brand to keep sites from trusting the list
+      // ("Not A Brand", spelled a different way in each version), and every
+      // browser built on it lists Chromium too: the one left is its own.
+      const brands = (navigator.userAgentData?.brands ?? [])
+        .filter((each) => !/not.?a.?brand/i.test(each.brand));
+      const own = brands.find((each) => each.brand !== "Chromium") ?? brands[0];
+      return own ? `${own.brand} ${own.version}` : "";
+    } catch {
+      return "";
+    }
+  })();
+  return browserName;
+}
+
 /**
  * The tab the shortcut was pressed in. Both browsers hand it to the listener,
  * and the tab in front of the window in front is the same tab where one does
@@ -153,7 +181,7 @@ async function typedIn(nkb, settings, session, action, tab) {
   try {
     const address = front.url ?? (await ext.tabs.get(front.id)).url ?? "";
     const answer = await inTab(front.id, (...given) => globalThis.nkbField.press(...given),
-      [settings, session, action, pageOf(address), today()]);
+      [settings, session, action, pageOf(address), await browserNamed(), today()]);
     if (typeof answer?.session === "string") {
       return answer.session;
     }

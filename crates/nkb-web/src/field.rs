@@ -62,6 +62,26 @@ pub struct Typed {
     pub failed: Vec<Check>,
     /// What the browser says of them, in the tester's language.
     pub message: String,
+    pub about: About,
+}
+
+/// What the field is called and how the page shows it, read before a value
+/// goes in: the field as the report block and the panel name it (plan 3.1).
+/// Never what the field holds.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct About {
+    /// The element's name in HTML: `input`, `textarea`, or the element a page
+    /// made editable.
+    pub tag: String,
+    /// The field's label as the page gives it: the text of the elements its
+    /// `aria-labelledby` names, its `aria-label`, its `label` elements or its
+    /// `placeholder`, the first that says something.
+    pub label: String,
+    /// Its `id` and `name` attributes, empty where it has none.
+    pub id: String,
+    pub name: String,
+    /// The `text-transform` the page's style gives it.
+    pub transform: String,
 }
 
 /// What the page declares about the field: its attributes, by name.
@@ -153,8 +173,9 @@ pub fn judged(sent: &str, typed: &Typed) -> Option<Kept> {
 ///
 /// `refused` with its `detail` where nothing takes typing, and otherwise
 /// `kind`, `set`, `heard`, `declared` (each declaration by its name in HTML),
-/// `failed`, `message` and `judged` - [`verdict_json`], or the verdict
-/// `unread` for a field that is never read.
+/// `failed`, `message`, `about` - the field's `tag`, `label`, `id`, `name`
+/// and `transform` - and `judged` - [`verdict_json`], or the verdict `unread`
+/// for a field that is never read.
 pub fn tried(field: &dyn Field, text: &str, way: Way) -> String {
     if let Err(refusal) = field.focus() {
         let (word, detail) = word_of(&refusal);
@@ -188,7 +209,19 @@ pub fn tried(field: &dyn Field, text: &str, way: Way) -> String {
         .raw("declared", &declared)
         .raw("failed", &texts(&failed))
         .text("message", &typed.message)
+        .raw("about", &about_json(&typed.about))
         .raw("judged", &judged)
+        .close()
+}
+
+/// What names a field, as JSON text.
+fn about_json(about: &About) -> String {
+    Object::new()
+        .text("tag", &about.tag)
+        .text("label", &about.label)
+        .text("id", &about.id)
+        .text("name", &about.name)
+        .text("transform", &about.transform)
         .close()
 }
 
@@ -318,6 +351,26 @@ extern "C" {
     /// What the browser says of a failed check.
     #[wasm_bindgen(method)]
     fn message(this: &PageField) -> String;
+
+    /// The element's name in HTML.
+    #[wasm_bindgen(method)]
+    fn tag(this: &PageField) -> String;
+
+    /// The field's label, as [`About::label`] says.
+    #[wasm_bindgen(method)]
+    fn label(this: &PageField) -> String;
+
+    /// The field's `id` attribute, empty where it has none.
+    #[wasm_bindgen(method)]
+    fn id(this: &PageField) -> String;
+
+    /// The field's `name` attribute, empty where it has none.
+    #[wasm_bindgen(method)]
+    fn name(this: &PageField) -> String;
+
+    /// The `text-transform` of the field's style.
+    #[wasm_bindgen(method)]
+    fn transform(this: &PageField) -> String;
 }
 
 impl Field for PageField {
@@ -331,6 +384,14 @@ impl Field for PageField {
     }
 
     fn type_text(&self, text: &str, way: Way) -> Typed {
+        // The field as the tester found it, before the value goes in.
+        let about = About {
+            tag: self.tag(),
+            label: self.label(),
+            id: self.id(),
+            name: self.name(),
+            transform: self.transform(),
+        };
         let heard = self.put(text, way == Way::Replace);
         Typed {
             kind: self.kind(),
@@ -348,6 +409,7 @@ impl Field for PageField {
                 .filter_map(Check::from_name)
                 .collect(),
             message: self.message(),
+            about,
         }
     }
 }

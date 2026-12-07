@@ -28,7 +28,9 @@ What it requires:
   back one, skip, start over - each value typed the one the program's sequence
   types, and each press that types nothing leaving the field alone,
 - copy report block puts on the clipboard the block of the value that went out
-  last, read from the X clipboard by `xclip`, not by the browser,
+  last, read from the X clipboard by `xclip`, not by the browser: how it went
+  in, what the field kept, and the browser, the page and the field by the name
+  the page gives it,
 - in Chrome, the panel's counter says where the presses left the pack, and the
   same shortcut opens the side panel and closes it.
 
@@ -100,6 +102,10 @@ FIREFOX_CHOSEN = {"skip-value": "Alt+Shift+K", "copy-report": "Alt+Shift+C"}
 # waits this long for the background to keep what the press left, because a
 # press that comes while the last one still runs is dropped (`W1`).
 SETTLE = 0.8
+
+# The name each browser gives itself in the report block, by the name Selenium
+# gives it. Chrome for Testing lists no brand of its own beside Chromium.
+BRANDS = {"chrome": "Chromium", "firefox": "Firefox"}
 
 
 # ---- the expected values --------------------------------------------------------------
@@ -346,10 +352,10 @@ def second_page(driver, page, keys, values, log):
     return problems
 
 
-def report_copied(driver, keys, clipboard, pack, log):
-    """Copy report block, pressed on the second page: the block of the value
-    the walk typed last, the first of the pack, is what the clipboard holds.
-    What went wrong, one sentence each."""
+def report_copied(driver, keys, clipboard, pack, page, log):
+    """Copy report block, pressed on the second page, `page`: the block of the
+    value the walk typed last, the first of the pack, is what the clipboard
+    holds. What went wrong, one sentence each."""
     driver.find_element("id", FIELD_ID).click()
     clipboard.put("nkb before the report block")
     press(keys, "copy-report")
@@ -359,7 +365,27 @@ def report_copied(driver, keys, clipboard, pack, log):
     time.sleep(SETTLE)
     if got != wanted:
         return ["after %s the clipboard opens with %r, not %r" % (keys["copy-report"], got, wanted)]
-    return []
+    # The value went in whole, typed in place of what the field held, and the
+    # target is the browser as it names itself, the page and the field as the
+    # page names it.
+    dot = " %s " % chr(0xB7)
+    browser = "%s %s" % (BRANDS[driver.capabilities["browserName"]],
+                         driver.capabilities["browserVersion"].split(".")[0])
+    lines = {
+        "Delivery:": "Delivery: typed as one edit in place of everything the field held"
+                     + dot + "one input event and no key events",
+        "Kept:": "Kept:     the whole value",
+        "Target:": "Target:   " + dot.join([browser, page, 'field "Value"',
+                                            'input type="text" id="%s"' % FIELD_ID]),
+    }
+    block = clipboard.read().split("\n")
+    problems = []
+    for label, line in lines.items():
+        got = next((each for each in block if each.startswith(label)), None)
+        log("the block says %r" % got)
+        if got != line:
+            problems.append("the block says %r, not %r" % (got, line))
+    return problems
 
 
 # ---- the panel ------------------------------------------------------------------------
@@ -519,7 +545,7 @@ def run_chrome(folder, pages, pack, clipboard, log):
             raise Red("\n  ".join(problems))
         first_page(driver, pages[0], keys, pack["values"], log)
         problems = second_page(driver, pages[1], keys, pack["values"], log)
-        problems += report_copied(driver, keys, clipboard, pack, log)
+        problems += report_copied(driver, keys, clipboard, pack, pages[1], log)
         problems += panel_toggles(driver, keys, log)
         # The walk ended on the first value: the panel reads what the
         # background kept of the presses in the pages.
@@ -554,7 +580,7 @@ def run_firefox(folder, pages, pack, clipboard, log):
             # page of an extension ("not allowed in this context", Firefox 161).
             first_page(driver, pages[0], keys, pack["values"], log)
             problems = second_page(driver, pages[1], keys, pack["values"], log)
-            problems += report_copied(driver, keys, clipboard, pack, log)
+            problems += report_copied(driver, keys, clipboard, pack, pages[1], log)
             if problems:
                 raise Red("\n  ".join(problems))
         finally:
