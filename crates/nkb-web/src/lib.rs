@@ -44,6 +44,7 @@ mod field;
 mod gallery;
 mod json;
 mod model;
+mod packs;
 mod press;
 mod state;
 mod view;
@@ -151,6 +152,33 @@ pub fn press(
 #[must_use]
 pub fn types_a_value(action: &str) -> bool {
     HotkeyAction::from_id(action).is_some_and(HotkeyAction::types_a_value)
+}
+
+/// Whether the extension's shortcut `action` steps to another pack - "next
+/// pack" and "previous pack" - which changes the settings as well as the
+/// session: its press is [`step_pack`].
+#[wasm_bindgen]
+#[must_use]
+pub fn steps_pack(action: &str) -> bool {
+    HotkeyAction::from_id(action).is_some_and(|action| packs::direction(action).is_some())
+}
+
+/// A press of "next pack" or "previous pack": the settings and the session it
+/// leaves, as JSON text holding the two texts as `settings` and `session`.
+/// The pack one step along the program's list opens from its first value and
+/// is remembered (`D120`). Another action leaves both as they were.
+#[wasm_bindgen]
+#[must_use]
+pub fn step_pack(settings: &str, session: &str, action: &str, today: i32) -> String {
+    let (settings, session) = (Settings::read(settings), Session::read(session));
+    let (settings, session) = match HotkeyAction::from_id(action).and_then(packs::direction) {
+        Some(direction) => packs::step(settings, session, direction, day(today)),
+        None => (settings, session),
+    };
+    json::Object::new()
+        .text("settings", &settings.write())
+        .text("session", &session.write())
+        .close()
 }
 
 /// A press from the panel, with no page behind it: walking the pack, starting
@@ -388,6 +416,32 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn a_step_answers_with_both_texts_and_another_action_changes_neither() {
+        assert!(steps_pack("next-pack") && steps_pack("previous-pack"));
+        assert!(!steps_pack("next-value") && !steps_pack("no-such-action"));
+        let second = Settings {
+            pack: Some(BUILT_IN_PACKS[1].0.to_owned()),
+            ..Settings::read("")
+        };
+        let stepped = step_pack("", "", "next-pack", A_DAY);
+        assert_eq!(
+            stepped,
+            json::Object::new()
+                .text("settings", &second.write())
+                .text("session", &Session::default().write())
+                .close()
+        );
+        let unchanged = step_pack("", "", "next-value", A_DAY);
+        assert_eq!(
+            unchanged,
+            json::Object::new()
+                .text("settings", &Settings::read("").write())
+                .text("session", &Session::default().write())
+                .close()
+        );
     }
 
     #[test]

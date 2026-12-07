@@ -78,6 +78,22 @@ async function keepSession(session) {
 }
 
 /**
+ * Keeps what a press left: the session, or - for a press that changed what
+ * the extension remembers, a step to another pack - the settings and the
+ * session together.
+ */
+async function keepLeft(left) {
+  if (typeof left === "string") {
+    await keepSession(left);
+    return;
+  }
+  await Promise.all([
+    ext.storage.local.set({ [SETTINGS]: left.settings }),
+    keepSession(left.session),
+  ]);
+}
+
+/**
  * The page as the report block names it: its address without the query and
  * the fragment, which may hold what the tester typed, and without a name and
  * password. Nothing where the browser gives no address, and only the scheme of
@@ -244,13 +260,20 @@ async function reportCopied(nkb, settings, session) {
   return failed ? nkb.report_failed(said, failed) : said;
 }
 
-/** The session one press of the shortcut `action` leaves, from the tab `tab`. */
+/**
+ * What one press of the shortcut `action` leaves, from the tab `tab`: the
+ * session, or the settings and the session of a step to another pack.
+ */
 async function pressed(nkb, settings, session, action, tab) {
   if (action === "copy-report") {
     return reportCopied(nkb, settings, session);
   }
   if (nkb.types_a_value(action)) {
     return typedIn(nkb, settings, session, action, tab);
+  }
+  // The pack is remembered, so a step changes the settings as well.
+  if (nkb.steps_pack(action)) {
+    return JSON.parse(nkb.step_pack(settings, session, action, today()));
   }
   // Walking the pack and starting it over need no page.
   return nkb.press_in_panel(settings, session, action, today());
@@ -261,8 +284,8 @@ async function pressed(nkb, settings, session, action, tab) {
 let busy = false;
 
 /**
- * Runs one press, `press(nkb, settings, session)`, and keeps the session it
- * leaves - or says `action` came while the last press still ran.
+ * Runs one press, `press(nkb, settings, session)`, and keeps what it leaves -
+ * or says `action` came while the last press still ran.
  */
 async function run(action, press) {
   const nkb = await loadModule();
@@ -274,7 +297,7 @@ async function run(action, press) {
   busy = true;
   try {
     const { settings, session } = await kept();
-    await keepSession(await press(nkb, settings, session));
+    await keepLeft(await press(nkb, settings, session));
   } finally {
     busy = false;
   }

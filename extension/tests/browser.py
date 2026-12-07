@@ -93,6 +93,7 @@ INSECURE_HOST = "nkb.test"
 LETTERS = {
     "next-value": "N", "previous-value": "P", "repeat-last": "R", "skip-value": "S",
     "back-one-value": "A", "restart-pack": "0", "copy-report": "B", "toggle-visibility": "H",
+    "next-pack": "X", "previous-pack": "Z",
 }
 # Firefox opens its History and Bookmarks menus on `Alt+Shift+S` and `B`, and
 # the command never fires (build.py): a tester gives these two other keys.
@@ -110,23 +111,29 @@ BRANDS = {"chrome": "Chromium", "firefox": "Firefox"}
 
 # ---- the expected values --------------------------------------------------------------
 
-def expected():
-    """The first built-in pack, read the way Python reads TOML: its id, name and
-    version, how many values it holds, and its first values in order - what one
-    press of the shortcut after another types.
+def expected(at=0):
+    """The built-in pack at `at` on the list, the first by default, read the way
+    Python reads TOML: its id, name and version, how many values it holds, and
+    its first values in order - what one press of the shortcut after another
+    types.
 
     The order of the packs is the list in the adapters' source, the one the
     extension's module is built from. The values are decoded by `tomllib`, not
     by the project's own reader, so the two meet only in the file.
     """
     listing = (ROOT / "crates" / "nkb-adapters" / "src" / "built_in.rs").read_text(encoding="utf-8")
-    first = re.search(r'\("([a-z0-9-]+)",\s*include_str!', listing)
-    if not first:
-        raise NotMeasured("no pack found in built_in.rs")
-    pack = tomllib.loads((ROOT / "packs" / (first.group(1) + ".toml")).read_text(encoding="utf-8"))
+    # An entry stands on one line or, when rustfmt breaks it, over four.
+    listed = re.findall(r'\(\s*"([a-z0-9-]+)",\s*include_str!', listing)
+    files = listing.count('include_str!("../../../packs/')
+    if len(listed) != files:
+        raise NotMeasured("read %d pack names from built_in.rs, but it includes %d pack files"
+                          % (len(listed), files))
+    if len(listed) <= at:
+        raise NotMeasured("built_in.rs lists %d packs, not %d" % (len(listed), at + 1))
+    pack = tomllib.loads((ROOT / "packs" / (listed[at] + ".toml")).read_text(encoding="utf-8"))
     values = [value.get("value") for value in pack["values"][:7]]
     if not all(isinstance(value, str) for value in values):
-        raise NotMeasured("the first seven values of %s are not all texts" % first.group(1))
+        raise NotMeasured("the first seven values of %s are not all texts" % listed[at])
     return {"id": pack["pack"]["id"], "name": pack["pack"]["name"], "version": pack["pack"]["version"],
             "total": len(pack["values"]), "values": values,
             "ids": [value["id"] for value in pack["values"][:7]]}
@@ -388,6 +395,31 @@ def report_copied(driver, keys, clipboard, pack, page, log):
     return problems
 
 
+def packs_stepped(driver, keys, first, second, log):
+    """Next pack and previous pack, pressed on the second page. Each opens its
+    pack from the first value, so the press after it types that value: the
+    second pack's after a step forward, and the first pack's from its start
+    after a step back, though the walk left that pack further on. What went
+    wrong, one sentence each."""
+    problems = []
+    for action, pack in (("next-pack", second), ("previous-pack", first)):
+        before = field_value(driver, FIELD_ID)
+        press(keys, action)
+        time.sleep(SETTLE)
+        if field_value(driver, FIELD_ID) != before:
+            problems.append("%s typed into the field" % keys[action])
+        driver.execute_script("empty(arguments[0])", FIELD_ID)
+        press(keys, "next-value")
+        wanted = pack["values"][0]
+        got = wait_value(driver, FIELD_ID, wanted)
+        time.sleep(SETTLE)
+        log("%s, then %s: the field holds %r" % (keys[action], keys["next-value"], got))
+        if got != wanted:
+            problems.append("after %s the field holds %r, not %r, the first value of %s"
+                            % (keys[action], got, wanted, pack["id"]))
+    return problems
+
+
 # ---- the panel ------------------------------------------------------------------------
 
 def panel_rows(driver, address):
@@ -518,7 +550,8 @@ def panel_toggles(driver, keys, log):
 
 # ---- the runs -------------------------------------------------------------------------
 
-def run_chrome(folder, pages, pack, clipboard, log):
+def run_chrome(folder, pages, packs, clipboard, log):
+    pack, second = packs
     profile = tempfile.mkdtemp(prefix="nkb-ext-chrome-")
     try:
         driver = chrome(folder, profile, ["--host-resolver-rules=MAP %s 127.0.0.1" % INSECURE_HOST])
@@ -546,6 +579,7 @@ def run_chrome(folder, pages, pack, clipboard, log):
         first_page(driver, pages[0], keys, pack["values"], log)
         problems = second_page(driver, pages[1], keys, pack["values"], log)
         problems += report_copied(driver, keys, clipboard, pack, pages[1], log)
+        problems += packs_stepped(driver, keys, pack, second, log)
         problems += panel_toggles(driver, keys, log)
         # The walk ended on the first value: the panel reads what the
         # background kept of the presses in the pages.
@@ -568,7 +602,8 @@ def run_chrome(folder, pages, pack, clipboard, log):
         shutil.rmtree(profile, ignore_errors=True)
 
 
-def run_firefox(folder, pages, pack, clipboard, log):
+def run_firefox(folder, pages, packs, clipboard, log):
+    pack, second = packs
     work = tempfile.mkdtemp(prefix="nkb-ext-firefox-")
     try:
         driver, addon = firefox(folder, work, {"network.dns.localDomains": INSECURE_HOST},
@@ -581,6 +616,7 @@ def run_firefox(folder, pages, pack, clipboard, log):
             first_page(driver, pages[0], keys, pack["values"], log)
             problems = second_page(driver, pages[1], keys, pack["values"], log)
             problems += report_copied(driver, keys, clipboard, pack, pages[1], log)
+            problems += packs_stepped(driver, keys, pack, second, log)
             if problems:
                 raise Red("\n  ".join(problems))
         finally:
@@ -601,7 +637,7 @@ def main(argv=None):
     if not sys.platform.startswith("linux"):
         print("NOT MEASURED: this test needs Linux, with Xvfb, openbox, xdotool and xclip")
         return 2
-    pack = expected()
+    packs = (expected(), expected(1))
     processes = start_screen()
     server = serve()
     port = server.server_address[1]
@@ -614,7 +650,7 @@ def main(argv=None):
             def log(line, browser=browser):
                 print("%s: %s" % (browser, line), flush=True)
             try:
-                RUNS[browser](args.extension / browser, pages, pack, clipboard, log)
+                RUNS[browser](args.extension / browser, pages, packs, clipboard, log)
                 log("PASS")
             except Red as red:
                 log("FAIL: %s" % red)
