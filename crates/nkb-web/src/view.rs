@@ -144,19 +144,6 @@ fn next_band(advance: &AdvanceSequence, shortcuts: &Shortcuts) -> Option<Next> {
                     .map(|half| Pill::new(pair_half(*half), Tone::Plain)),
             );
             let (line, elided) = preview_line(&preview);
-            let mut lines = Vec::new();
-            lines.extend(
-                sequence
-                    .previous_index()
-                    .zip(shortcuts.of(HotkeyAction::PreviousValue))
-                    .map(|(index, shortcut)| previous_line(index, shortcut)),
-            );
-            lines.extend(
-                sequence
-                    .repeat_index()
-                    .zip(shortcuts.of(HotkeyAction::RepeatLast))
-                    .map(|(index, shortcut)| repeat_line(index, shortcut)),
-            );
             let mut copy = Button::new(
                 label(PaletteLabel::Copy),
                 "copy-next",
@@ -176,11 +163,25 @@ fn next_band(advance: &AdvanceSequence, shortcuts: &Shortcuts) -> Option<Next> {
                     .as_deref()
                     .map(|breaks| shown_prose(breaks, SHOWN_EXPLANATION))
                     .unwrap_or_default(),
-                lines,
             };
             (next_heading(index, total, typing), Some(value))
         }
     };
+    // The core says what each shortcut would type, at the end of a pack too,
+    // and a shortcut the tester has not set gets no line.
+    let lines = [
+        sequence
+            .previous_index()
+            .zip(shortcuts.of(HotkeyAction::PreviousValue))
+            .map(|(index, shortcut)| previous_line(index, shortcut)),
+        sequence
+            .repeat_index()
+            .zip(shortcuts.of(HotkeyAction::RepeatLast))
+            .map(|(index, shortcut)| repeat_line(index, shortcut)),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
     let (back, skip) = sequence.arrow_targets();
     Some(Next {
         heading,
@@ -201,6 +202,7 @@ fn next_band(advance: &AdvanceSequence, shortcuts: &Shortcuts) -> Option<Next> {
             true,
         ),
         value,
+        lines,
     })
 }
 
@@ -371,10 +373,10 @@ mod tests {
             (next.back.does, next.skip.does),
             ("back-one-value", "skip-value")
         );
+        // The repeat shortcut is not set, so its line is not there.
+        assert_eq!(next.lines, ["Alt+Shift+P goes back and types value 1"]);
         let value = next.value.expect("a value");
         assert_eq!(value.name, "A single space");
-        // The repeat shortcut is not set, so its line is not there.
-        assert_eq!(value.lines, ["Alt+Shift+P goes back and types value 1"]);
         assert_eq!(value.copy.value.as_deref(), Some("whitespace/space-only"));
         assert_eq!(model.choices[0].chosen, 1);
         assert!(model.said.is_empty());
@@ -408,6 +410,30 @@ mod tests {
         assert!(next.value.is_none());
         assert_eq!(next.skip.label, "1");
         assert_eq!(next.back.label, total.to_string());
+        assert!(next.lines.is_empty(), "no shortcut set, nothing to name");
+        // With its shortcuts set, the band at the end still says what stepping
+        // back and repeating type: the pack's last two values.
+        let set = Shortcuts::from(
+            &["previous-value", "repeat-last"].map(str::to_owned),
+            &["Alt+Shift+P", "Alt+Shift+R"].map(str::to_owned),
+        );
+        let end_set = model(
+            &settings(),
+            &at(Position::Exhausted {
+                total,
+                warned: false,
+            }),
+            &set,
+            PanelState::default(),
+            TODAY,
+        );
+        assert_eq!(
+            end_set.next.expect("a band").lines,
+            [
+                format!("Alt+Shift+P goes back and types value {}", total - 1),
+                format!("Alt+Shift+R types value {total} again"),
+            ]
+        );
         // A fresh pack cannot step back, and says how to type its first value.
         let fresh_next = fresh.next.expect("a band");
         assert!(!fresh_next.back.enabled);

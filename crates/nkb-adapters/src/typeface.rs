@@ -1,8 +1,12 @@
-//! What the typeface this binary carries draws on its own - `D52`, point 1.
+//! What the typeface the palette and the extension's panel carry draws on its
+//! own - `D52`, point 1.
 //!
-//! The table is DATA about a file under `ui/fonts/`, which is why it lives in
-//! the crate that ships that file. The rule that reads it is `nkb_core::typeface`,
-//! which never learns where the table came from.
+//! The table is DATA about `crates/nkb-gui/ui/fonts/DejaVuSansMono.ttf`, the
+//! one file both carry: the palette builds it in, and the extension's build
+//! copies it next to the panel. So the table lives here, in the crate both of
+//! them reach, while its oracle test stays with the palette, whose toolkit
+//! brings the font reader it asks. The rule that reads the table is
+//! `nkb_core::typeface`, which never learns where the table came from.
 //!
 //! # Why a table in the repository and not one built at compile time
 //!
@@ -20,7 +24,8 @@
 //! - it is the same shape as the grapheme table in `nkb-core` (`D65`), so one
 //!   pattern covers both.
 //!
-//! What stops it drifting is `tests/typeface_guarantee.rs`, for every code point.
+//! What stops it drifting is `crates/nkb-gui/tests/typeface_guarantee.rs`, for
+//! every code point.
 
 use nkb_core::typeface::TypefaceGuarantee;
 

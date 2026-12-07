@@ -32,6 +32,10 @@ pub mod startup;
 pub mod system_folders;
 pub mod team_folder;
 pub mod toml_pack;
+// What the shipped typeface draws by itself (`D52`, `D66`). Here rather than in
+// the core because it is a fact about a file the palette and the extension
+// carry, and the core must not learn where its tables come from.
+pub mod typeface;
 
 pub use boundary_text::EnglishBoundary;
 pub use built_in::BUILT_IN_PACKS;

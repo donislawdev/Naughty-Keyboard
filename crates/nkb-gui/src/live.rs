@@ -93,6 +93,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use nkb_adapters::i18n::PaletteLabel;
+use nkb_adapters::typeface::SHIPPED;
 use nkb_adapters::{
     ClipboardDelivery, DirectInjection, EnglishReport, GlobalShortcuts, PackFolders, SettingsFile,
     SystemClock, TomlPackFormat, default_bindings, i18n, layout_character,
@@ -116,7 +117,6 @@ use slint::{ModelRc, SharedString, VecModel, Weak};
 
 use crate::clipboard::SystemClipboard;
 use crate::focus::{Standing, standing_line};
-use crate::typeface::SHIPPED;
 // The view's own copy of a key: the same two identifiers, as Slint holds them.
 use crate::{HintRow, Marker, Palette, ValueKey as ShownKey};
 

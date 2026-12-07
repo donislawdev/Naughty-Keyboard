@@ -803,7 +803,7 @@
     {
       "id": "M68",
       "why": "the typeface guarantee table promises a code point the typeface does NOT have (U+1D55B) - caught by the skrifa oracle for every code point, and by the render on its own",
-      "file": "crates/nkb-gui/src/typeface/table.rs",
+      "file": "crates/nkb-adapters/src/typeface/table.rs",
       "find": "    (0x1D55A, 0x1D55A),",
       "replace": "    (0x1D55A, 0x1D55B),",
       "test": "the_table_says_exactly_what_the_renderers_own_reading_says",
@@ -3936,7 +3936,7 @@
       "id": "M634",
       "why": "the list of generated files hides a file written by hand - live.rs drops off the file axis",
       "file": "crates/nkb-adapters/tests/shape.rs",
-      "find": "    \"crates/nkb-gui/src/typeface/table.rs\",",
+      "find": "    \"crates/nkb-adapters/src/typeface/table.rs\",",
       "replace": "    \"crates/nkb-gui/src/live.rs\",",
       "test": "every_generated_file_still_says_it_is_generated",
       "runner": "rust:nkb-adapters:shape"

@@ -148,7 +148,6 @@ pub struct NextValue {
     pub preview: Vec<Piece>,
     pub facts: Vec<String>,
     pub breaks: String,
-    pub lines: Vec<String>,
 }
 
 impl NextValue {
@@ -160,19 +159,21 @@ impl NextValue {
             .raw("preview", &array(self.preview.iter().map(Piece::json)))
             .raw("facts", &texts(&self.facts))
             .text("breaks", &self.breaks)
-            .raw("lines", &texts(&self.lines))
             .close()
     }
 }
 
-/// The band of the next value: its heading, the two arrows and the value,
-/// which is not there at the end of a pack.
+/// The band of the next value: its heading, the two arrows, the value, which
+/// is not there at the end of a pack, and what the shortcuts that step back
+/// and repeat would type. Those lines are the band's, not the value's: at the
+/// end of a pack there is still a value behind to go back to and one to repeat.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Next {
     pub heading: String,
     pub back: Button,
     pub skip: Button,
     pub value: Option<NextValue>,
+    pub lines: Vec<String>,
 }
 
 impl Next {
@@ -182,6 +183,7 @@ impl Next {
             .raw("back", &self.back.json())
             .raw("skip", &self.skip.json())
             .or_null("value", self.value.as_ref().map(NextValue::json))
+            .raw("lines", &texts(&self.lines))
             .close()
     }
 }

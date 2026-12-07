@@ -189,6 +189,12 @@ fn states() -> Vec<State> {
         ..FakeField::keeping_all()
     };
     let insert = crate::settings_with_way(fresh, "insert");
+    // A pack whose first value the bundled typeface does not draw by itself.
+    let emoji = Settings {
+        pack: Some("emoji-complex".to_owned()),
+        way: Way::Replace,
+    }
+    .write();
     let copied = crate::press_in_panel(fresh, &first, "copy-report", TODAY);
     let gone = Settings {
         pack: Some("a-pack-of-another-version".to_owned()),
@@ -288,11 +294,20 @@ fn states() -> Vec<State> {
             "\"chosen\":1",
         ),
         state(
+            "typeface-note",
+            firefox,
+            (&emoji, &typed(&emoji, 1, &whole)),
+            &["last"],
+            "not guaranteed by the bundled font: U+1F468",
+        ),
+        state(
             "end-of-pack",
             firefox,
             (fresh, &typed(fresh, 12, &whole)),
             &[],
-            ": end of pack (12/12)",
+            // No value at the end, and still the lines of stepping back and
+            // repeating.
+            r#""value":null,"lines":["Alt+Shift+P goes back and types value 11","Alt+Shift+R types value 12 again"]"#,
         ),
         state(
             "end-of-pack-said",

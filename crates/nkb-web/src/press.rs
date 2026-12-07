@@ -40,8 +40,11 @@ use nkb_adapters::i18n::browser::{
     self, BrowserLabel, FieldRefusal, browser_label, cut_notes, declares, fails, field_refusal,
     kept_pill, kept_sentence, page_text, transformed, typed_into,
 };
-use nkb_adapters::i18n::{PaletteLabel, counts, label, preview_line, shape_line, warnings};
+use nkb_adapters::i18n::{
+    PaletteLabel, counts, label, not_guaranteed, preview_line, shape_line, warnings,
+};
 use nkb_adapters::report_text::{InBrowser, PageElement, Put, report_text, report_text_in_browser};
+use nkb_adapters::typeface::SHIPPED;
 use nkb_adapters::{BUILT_IN_PACKS, BuiltInCatalogue, TomlPackFormat};
 use nkb_app::advance_sequence::{AdvanceSequence, Message, Ports, Sent};
 use nkb_app::ports::{
@@ -56,6 +59,7 @@ use nkb_core::kept::Kept;
 use nkb_core::keys::KeyChord;
 use nkb_core::report::{ControlKind, ReportBlock, Target};
 use nkb_core::text::{SHOWN_NAME, shown_prose};
+use nkb_core::typeface::outside_guarantee;
 
 use crate::field::{Field, Typed, judged};
 use crate::model::{KeptShown, Pill, Said, SentValue, Tone, pieces};
@@ -429,8 +433,12 @@ fn last_sent(
 /// The band of the value that went out, every line finished.
 fn shown(sent: &Sent, result: &FieldResult, way: Way, page: &str) -> SentValue {
     let (line, elided) = preview_line(&sent.facts.preview);
+    // The panel draws the preview in the typeface the palette carries, and
+    // names, as the palette does, what it does not draw by itself - measured on
+    // the line drawn, where an elided character never reaches the screen.
+    let outside = not_guaranteed(&outside_guarantee(&line, &SHIPPED)).unwrap_or_default();
     let shape = shape_line(&sent.facts.shape);
-    let facts = [elided, shape]
+    let facts = [elided, outside, shape]
         .into_iter()
         .filter(|fact| !fact.is_empty())
         .collect();

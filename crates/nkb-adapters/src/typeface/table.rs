@@ -1,4 +1,5 @@
-//! Generated from `ui/fonts/DejaVuSansMono.ttf`. Do not edit by hand.
+//! Generated from `crates/nkb-gui/ui/fonts/DejaVuSansMono.ttf`. Do not edit by
+//! hand.
 //!
 //! Every code point the shipped typeface maps to a glyph, as inclusive ranges,
 //! sorted and merged. Read from the typeface's own character map - the format
@@ -8,9 +9,9 @@
 //! Produced first with fontTools and checked against `skrifa`, the library the
 //! toolkit's own text layout asks, so the table started life with two
 //! independent readings agreeing. What keeps it honest from then on is
-//! `tests/typeface_guarantee.rs`: it compares every one of the 1 114 112 code
-//! points, and when they disagree it writes the table it expected next to its
-//! other output, ready to replace this file.
+//! `crates/nkb-gui/tests/typeface_guarantee.rs`: it compares every one of the
+//! 1 114 112 code points, and when they disagree it writes the table it
+//! expected next to its other output, ready to replace this file.
 
 pub(super) static RANGES: [(u32, u32); 256] = [
     (0x0020, 0x007E),

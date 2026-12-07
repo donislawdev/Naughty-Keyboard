@@ -26,8 +26,10 @@
  *   the tooltip and the screen reader, `done` the word it says for a moment
  *   after it worked, `arrow` the way a button that walks the pack points.
  * @typedef {{name: string, pills: Pill[], copy: Button, preview: Piece[],
- *   facts: string[], breaks: string, lines: string[]}} NextValue
- * @typedef {{heading: string, back: Button, skip: Button, value: NextValue | null}} Next
+ *   facts: string[], breaks: string}} NextValue
+ * @typedef {{heading: string, back: Button, skip: Button, value: NextValue | null,
+ *   lines: string[]}} Next
+ *   `lines` say what stepping back and repeating type, at the end of a pack too.
  * @typedef {{pill: Pill, sentence: string, notes: string[]}} Kept
  * @typedef {{name: string, target: string, preview: Piece[], facts: string[],
  *   lines: string[], pills: Pill[], kept: Kept | null}} SentValue
@@ -173,9 +175,9 @@
         breaks.title = value.breaks;
         band.append(breaks);
       }
-      for (const said of value.lines) {
-        band.append(element("div", "small", said));
-      }
+    }
+    for (const said of next.lines) {
+      band.append(element("div", "small", said));
     }
     return band;
   }
