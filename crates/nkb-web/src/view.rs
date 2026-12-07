@@ -41,7 +41,7 @@ impl Shortcuts {
         )
     }
 
-    fn of(&self, action: HotkeyAction) -> Option<&str> {
+    pub(crate) fn of(&self, action: HotkeyAction) -> Option<&str> {
         self.0
             .iter()
             .find(|(bound, _)| *bound == action)

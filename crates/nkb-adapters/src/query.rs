@@ -72,6 +72,15 @@ impl Query {
         &self.text
     }
 
+    /// The query with `text` typed already: one kept as text between two
+    /// presses, by a window that holds no query of its own (`D209`).
+    #[must_use]
+    pub fn typed(text: &str) -> Self {
+        Self {
+            text: text.to_owned(),
+        }
+    }
+
     /// Applies one key press.
     ///
     /// Backspace erases the last character a person SEES - a grapheme cluster,

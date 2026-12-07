@@ -40,6 +40,7 @@
 #[cfg(test)]
 mod fake_field;
 mod field;
+mod find;
 #[cfg(test)]
 mod gallery;
 mod json;
@@ -312,6 +313,103 @@ pub fn panel_model(
         day(today),
     )
     .json()
+}
+
+/// The panel's "Find a value" as JSON for its view, standing where `finding`
+/// says - the text the last key press or click there gave, empty for a window
+/// just opened. `names` and `shortcuts` as [`panel_model`] takes them: the
+/// row that starts the pack over ends in its shortcut.
+#[wasm_bindgen]
+#[must_use]
+pub fn find_model(
+    settings: &str,
+    session: &str,
+    finding: &str,
+    names: Vec<String>,
+    shortcuts: Vec<String>,
+    today: i32,
+) -> String {
+    find::model(
+        &Settings::read(settings),
+        &Session::read(session),
+        &find::read(finding),
+        &Shortcuts::from(&names, &shortcuts),
+        day(today),
+    )
+}
+
+/// A key pressed in "Find a value": `key` as the browser names it, and
+/// `modifiers` the ones held of `control`, `alt` and `meta`. JSON text:
+/// `finding`, the text to keep, `choose`, the pack and the value to hand to
+/// [`choose_value`] or null, `close`, and `taken` - whether the key was the
+/// window's, so the browser does nothing else with it.
+#[wasm_bindgen]
+#[must_use]
+pub fn find_key(
+    settings: &str,
+    session: &str,
+    finding: &str,
+    key: &str,
+    modifiers: Vec<String>,
+    today: i32,
+) -> String {
+    find::key(
+        &Settings::read(settings),
+        &Session::read(session),
+        &find::read(finding),
+        key,
+        &modifiers,
+        day(today),
+    )
+    .json()
+}
+
+/// A click on row `row` of "Find a value", counted from 0 as the model lists
+/// them: JSON text as [`find_key`] gives it.
+#[wasm_bindgen]
+#[must_use]
+pub fn find_click(settings: &str, session: &str, finding: &str, row: u32, today: i32) -> String {
+    find::click(
+        &Settings::read(settings),
+        &Session::read(session),
+        &find::read(finding),
+        usize::try_from(row).unwrap_or(usize::MAX),
+        day(today),
+    )
+    .json()
+}
+
+/// A click on the fold mark of row `row` of "Find a value": the text to keep.
+#[wasm_bindgen]
+#[must_use]
+pub fn find_toggle(settings: &str, session: &str, finding: &str, row: u32, today: i32) -> String {
+    find::write(&find::toggle(
+        &Settings::read(settings),
+        &Session::read(session),
+        &find::read(finding),
+        usize::try_from(row).unwrap_or(usize::MAX),
+        day(today),
+    ))
+}
+
+/// A choice in "Find a value": the settings and the session it leaves, as
+/// JSON text holding the two texts as `settings` and `session`. `pack` opens
+/// when it is not the one in use, and `value`, unless it is empty, becomes the
+/// one the next press types - as a choice in the program's window does.
+#[wasm_bindgen]
+#[must_use]
+pub fn choose_value(settings: &str, session: &str, pack: &str, value: &str, today: i32) -> String {
+    let (settings, session) = find::choose(
+        Settings::read(settings),
+        Session::read(session),
+        pack,
+        Some(value).filter(|value| !value.is_empty()),
+        day(today),
+    );
+    json::Object::new()
+        .text("settings", &settings.write())
+        .text("session", &session.write())
+        .close()
 }
 
 /// The settings with the way each value meets the field changed to `way`, a

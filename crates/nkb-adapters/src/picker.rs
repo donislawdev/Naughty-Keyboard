@@ -96,11 +96,13 @@ use crate::query::{KeyPress, Pressed, Query};
 mod haystack;
 mod limit;
 mod rows;
+mod stance;
 
 use haystack::{Haystack, words_of};
 use limit::{LimitRow, Place};
 pub use rows::PackChoices;
 use rows::value_badge;
+pub use stance::Stance;
 
 /// One pack as the window offers it.
 #[derive(Debug, Clone)]

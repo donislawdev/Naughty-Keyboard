@@ -293,7 +293,7 @@ fn position_of(words: &[&str]) -> Option<Position> {
 }
 
 /// The records of `text`, when its first line is `form`, and none otherwise.
-fn records(text: &str, form: &str) -> Vec<Vec<String>> {
+pub(crate) fn records(text: &str, form: &str) -> Vec<Vec<String>> {
     let mut lines = text.split('\n');
     if lines.next() != Some(form) {
         return Vec::new();
@@ -304,24 +304,24 @@ fn records(text: &str, form: &str) -> Vec<Vec<String>> {
         .collect()
 }
 
-struct Writer {
+pub(crate) struct Writer {
     out: String,
 }
 
 impl Writer {
-    fn new(form: &str) -> Self {
+    pub(crate) fn new(form: &str) -> Self {
         Self {
             out: form.to_owned(),
         }
     }
 
-    fn record(&mut self, fields: &[&str]) {
+    pub(crate) fn record(&mut self, fields: &[&str]) {
         self.out.push('\n');
         let escaped: Vec<String> = fields.iter().map(|field| escape(field)).collect();
         self.out.push_str(&escaped.join("\t"));
     }
 
-    fn done(mut self) -> String {
+    pub(crate) fn done(mut self) -> String {
         self.out.push('\n');
         self.out
     }

@@ -8,6 +8,14 @@ use super::AdvanceSequence;
 use nkb_core::sequence::Position;
 
 impl AdvanceSequence {
+    /// Where the sequence stands now: what a caller keeps to [`Self::resume`]
+    /// from - after a step that sent nothing, such as a value chosen in the
+    /// value window.
+    #[must_use]
+    pub const fn position(&self) -> Position {
+        self.sequence.position
+    }
+
     /// The version of the chosen pack, if a pack is chosen: with
     /// [`Self::pack_id`], the identity a kept place belongs to.
     #[must_use]

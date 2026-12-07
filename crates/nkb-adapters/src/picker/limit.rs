@@ -33,6 +33,8 @@ pub(super) struct LimitRow {
     /// The limit the values in use were made for.
     made: Option<Limit>,
     haystack: Haystack,
+    /// Whether the window can open the length limit window at all.
+    offered: bool,
 }
 
 impl LimitRow {
@@ -46,6 +48,7 @@ impl LimitRow {
                 ],
                 [],
             ),
+            offered: true,
         }
     }
 
@@ -68,7 +71,9 @@ impl LimitRow {
     /// Where the row stands in the list a query leaves, if it stands there -
     /// the module's header says which place and why.
     pub(super) fn place(&self, query: &str, words: &[String]) -> Option<Place> {
-        if words.is_empty() || Self::suggested(query).is_some() {
+        if !self.offered {
+            None
+        } else if words.is_empty() || Self::suggested(query).is_some() {
             Some(Place::First)
         } else if self.haystack.matches(words) {
             Some(Place::Last)
@@ -94,6 +99,20 @@ impl LimitRow {
             tree,
             ..Row::default()
         }
+    }
+}
+
+impl super::PackPicker {
+    /// The same picker without the row that opens the length limit window, nor
+    /// its heading: for a window that has no such window to open - the browser
+    /// extension's panel, until it has one (`D209`). Called after
+    /// [`Self::with_limit`], which offers the row again.
+    #[must_use]
+    pub fn without_generators(mut self) -> Self {
+        self.limit.offered = false;
+        self.filter();
+        self.select_on_opening();
+        self
     }
 }
 
@@ -137,6 +156,26 @@ mod tests {
 
     /// A number in the search is most likely the limit from a specification:
     /// the row offers itself with that number, first in the list.
+    #[test]
+    fn a_window_without_generators_offers_no_limit_even_for_a_number() {
+        let generators = i18n::packs_label(crate::i18n::PacksLabel::Generators);
+        let tree = shipped(Some("whitespace")).without_generators();
+        assert!(of_kind(&tree, RowKind::Limit).is_empty());
+        assert!(tree.rows().iter().all(|row| row.title != generators));
+        // It opens on the pack in use, as it does with the row.
+        assert_eq!(selected_row(&tree).title, "Whitespace");
+
+        let mut picker = shipped(Some("whitespace")).without_generators();
+        type_in(&mut picker, "50");
+        assert!(of_kind(&picker, RowKind::Limit).is_empty());
+        assert!(!matches!(picker.enter(), Chosen::Limit { .. }));
+
+        // The canary: the same number with the row offered finds it.
+        let mut offered = shipped(Some("whitespace"));
+        type_in(&mut offered, "50");
+        assert_eq!(of_kind(&offered, RowKind::Limit).len(), 1);
+    }
+
     #[test]
     fn a_number_in_the_search_suggests_the_limit_with_that_number() {
         let mut picker = shipped(Some("whitespace"));
