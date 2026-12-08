@@ -312,6 +312,10 @@ fn code_only(line: &str) -> &str {
 
 /// The part of a source file that ships: everything before a `#[cfg(test)]`
 /// that opens the test module, whatever attributes stand between the two.
+/// Only a module written out in the file opens the tests - a test-only module
+/// in a file of its own (`mod samples;`) may stand among the shipped modules,
+/// and the rest of the file still ships. `nkb-core/tests/hygiene.rs` keeps the
+/// same rule.
 fn shipped_part(text: &str) -> &str {
     // Inclusive of the line break, so the offsets hold for `\r\n` as well.
     let lines: Vec<&str> = text.split_inclusive('\n').collect();
@@ -321,7 +325,7 @@ fn shipped_part(text: &str) -> &str {
             let opens = lines[index + 1..]
                 .iter()
                 .find(|l| l.starts_with(|c: char| c.is_ascii_alphabetic()))
-                .is_some_and(|l| l.starts_with("mod "));
+                .is_some_and(|l| l.starts_with("mod ") && !l.trim_end().ends_with(';'));
             if opens {
                 return &text[..offset];
             }
@@ -419,6 +423,9 @@ fn the_scan_finds_a_panicking_writer_in_code_and_nowhere_else() {
     // A `#[cfg(test)]` on something other than the test module cuts nothing.
     let gated = "#[cfg(test)]\nuse std::fmt;\nfn c() { print!(\"q\"); }\n";
     assert_eq!(panicking_writers(gated), ["3: print!"]);
+    // Nor does a test-only module kept in a file of its own.
+    let declared = "#[cfg(test)]\nmod samples;\nfn d() { print!(\"r\"); }\n";
+    assert_eq!(panicking_writers(declared), ["3: print!"]);
 }
 
 /// A handle on standard error taken anywhere but the door.

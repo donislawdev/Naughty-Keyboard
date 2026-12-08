@@ -66,40 +66,6 @@ use press::Pressed;
 use state::{Session, Settings, Way};
 use view::{PanelState, Shortcuts};
 
-/// The identifiers of the packs built into the extension, in the order the
-/// program lists them.
-///
-/// The same packs as the programs of the same version, byte for byte: they are
-/// the files `nkb-adapters` builds in (`BUILT_IN_PACKS`).
-#[wasm_bindgen]
-#[must_use]
-pub fn built_in_pack_ids() -> Vec<String> {
-    BUILT_IN_PACKS
-        .iter()
-        .map(|(id, _)| (*id).to_owned())
-        .collect()
-}
-
-/// The text the value at `index` of a built-in pack types on `today`.
-///
-/// `index` counts the values in the order the pack file lists them, retired
-/// values included, from 0. `today` is the day in UTC, counted from 1970-01-01,
-/// as `Math.floor(Date.now() / 86400000)` gives it: a value of type `next-date`
-/// is the next matching day after it, and every other value ignores it.
-///
-/// Nothing - `undefined` in JavaScript - for a pack that is not built in, an
-/// index past the last value, and a value too large to build, which no built-in
-/// pack holds (`shipped_packs.rs` in `nkb-cli` checks every one).
-#[wasm_bindgen]
-#[must_use]
-pub fn built_in_value_text(pack: &str, index: u32, today: i32) -> Option<String> {
-    let (_, text) = BUILT_IN_PACKS.iter().find(|(id, _)| *id == pack)?;
-    let parsed = TomlPackFormat.parse(text)?;
-    let value = parsed.values.get(usize::try_from(index).ok()?)?;
-    let day = Day::from_days_since_1970(i64::from(today));
-    value.definition.on(day).materialise().ok()
-}
-
 /// One typing into the page's field `field`, the way a press types, and what
 /// came of it as JSON text: the field adapter run as a press runs it, without
 /// the pack, for the tests on pages (`extension/tests/fields.py`).
@@ -484,12 +450,10 @@ mod tests {
     /// 2026-12-02, the day this was written.
     const A_DAY: i32 = 20_789;
 
-    #[test]
-    fn every_built_in_pack_is_listed_once_in_the_programs_order() {
-        let ids = built_in_pack_ids();
-        let expected: Vec<&str> = BUILT_IN_PACKS.iter().map(|(id, _)| *id).collect();
-        assert_eq!(ids, expected);
-        assert!(ids.len() >= 22, "only {} packs", ids.len());
+    /// The reference `value_text` takes for the value at `index` of a
+    /// built-in pack.
+    fn reference(pack: &str, index: usize) -> String {
+        format!("{pack}/{}", built_in(pack).values[index].id)
     }
 
     #[test]
@@ -497,28 +461,36 @@ mod tests {
         // `whitespace` opens with `Kowalski` and an escaped space after it: the
         // escape is the format's, the space is what types.
         assert_eq!(
-            built_in_value_text("whitespace", 0, A_DAY).as_deref(),
+            value_text(&reference("whitespace", 0), A_DAY).as_deref(),
             Some("Kowalski ")
         );
     }
 
     #[test]
     fn nothing_comes_back_for_a_pack_or_a_value_that_is_not_there() {
-        assert_eq!(built_in_value_text("no-such-pack", 0, A_DAY), None);
-        assert_eq!(built_in_value_text("whitespace", 9_999, A_DAY), None);
-        assert_eq!(built_in_value_text("whitespace", u32::MAX, A_DAY), None);
+        let real = reference("whitespace", 0);
+        let (_, value) = real.split_once('/').expect("a reference has a slash");
+        assert_eq!(value_text(&format!("no-such-pack/{value}"), A_DAY), None);
+        assert_eq!(value_text("whitespace/no-such-value", A_DAY), None);
+        assert_eq!(value_text("whitespace", A_DAY), None);
+        assert!(value_text(&real, A_DAY).is_some());
     }
 
     #[test]
     fn every_value_of_every_built_in_pack_builds() {
+        assert!(
+            BUILT_IN_PACKS.len() >= 22,
+            "only {} packs",
+            BUILT_IN_PACKS.len()
+        );
         for (pack, _) in BUILT_IN_PACKS {
-            let count = built_in(pack).values.len();
-            assert!(count > 0, "{pack} gave no values");
-            for index in 0..count {
-                let index = u32::try_from(index).expect("a pack holds few values");
+            let values = built_in(pack).values;
+            assert!(!values.is_empty(), "{pack} gave no values");
+            for value in &values {
                 assert!(
-                    built_in_value_text(pack, index, A_DAY).is_some(),
-                    "{pack} value {index} did not build"
+                    value_text(&format!("{pack}/{}", value.id), A_DAY).is_some(),
+                    "{pack}/{} did not build",
+                    value.id
                 );
             }
         }
@@ -557,9 +529,9 @@ mod tests {
             .iter()
             .position(|v| matches!(v.definition, Definition::NextDate(_)))
             .expect("time-zones holds a next-date value");
-        let index = u32::try_from(index).expect("a pack holds few values");
-        let now = built_in_value_text("time-zones", index, A_DAY);
-        let next_year = built_in_value_text("time-zones", index, A_DAY + 366);
+        let value = reference("time-zones", index);
+        let now = value_text(&value, A_DAY);
+        let next_year = value_text(&value, A_DAY + 366);
         assert!(now.is_some());
         assert_ne!(now, next_year, "a date a year later stayed the same");
     }
