@@ -148,6 +148,13 @@ pub(crate) fn write_atomically(target: &Path, text: &str) -> std::io::Result<()>
         // not committed is a rename that publishes an empty file on the next
         // power cut.
         file.sync_all()?;
+        #[cfg_attr(
+            target_family = "wasm",
+            expect(
+                clippy::drop_non_drop,
+                reason = "a file closes when dropped, before the rename, which Windows refuses over an open file - a file of WebAssembly has nothing to close"
+            )
+        )]
         drop(file);
         rename_patiently(
             &temporary,

@@ -51,6 +51,26 @@ byId("upper").addEventListener("input", (event) => {
   event.target.value = upperState;
 });
 
+// Pages that answer the person typing: a field marked invalid (aria-invalid)
+// with its error message beside it (aria-errormessage) where it holds anything
+// but letters - checked at once, after a pause in the typing, or when the
+// focus leaves the field.
+const LETTERS_ONLY = "Use letters only.";
+const PAUSE_MS = 200;
+
+function checkLetters(field) {
+  const wrong = !/^[A-Za-z]*$/.test(nativeValue.get.call(field));
+  field.setAttribute("aria-invalid", String(wrong));
+  byId(field.id + "-error").textContent = wrong ? LETTERS_ONLY : "";
+}
+byId("at-once").addEventListener("input", (event) => checkLetters(event.target));
+let pause = null;
+byId("paused").addEventListener("input", (event) => {
+  clearTimeout(pause);
+  pause = setTimeout(() => checkLetters(event.target), PAUSE_MS);
+});
+byId("on-leave").addEventListener("blur", (event) => checkLetters(event.target));
+
 // A frame of another origin: the same server under another name.
 const otherLoaded = new Promise((done) => byId("other").addEventListener("load", done, { once: true }));
 byId("other").src = "http://localhost:" + location.port + "/frame.html";
@@ -78,6 +98,19 @@ function formField(element) {
     element,
     reset(old) {
       nativeValue.set.call(element, old);
+    },
+    holds: () => nativeValue.get.call(element),
+  };
+}
+
+/** A field a page checks: each case starts with it valid and nothing said. */
+function checkedField(element) {
+  return {
+    element,
+    reset(old) {
+      nativeValue.set.call(element, old);
+      element.setAttribute("aria-invalid", "false");
+      byId(element.id + "-error").textContent = "";
     },
     holds: () => nativeValue.get.call(element),
   };
@@ -130,6 +163,13 @@ const targets = {
   styled: () => formField(byId("styled")),
   notes: () => editableField(byId("notes"), byId("notes"), "kept out"),
   "huge-text": () => formField(byId("huge-text")),
+  hint: () => formField(byId("hint")),
+  "at-once": () => checkedField(byId("at-once")),
+  paused: () => checkedField(byId("paused")),
+  "on-leave": () => checkedField(byId("on-leave")),
+  stale: () => formField(byId("stale")),
+  spelling: () => formField(byId("spelling")),
+  card: () => formField(byId("card")),
   "many-children": () => formField(byId("many-children")),
   editable: () => editableField(byId("editable"), byId("editable"), EDITABLE),
   inner: () => {
@@ -193,6 +233,28 @@ function holdsOf(name) {
  */
 function run(name, text, old, way = "replace", at = null) {
   return JSON.stringify(runCase(name, text, old, way, at));
+}
+
+/**
+ * What the page says of the field named `name` `wait` milliseconds after
+ * `text` went in where it held "old" - after the focus left it where `leave`
+ * says so - read by the adapter's answerOf, as JSON text: the reads the
+ * background asks for after a press and when the report block is copied.
+ */
+async function later(name, text, wait, leave) {
+  runCase(name, text, "old", "replace", null);
+  const element = targets[name]().element;
+  if (leave) {
+    element.blur();
+  }
+  await new Promise((done) => setTimeout(done, wait));
+  const answer = nkbFieldAdapter.answerOf(element);
+  return JSON.stringify({
+    invalid: answer.invalid(),
+    error: answer.error(),
+    described: answer.described(),
+    reads: passwordReads,
+  });
 }
 
 function runCase(name, text, old, way, at) {

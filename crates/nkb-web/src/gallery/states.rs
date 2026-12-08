@@ -1,7 +1,7 @@
 //! Every state the gallery draws (`super`), each made by the presses and
 //! the clicks the extension runs, and the words each is there for.
 
-use nkb_adapters::i18n::browser::Check;
+use nkb_adapters::i18n::browser::{Check, Invalid, PageSaid};
 use nkb_core::boundary::{Limit, Unit};
 use nkb_core::hotkeys::HotkeyAction;
 use nkb_core::identity::ValueKey;
@@ -93,6 +93,72 @@ fn limiting(
     }
 }
 
+/// What a page says of the field a value went into: marked invalid as the
+/// value goes in, with its message beside the field, and - once its own check
+/// has waited - read later, with the field's description and no mark.
+fn page_answers(about: &About) -> [State; 2] {
+    let marked = FakeField {
+        about: about.clone(),
+        said: PageSaid {
+            invalid: Invalid::Yes,
+            error: "Use letters only.".to_owned(),
+            ..PageSaid::default()
+        },
+        ..FakeField::keeping_all()
+    };
+    let first = typed(
+        "",
+        1,
+        &FakeField {
+            about: about.clone(),
+            ..FakeField::keeping_all()
+        },
+    );
+    let later = crate::answer::answered(
+        Session::read(&first),
+        &PageSaid {
+            described: "Between 2 and 40 letters.".to_owned(),
+            after: Some(1200),
+            ..PageSaid::default()
+        },
+    )
+    .expect("a value went out")
+    .write();
+    [
+        state(
+            "page-marked",
+            Browser::Chrome,
+            ("", &typed("", 1, &marked)),
+            &["last"],
+            "The page marks the field invalid",
+        ),
+        state(
+            "page-later",
+            Browser::Firefox,
+            ("", &later),
+            &["last", "report"],
+            "read 1.2 s after the value went in",
+        ),
+    ]
+}
+
+/// Settings that remember the values chosen last in "Find a value": one of the
+/// pack in use and two of others, the most recent first.
+fn recent_settings() -> String {
+    Settings {
+        recent: [
+            "unicode-text/rtl-override",
+            "whitespace/leading-space",
+            "injections/single-quote",
+        ]
+        .iter()
+        .filter_map(|reference| ValueKey::parse(reference))
+        .collect(),
+        ..Settings::default()
+    }
+    .write()
+}
+
 /// Every state the gallery draws, in the order it draws them.
 pub(super) fn states() -> Vec<State> {
     let fresh = "";
@@ -110,18 +176,7 @@ pub(super) fn states() -> Vec<State> {
     };
     let first = typed(fresh, 1, &whole);
     let third = typed(fresh, 3, &whole);
-    let recent = Settings {
-        recent: [
-            "unicode-text/rtl-override",
-            "whitespace/leading-space",
-            "injections/single-quote",
-        ]
-        .iter()
-        .filter_map(|reference| ValueKey::parse(reference))
-        .collect(),
-        ..Settings::default()
-    }
-    .write();
+    let recent = recent_settings();
     let cut = FakeField {
         keeps: |text| Some(text.chars().take(5).collect()),
         declared: Declared::from(|name| match name {
@@ -176,7 +231,7 @@ pub(super) fn states() -> Vec<State> {
     // What a field with `maxlength="50"` declares.
     let declared = Limit::new(Unit::Utf16, None, Some(50)).expect("a limit");
     let (chrome, firefox) = (Browser::Chrome, Browser::Firefox);
-    vec![
+    let mut all = vec![
         state(
             "first-run-chrome",
             chrome,
@@ -217,7 +272,7 @@ pub(super) fn states() -> Vec<State> {
             firefox,
             (fresh, &first),
             &["last", "report"],
-            "Value:    whitespace/trailing-space",
+            "Value:     whitespace/trailing-space",
         ),
         state(
             "report-copied",
@@ -389,5 +444,7 @@ pub(super) fn states() -> Vec<State> {
             &["5", "least", "9"],
             "\"fault\":true",
         ),
-    ]
+    ];
+    all.extend(page_answers(&whole.about));
+    all
 }

@@ -80,6 +80,12 @@ def named(label, ident, tag="input", name="", transform="none"):
     return {"label": label, "id": ident, "tag": tag, "name": name, "transform": transform}
 
 
+def said(invalid="no", error="", described=""):
+    """What the page says of the field as the value goes in, as the module reads
+    it: its error message only where it marks the field invalid."""
+    return {"said": {"invalid": invalid, "error": error, "described": described}}
+
+
 def cut(holds, verdict, kept_utf16, inside_grapheme=False, splits_pair=False):
     return {**typed(holds, verdict), "kept_utf16": kept_utf16,
             "inside_grapheme": inside_grapheme, "splits_pair": splits_pair}
@@ -110,9 +116,11 @@ CASES = [
     Case("date", KOWALSKI, old="", expect={**typed("", "empty"), "set": True}),
     Case("email", " a\b.example ", expect=typed("a\b.example", "white-space-at-ends")),
     # The value of a password field is never read: the page counts the reads.
+    # Its description is.
     Case("password", KOWALSKI,
          expect={"heard": True, "verdict": "unread", "reads": 0, "holds": KOWALSKI,
-                 "declared": {"minlength": "12", "autocomplete": "new-password"}},
+                 "declared": {"minlength": "12", "autocomplete": "new-password"},
+                 **said(described="At least 12 characters.")},
          chrome={"failed": [], "message": ""},
          firefox={"failed": ["tooShort"]}),
     Case("pattern", KOWALSKI,
@@ -160,6 +168,19 @@ CASES = [
     # thousand elements not at all: the placeholder names the field.
     Case("huge-text", KOWALSKI, expect={**typed(KOWALSKI), **named("x" * 200, "huge-text")}),
     Case("many-children", KOWALSKI, expect={**typed(KOWALSKI), **named("many", "many-children")}),
+    # What the page says as the value goes in. A description is read, and so is
+    # the error message of a check on input, before the press returns. A check
+    # after a pause or on leaving the field has said nothing yet. The error
+    # message of a field not marked invalid is not read at all, as ARIA says. A
+    # mark of its own kind is read as it is, and a description holding the
+    # field without the text of any field in it.
+    Case("hint", KOWALSKI, expect={**typed(KOWALSKI), **said(described="Between 2 and 40 letters.")}),
+    Case("at-once", KOWALSKI, expect={**typed(KOWALSKI), **said("yes", "Use letters only.")}),
+    Case("paused", KOWALSKI, expect={**typed(KOWALSKI), **said()}),
+    Case("on-leave", KOWALSKI, expect={**typed(KOWALSKI), **said()}),
+    Case("stale", KOWALSKI, expect={**typed(KOWALSKI), **said()}),
+    Case("spelling", KOWALSKI, expect={**typed(KOWALSKI), **said("spelling")}),
+    Case("card", KOWALSKI, expect={**typed(KOWALSKI), **said(described="Shown on the card")}),
     # At the cursor: the value goes in between the field's own text, and what
     # the field kept is said of the value alone.
     Case("text", "XY", old="ab", way="insert", at=1, expect=typed("aXYb")),
@@ -172,6 +193,22 @@ CASES = [
          expect={"heard": True, "verdict": "unread", "reads": 0, "holds": "a" + KOWALSKI + "b"},
          chrome={"failed": [], "message": ""},
          firefox={"failed": ["tooShort"]}),
+]
+
+
+# What the page says later of a field a value went into, read by the adapter
+# (answerOf, the attributes as the page wrote them) `wait` milliseconds after
+# the value went in, the focus gone from the field where `leave` says so: a
+# check after a pause has answered by the time the background asks again, a
+# check on leaving the field only once the focus left. A password field's
+# value is still never read.
+LATER = [
+    ("paused", 0, False, {"invalid": "false", "error": ""}),
+    ("paused", 500, False, {"invalid": "true", "error": "Use letters only."}),
+    ("on-leave", 500, False, {"invalid": "false", "error": "", "described": ""}),
+    ("on-leave", 0, True, {"invalid": "true", "error": "Use letters only.",
+                           "described": "Use letters only."}),
+    ("password", 0, True, {"invalid": "", "described": "At least 12 characters.", "reads": 0}),
 ]
 
 
@@ -292,6 +329,19 @@ def run_cases(browser, driver, page, show, log):
             wanted = other_origin if wanted == OTHER_ORIGIN else wanted
             if answer.get(key) != wanted:
                 problems.append("%s: %s is %r, not %r" % (name, key, answer.get(key), wanted))
+
+    for field, wait, leave, wanted in LATER:
+        found = json.loads(driver.execute_async_script(
+            "const done = arguments[arguments.length - 1];"
+            "later(arguments[0], arguments[1], arguments[2], arguments[3]).then(done,"
+            " (error) => done(JSON.stringify({error: String(error)})));",
+            field, KOWALSKI, wait, leave))
+        name = "%s later %d ms%s" % (field, wait, " after leaving" if leave else "")
+        if show:
+            log("%s -> %s" % (name, json.dumps(found, ensure_ascii=True, sort_keys=True)))
+        for key, value in wanted.items():
+            if found.get(key) != value:
+                problems.append("%s: %s is %r, not %r" % (name, key, found.get(key), value))
 
     after_undo = undo_after_typing(driver)
     if show:

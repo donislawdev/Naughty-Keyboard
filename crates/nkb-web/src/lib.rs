@@ -37,6 +37,7 @@
 
 #![forbid(unsafe_code)]
 
+mod answer;
 #[cfg(test)]
 mod fake_field;
 mod field;
@@ -62,6 +63,7 @@ use nkb_core::calendar::Day;
 use nkb_core::hotkeys::HotkeyAction;
 use wasm_bindgen::prelude::wasm_bindgen;
 
+pub use answer::PageAnswer;
 pub use field::PageField;
 use field::{Field, Typed, refusal_of};
 use nkb_adapters::i18n::browser::FieldRefusal;
@@ -380,6 +382,29 @@ pub fn find_opened_on(field: &PageField) -> String {
         field: field::declared_limit(field),
         ..find::Finding::default()
     })
+}
+
+/// What the page says now of the field the last value on this page went into,
+/// read by the field adapter (`answer`) `after` milliseconds after it went in:
+/// the session `left` - the one the press that typed the value left, which the
+/// script in the page keeps beside the field - with that answer in its panel's
+/// note and its report block's line `Page said:`. Nothing where `left` holds no
+/// value that went out (`answer.rs`).
+#[wasm_bindgen]
+#[must_use]
+pub fn page_answered(left: &str, after: u32, answer: &PageAnswer) -> Option<String> {
+    answer::answered(Session::read(left), &answer::read(answer, Some(after)))
+        .map(|answered| answered.write())
+}
+
+/// The session `session` with the page's answer in `answered`
+/// ([`page_answered`]) kept, where the value that went out last is still the
+/// one the page answered about. Nothing where another value went out since:
+/// the answer is not about it.
+#[wasm_bindgen]
+#[must_use]
+pub fn answer_kept(session: &str, answered: &str) -> Option<String> {
+    answer::kept(Session::read(session), &Session::read(answered)).map(|kept| kept.write())
 }
 
 /// "Find a value" as it stands in `finding`, pressed open again in a page

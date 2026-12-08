@@ -237,6 +237,27 @@
     }
   }
 
+  // How long Copy of the report block waits for the background to ask the
+  // page again what it says of the field. Past it the block is copied as drawn:
+  // well inside the time a browser lets a click write the clipboard.
+  const ANSWER_WAIT_MS = 1000;
+
+  /**
+   * Copies the report block with what the page says of the field now: the
+   * background asks the page again first, and a page that checks a field when
+   * the focus leaves it has answered once the tester clicked here.
+   */
+  async function copyReport(does) {
+    const answer = await Promise.race([
+      ext.runtime.sendMessage({ answer: true }).catch(() => undefined),
+      new Promise((resolve) => {
+        setTimeout(resolve, ANSWER_WAIT_MS);
+      }),
+    ]);
+    const session = typeof answer?.session === "string" ? answer.session : drawn;
+    copy(does, "report", nkb?.report_to_copy(session, system));
+  }
+
   /** Hands what the panel asks for to the background, which writes it. */
   function ask(message) {
     ext.runtime.sendMessage(message).catch(() => {});
@@ -309,7 +330,7 @@
         copy(does, "copy", nkb?.last_value_text(drawn));
         break;
       case "copy-report":
-        copy(does, "report", nkb?.report_to_copy(drawn, system));
+        copyReport(does);
         break;
       case "way":
         ask({ way: value });

@@ -197,6 +197,9 @@ pub struct KeptShown {
     pub pill: Pill,
     pub sentence: String,
     pub notes: Vec<String>,
+    /// What the page says of the field, and when that was read: empty where
+    /// it says nothing (`page_note`).
+    pub page: String,
 }
 
 impl KeptShown {
@@ -205,6 +208,7 @@ impl KeptShown {
             .raw("pill", &self.pill.json())
             .text("sentence", &self.sentence)
             .raw("notes", &texts(&self.notes))
+            .text("page", &self.page)
             .close()
     }
 }

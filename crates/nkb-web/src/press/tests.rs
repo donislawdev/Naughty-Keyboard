@@ -70,9 +70,9 @@ fn a_press_types_the_first_value_and_keeps_its_place_and_its_band() {
     let report = &last.report;
     assert!(report.starts_with("Value:"), "{report}");
     for line in [
-        "Delivery: typed as one edit in place of everything the field held · one input event and no key events",
-        "Kept:     the whole value",
-        "Target:   Firefox 161 · a.example/form · input type=\"text\"",
+        "Delivery:  typed as one edit in place of everything the field held · one input event and no key events",
+        "Kept:      the whole value",
+        "Target:    Firefox 161 · a.example/form · input type=\"text\"",
     ] {
         assert!(report.lines().any(|got| got == line), "{line}\n{report}");
     }
@@ -114,8 +114,8 @@ fn the_block_and_the_band_name_the_field_as_the_page_does() {
     );
     let report = &last.report;
     for line in [
-        "Target:   Firefox 161 · a.example/form · field \"Email address\" · input type=\"email\" id=\"email\" name=\"user_email\" maxlength=\"5\"",
-        "Kept:     5 of 9 UTF-16 units - cut at the limit the field declares · shown with text-transform: uppercase, so the letters on screen may differ from what the field holds",
+        "Target:    Firefox 161 · a.example/form · field \"Email address\" · input type=\"email\" id=\"email\" name=\"user_email\" maxlength=\"5\"",
+        "Kept:      5 of 9 UTF-16 units - cut at the limit the field declares · shown with text-transform: uppercase, so the letters on screen may differ from what the field holds",
     ] {
         assert!(report.lines().any(|got| got == line), "{line}\n{report}");
     }
@@ -133,7 +133,7 @@ fn a_value_set_rather_than_typed_says_so_in_the_block_and_earns_no_replaced_pill
         .expect("a value");
     assert!(
         last.report.lines().any(|line| line
-            == "Delivery: set the way a page's own code sets it, with input and change events - the field takes no typing"),
+            == "Delivery:  set the way a page's own code sets it, with input and change events - the field takes no typing"),
         "{}",
         last.report
     );

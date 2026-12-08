@@ -29,8 +29,14 @@ What it requires:
   types, and each press that types nothing leaving the field alone,
 - copy report block puts on the clipboard the block of the value that went out
   last, read from the X clipboard by `xclip`, not by the browser: how it went
-  in, what the field kept, and the browser, the page and the field by the name
-  the page gives it,
+  in, what the field kept, what the page said of the field, and the browser,
+  the page and the field by the name the page gives it,
+- what a page says of a field later than the press is read again: copy report
+  block pressed after the focus left a field the page checks on leaving says
+  the page marked it invalid, with its error message, and in Chrome the panel
+  keeps what a page that checks after a pause in the typing said half a second
+  after the value went in, and its Copy of the report block asks the page
+  again,
 - in Chrome, the panel's counter says where the presses left the pack, and the
   same shortcut opens the side panel and closes it,
 - in Chrome, the pack's name in the panel opens "Find a value" with the
@@ -395,7 +401,7 @@ def report_copied(driver, keys, clipboard, pack, page, log):
     driver.find_element("id", FIELD_ID).click()
     clipboard.put("nkb before the report block")
     press(keys, "copy-report")
-    wanted = "Value:    %s/%s @ pack %s" % (pack["id"], pack["ids"][0], pack["version"])
+    wanted = "Value:     %s/%s @ pack %s" % (pack["id"], pack["ids"][0], pack["version"])
     got = wait_for(lambda: clipboard.read().split("\n", 1)[0], wanted)
     log("%s: the clipboard opens with %r" % (keys["copy-report"], got))
     time.sleep(SETTLE)
@@ -408,19 +414,109 @@ def report_copied(driver, keys, clipboard, pack, page, log):
     browser = "%s %s" % (BRANDS[driver.capabilities["browserName"]],
                          driver.capabilities["browserVersion"].split(".")[0])
     lines = {
-        "Delivery:": "Delivery: typed as one edit in place of everything the field held"
+        "Delivery:": "Delivery:  typed as one edit in place of everything the field held"
                      + dot + "one input event and no key events",
-        "Kept:": "Kept:     the whole value",
-        "Target:": "Target:   " + dot.join([browser, page, 'field "Value"',
-                                            'input type="text" id="%s"' % FIELD_ID]),
+        "Kept:": "Kept:      the whole value",
+        # The field says nothing of itself: read when the value went in, or
+        # again when the block was copied.
+        "Page said:": re.compile(re.escape(
+            "Page said: nothing - the field is not marked invalid and has no error message"
+            " or description" + dot + "read ") + r"(as the value went in|\d+(\.\d)? s after the value went in)$"),
+        "Target:": "Target:    " + dot.join([browser, page, 'field "Value"',
+                                             'input type="text" id="%s"' % FIELD_ID]),
     }
-    block = clipboard.read().split("\n")
+    return block_problems(clipboard.read(), lines, log)
+
+
+def block_problems(block, lines, log):
+    """Each line of the report block `block` that is not the one `lines` holds
+    for its label - the line itself, or a pattern of it."""
     problems = []
     for label, line in lines.items():
-        got = next((each for each in block if each.startswith(label)), None)
+        got = next((each for each in block.split("\n") if each.startswith(label)), None)
         log("the block says %r" % got)
-        if got != line:
-            problems.append("the block says %r, not %r" % (got, line))
+        fits = line.match(got or "") if isinstance(line, re.Pattern) else got == line
+        if not fits:
+            wanted = line.pattern if isinstance(line, re.Pattern) else line
+            problems.append("the block says %r, not %r" % (got, wanted))
+    return problems
+
+
+def page_said_line(text):
+    """The `Page said:` line of the report block: whether the page marks the
+    field invalid, its error message `text`, and a time it was read after the
+    value went in."""
+    dot = " %s " % chr(0xB7)
+    return re.compile(re.escape("Page said: marked invalid" + dot + 'error message "%s"' % text + dot
+                                + "read ") + r"\d+(\.\d)? s after the value went in$")
+
+
+def page_answered_later(driver, keys, clipboard, page, log):
+    """A value typed into a field the page checks when the focus leaves it, the
+    focus moved to another field, copy report block pressed: the block says the
+    page marked the field invalid, with its message - read again after the
+    value went in, since the press read nothing of it. What went wrong, one
+    sentence each."""
+    driver.get(page)
+    driver.execute_script("focusOn('on-leave')")
+    press(keys, "next-value")
+    log("%s in the field checked on leaving: %r"
+        % (keys["next-value"], until(lambda: field_value(driver, "on-leave"))))
+    time.sleep(SETTLE)
+    driver.find_element("id", CONTROL_ID).click()
+    clipboard.put("nkb before the page's answer")
+    press(keys, "copy-report")
+    wait_for(lambda: clipboard.read().startswith("Value:"), True)
+    time.sleep(SETTLE)
+    return block_problems(clipboard.read(), {"Page said:": page_said_line("Checked on leaving.")}, log)
+
+
+# What the panel keeps of the value that went out last, read from the storage
+# of the extension's own page.
+KEPT_SESSION = """
+const done = arguments[arguments.length - 1];
+chrome.storage.session.get('session').then((kept) => done(kept.session ?? ''), (e) => done('ERR ' + e));
+"""
+
+# What the panel's note says of a page read half a second after the value went in.
+PAUSED_NOTE = re.compile(r"Checked after a pause\..*read 0\.\d s after the value went in")
+
+
+def panel_answered_later(driver, keys, clipboard, panel, log):
+    """In Chrome: a value typed into a field the page checks after a pause in
+    the typing. Half a second after it went in the panel keeps what the page
+    said, and the panel's Copy of the report block - the page asked again -
+    copies the block with it. The page stays open in its tab meanwhile, and the
+    panel opens in another. What went wrong, one sentence each."""
+    driver.execute_script("focusOn('paused')")
+    press(keys, "next-value")
+    log("%s in the field checked after a pause: %r"
+        % (keys["next-value"], until(lambda: field_value(driver, "paused"))))
+    time.sleep(2 * SETTLE)
+    page_tab = driver.current_window_handle
+    driver.switch_to.new_window("tab")
+    problems = []
+    try:
+        driver.get(panel)
+        kept = driver.execute_async_script(KEPT_SESSION)
+        found = PAUSED_NOTE.search(kept)
+        log("the panel keeps %r" % (found.group(0) if found else None))
+        if not found:
+            problems.append("half a second after the value went in the panel keeps no note of the "
+                            "page's answer: %r" % kept[-400:])
+        clipboard.put("nkb before the panel's copy")
+        until(lambda: driver.execute_script(
+            "const fold = document.querySelector('[data-does=\"fold-report\"]');"
+            "if (!document.querySelector('[data-does=\"copy-report\"]')) fold?.click();"
+            "const copy = document.querySelector('[data-does=\"copy-report\"]');"
+            "copy?.click()\n"
+            "return Boolean(copy)"))
+        wait_for(lambda: clipboard.read().startswith("Value:"), True)
+        problems += block_problems(clipboard.read(),
+                                   {"Page said:": page_said_line("Checked after a pause.")}, log)
+    finally:
+        driver.close()
+        driver.switch_to.window(page_tab)
     return problems
 
 
@@ -928,6 +1024,8 @@ def run_chrome(folder, pages, packs, clipboard, log):
             problems += found_by_shortcut(driver, pages[1], keys, [wanted], log,
                                           click=lambda: chrome_panel_foot(driver))
         problems += limit_by_shortcut(driver, panel, pages[1], keys, log)
+        problems += page_answered_later(driver, keys, clipboard, pages[0], log)
+        problems += panel_answered_later(driver, keys, clipboard, panel, log)
         if problems:
             raise Red("\n  ".join(problems))
     finally:
@@ -956,6 +1054,7 @@ def run_firefox(folder, pages, packs, clipboard, log):
             problems += found_by_shortcut(driver, pages[1], keys, values_matching(BOM_NAMES), log,
                                           lambda: firefox_sidebar(driver),
                                           lambda: firefox_sidebar_heading(driver))
+            problems += page_answered_later(driver, keys, clipboard, pages[0], log)
             if problems:
                 raise Red("\n  ".join(problems))
         finally:

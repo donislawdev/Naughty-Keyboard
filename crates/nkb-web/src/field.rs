@@ -15,12 +15,13 @@
 //! holds. It never reads what a password field holds: [`Typed::held`] is
 //! `None` for one.
 
-use nkb_adapters::i18n::browser::{Check, FieldRefusal};
+use nkb_adapters::i18n::browser::{Check, FieldRefusal, PageSaid};
 use nkb_core::boundary::{Limit, Sizes, Unit};
 use nkb_core::inspect::items_of_utf16;
 use nkb_core::kept::{Kept, kept};
 use wasm_bindgen::prelude::wasm_bindgen;
 
+use crate::answer::{PageAnswer, said_json};
 use crate::json::{Object, texts};
 use crate::state::Way;
 
@@ -63,6 +64,9 @@ pub struct Typed {
     /// What the browser says of them, in the tester's language.
     pub message: String,
     pub about: About,
+    /// What the page says of the field as the value went in: marked invalid,
+    /// its error message, its description (`answer.rs`).
+    pub said: PageSaid,
 }
 
 /// What the field is called and how the page shows it, read before a value
@@ -174,8 +178,9 @@ pub fn judged(sent: &str, typed: &Typed) -> Option<Kept> {
 /// `refused` with its `detail` where nothing takes typing, and otherwise
 /// `kind`, `set`, `heard`, `declared` (each declaration by its name in HTML),
 /// `failed`, `message`, `about` - the field's `tag`, `label`, `id`, `name`
-/// and `transform` - and `judged` - [`verdict_json`], or the verdict `unread`
-/// for a field that is never read.
+/// and `transform` - `said` - what the page says of the field as the value
+/// went in ([`said_json`]) - and `judged` - [`verdict_json`], or the verdict
+/// `unread` for a field that is never read.
 pub fn tried(field: &dyn Field, text: &str, way: Way) -> String {
     if let Err(refusal) = field.focus() {
         let (word, detail) = word_of(&refusal);
@@ -210,6 +215,7 @@ pub fn tried(field: &dyn Field, text: &str, way: Way) -> String {
         .raw("failed", &texts(&failed))
         .text("message", &typed.message)
         .raw("about", &about_json(&typed.about))
+        .raw("said", &said_json(&typed.said))
         .raw("judged", &judged)
         .close()
 }
@@ -371,6 +377,11 @@ extern "C" {
     /// The `text-transform` of the field's style.
     #[wasm_bindgen(method)]
     fn transform(this: &PageField) -> String;
+
+    /// What the page says of the field now, read through the object it
+    /// gives.
+    #[wasm_bindgen(method)]
+    fn answer(this: &PageField) -> PageAnswer;
 }
 
 impl Field for PageField {
@@ -410,6 +421,9 @@ impl Field for PageField {
                 .collect(),
             message: self.message(),
             about,
+            // Read last: a page that checks the value as it arrives has
+            // answered by now.
+            said: crate::answer::read(&self.answer(), None),
         }
     }
 }

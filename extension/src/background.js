@@ -199,12 +199,79 @@ async function typedIn(nkb, settings, session, action, tab) {
     const answer = await inTab(front.id, (...given) => globalThis.nkbField.press(...given),
       [settings, session, action, pageOf(address), await browserNamed(), today()]);
     if (typeof answer?.session === "string") {
+      if (answer.typed === true) {
+        typedTab = front.id;
+        askLater(front.id);
+      }
       return answer.session;
     }
     return nkb.refused(session, answer?.refused ?? "no-access", answer?.detail ?? "");
   } catch (error) {
     return nkb.refused(session, "no-access", String(error?.message ?? error));
   }
+}
+
+// How long after a value goes in the page is asked again what it says of the
+// field: time for a check a page runs after a short pause in the typing, and
+// still before the tester looks at the panel.
+const PAGE_ANSWER_MS = 500;
+
+// The tab the last value went into, while the background runs: the page asked
+// again what it says of its field. A background that ended has forgotten it,
+// and then the tab in front is asked.
+let typedTab;
+
+/**
+ * The session `session` with what the page in the tab `tabId` says now of
+ * the field the last value there went into (`pageAnswer` in content.js), kept
+ * only where that value is still the last that went out (`answer_kept` in
+ * crates/nkb-web) - or `session` as it was. Only a page whose scripts already
+ * run is asked: none are put into a page to ask it, and a page the extension
+ * may no longer reach answers nothing.
+ */
+async function pageAnswered(nkb, tabId, session) {
+  if (tabId === undefined) {
+    return session;
+  }
+  try {
+    const [first] = await ext.scripting.executeScript({
+      target: { tabId },
+      func: () => globalThis.nkbField?.pageAnswer(),
+    });
+    const answered = first?.result;
+    return typeof answered === "string" ? nkb.answer_kept(session, answered) ?? session : session;
+  } catch {
+    return session;
+  }
+}
+
+/** The tab to ask what the page says: the one the last value went into, or
+ *  the one in front where the background has forgotten it. */
+async function answeringTab() {
+  if (typedTab !== undefined) {
+    return typedTab;
+  }
+  return (await pressedIn(undefined))?.id;
+}
+
+/** The session with what the page says now, kept: in turn with the presses. */
+function answerKept(tabId) {
+  return inTurn(async () => {
+    const nkb = await loadModule();
+    const { session } = await kept();
+    const answered = await pageAnswered(nkb, tabId, session);
+    if (answered !== session) {
+      await keepSession(answered);
+    }
+    return answered;
+  });
+}
+
+/** Asks the page in the tab `tabId` again a moment after a value went in. */
+function askLater(tabId) {
+  setTimeout(() => {
+    answerKept(tabId).catch((error) => console.error("Naughty Keyboard:", error));
+  }, PAGE_ANSWER_MS);
 }
 
 // Chrome's page with no window that writes the clipboard (offscreen.html).
@@ -247,13 +314,15 @@ async function toClipboard(text) {
 
 /**
  * A press of "copy report block": what the module's press says - copied, or
- * nothing went out yet - with the block on the clipboard. Where the browser
- * refuses, its words are said.
+ * nothing went out yet - with the block on the clipboard, and in it what the
+ * page says of the field now: a page that checks a field when the focus leaves
+ * it answers only then. Where the browser refuses, its words are said.
  */
 async function reportCopied(nkb, settings, session) {
-  const said = nkb.press_in_panel(settings, session, "copy-report", today());
+  const answered = await pageAnswered(nkb, await answeringTab(), session);
+  const said = nkb.press_in_panel(settings, answered, "copy-report", today());
   const { os } = await ext.runtime.getPlatformInfo();
-  const text = nkb.report_to_copy(session, os);
+  const text = nkb.report_to_copy(answered, os);
   if (text === undefined) {
     return said;
   }
@@ -280,25 +349,42 @@ async function pressed(nkb, settings, session, action, tab) {
   return nkb.press_in_panel(settings, session, action, today());
 }
 
+// Every change of what the extension keeps, one after another - a press, the
+// page's later answer, what the panel says - so each reads what the one before
+// kept and none writes over another.
+let turn = Promise.resolve();
+
+/** Runs `task` once every change before it is done, and gives its result. */
+function inTurn(task) {
+  const result = turn.then(task);
+  turn = result.catch(() => {});
+  return result;
+}
+
 // One press at a time: a shortcut pressed while the last press still runs is
 // said and dropped, not queued (`W1`), as the program does.
 let busy = false;
 
 /**
  * Runs one press, `press(nkb, settings, session)`, and keeps what it leaves -
- * or says `action` came while the last press still ran.
+ * or says `action` came while the last press still ran, once that press has
+ * kept what it left.
  */
 async function run(action, press) {
   const nkb = await loadModule();
   if (busy) {
-    const { session } = await kept();
-    await keepSession(nkb.pressed_while_busy(session, action));
+    await inTurn(async () => {
+      const { session } = await kept();
+      await keepSession(nkb.pressed_while_busy(session, action));
+    });
     return;
   }
   busy = true;
   try {
-    const { settings, session } = await kept();
-    await keepLeft(await press(nkb, settings, session));
+    await inTurn(async () => {
+      const { settings, session } = await kept();
+      await keepLeft(await press(nkb, settings, session));
+    });
   } finally {
     busy = false;
   }
@@ -438,10 +524,14 @@ function onCommand(command, tab) {
 /**
  * What the side panel asks for: a press that walks the pack, a choice in
  * "Find a value", the request of its shortcut taken, the way each value meets
- * the field, a Copy the browser refused. The panel types nothing: its press of
- * an action that types says so.
+ * the field, a Copy the browser refused, what the page says now before the
+ * report block is copied. The panel types nothing: its press of an action that
+ * types says so. Answers only the last: the session with the page's answer.
  */
 async function fromPanel(message) {
+  if (message?.answer === true) {
+    return { session: await answerKept(await answeringTab()) };
+  }
   if (typeof message?.press === "string") {
     const action = message.press;
     await run(action, (nkb, settings, session) =>
@@ -476,15 +566,20 @@ async function fromPanel(message) {
   }
   const nkb = await loadModule();
   if (typeof message?.way === "string") {
-    const { settings } = await kept();
-    await ext.storage.local.set({ [SETTINGS]: nkb.settings_with_way(settings, message.way) });
+    await inTurn(async () => {
+      const { settings } = await kept();
+      await ext.storage.local.set({ [SETTINGS]: nkb.settings_with_way(settings, message.way) });
+    });
   } else if (message?.failed === "copy" || message?.failed === "report") {
-    const { session } = await kept();
     const detail = String(message.detail ?? "");
-    await keepSession(message.failed === "copy"
-      ? nkb.copy_failed(session, detail)
-      : nkb.report_failed(session, detail));
+    await inTurn(async () => {
+      const { session } = await kept();
+      await keepSession(message.failed === "copy"
+        ? nkb.copy_failed(session, detail)
+        : nkb.report_failed(session, detail));
+    });
   }
+  return undefined;
 }
 
 ext.commands.onCommand.addListener(onCommand);
@@ -495,11 +590,20 @@ ext.commands.onCommand.addListener(onCommand);
 // and in a tab alike, and the script in a page has the page's address.
 const OWN_PAGES = ext.runtime.getURL("");
 
-ext.runtime.onMessage.addListener((message, sender) => {
-  if (sender.id === ext.runtime.id && String(sender.url ?? "").startsWith(OWN_PAGES)) {
-    fromPanel(message).catch((error) => console.error("Naughty Keyboard:", error));
+ext.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (sender.id !== ext.runtime.id || !String(sender.url ?? "").startsWith(OWN_PAGES)) {
+    return false;
   }
-  return false;
+  const done = fromPanel(message).catch((error) => {
+    console.error("Naughty Keyboard:", error);
+    return undefined;
+  });
+  // Only the panel's question of what the page says waits for an answer.
+  if (message?.answer !== true) {
+    return false;
+  }
+  done.then((reply) => sendResponse(reply ?? {}));
+  return true;
 });
 
 // The toolbar button opens the panel. Chrome does it itself when asked once,

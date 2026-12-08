@@ -265,11 +265,17 @@ fn read_shown(shown: &mut SentValue, fields: &[&str]) {
                 pill: Pill::new(pill, Tone::from_word(tone)),
                 sentence: owned(sentence),
                 notes: Vec::new(),
+                page: String::new(),
             });
         }
         ["note", text] => {
             if let Some(kept) = shown.kept.as_mut() {
                 kept.notes.push(owned(text));
+            }
+        }
+        ["page", text] => {
+            if let Some(kept) = shown.kept.as_mut() {
+                kept.page = owned(text);
             }
         }
         _ => {}
@@ -300,6 +306,9 @@ fn write_shown(out: &mut Writer, shown: &SentValue) {
         ]);
         for note in &kept.notes {
             out.record(&["note", note]);
+        }
+        if !kept.page.is_empty() {
+            out.record(&["page", &kept.page]);
         }
     }
 }
@@ -534,6 +543,9 @@ mod tests {
                 pill: Pill::new("kept whole", Tone::Ok),
                 sentence: "The field holds the value as it was typed.".to_owned(),
                 notes: vec!["one".to_owned(), "two".to_owned()],
+                page:
+                    "The page marks the field invalid, with no message (read as the value went in)."
+                        .to_owned(),
             }),
         };
         Session {

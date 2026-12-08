@@ -39,7 +39,7 @@ use std::sync::atomic::AtomicBool;
 use nkb_adapters::boundary_text::EnglishBoundary;
 use nkb_adapters::i18n::browser::{
     self, BrowserLabel, FieldRefusal, browser_label, cut_notes, declares, fails, field_refusal,
-    kept_pill, kept_sentence, page_text, transformed, typed_into,
+    kept_pill, kept_sentence, page_note, page_text, transformed, typed_into,
 };
 use nkb_adapters::i18n::{
     PaletteLabel, counts, label, limit_side, not_guaranteed, preview_line, shape_line, warnings,
@@ -320,6 +320,7 @@ fn in_browser(result: &FieldResult, way: Way, pressed: &Pressed<'_>) -> InBrowse
         kept: result.kept,
         failed: typed.failed.clone(),
         transform: about.transform.clone(),
+        said: typed.said.clone(),
     }
 }
 
@@ -546,6 +547,7 @@ fn kept_shown(result: &FieldResult) -> KeptShown {
         pill,
         sentence,
         notes,
+        page: page_note(&typed.said).unwrap_or_default(),
     }
 }
 

@@ -14,11 +14,19 @@
 //! pack (untouchable rule 24). Each is escaped and cut the way the panel
 //! repeats a page's text, so a label holding a line break cannot forge a line
 //! of the ticket, and a label of a megabyte does not become one.
+//!
+//! # What the page says, read more than once
+//!
+//! A page answers a value when its code has the time - at once, after a pause
+//! in the typing, when the focus leaves the field - so the extension asks it
+//! again after the block is written, and when the block is copied. The block
+//! keeps the column of its `Page said:` line, and [`with_page_said`] writes
+//! that one line again.
 
 use nkb_core::kept::Kept;
 
-use super::{ReportPhrase, pattern_report_phrase};
-use crate::i18n::browser::{Check, page_text};
+use super::{ReportLabel, ReportPhrase, pattern_report_label, pattern_report_phrase};
+use crate::i18n::browser::{Check, Invalid, PageSaid, in_seconds, page_text};
 use crate::i18n::fill;
 
 /// What the extension knows of a value it typed into a field of a page.
@@ -41,6 +49,8 @@ pub struct InBrowser {
     /// The `text-transform` the page's style gives the field. `none`, or
     /// empty, where it changes no letter.
     pub transform: String,
+    /// What the page says of the field, read as the value went in.
+    pub said: PageSaid,
 }
 
 /// The field as a developer finds it in the page - its element and the
@@ -174,6 +184,100 @@ pub(super) fn kept(in_browser: &InBrowser) -> String {
     parts.join(" · ")
 }
 
+/// What the `Page said:` line is made of. Its words are the block's, English
+/// for good (`D68`), so they are not the panel's (`page_note`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum PagePhrase {
+    Invalid,
+    InvalidGrammar,
+    InvalidSpelling,
+    ErrorMessage,
+    Description,
+    /// The page marks nothing and names no text: not a proof that the value
+    /// is fine, so the line says what was found.
+    Nothing,
+    ReadAsTyped,
+    ReadAfter,
+}
+
+const fn pattern_page_phrase(phrase: PagePhrase) -> &'static str {
+    match phrase {
+        PagePhrase::Invalid => "marked invalid",
+        PagePhrase::InvalidGrammar => "marked invalid: grammar",
+        PagePhrase::InvalidSpelling => "marked invalid: spelling",
+        PagePhrase::ErrorMessage => "error message \"{text}\"",
+        PagePhrase::Description => "description \"{text}\"",
+        PagePhrase::Nothing => {
+            "nothing - the field is not marked invalid and has no error message or description"
+        }
+        PagePhrase::ReadAsTyped => "read as the value went in",
+        PagePhrase::ReadAfter => "read {time} after the value went in",
+    }
+}
+
+/// The `Page said:` line: whether the page marks the field invalid, the text
+/// of its error message and of its description, and when that was read -
+/// `marked invalid · error message "Enter an email." · read 0.5 s after the
+/// value went in`.
+pub(super) fn page_said(said: &PageSaid) -> String {
+    let mut parts = Vec::new();
+    let invalid = match said.invalid {
+        Invalid::No => None,
+        Invalid::Yes => Some(PagePhrase::Invalid),
+        Invalid::Grammar => Some(PagePhrase::InvalidGrammar),
+        Invalid::Spelling => Some(PagePhrase::InvalidSpelling),
+    };
+    parts.extend(invalid.map(|phrase| pattern_page_phrase(phrase).to_owned()));
+    for (phrase, text) in [
+        (PagePhrase::ErrorMessage, said.error.as_str()),
+        (PagePhrase::Description, said.description()),
+    ] {
+        if !text.is_empty() {
+            parts.push(fill(
+                pattern_page_phrase(phrase),
+                &[("text", &page_text(text))],
+            ));
+        }
+    }
+    if parts.is_empty() {
+        parts.push(pattern_page_phrase(PagePhrase::Nothing).to_owned());
+    }
+    parts.push(said.after.map_or_else(
+        || pattern_page_phrase(PagePhrase::ReadAsTyped).to_owned(),
+        |after| {
+            fill(
+                pattern_page_phrase(PagePhrase::ReadAfter),
+                &[("time", &in_seconds(after, '.'))],
+            )
+        },
+    ));
+    parts.join(" · ")
+}
+
+/// The block `report` with its `Page said:` line saying `said` - what the page
+/// says when the extension asks it again - and every other line as it was.
+/// The line's text starts in the column it started in. A block without the
+/// line, as the program writes it, comes back unchanged.
+///
+/// Only a line the block itself began can start with the label: the text of
+/// every line is escaped, so none holds a line break.
+#[must_use]
+pub fn with_page_said(report: &str, said: &PageSaid) -> String {
+    let label = pattern_report_label(ReportLabel::PageSaid);
+    report
+        .split('\n')
+        .map(|line| {
+            let Some(rest) = line.strip_prefix(label) else {
+                return line.to_owned();
+            };
+            let pad = rest.len() - rest.trim_start_matches(' ').len();
+            let end = if line.ends_with('\r') { "\r" } else { "" };
+            format!("{label}{}{}{end}", " ".repeat(pad), page_said(said))
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
 fn verdict(kept: &Kept) -> String {
     let pattern = pattern_report_phrase(match kept {
         Kept::Identical => ReportPhrase::KeptIdentical,
@@ -207,7 +311,7 @@ fn verdict(kept: &Kept) -> String {
 )]
 mod tests {
     use super::*;
-    use crate::report_text::report_text_in_browser;
+    use crate::report_text::{report_text_in_browser, with_line_ends};
     use nkb_core::inspect::items_of_utf16;
     use nkb_core::kept::kept;
     use nkb_core::report::{Arrival, ReportBlock, Typed};
@@ -255,6 +359,7 @@ mod tests {
             kept: Some(Kept::Identical),
             failed: Vec::new(),
             transform: "none".to_owned(),
+            said: PageSaid::default(),
         }
     }
 
@@ -278,42 +383,43 @@ mod tests {
     }
 
     #[test]
-    fn the_extension_writes_the_program_labels_in_their_order_with_delivery_and_kept() {
+    fn the_extension_writes_the_program_labels_in_their_order_with_its_own_three() {
         let text = report_text_in_browser(&block(), &email());
         let labels: Vec<&str> = text
             .lines()
-            .map(|line| line.split_once(' ').map_or(line, |(label, _)| label))
+            .map(|line| line.split_once(':').map_or(line, |(label, _)| label))
             .collect();
         assert_eq!(
             labels,
             [
-                "Value:",
-                "Name:",
-                "Typed:",
-                "Shape:",
-                "Size:",
-                "Delivery:",
-                "Kept:",
-                "Breaks:",
-                "Expected:",
-                "Target:",
-                "Session:",
-                "Tool:",
+                "Value",
+                "Name",
+                "Typed",
+                "Shape",
+                "Size",
+                "Delivery",
+                "Kept",
+                "Page said",
+                "Breaks",
+                "Expected",
+                "Target",
+                "Session",
+                "Tool",
             ]
         );
         assert_eq!(
             line(&text, "Target:"),
-            "Target:   Firefox 161 · http://shop.test/checkout · field \"Email address\" · input type=\"email\" id=\"email\" maxlength=\"50\" required"
+            "Target:    Firefox 161 · http://shop.test/checkout · field \"Email address\" · input type=\"email\" id=\"email\" maxlength=\"50\" required"
         );
         assert_eq!(
             line(&text, "Delivery:"),
-            "Delivery: typed as one edit in place of everything the field held · one input event and no key events"
+            "Delivery:  typed as one edit in place of everything the field held · one input event and no key events"
         );
-        assert_eq!(line(&text, "Kept:"), "Kept:     the whole value");
+        assert_eq!(line(&text, "Kept:"), "Kept:      the whole value");
         assert_eq!(
             line(&text, "Tool:"),
             format!(
-                "Tool:     Naughty Keyboard {}, browser extension",
+                "Tool:      Naughty Keyboard {}, browser extension",
                 env!("CARGO_PKG_VERSION")
             )
         );
@@ -334,15 +440,15 @@ mod tests {
         };
         assert_eq!(
             delivery(Put::AtCursor, true),
-            "Delivery: typed as one edit at the cursor, beside what the field held · one input event and no key events"
+            "Delivery:  typed as one edit at the cursor, beside what the field held · one input event and no key events"
         );
         assert_eq!(
             delivery(Put::InPlaceOfAll, false),
-            "Delivery: typed as one edit in place of everything the field held · no key events, and the page heard no input event"
+            "Delivery:  typed as one edit in place of everything the field held · no key events, and the page heard no input event"
         );
         assert_eq!(
             delivery(Put::Set, true),
-            "Delivery: set the way a page's own code sets it, with input and change events - the field takes no typing"
+            "Delivery:  set the way a page's own code sets it, with input and change events - the field takes no typing"
         );
     }
 
@@ -358,7 +464,7 @@ mod tests {
                 transform: "uppercase".to_owned(),
                 ..email()
             }),
-            "Kept:     3 of 6 UTF-16 units - cut at the limit the field declares · the browser's own checks fail: tooLong, patternMismatch · shown with text-transform: uppercase, so the letters on screen may differ from what the field holds"
+            "Kept:      3 of 6 UTF-16 units - cut at the limit the field declares · the browser's own checks fail: tooLong, patternMismatch · shown with text-transform: uppercase, so the letters on screen may differ from what the field holds"
         );
         // The first half of the pair of U+1F600 kept, and no declared limit:
         // the cut is inside a character and splits the pair.
@@ -368,14 +474,14 @@ mod tests {
                 kept: Some(verdict_of(&units("a\u{1F600}"), &half, None)),
                 ..email()
             }),
-            "Kept:     2 of 3 UTF-16 units - no limit the field declares says why · the cut falls inside a character · the first half of a UTF-16 pair stays without the second"
+            "Kept:      2 of 3 UTF-16 units - no limit the field declares says why · the cut falls inside a character · the first half of a UTF-16 pair stays without the second"
         );
         assert_eq!(
             kept_line(InBrowser {
                 kept: None,
                 ..email()
             }),
-            "Kept:     not read - a password field is never read"
+            "Kept:      not read - a password field is never read"
         );
     }
 
@@ -389,10 +495,11 @@ mod tests {
         hostile.page = "http://shop.test/a\nSession:  forged".to_owned();
         hostile.transform = "uppercase\nKept: forged".to_owned();
         hostile.browser = "B\u{2067}x".to_owned();
+        hostile.said.error = "Wrong\nTarget:    forged".to_owned();
         let text = report_text_in_browser(&block(), &hostile);
 
-        assert_eq!(text.lines().count(), 12, "still twelve lines:\n{text}");
-        for label in ["Tool:", "Session:", "Kept:"] {
+        assert_eq!(text.lines().count(), 13, "still thirteen lines:\n{text}");
+        for label in ["Tool:", "Session:", "Kept:", "Page said:"] {
             line(&text, label);
         }
         assert!(!text.contains('\u{202E}') && !text.contains('\u{2067}'));
@@ -401,6 +508,78 @@ mod tests {
             escaped("000A")
         )));
         assert!(text.contains(&format!("id=\"x{}y\"", escaped("202E"))));
+    }
+
+    fn said(invalid: Invalid, error: &str, described: &str, after: Option<u32>) -> PageSaid {
+        PageSaid {
+            invalid,
+            error: error.to_owned(),
+            described: described.to_owned(),
+            after,
+        }
+    }
+
+    #[test]
+    fn what_the_page_said_is_one_line_and_its_silence_is_said_too() {
+        let page_line = |said: PageSaid| {
+            line(
+                &report_text_in_browser(&block(), &InBrowser { said, ..email() }),
+                "Page said:",
+            )
+        };
+        assert_eq!(
+            page_line(PageSaid::default()),
+            "Page said: nothing - the field is not marked invalid and has no error message or description · read as the value went in"
+        );
+        assert_eq!(
+            page_line(said(
+                Invalid::Yes,
+                "Enter an email.",
+                "We never share it",
+                None
+            )),
+            "Page said: marked invalid · error message \"Enter an email.\" · description \"We never share it\" · read as the value went in"
+        );
+        // The same element named by both attributes is written once.
+        assert_eq!(
+            page_line(said(Invalid::Spelling, "Too short", "Too short", Some(512))),
+            "Page said: marked invalid: spelling · error message \"Too short\" · read 0.5 s after the value went in"
+        );
+        assert_eq!(
+            page_line(said(Invalid::No, "", "8 or more", Some(45_000))),
+            "Page said: description \"8 or more\" · read 45 s after the value went in"
+        );
+    }
+
+    #[test]
+    fn what_the_page_said_later_takes_the_place_of_the_line_and_nothing_else() {
+        let written = |said: PageSaid| {
+            with_line_ends(
+                &report_text_in_browser(&block(), &InBrowser { said, ..email() }),
+                false,
+            )
+        };
+        let first = written(PageSaid::default());
+        let later = said(Invalid::Grammar, "Check it", "", Some(1_234));
+        let again = with_page_said(&first, &later);
+        assert_eq!(again, written(later), "as if it had been written so");
+        assert_eq!(
+            with_page_said(&again, &PageSaid::default()),
+            first,
+            "and back"
+        );
+        // A block with the line ends of Windows keeps them.
+        let invalid = said(Invalid::Yes, "", "", None);
+        assert_eq!(
+            with_page_said(&with_line_ends(&first, true), &invalid),
+            with_line_ends(&with_page_said(&first, &invalid), true)
+        );
+        // The program's block has no such line.
+        let program = crate::report_text::report_text(&block());
+        assert_eq!(
+            with_page_said(&program, &said(Invalid::Yes, "x", "", None)),
+            program
+        );
     }
 
     #[test]
@@ -433,7 +612,7 @@ mod tests {
         };
         assert_eq!(
             line(&report_text_in_browser(&block(), &editor), "Target:"),
-            "Target:   a page the browser did not name · div contenteditable id=\"editor\""
+            "Target:    a page the browser did not name · div contenteditable id=\"editor\""
         );
     }
 }

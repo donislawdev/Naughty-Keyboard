@@ -30,7 +30,7 @@
  * @typedef {{heading: string, back: Button, skip: Button, value: NextValue | null,
  *   lines: string[]}} Next
  *   `lines` say what stepping back and repeating type, at the end of a pack too.
- * @typedef {{pill: Pill, sentence: string, notes: string[]}} Kept
+ * @typedef {{pill: Pill, sentence: string, notes: string[], page: string}} Kept
  * @typedef {{name: string, target: string, preview: Piece[], facts: string[],
  *   lines: string[], pills: Pill[], kept: Kept | null}} SentValue
  * @typedef {{label: string, open: boolean, does: string, action: string}} Fold
@@ -236,6 +236,10 @@
       kept.append(verdict);
       for (const note of value.kept.notes) {
         kept.append(element("div", "small", note));
+      }
+      // What the page says of the field, and when that was read.
+      if (value.kept.page) {
+        kept.append(element("div", "small", value.kept.page));
       }
       band.append(kept);
     }

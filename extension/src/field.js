@@ -292,19 +292,50 @@
   }
 
   /**
+   * The elements the attribute `name` of `element` points at by id: at most
+   * LABEL_IDS of them, looked up in the element's own document or shadow
+   * root, the element itself left out.
+   */
+  function pointedBy(element, name) {
+    const root = element.getRootNode();
+    return (element.getAttribute(name) ?? "")
+      .trim()
+      .split(/\s+/, LABEL_IDS)
+      .filter((id) => id !== "")
+      .map((id) => root.getElementById?.(id))
+      .filter((found) => found && found !== element);
+  }
+
+  /**
+   * What the page says of the field `element` now, the way assistive
+   * technology reads it to the person typing: its aria-invalid, and the text
+   * of the elements its aria-errormessage and aria-describedby point at, read
+   * as a label is, so the text of a field among them is never read. Behind
+   * methods named as in crates/nkb-web/src/answer.rs, each read only when the
+   * module asks.
+   */
+  function answerOf(element) {
+    return {
+      invalid() {
+        return attributeText(element.getAttribute("aria-invalid"));
+      },
+      error() {
+        return labelText(pointedBy(element, "aria-errormessage"));
+      },
+      described() {
+        return labelText(pointedBy(element, "aria-describedby"));
+      },
+    };
+  }
+
+  /**
    * What names the field to a person, the first that says something: the
    * elements its aria-labelledby points at, its aria-label, its label
    * elements, its placeholder - the order assistive technology reads them in.
    */
   function labelOf(field) {
     const element = field.element;
-    const root = element.getRootNode();
-    const pointed = (element.getAttribute("aria-labelledby") ?? "")
-      .trim()
-      .split(/\s+/, LABEL_IDS)
-      .filter((id) => id !== "")
-      .map((id) => root.getElementById?.(id))
-      .filter((found) => found && found !== element);
+    const pointed = pointedBy(element, "aria-labelledby");
     const form = field.kind !== "editable";
     const candidates = [
       () => labelText(pointed),
@@ -340,6 +371,8 @@
   function pageField(document, shadowRootOf) {
     let field = null;
     let before;
+    // The element the value went into, once it has.
+    let into;
     const form = () => field.kind !== "editable";
     return {
       find() {
@@ -353,7 +386,14 @@
         // What the field held before a value goes in at the cursor tells the
         // value apart from the text around it.
         before = !replace && field.how === "type" && !field.password ? textOf(field) : undefined;
+        into = field.element;
         return put(field, text, replace);
+      },
+      put_into() {
+        return into;
+      },
+      answer() {
+        return answerOf(field.element);
       },
       kind() {
         return field.kind;
@@ -394,5 +434,5 @@
     };
   }
 
-  globalThis.nkbFieldAdapter = Object.freeze({ pageField });
+  globalThis.nkbFieldAdapter = Object.freeze({ pageField, answerOf });
 })();
