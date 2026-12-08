@@ -51,7 +51,9 @@
  *   that stands under another.
  * @typedef {{key: string, does: string}} Hint
  * @typedef {{heading: string, close: string, current: string, query: string,
- *   prompt: string, summary: string, empty: string, rows: FindRow[], hints: Hint[]}} Find
+ *   prompt: string, wake: string, summary: string, empty: string, rows: FindRow[],
+ *   hints: Hint[]}} Find
+ *   `wake` is what the empty query line says while the keyboard is elsewhere.
  * @typedef {{title: string, opens: Button | null, counter: string, next: Next | null,
  *   last: Last | null, choices: Choice[], keys: Keys | null, said: Said[],
  *   find?: Find | null}} Model
@@ -390,7 +392,12 @@
       query.setAttribute("aria-activedescendant", selected);
     }
     query.title = find.query;
-    query.append(element("span", "typed", find.query), element("span", "caret"));
+    // An empty line without the keyboard says how to give it the keyboard:
+    // Firefox opens its sidebar on the window and leaves the keyboard in the
+    // page. The style sheet shows it, so it follows the keyboard by itself.
+    const typed = element("span", "typed", find.query);
+    typed.dataset.wake = find.wake;
+    query.append(typed, element("span", "caret"));
     query.addEventListener("keydown", (event) => {
       // A key that composes a character with the next one is the system's.
       if (event.isComposing) {
@@ -447,6 +454,15 @@
       hints.append(pair);
     }
 
+    // A click on the window anywhere but a button, a row or the line itself
+    // leaves the keyboard on the query line, as a click on the program's
+    // window does: there is nothing else in it to type into.
+    made.addEventListener("mousedown", (event) => {
+      if (!event.target.closest("button, .pick, .query")) {
+        event.preventDefault();
+        query.focus({ preventScroll: true });
+      }
+    });
     // Escape closes from anywhere in the window. The query line hands it to
     // the module with every other key.
     made.addEventListener("keydown", (event) => {

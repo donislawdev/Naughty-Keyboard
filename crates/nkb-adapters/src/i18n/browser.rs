@@ -119,6 +119,10 @@ pub enum BrowserLabel {
     CopyFailed,
     /// The pack the panel remembers is not in this version of the extension.
     PackGone,
+    /// The empty query line of "Find a value" while the keyboard is
+    /// elsewhere: Firefox opens its sidebar on the window and leaves the
+    /// keyboard in the page, and one click on the window brings it over.
+    ClickToType,
 }
 
 pub(super) fn pattern_browser_label(label: BrowserLabel) -> &'static str {
@@ -206,6 +210,7 @@ pub(super) fn pattern_browser_label(label: BrowserLabel) -> &'static str {
         BrowserLabel::PackGone => {
             "The pack \"{id}\" is not in this version of the extension, so the first pack is in use."
         }
+        BrowserLabel::ClickToType => "Click here to type",
     }
 }
 

@@ -37,7 +37,13 @@ What it requires:
   keyboard on its query line, Escape closes it and gives the keyboard back to
   the name, and a query typed on the keyboard and Enter make the selected value
   of another pack the one the next press in a page types - the value read from
-  the pack file by Python.
+  the pack file by Python,
+- the shortcut of "Find a value", pressed with the caret in a page's field,
+  opens the side panel on the window, and a query typed and Enter choose there
+  and leave the field alone: in Chrome straight after the shortcut that opens
+  the panel, and after one click on the window where it shows in a panel open
+  already, in Firefox after one click on the window - where the keyboard stays
+  in the page.
 
 The many cases of the field adapter run in fields.py, without the extension:
 here the content script runs in the extension's own world, which is what these
@@ -98,7 +104,7 @@ INSECURE_HOST = "nkb.test"
 LETTERS = {
     "next-value": "N", "previous-value": "P", "repeat-last": "R", "skip-value": "S",
     "back-one-value": "A", "restart-pack": "0", "copy-report": "B", "toggle-visibility": "H",
-    "next-pack": "X", "previous-pack": "Z",
+    "next-pack": "X", "previous-pack": "Z", "open-packs": "Space",
 }
 # Firefox opens its History and Bookmarks menus on `Alt+Shift+S` and `B`, and
 # the command never fires (build.py): a tester gives these two other keys.
@@ -156,18 +162,21 @@ def expected(at=0):
 # ---- the page -------------------------------------------------------------------------
 
 def serve():
-    # The page names its encoding itself, in its first lines.
-    files = {"/page.html": "text/html", "/page.js": "text/javascript"}
+    # The page names its encoding itself, in its first lines. A request names
+    # one of these and is answered with a file named here, never with a path
+    # taken from the request.
+    files = {"/page.html": ("page.html", "text/html"), "/page.js": ("page.js", "text/javascript")}
 
     class Handler(http.server.BaseHTTPRequestHandler):
         def do_GET(self):
-            path = self.path.split("?", 1)[0]
-            if path not in files:
+            served = files.get(self.path.split("?", 1)[0])
+            if served is None:
                 self.send_error(404)
                 return
-            body = (HERE / path.lstrip("/")).read_bytes()
+            name, kind = served
+            body = (HERE / name).read_bytes()
             self.send_response(200)
-            self.send_header("Content-Type", files[path])
+            self.send_header("Content-Type", kind)
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
@@ -553,6 +562,9 @@ return {
 
 # The query typed into "Find a value", which finds values of more than one pack.
 QUERY = "bom"
+# The names of the values it finds that a press types: a byte-order mark,
+# however the pack spells it.
+BOM_NAMES = re.compile(r"byte.order mark", re.IGNORECASE)
 
 
 def values_named(name):
@@ -565,11 +577,46 @@ def values_named(name):
     return found
 
 
+def firefox_sidebar(driver):
+    """Firefox's sidebar as its own window reports it: open or not, the panel
+    it shows, and where the window's keyboard is."""
+    with driver.context(driver.CONTEXT_CHROME):
+        return driver.execute_script("""
+          const sidebar = window.SidebarController ?? window.SidebarUI;
+          const focused = Services.focus.focusedElement;
+          return JSON.stringify({
+            open: sidebar?.isOpen ?? null,
+            shows: sidebar?.currentID ?? null,
+            focused: focused ? focused.localName + '#' + (focused.id || '') : null,
+            window: Services.focus.focusedWindow?.location?.href ?? null,
+          });""")
+
+
+def firefox_sidebar_heading(driver):
+    """A point on the screen in the heading of the panel in Firefox's sidebar:
+    a little in from the top left corner of the page the sidebar shows."""
+    with driver.context(driver.CONTEXT_CHROME):
+        return driver.execute_script("""
+          const box = document.getElementById('sidebar').getBoundingClientRect();
+          return [Math.round(window.mozInnerScreenX + box.left + 40),
+                  Math.round(window.mozInnerScreenY + box.top + 16)];""")
+
+
+def values_matching(names):
+    """The built-in values whose name `names` finds."""
+    found = []
+    for pack_id in built_in():
+        found += [value.get("value") for value in read_pack(pack_id)["values"]
+                  if names.search(value.get("name", ""))]
+    return found
+
+
 def value_found(driver, panel, page, keys, log):
     """"Find a value" in the panel, typed into on the keyboard: the pack's name
     opens it with the keyboard on its query line, Escape closes it, and a query
     typed there and Enter make the selected value - of another pack - the one
-    the next press in the page types. What went wrong, one sentence each."""
+    the next press in the page types. What went wrong, one sentence each,
+    and the value chosen, or None."""
     from selenium.webdriver.common.by import By
 
     driver.get(panel)
@@ -579,7 +626,7 @@ def value_found(driver, panel, page, keys, log):
     shown = wait_for(lambda: driver.execute_script(FINDER)["focused"], "query")
     if shown != "query":
         return ["the pack's name opened no query line with the keyboard: %r"
-                % driver.execute_script(FINDER)]
+                % driver.execute_script(FINDER)], None
     xdo("key", "Escape")
     still_open = wait_for(lambda: driver.execute_script(FINDER)["open"], False)
     focus = driver.execute_script(FINDER)["focused"]
@@ -596,11 +643,11 @@ def value_found(driver, panel, page, keys, log):
     log("typed %r: the query line holds %r, %r selected in %r"
         % (QUERY, typed, chosen["name"], chosen["aside"]))
     if typed != QUERY:
-        return problems + ["the query line holds %r after typing %r" % (typed, QUERY)]
+        return problems + ["the query line holds %r after typing %r" % (typed, QUERY)], None
     named = values_named(chosen["name"])
     if len(named) != 1 or not chosen["aside"].startswith(named[0][0]):
         return problems + ["the selected row %r in %r is not one value of the packs: %r"
-                           % (chosen["name"], chosen["aside"], named)]
+                           % (chosen["name"], chosen["aside"], named)], None
     pack_name, wanted = named[0]
     xdo("key", "Return")
     after = wait_for(lambda: driver.execute_script(FINDER)["title"], pack_name)
@@ -617,6 +664,54 @@ def value_found(driver, panel, page, keys, log):
     log("Enter, then %s in the page: the field holds %r" % (keys["next-value"], got))
     if got != wanted:
         problems.append("after choosing %r the field holds %r, not %r" % (chosen["name"], got, wanted))
+    return problems, wanted
+
+
+def found_by_shortcut(driver, page, keys, wanted, log, look=None, click=None):
+    """The shortcut of "Find a value", pressed with the caret in a page's field,
+    opens the side panel on the window, and the query typed on the keyboard
+    after it and Enter choose there: the page's field is left alone, and the
+    next press types the value chosen - one of `wanted`, the values the
+    query can choose where the window cannot be read. What went wrong, one
+    sentence each.
+
+    `click` gives a point of the screen in the window, clicked before typing,
+    for a browser that shows the window and leaves the keyboard in the page -
+    Firefox 161 always, measured 2026-12-07, and Chrome 158 when its panel is
+    open already, measured 2026-12-08 - and `look` what the browser says of
+    its panel, logged after the shortcut and after the click."""
+    driver.get(page)
+    bring_to_front(TITLE)
+    driver.find_element("id", FIELD_ID).click()
+    driver.execute_script("empty(arguments[0])", FIELD_ID)
+    press(keys, "open-packs")
+    time.sleep(PANEL_READY)
+    if look:
+        log("after %s: %s" % (keys["open-packs"], look()))
+    if click:
+        where = click()
+        xdo("mousemove", str(where[0]), str(where[1]), "click", "1")
+        time.sleep(0.5)
+        log("a click at %r: %s" % (where, look() if look else ""))
+    xdo("type", "--delay", "80", QUERY)
+    xdo("key", "Return")
+    time.sleep(SETTLE)
+    left = field_value(driver, FIELD_ID)
+    log("%s, %r and Enter: the page's field holds %r" % (keys["open-packs"], QUERY, left))
+    problems = []
+    if left != "":
+        problems.append("the keys typed after %s went into the page's field: %r"
+                        % (keys["open-packs"], left))
+    driver.find_element("id", FIELD_ID).click()
+    driver.execute_script("empty(arguments[0])", FIELD_ID)
+    press(keys, "next-value")
+    wait_for(lambda: field_value(driver, FIELD_ID) in wanted, True)
+    time.sleep(SETTLE)
+    got = field_value(driver, FIELD_ID)
+    log("then %s: the field holds %r" % (keys["next-value"], got))
+    if got not in wanted:
+        problems.append("after %s, %r and Enter the next press typed %r, not one of %r"
+                        % (keys["open-packs"], QUERY, got, wanted))
     return problems
 
 
@@ -626,6 +721,21 @@ def side_panels(driver):
     while the test shows the page with the field."""
     found = driver.execute_cdp_cmd("Target.getTargets", {})["targetInfos"]
     return len([target for target in found if target.get("url", "").endswith("/panel.html")])
+
+
+# How far above the window's bottom edge the test clicks in Chrome's side
+# panel: in the foot of "Find a value", where its hints stand.
+PANEL_FOOT = 24
+
+
+def chrome_panel_foot(driver):
+    """A point of the screen in the foot of Chrome's side panel. The panel
+    stands right of the page and reaches the window's bottom edge (Chrome 158,
+    measured 2026-12-08), and Chrome's driver does not list it, so the test
+    cannot ask the panel itself where it stands."""
+    window = driver.get_window_rect()
+    page = driver.execute_script("return window.innerWidth")
+    return (window["x"] + (page + window["width"]) // 2, window["y"] + window["height"] - PANEL_FOOT)
 
 
 # A panel tells the background it is open once its script runs, a moment after
@@ -698,7 +808,15 @@ def run_chrome(folder, pages, packs, clipboard, log):
         LIVE_PANEL.parent.mkdir(parents=True, exist_ok=True)
         driver.save_screenshot(str(LIVE_PANEL))
         log("the panel after the presses: %s" % LIVE_PANEL)
-        problems = value_found(driver, panel, pages[1], keys, log)
+        problems, wanted = value_found(driver, panel, pages[1], keys, log)
+        if wanted is not None:
+            problems += found_by_shortcut(driver, pages[1], keys, [wanted], log)
+            # Again, with the side panel the first press opened still open:
+            # Chrome shows the window there and leaves the keyboard in the
+            # page, and the window says to click it.
+            log("side panels open: %d" % side_panels(driver))
+            problems += found_by_shortcut(driver, pages[1], keys, [wanted], log,
+                                          click=lambda: chrome_panel_foot(driver))
         if problems:
             raise Red("\n  ".join(problems))
     finally:
@@ -721,6 +839,12 @@ def run_firefox(folder, pages, packs, clipboard, log):
             problems = second_page(driver, pages[1], keys, pack["values"], log)
             problems += report_copied(driver, keys, clipboard, pack, pages[1], log)
             problems += packs_stepped(driver, keys, pack, second, log)
+            # Its sidebar cannot be read either: the press after the choice
+            # types one of the values the query names, never the next value
+            # of the pack in use.
+            problems += found_by_shortcut(driver, pages[1], keys, values_matching(BOM_NAMES), log,
+                                          lambda: firefox_sidebar(driver),
+                                          lambda: firefox_sidebar_heading(driver))
             if problems:
                 raise Red("\n  ".join(problems))
         finally:

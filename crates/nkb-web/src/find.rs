@@ -23,6 +23,7 @@
 
 use std::cell::RefCell;
 
+use nkb_adapters::i18n::browser::{BrowserLabel, browser_label};
 use nkb_adapters::i18n::{PacksLabel, packs_label, value_gone};
 use nkb_adapters::picker::{Badge, Chosen, PackChoices, PackPicker, Row, RowKind, Stance};
 use nkb_adapters::query::{BACKSPACE, KeyPress, Pressed};
@@ -155,6 +156,7 @@ pub fn model(
         .text("current", packs_label(PacksLabel::InUse))
         .text("query", picker.query())
         .text("prompt", packs_label(PacksLabel::Search))
+        .text("wake", browser_label(BrowserLabel::ClickToType))
         .text("summary", &picker.summary())
         .text("empty", &picker.empty_text())
         .raw("rows", &json::array(rows))

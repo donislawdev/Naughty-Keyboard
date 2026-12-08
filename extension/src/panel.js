@@ -299,14 +299,36 @@
     holdPort().catch(() => {});
   }
 
+  // Where the background asks the panel to open "Find a value" (background.js).
+  const FIND = "find";
+
+  /**
+   * The shortcut of "Find a value" was pressed in a page: the window opens,
+   * or stays where it stands when it is open, and the background hears that
+   * the request was taken. `request` is the time of the press, or nothing.
+   */
+  function requested(request) {
+    if (!Number.isFinite(request)) {
+      return;
+    }
+    finding ??= "";
+    ask({ found: request });
+    redraw();
+  }
+
   // What the background wrote, a shortcut set on the browser's page while the
   // panel is open (Firefox says so, Chrome does not, and the panel reads the
   // shortcuts again when it comes back into view).
   ext.storage.onChanged.addListener((changes, area) => {
+    if (area === "session" && changes[FIND]) {
+      requested(changes[FIND].newValue);
+    }
     if ((area === "local" && changes[SETTINGS]) || (area === "session" && changes[SESSION])) {
       draw();
     }
   });
+  // A panel the shortcut opened finds the request waiting.
+  ext.storage.session.get(FIND).then((kept) => requested(kept[FIND]), () => {});
   ext.commands.onChanged?.addListener(draw);
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) {

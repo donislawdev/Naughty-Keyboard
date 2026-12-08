@@ -354,9 +354,56 @@ function togglePanel(tab) {
   }
 }
 
+// Where the background asks the panel to open "Find a value": the time of the
+// press, kept in the session's storage until the panel says it took it.
+const FIND = "find";
+
+/**
+ * Opens the side panel, or answers why it did not: before any await, as
+ * `togglePanel` does. One that is open already stays open, and the keyboard
+ * stays in the page, so the window says to click it. Measured in Chrome 158
+ * on 2026-12-08: an open of a panel that is open moves nothing, a close and
+ * an open together leave it as it was, and an open after the close is
+ * refused. Firefox 161 leaves the keyboard in the page at every opening.
+ */
+function openPanel(tab) {
+  if (ext.sidebarAction?.open) {
+    return ext.sidebarAction.open();
+  }
+  if (!ext.sidePanel?.open || tab?.windowId === undefined) {
+    return Promise.reject(new Error("this browser has no side panel to open"));
+  }
+  return ext.sidePanel.open({ windowId: tab.windowId });
+}
+
+/**
+ * The shortcut of "Find a value", pressed in a page: the side panel opens on
+ * the window. The request waits in the session's storage, where a panel just
+ * opening reads it as it starts and an open one hears it written. A panel the
+ * browser did not open leaves no request behind to surprise the next opening.
+ */
+function openFind(tab) {
+  const opening = openPanel(tab);
+  const asked = Date.now();
+  ext.storage.session.set({ [FIND]: asked })
+    .then(() => opening)
+    .catch(async (error) => {
+      const kept = await ext.storage.session.get(FIND);
+      if (kept[FIND] === asked) {
+        await ext.storage.session.remove(FIND);
+      }
+      console.error("Naughty Keyboard:", error);
+    })
+    .catch(() => {});
+}
+
 function onCommand(command, tab) {
   if (command === "toggle-visibility") {
     togglePanel(tab);
+    return;
+  }
+  if (command === "open-packs") {
+    openFind(tab);
     return;
   }
   run(command, (nkb, settings, session) => pressed(nkb, settings, session, command, tab))
@@ -365,8 +412,9 @@ function onCommand(command, tab) {
 
 /**
  * What the side panel asks for: a press that walks the pack, a choice in
- * "Find a value", the way each value meets the field, a Copy the browser
- * refused. The panel types nothing: its press of an action that types says so.
+ * "Find a value", the request of its shortcut taken, the way each value meets
+ * the field, a Copy the browser refused. The panel types nothing: its press of
+ * an action that types says so.
  */
 async function fromPanel(message) {
   if (typeof message?.press === "string") {
@@ -383,6 +431,14 @@ async function fromPanel(message) {
     const value = typeof choice.value === "string" ? choice.value : "";
     await run("open-packs", (nkb, settings, session) =>
       JSON.parse(nkb.choose_value(settings, session, choice.pack, value, today())));
+    return;
+  }
+  // The panel opened "Find a value" on the request of the shortcut.
+  if (Number.isFinite(message?.found)) {
+    const kept = await ext.storage.session.get(FIND);
+    if (kept[FIND] === message.found) {
+      await ext.storage.session.remove(FIND);
+    }
     return;
   }
   const nkb = await loadModule();

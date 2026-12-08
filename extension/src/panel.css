@@ -449,9 +449,15 @@ button:focus-visible {
   unicode-bidi: plaintext;
 }
 
-/* An empty query keeps the line one line tall. */
+/* An empty query keeps the line one line tall, and while the keyboard is
+   elsewhere it says how to bring it here. */
 .query .typed:empty::before {
   content: "\200b";
+}
+
+.query:not(:focus) .typed:empty::before {
+  content: attr(data-wake);
+  color: var(--text-muted);
 }
 
 .query .caret {
