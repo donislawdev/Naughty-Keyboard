@@ -43,7 +43,9 @@ use nkb_adapters::i18n::browser::{
 use nkb_adapters::i18n::{
     PaletteLabel, counts, label, not_guaranteed, preview_line, shape_line, warnings,
 };
-use nkb_adapters::report_text::{InBrowser, PageElement, Put, report_text, report_text_in_browser};
+use nkb_adapters::report_text::{
+    InBrowser, PageElement, Put, report_text, report_text_in_browser, with_line_ends,
+};
 use nkb_adapters::typeface::SHIPPED;
 use nkb_adapters::{BUILT_IN_PACKS, BuiltInCatalogue, TomlPackFormat};
 use nkb_app::advance_sequence::{AdvanceSequence, Message, Ports, Sent};
@@ -262,12 +264,17 @@ impl ReportText for InPage<'_> {
         // The loop asks for the block only after the field took the value, so
         // the field's answer is there. Without it, the program's block is
         // still true of the value.
-        self.route.result.borrow().as_ref().map_or_else(
+        let text = self.route.result.borrow().as_ref().map_or_else(
             || report_text(block),
             |result| {
                 report_text_in_browser(block, &in_browser(result, self.route.way, self.pressed))
             },
-        )
+        );
+        // The session keeps the block with line feeds, whatever system this
+        // module was built for: the browser's system is known only when the
+        // block goes to the clipboard (`report_to_copy`), and a test built for
+        // Windows shows the panel the browser shows.
+        with_line_ends(&text, false)
     }
 }
 

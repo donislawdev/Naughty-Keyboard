@@ -367,6 +367,9 @@ fn the_report_block_goes_to_the_clipboard_with_the_line_ends_of_the_browsers_sys
         Session::default(),
     );
     let kept = report_to_copy(&sent).map(str::to_owned).unwrap_or_default();
+    // The session keeps line feeds whatever the module was built for, so the
+    // panel drawn by a test on Windows is the panel the browser draws.
+    assert!(!kept.contains('\r'), "the session kept a CR:\n{kept:?}");
     let breaks = kept.lines().count().saturating_sub(1);
     assert!(breaks >= 9, "a block of {} lines:\n{kept}", breaks + 1);
     let written = sent.write();
