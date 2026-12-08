@@ -102,30 +102,53 @@ class TheShortcuts(unittest.TestCase):
         self.assertLessEqual(len(suggested), build.CHROME_LIMIT)
         self.assertEqual(suggested["next-value"], {"default": "Alt+Shift+N", "mac": "MacCtrl+Shift+N"})
 
+    def on(self, keys, system):
+        """The chord a browser takes from `keys` on `system`, None when none."""
+        return keys.get(system, keys.get("default"))
+
     def test_firefox_leaves_its_menu_keys_to_the_tester(self):
         suggested = self.suggested("firefox")
         self.assertEqual(len(suggested), 14)
         for action in ACTIONS:
             keys = suggested[action["id"]]
-            self.assertEqual(keys["mac"], "MacCtrl+Shift+" + action["mac_key"])
             if action["key"] in {"B", "H", "S"}:
-                self.assertNotIn("default", keys, action["id"])
+                self.assertIsNone(self.on(keys, "linux"), action["id"])
+                self.assertIsNone(self.on(keys, "windows"), action["id"])
             else:
-                self.assertEqual(keys["default"], "Alt+Shift+" + action["key"])
+                self.assertEqual(self.on(keys, "linux"), "Alt+Shift+" + action["key"])
+
+    def test_firefox_on_a_mac_takes_the_programs_command_option_chords(self):
+        suggested = self.suggested("firefox")
+        for action in ACTIONS:
+            mac = self.on(suggested[action["id"]], "mac")
+            if action["id"] in build.FIREFOX_MAC_KEYS:
+                continue
+            self.assertEqual(mac, "Command+Alt+" + action["mac_key"], action["id"])
+        # Space is the system's on a Mac, the program uses F there, and Firefox
+        # keeps Command+Option+F for itself.
+        self.assertEqual(self.on(suggested["open-packs"], "mac"), "Command+Alt+L")
+
+    def test_previous_pack_is_the_testers_to_choose_in_firefox_on_a_mac(self):
+        # Its default would reach the Mac as Option+Shift+Z, which types a character.
+        keys = self.suggested("firefox")["previous-pack"]
+        self.assertIsNone(self.on(keys, "mac"))
+        self.assertEqual(keys, {"windows": "Alt+Shift+Z", "linux": "Alt+Shift+Z"})
 
     def test_find_a_value_has_a_letter_of_its_own_on_windows(self):
         self.assertEqual(self.suggested("firefox")["open-packs"],
                          {"default": "Alt+Shift+Space", "windows": "Alt+Shift+L",
-                          "mac": "MacCtrl+Shift+F"})
-        others = [keys for name, keys in self.suggested("firefox").items() if name != "open-packs"]
-        self.assertFalse([keys for keys in others if "windows" in keys])
+                          "mac": "Command+Alt+L"})
+        for browser in build.BROWSERS:
+            differ = [name for name, keys in self.suggested(browser).items()
+                      if self.on(keys, "windows") != self.on(keys, "linux")]
+            self.assertEqual(differ, ["open-packs"] if browser == "firefox" else [])
         taken = {action["key"] for action in ACTIONS} | build.FIREFOX_MENU_KEYS | {"F"}
         for letter in build.WINDOWS_KEYS.values():
             self.assertNotIn(letter, taken)
 
-    def test_the_mac_family_keeps_the_programs_mac_key(self):
-        # Space is the system's on a Mac, and the program uses F there.
-        self.assertEqual(self.suggested("firefox")["open-packs"]["mac"], "MacCtrl+Shift+F")
+    def test_chrome_on_a_mac_keeps_control_shift(self):
+        for keys in self.suggested("chrome").values():
+            self.assertTrue(keys["mac"].startswith("MacCtrl+Shift+"), keys)
 
     def test_every_action_has_a_name(self):
         named = build.messages(ACTIONS)

@@ -120,18 +120,31 @@ FIREFOX_MENU_KEYS = {"B", "H", "S"}
 
 # On Windows `Alt+Shift+Space` reaches neither browser - Chrome 158 does
 # nothing with it, and Firefox 161 opens the window's system menu - so "Find a
-# value" has a letter of its own there (`D209` point 7, the owner's choice).
+# value" has a letter of its own there (`D209` point 12, the owner's choice).
 # `L`, `G`, `J` and `Period` opened the panel in both, and `F`, the program's
 # letter on macOS, opens Firefox's File menu. Measured on Windows Server 2025 on
 # 2026-12-08. Linux keeps the program's key.
 WINDOWS_KEYS = {"open-packs": "L"}
 
-# The modifiers of the two families (`D209` point 7): the program's letters
-# with `Alt+Shift` on Windows and Linux, and with `Control+Shift` on macOS,
-# because Chrome refuses `Ctrl+Alt` and `Command+Option` in any form and
-# `Option+Shift` types characters on a Mac.
+# The modifiers of the families (`D209` point 7): the program's letters with
+# `Alt+Shift` on Windows and Linux, and in Chrome on macOS with
+# `Control+Shift`, because Chrome refuses `Ctrl+Alt` and `Command+Option` in
+# any form and `Option+Shift` types characters on a Mac.
 FAMILY = "Alt+Shift+"
-MAC_FAMILY = "MacCtrl+Shift+"
+CHROME_MAC_FAMILY = "MacCtrl+Shift+"
+
+# Firefox on macOS takes the program's own chords there, `Command+Option` and
+# the letter (`D209` point 13, the owner's choice). With the keyboard in a
+# page's text field Firefox lets the field have a chord before the extension,
+# and the field moves and selects with `Control+Shift+N`, `P`, `A`, `F` and `B`
+# - macOS's editing keys - so those commands never fired there (Chrome takes a
+# command before the page). `Option+Shift` types a character, and
+# `Control+Option+F` and `B` move by a word. Of the program's chords Firefox
+# keeps `Command+Option+F` and `Z` for itself, outside a field too: "Find a
+# value" has `L` there, as on Windows, and "Previous pack" is left for the
+# tester to choose. Measured with Firefox 161 on macOS 27.2.1 on 2026-12-08.
+FIREFOX_MAC_FAMILY = "Command+Alt+"
+FIREFOX_MAC_KEYS = {"open-packs": "L", "previous-pack": None}
 # A chord Chrome does not load the manifest for: `Ctrl+Alt` under any platform
 # key, and `Command` or `MacCtrl` with `Alt` under `mac`.
 CONTROL_WITH_ALT = re.compile(r"\b(Ctrl|Command|MacCtrl)\+Alt\b|\bAlt\+(Ctrl|Command|MacCtrl)\b")
@@ -341,11 +354,17 @@ def commands(browser, actions):
         keys = {}
         if browser == "chrome":
             if action["id"] in CHROME_SUGGESTED:
-                keys = {"default": FAMILY + action["key"], "mac": MAC_FAMILY + action["mac_key"]}
+                keys = {"default": FAMILY + action["key"],
+                        "mac": CHROME_MAC_FAMILY + action["mac_key"]}
         else:
             if action["key"] not in FIREFOX_MENU_KEYS:
                 keys["default"] = FAMILY + action["key"]
-            keys["mac"] = MAC_FAMILY + action["mac_key"]
+            mac = FIREFOX_MAC_KEYS.get(action["id"], action["mac_key"])
+            if mac:
+                keys["mac"] = FIREFOX_MAC_FAMILY + mac
+            elif "default" in keys:
+                # A default would reach macOS too, as `Option+Shift`.
+                keys = {"windows": keys["default"], "linux": keys["default"]}
         if keys and action["id"] in WINDOWS_KEYS:
             keys["windows"] = FAMILY + WINDOWS_KEYS[action["id"]]
         if keys:
@@ -658,7 +677,7 @@ def verify(browser, folder):
     suggested = [c for c in found.get("commands", {}).values() if "suggested_key" in c]
     if browser == "chrome" and len(suggested) > CHROME_LIMIT:
         problems.append("Chrome refuses a manifest with %d suggested shortcuts" % len(suggested))
-    for command in suggested:
+    for command in suggested if browser == "chrome" else []:
         for chord in command["suggested_key"].values():
             if CONTROL_WITH_ALT.search(chord):
                 problems.append("Chrome refuses the whole manifest for %s" % chord)

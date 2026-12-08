@@ -74,9 +74,22 @@ script or a page that sets a style on an element.
 ## Shortcuts
 
 The extension answers to the letters of the program's shortcuts: `Alt+Shift`
-and the letter on Windows and Linux, `Control+Shift` and the letter on macOS.
-One differs: "Find a value" is `Alt+Shift+L` on Windows, because neither
-browser gets `Alt+Shift+Space` there - Firefox opens the window's menu with it.
+and the letter on Windows and Linux. On macOS Chrome takes `Control+Shift` and
+the letter, and Firefox the program's own chords, `Command+Option` and the
+letter - in Firefox on a Mac a text field keeps several `Control+Shift` chords
+for moving its cursor, so the extension would not hear them there.
+
+A few differ:
+
+- "Find a value" is `Alt+Shift+L` on Windows, because neither browser gets
+  `Alt+Shift+Space` there - Firefox opens the window's menu with it. In
+  Firefox on macOS it is `Command+Option+L`, because Firefox keeps
+  `Command+Option+F` for itself.
+- "Previous pack" has no shortcut in Firefox on macOS, because Firefox keeps
+  `Command+Option+Z` for itself. Choose one as described below.
+
+While the Naughty Keyboard program runs, its shortcuts come first where the
+chord is the same: on Windows, and in Firefox on macOS.
 
 Chrome lets an extension suggest four shortcuts, and on Windows and Linux it
 does not assign `Alt+Shift+N`, `P`, `R` and `B`, which are its own shortcuts
