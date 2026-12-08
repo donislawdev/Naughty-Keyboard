@@ -7,8 +7,8 @@
 //! The program remembers the pack it was on, and not the place in it from one
 //! run to the next. So does the extension:
 //!
-//! - the settings - the pack and how each value meets the field - in the
-//!   browser's lasting storage, and
+//! - the settings - the pack, how each value meets the field and the values
+//!   chosen last in "Find a value" - in the browser's lasting storage, and
 //! - the session - the place in the pack, the value that went out last and what
 //!   the last press said - in its storage for this browser session.
 //!
@@ -21,6 +21,8 @@
 //! extension that cannot read what an older one wrote starts at the first
 //! pack rather than stopping. A record this form does not know is passed over.
 
+use nkb_app::RECENT_KEPT;
+use nkb_core::identity::ValueKey;
 use nkb_core::sequence::Position;
 
 use crate::model::{KeptShown, Piece, Pill, Said, SentValue, Tone};
@@ -59,9 +61,15 @@ pub struct Settings {
     /// The pack in use, by identifier: `None` for the first built-in pack.
     pub pack: Option<String>,
     pub way: Way,
+    /// The values the tester chose last in "Find a value", the most recent
+    /// first, at most [`RECENT_KEPT`] and each once (`D106`), by identifiers.
+    pub recent: Vec<ValueKey>,
 }
 
 impl Settings {
+    /// The settings `text` holds. A recent value that does not read as one
+    /// (`pack/value`), one written twice and one past [`RECENT_KEPT`] are
+    /// passed over, as a record this form does not know is.
     pub fn read(text: &str) -> Self {
         let mut settings = Self::default();
         for record in records(text, SETTINGS) {
@@ -69,6 +77,14 @@ impl Settings {
                 [tag, pack] if tag == "pack" => settings.pack = Some(pack.clone()),
                 [tag, way] if tag == "way" => {
                     settings.way = Way::from_word(way).unwrap_or_default();
+                }
+                [tag, key] if tag == "recent" => {
+                    if let Some(key) = ValueKey::parse(key)
+                        && settings.recent.len() < RECENT_KEPT
+                        && !settings.recent.contains(&key)
+                    {
+                        settings.recent.push(key);
+                    }
                 }
                 _ => {}
             }
@@ -82,6 +98,9 @@ impl Settings {
             out.record(&["pack", pack]);
         }
         out.record(&["way", self.way.word()]);
+        for key in &self.recent {
+            out.record(&["recent", &key.text()]);
+        }
         out.done()
     }
 }
@@ -374,12 +393,41 @@ mod tests {
         let settings = Settings {
             pack: Some("whitespace".to_owned()),
             way: Way::Insert,
+            recent: vec![key("unicode-text/zero-width-space"), key("whitespace/tab")],
         };
         assert_eq!(Settings::read(&settings.write()), settings);
         assert_eq!(
             Settings::read(&Settings::default().write()),
             Settings::default()
         );
+    }
+
+    fn key(text: &str) -> ValueKey {
+        ValueKey::parse(text).expect("a value's reference")
+    }
+
+    #[test]
+    fn a_recent_value_that_does_not_read_twice_or_past_the_list_is_passed_over() {
+        let mut text = String::from("nkb-settings 1\n");
+        for line in [
+            "recent\twhitespace/tab",
+            "recent\tnot a reference",
+            "recent\twhitespace",
+            "recent\tWhitespace/tab",
+            "recent\twhitespace/tab",
+            "recent\twhitespace/tab\textra",
+        ] {
+            text.push_str(line);
+            text.push('\n');
+        }
+        for at in 0..RECENT_KEPT + 3 {
+            text.push_str(&format!("recent\tpack-{at}/value\n"));
+        }
+        let read = Settings::read(&text).recent;
+        assert_eq!(read.len(), RECENT_KEPT);
+        assert_eq!(read[0], key("whitespace/tab"));
+        assert_eq!(read[1], key("pack-0/value"), "the order written is kept");
+        assert_eq!(read.iter().filter(|held| **held == read[0]).count(), 1);
     }
 
     #[test]
@@ -394,7 +442,8 @@ mod tests {
             Settings::read(text),
             Settings {
                 pack: Some("p".to_owned()),
-                way: Way::Replace
+                way: Way::Replace,
+                recent: Vec::new(),
             }
         );
     }

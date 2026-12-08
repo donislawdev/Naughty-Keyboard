@@ -103,6 +103,7 @@ mod tests {
         let settings = Settings {
             pack: None,
             way: Way::Insert,
+            ..Settings::default()
         };
         let session = typed_twice(&settings);
         assert!(session.last.is_some() && session.place.is_some());
@@ -138,6 +139,7 @@ mod tests {
         let gone = Settings {
             pack: Some("no-such-pack".to_owned()),
             way: Way::Replace,
+            ..Settings::default()
         };
         let (next, _) = step(gone, Session::default(), Direction::Next, TODAY);
         assert_eq!(next.pack, Some(pack_at(1)));

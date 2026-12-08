@@ -37,7 +37,7 @@ What it requires:
   keyboard on its query line, Escape closes it and gives the keyboard back to
   the name, and a query typed on the keyboard and Enter make the selected value
   of another pack the one the next press in a page types - the value read from
-  the pack file by Python,
+  the pack file by Python - and the window opened again folds it as recent,
 - the shortcut of "Find a value", pressed with the caret in a page's field,
   opens the side panel on the window, and a query typed and Enter choose there
   and leave the field alone: in Chrome straight after the shortcut that opens
@@ -557,8 +557,11 @@ return {
   name: name ? name.textContent : '',
   aside: aside ? aside.textContent : '',
   title: document.querySelector('header .title')?.textContent ?? '',
+  recent: document.querySelector('.pick[data-kind="fold"] .name')?.textContent ?? '',
 };
 """
+# The fold of the recent values after one choice in the window (D106).
+RECENT_AFTER_ONE = "Recent (1)"
 
 # The query typed into "Find a value", which finds values of more than one pack.
 QUERY = "bom"
@@ -654,6 +657,15 @@ def value_found(driver, panel, page, keys, log):
     if after != pack_name or driver.execute_script(FINDER)["open"]:
         problems.append("after Enter the panel is headed %r, not %r, and the window is %s"
                         % (after, pack_name, "open" if driver.execute_script(FINDER)["open"] else "closed"))
+    # The value chosen is kept as recent: the window opened again folds it
+    # above the packs.
+    driver.find_element(By.CSS_SELECTOR, ".opener").click()
+    recent = wait_for(lambda: driver.execute_script(FINDER)["recent"], RECENT_AFTER_ONE)
+    log("the window opened again folds %r" % recent)
+    if recent != RECENT_AFTER_ONE:
+        problems.append("after the choice the window folds %r above the packs, not %r"
+                        % (recent, RECENT_AFTER_ONE))
+    xdo("key", "Escape")
     driver.get(page)
     bring_to_front(TITLE)
     driver.find_element("id", FIELD_ID).click()

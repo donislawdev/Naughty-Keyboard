@@ -332,6 +332,7 @@ mod tests {
         Settings {
             pack: Some("whitespace".to_owned()),
             way: Way::Insert,
+            ..Settings::default()
         }
     }
 
@@ -449,6 +450,7 @@ mod tests {
         let gone = Settings {
             pack: Some("no-such-pack".to_owned()),
             way: Way::Replace,
+            ..Settings::default()
         };
         let session = Session {
             said: vec![Said::plain("last".to_owned())],

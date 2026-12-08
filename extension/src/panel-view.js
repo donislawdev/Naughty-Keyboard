@@ -309,10 +309,14 @@
    * in the band of the next value, and so has the pack it was found in.
    */
   function findRow(spec, at, find, on, id) {
-    const kinds = ["pick", spec.kind, spec.selected ? "selected" : "", spec.enabled ? "" : "disabled"];
+    // The kind is the row's data, not a class: the fold of the recent values
+    // would otherwise take the look of the panel's fold buttons.
+    const heading = spec.kind === "heading";
+    const kinds = ["pick", heading ? "heading" : "", spec.selected ? "selected" : "",
+      spec.enabled ? "" : "disabled"];
     const row = element("div", kinds.filter(Boolean).join(" "));
     row.id = id;
-    const heading = spec.kind === "heading";
+    row.dataset.kind = spec.kind;
     row.setAttribute("role", heading ? "presentation" : "option");
     if (!heading) {
       row.setAttribute("aria-selected", spec.selected ? "true" : "false");

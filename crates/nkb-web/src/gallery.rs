@@ -28,6 +28,7 @@ use std::path::PathBuf;
 
 use nkb_adapters::i18n::browser::Check;
 use nkb_core::hotkeys::{Convention, HotkeyAction, default_bindings};
+use nkb_core::identity::ValueKey;
 
 use crate::fake_field::FakeField;
 use crate::field::{About, Declared};
@@ -194,6 +195,18 @@ fn states() -> Vec<State> {
     };
     let first = typed(fresh, 1, &whole);
     let third = typed(fresh, 3, &whole);
+    let recent = Settings {
+        recent: [
+            "unicode-text/rtl-override",
+            "whitespace/leading-space",
+            "injections/single-quote",
+        ]
+        .iter()
+        .filter_map(|reference| ValueKey::parse(reference))
+        .collect(),
+        ..Settings::default()
+    }
+    .write();
     let cut = FakeField {
         keeps: |text| Some(text.chars().take(5).collect()),
         declared: Declared::from(|name| match name {
@@ -235,12 +248,14 @@ fn states() -> Vec<State> {
     let emoji = Settings {
         pack: Some("emoji-complex".to_owned()),
         way: Way::Replace,
+        ..Settings::default()
     }
     .write();
     let copied = crate::press_in_panel(fresh, &first, "copy-report", TODAY);
     let gone = Settings {
         pack: Some("a-pack-of-another-version".to_owned()),
         way: Way::Replace,
+        ..Settings::default()
     }
     .write();
     let (chrome, firefox) = (Browser::Chrome, Browser::Firefox);
@@ -416,6 +431,15 @@ fn states() -> Vec<State> {
             (fresh, &first),
             &["q", "q", "q"],
             "Nothing matches",
+        ),
+        // The values chosen last in the window, opened above the packs: one of
+        // the pack in use and two of others, the most recent first.
+        finding(
+            "find-recent",
+            firefox,
+            (&recent, &first),
+            &["ArrowUp", "ArrowRight"],
+            "\"fold\":true",
         ),
     ]
 }

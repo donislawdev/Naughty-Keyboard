@@ -28,10 +28,11 @@ use nkb_adapters::i18n::{PacksLabel, packs_label, value_gone};
 use nkb_adapters::picker::{Badge, Chosen, PackChoices, PackPicker, Row, RowKind, Stance};
 use nkb_adapters::query::{BACKSPACE, KeyPress, Pressed};
 use nkb_adapters::{BuiltInCatalogue, TomlPackFormat};
-use nkb_app::UpcomingValue;
 use nkb_app::browse_packs::list_packs;
+use nkb_app::{UpcomingValue, note_used};
 use nkb_core::calendar::Day;
 use nkb_core::hotkeys::HotkeyAction;
+use nkb_core::identity::ValueKey;
 use nkb_core::text::{SHOWN_NAME, shown_prose};
 
 use crate::json;
@@ -118,6 +119,7 @@ fn picker(settings: &Settings, session: &Session, stance: &Stance, today: Day) -
         next.as_deref(),
     )
     .without_generators()
+    .with_recent(&settings.recent)
     .at(stance)
 }
 
@@ -384,9 +386,10 @@ pub fn toggle(
 /// A pack other than the one in use opens from its first value and is
 /// remembered, and the value that went out last goes with the pack it came
 /// from. Then the value chosen, if one was, becomes the one the next press
-/// types. A value the pack does not hold - a panel drawn before the extension
-/// was updated - moves nothing and is said: the next press must not type
-/// something the tester did not choose.
+/// types, and the first of the recent values (`D106`). A value the pack does
+/// not hold - a panel drawn before the extension was updated - moves nothing,
+/// is not noted and is said: the next press must not type something the
+/// tester did not choose.
 pub fn choose(
     settings: Settings,
     session: Session,
@@ -395,7 +398,7 @@ pub fn choose(
     today: Day,
 ) -> (Settings, Session) {
     let in_use = held(&settings, session.place.as_ref(), today).map(|held| held.pack);
-    let (settings, mut session) = if in_use.as_deref() == Some(pack) {
+    let (mut settings, mut session) = if in_use.as_deref() == Some(pack) {
         let said = Vec::new();
         (settings, Session { said, ..session })
     } else {
@@ -413,6 +416,13 @@ pub fn choose(
     };
     if held.advance.choose_next(value) {
         let position = held.advance.position();
+        note_used(
+            &mut settings.recent,
+            ValueKey {
+                pack: held.pack.clone(),
+                value: value.to_owned(),
+            },
+        );
         session.place = Some(Place {
             pack: held.pack,
             version: held.version,
@@ -540,6 +550,14 @@ mod tests {
         let (pack, value) = acted.choice.expect("a choice");
         let (settings, left) = choose(settings, session, &pack, value.as_deref(), TODAY);
         assert_eq!(settings.pack.as_deref(), Some(second));
+        assert_eq!(
+            settings.recent,
+            vec![ValueKey {
+                pack: second.to_owned(),
+                value: wanted.clone()
+            }],
+            "the value chosen is the first recent one (D106)"
+        );
         assert!(left.last.is_none(), "the last value goes with its pack");
         let held = held(&settings, left.place.as_ref(), TODAY).expect("a pack");
         assert!(matches!(
@@ -584,18 +602,35 @@ mod tests {
         let third = value_id(pack, 3);
         assert_eq!(next_id(&settings, &session), Some(value_id(pack, 2)));
         let (kept, left) = choose(settings.clone(), session.clone(), pack, Some(&third), TODAY);
-        assert_eq!(kept, settings, "the same pack is not remembered again");
+        assert_eq!(
+            (&kept.pack, kept.way),
+            (&settings.pack, settings.way),
+            "the same pack is not remembered again"
+        );
+        assert_eq!(
+            kept.recent,
+            vec![ValueKey {
+                pack: pack.to_owned(),
+                value: third.clone()
+            }]
+        );
         assert_eq!(left.last, session.last, "the band of the last value stays");
         assert_eq!(next_id(&kept, &left), Some(third));
 
-        // A value the pack does not hold moves nothing and is said.
-        let (_, refused) = choose(
+        // The restart row chooses the pack alone, which notes no value.
+        let (restarted, _) = choose(settings.clone(), session.clone(), pack, None, TODAY);
+        assert!(restarted.recent.is_empty());
+
+        // A value the pack does not hold moves nothing, is said and is not
+        // noted.
+        let (unnoted, refused) = choose(
             settings,
             session.clone(),
             pack,
             Some("no-such-value"),
             TODAY,
         );
+        assert!(unnoted.recent.is_empty());
         assert_eq!(refused.place, session.place);
         assert_eq!(refused.said.len(), 1);
         assert!(refused.said[0].text.contains("no-such-value"));
@@ -631,5 +666,54 @@ mod tests {
         );
         assert_eq!(model.matches("\"selected\":true").count(), 1);
         assert!(model.contains("\"kind\":\"pack\""));
+        assert!(
+            !model.contains("\"kind\":\"fold\""),
+            "no recent values, no fold"
+        );
+    }
+
+    #[test]
+    fn the_recent_values_fold_above_the_packs_and_open_on_a_click() {
+        let pack = BUILT_IN_PACKS[1].0;
+        let settings = Settings {
+            recent: vec![
+                ValueKey {
+                    pack: pack.to_owned(),
+                    value: first_value_id(pack),
+                },
+                // A value the extension no longer carries is left out.
+                ValueKey {
+                    pack: pack.to_owned(),
+                    value: "no-such-value".to_owned(),
+                },
+            ],
+            ..Settings::default()
+        };
+        let shortcuts = Shortcuts::from(&[], &[]);
+        let draw =
+            |stance: &Stance| model(&settings, &Session::default(), stance, &shortcuts, TODAY);
+        let folded = draw(&Stance::default());
+        assert_eq!(folded.matches("\"kind\":\"fold\"").count(), 1, "{folded}");
+        assert!(folded.contains("\"fold\":false"), "{folded}");
+        let fold = picker(&settings, &Session::default(), &Stance::default(), TODAY)
+            .rows()
+            .iter()
+            .position(|row| row.kind == RowKind::Fold)
+            .expect("the fold row");
+        let opened = toggle(
+            &settings,
+            &Session::default(),
+            &Stance::default(),
+            fold,
+            TODAY,
+        );
+        assert!(opened.recent_open);
+        let open = draw(&opened);
+        assert!(open.contains("\"fold\":true"), "{open}");
+        assert_eq!(
+            open.matches("\"kind\":\"value\"").count(),
+            folded.matches("\"kind\":\"value\"").count() + 1,
+            "one recent value the extension carries"
+        );
     }
 }

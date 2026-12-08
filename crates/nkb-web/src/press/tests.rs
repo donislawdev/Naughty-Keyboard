@@ -10,6 +10,7 @@ fn whitespace(way: Way) -> Settings {
     Settings {
         pack: Some("whitespace".to_owned()),
         way,
+        ..Settings::default()
     }
 }
 
@@ -304,6 +305,7 @@ fn total_of(pack: &str) -> usize {
         &Settings {
             pack: Some(pack.to_owned()),
             way: Way::Replace,
+            ..Settings::default()
         },
         None,
         TODAY,
@@ -414,6 +416,7 @@ fn a_pack_this_extension_does_not_carry_gives_way_to_the_first() {
     let settings = Settings {
         pack: Some("no-such-pack".to_owned()),
         way: Way::Replace,
+        ..Settings::default()
     };
     let held = held(&settings, None, TODAY).expect("the first pack");
     assert_eq!(held.gone.as_deref(), Some("no-such-pack"));
