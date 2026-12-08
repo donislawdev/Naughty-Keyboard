@@ -57,7 +57,7 @@ pub enum Pressed {
 }
 
 /// The Backspace key, as the toolkit reports it.
-pub(crate) const BACKSPACE: &str = "\u{8}";
+pub const BACKSPACE: &str = "\u{8}";
 
 /// The query of the pack search.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -70,6 +70,15 @@ impl Query {
     #[must_use]
     pub fn as_str(&self) -> &str {
         &self.text
+    }
+
+    /// The query with `text` typed already: one kept as text between two
+    /// presses, by a window that holds no query of its own (`D209`).
+    #[must_use]
+    pub fn typed(text: &str) -> Self {
+        Self {
+            text: text.to_owned(),
+        }
     }
 
     /// Applies one key press.
@@ -105,7 +114,7 @@ impl Query {
 /// Slint clears both flags when it can see the key was remapped, and when it
 /// cannot, text that arrives with both held is still a character. Non-ASCII
 /// text with one of them is a character too: `Option+a` on macOS types `U+00E5`.
-pub(crate) fn is_shortcut(press: KeyPress<'_>) -> bool {
+pub fn is_shortcut(press: KeyPress<'_>) -> bool {
     press.meta || (press.control != press.alt && press.text.is_ascii())
 }
 
@@ -115,7 +124,7 @@ pub(crate) fn is_shortcut(press: KeyPress<'_>) -> bool {
 /// Enter, Escape, Delete, the modifiers themselves) and with characters from
 /// the private use area (the arrows, Home, the function keys) - read in
 /// `i-slint-common` 1.18.1, `key_codes.rs`. Neither kind is ever the query.
-pub(crate) fn is_typed_text(text: &str) -> bool {
+pub fn is_typed_text(text: &str) -> bool {
     !text.is_empty() && text.chars().all(|c| !c.is_control() && !is_private_use(c))
 }
 

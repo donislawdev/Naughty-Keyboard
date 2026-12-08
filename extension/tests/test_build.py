@@ -10,6 +10,7 @@ seen fail cannot be told from one that reads nothing.
 
 import importlib.util
 import json
+import re
 import shutil
 import sys
 import tempfile
@@ -101,25 +102,65 @@ class TheShortcuts(unittest.TestCase):
         self.assertLessEqual(len(suggested), build.CHROME_LIMIT)
         self.assertEqual(suggested["next-value"], {"default": "Alt+Shift+N", "mac": "MacCtrl+Shift+N"})
 
+    def on(self, keys, system):
+        """The chord a browser takes from `keys` on `system`, None when none."""
+        return keys.get(system, keys.get("default"))
+
     def test_firefox_leaves_its_menu_keys_to_the_tester(self):
         suggested = self.suggested("firefox")
         self.assertEqual(len(suggested), 14)
         for action in ACTIONS:
             keys = suggested[action["id"]]
-            self.assertEqual(keys["mac"], "MacCtrl+Shift+" + action["mac_key"])
             if action["key"] in {"B", "H", "S"}:
-                self.assertNotIn("default", keys, action["id"])
+                self.assertIsNone(self.on(keys, "linux"), action["id"])
+                self.assertIsNone(self.on(keys, "windows"), action["id"])
             else:
-                self.assertEqual(keys["default"], "Alt+Shift+" + action["key"])
+                self.assertEqual(self.on(keys, "linux"), "Alt+Shift+" + action["key"])
 
-    def test_the_mac_family_keeps_the_programs_mac_key(self):
-        # Space is the system's on a Mac, and the program uses F there.
-        self.assertEqual(self.suggested("firefox")["open-packs"]["mac"], "MacCtrl+Shift+F")
+    def test_firefox_on_a_mac_takes_the_programs_command_option_chords(self):
+        suggested = self.suggested("firefox")
+        for action in ACTIONS:
+            mac = self.on(suggested[action["id"]], "mac")
+            if action["id"] in build.FIREFOX_MAC_KEYS:
+                continue
+            self.assertEqual(mac, "Command+Alt+" + action["mac_key"], action["id"])
+        # Space is the system's on a Mac, the program uses F there, and Firefox
+        # keeps Command+Option+F for itself.
+        self.assertEqual(self.on(suggested["open-packs"], "mac"), "Command+Alt+L")
+
+    def test_previous_pack_is_the_testers_to_choose_in_firefox_on_a_mac(self):
+        # Its default would reach the Mac as Option+Shift+Z, which types a character.
+        keys = self.suggested("firefox")["previous-pack"]
+        self.assertIsNone(self.on(keys, "mac"))
+        self.assertEqual(keys, {"windows": "Alt+Shift+Z", "linux": "Alt+Shift+Z"})
+
+    def test_find_a_value_has_a_letter_of_its_own_on_windows(self):
+        self.assertEqual(self.suggested("firefox")["open-packs"],
+                         {"default": "Alt+Shift+Space", "windows": "Alt+Shift+L",
+                          "mac": "Command+Alt+L"})
+        for browser in build.BROWSERS:
+            differ = [name for name, keys in self.suggested(browser).items()
+                      if self.on(keys, "windows") != self.on(keys, "linux")]
+            self.assertEqual(differ, ["open-packs"] if browser == "firefox" else [])
+        taken = {action["key"] for action in ACTIONS} | build.FIREFOX_MENU_KEYS | {"F"}
+        for letter in build.WINDOWS_KEYS.values():
+            self.assertNotIn(letter, taken)
+
+    def test_chrome_on_a_mac_keeps_control_shift(self):
+        for keys in self.suggested("chrome").values():
+            self.assertTrue(keys["mac"].startswith("MacCtrl+Shift+"), keys)
 
     def test_every_action_has_a_name(self):
         named = build.messages(ACTIONS)
         for action in ACTIONS:
-            self.assertEqual(named[build.message_name(action["id"])]["message"], action["name"])
+            if action["id"] not in build.OWN_NAMES:
+                self.assertEqual(named[build.message_name(action["id"])]["message"], action["name"])
+        self.assertEqual(named["command_toggle_visibility"]["message"], "Show or hide the panel")
+
+    def test_an_own_name_the_messages_do_not_give_stops_the_build(self):
+        with mock.patch.object(build, "OWN_NAMES", ("toggle-visibility", "next-pack")):
+            with self.assertRaises(build.BuildError):
+                build.messages(ACTIONS)
 
 
 class TheVersion(unittest.TestCase):
@@ -153,6 +194,36 @@ class TheCheck(unittest.TestCase):
         folder = self.folder()
         folder.append("content.js", "\nfetch(ext.runtime.getURL(MODULE_FILE));\n")
         self.assertTrue(folder.problems())
+
+    def test_each_place_of_the_module_fetches_only_its_file(self):
+        for script in ("content.js", "background.js", "panel.js"):
+            folder = self.folder()
+            text = (folder.path / script).read_text(encoding="utf-8")
+            self.assertIn('const MODULE_FILE = "%s";' % build.MODULE, text, script)
+            (folder.path / script).write_text(
+                text.replace('const MODULE_FILE = "%s";' % build.MODULE,
+                             'const MODULE_FILE = "other.wasm";'), encoding="utf-8")
+            self.assertEqual(len(folder.problems()), 1, (script, folder.problems()))
+
+    def test_only_the_background_loads_a_script_and_only_the_bridge(self):
+        for script, line in (("background.js", "importScripts('panel.js');"),
+                             ("panel.js", 'importScripts("nkb_web.js");'),
+                             ("background.js", "const load = importScripts;")):
+            folder = self.folder()
+            folder.append(script, "\n%s\n" % line)
+            self.assertTrue(folder.problems(), (script, line))
+
+    def test_a_page_script_never_names_navigator(self):
+        for reach in ("navigator.clipboard.writeText('x');", "const seen = navigator;"):
+            for script in build.PAGE_SCRIPTS:
+                folder = self.folder()
+                folder.append(script, "\n%s\n" % reach)
+                self.assertIn("%s reaches navigator" % script, folder.problems(), (script, reach))
+
+    def test_the_page_with_no_window_is_chromes_alone(self):
+        self.assertTrue((self.folder("chrome").path / "offscreen.html").exists())
+        firefox = self.folder("firefox").path
+        self.assertEqual([path.name for path in firefox.glob("offscreen.*")], [])
 
     def test_a_page_that_loads_from_elsewhere_is_refused(self):
         folder = self.folder()
@@ -201,6 +272,82 @@ class TheCheck(unittest.TestCase):
         self.assertTrue(folder.problems())
         folder = self.folder(module=wasm_importing(("./nkb_web_bg.js", "fetch")))
         self.assertTrue(folder.problems())
+
+
+class TheLook(unittest.TestCase):
+    """The panel draws with the program's tokens, and only with them."""
+
+    def folder(self, browser="chrome"):
+        folder = Folder(browser)
+        self.addCleanup(folder.close)
+        return folder
+
+    def test_the_tokens_are_the_programs(self):
+        folder = self.folder()
+        css = (folder.path / build.TOKENS_CSS).read_text(encoding="utf-8")
+        slint = build.TOKENS.read_text(encoding="utf-8")
+        for token, kind in (("surface", "color"), ("space-4", "length"), ("type-preview", "length"),
+                            ("alpha-disabled", "float"), ("breaks-lines", "int")):
+            value = re.search(r"out property <%s> %s: (.+?);" % (kind, token), slint).group(1)
+            self.assertIn("--%s: %s;" % (token, value), css)
+        self.assertIn('font-family: "DejaVu Sans Mono";', css)
+        self.assertTrue((folder.path / "fonts" / build.FONT_FILE).exists())
+
+    def test_the_panel_names_tokens_there_are(self):
+        # The clean folder passing says the real style sheet names only tokens
+        # there are - that is what the next test makes fail.
+        self.assertEqual(style_problems(self.folder()), [])
+
+    def test_a_raw_value_in_a_style_sheet_is_refused(self):
+        for raw in ("color: #fff;", "margin: 3px;", "width: 50%;", "background: rgb(1, 2, 3);",
+                    "gap: .5em;", "color: oklch(0.7 0.1 200);"):
+            folder = self.folder()
+            folder.append("panel.css", "\n.x { %s }\n" % raw)
+            self.assertEqual(len(style_problems(folder)), 1, (raw, style_problems(folder)))
+
+    def test_a_raw_value_in_a_comment_or_a_bare_number_is_not(self):
+        folder = self.folder()
+        folder.append("panel.css", "\n/* 12px, #fff */\n.x { flex: 1 }\n.y { z-index: 2 }\n.z { top: 0 }\n")
+        self.assertEqual(style_problems(folder), [])
+
+    def test_a_token_that_is_not_there_is_refused(self):
+        folder = self.folder()
+        folder.append("panel.css", "\n.x { color: var(--surface-glow); }\n")
+        self.assertEqual(len(style_problems(folder)), 1)
+
+    def test_a_style_sheet_that_loads_from_elsewhere_is_refused(self):
+        for source in ("https://fonts.example/x.woff2", "/x.woff2", "data:font/woff2;base64,AA"):
+            folder = self.folder()
+            folder.append("panel.css", '\n@font-face { src: url("%s"); }\n' % source)
+            self.assertEqual(len(style_problems(folder)), 1, source)
+
+    def test_a_style_set_on_an_element_is_refused(self):
+        for file, code in (("panel-view.js", "made.style.color = 'red';"),
+                           ("panel.js", "root.setAttribute('style', 'color: red');"),
+                           ("panel.html", '<p style="color: red"></p>')):
+            folder = self.folder()
+            folder.append(file, "\n%s\n" % code)
+            self.assertEqual(len(style_problems(folder)), 1, (file, style_problems(folder)))
+
+    def test_a_typeface_without_its_licence_is_refused(self):
+        folder = self.folder()
+        (folder.path / "fonts" / build.FONT_LICENCE).unlink()
+        self.assertEqual(len(style_problems(folder)), 1)
+
+    def test_a_token_a_style_sheet_cannot_take_stops_the_build(self):
+        work = Path(tempfile.mkdtemp(prefix="nkb-ext-tokens-"))
+        self.addCleanup(shutil.rmtree, work, True)
+        for line in ("out property <length> gap: Tokens.space-1 * 2;",
+                     "out property <color> ground: red;",
+                     "out property <brush> wash: #000000;"):
+            tokens = work / "tokens.slint"
+            tokens.write_text('out property <string> font-mono: "X";\n%s\n' % line, encoding="utf-8")
+            with mock.patch.object(build, "TOKENS", tokens), self.assertRaises(build.BuildError):
+                build.design_tokens()
+
+
+def style_problems(folder):
+    return build.style_problems(folder.path)
 
 
 if __name__ == "__main__":

@@ -161,8 +161,9 @@ Run the whole test suite with `cargo test --workspace`. Every pull request runs 
 and macOS, together with Clippy, a check of the dependencies' licences and advisories, a scan of the
 lock files with OSV-Scanner that fails on any published advisory, a static analysis with Semgrep that
 fails on any finding of severity error or higher, and a release build of `nkb` that is run against the
-shipped packs. What no automated run can see is the palette on a real
-desktop: taking the keyboard, and a value arriving in somebody else's field.
+shipped packs. It also builds the browser extension and tries it in Chrome and Firefox: how to build
+it yourself is in [extension/README.md](extension/README.md). What no automated run can see is the
+palette on a real desktop: taking the keyboard, and a value arriving in somebody else's field.
 
 The first start of `nkb-gui` opens a welcome window with a box to try the first value in, so the first
 value does not land in somebody else's application. Closing it opens the palette and is remembered.
@@ -527,19 +528,20 @@ from every application is refused with the reason.
 
 ## How it is built
 
-A Rust workspace of six packages. The layers are enforced by the compiler and not by convention:
+A Rust workspace of seven packages. The layers are enforced by the compiler and not by convention:
 reaching upwards is a compile error.
 
 ```
 nkb-cli ---.
-           +--> nkb-adapters --> nkb-app --> nkb-core
-nkb-gui ---'         |
+nkb-gui ---+--> nkb-adapters --> nkb-app --> nkb-core
+nkb-web ---'         |
                      '--> nkb-sys        (the operating system)
 ```
 
 `nkb-core` depends on nothing. `nkb-sys` is the only package where `unsafe` compiles. The command line
 links no graphical toolkit at all, and the palette uses [Slint](https://slint.dev/) under its GPL-3.0
-option. Neither program is a reduced version of the other.
+option. Neither program is a reduced version of the other. `nkb-web` is the same layers compiled to
+WebAssembly for the browser extension in `extension/`, which is being built and is not released yet.
 
 ---
 

@@ -45,10 +45,10 @@
 
 use nkb_core::graphemes::{Tally, last_cluster_start};
 
-use crate::query::Pressed;
+use nkb_adapters::query::Pressed;
 
 /// One key press, as the window reports it. The toolkit's own names for the
-/// modifiers, as in [`crate::query::KeyPress`], plus `Shift`, which the
+/// modifiers, as in [`nkb_adapters::query::KeyPress`], plus `Shift`, which the
 /// clearing recipe holds over `End`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TrialKey<'a> {

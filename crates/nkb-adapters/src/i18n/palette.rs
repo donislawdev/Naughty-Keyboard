@@ -5,6 +5,7 @@
 
 use super::*;
 use nkb_core::pack::PairHalf;
+use nkb_core::preview::ValuePreview;
 
 // ---------------------------------------------------------------------------
 // The palette's own labels
@@ -728,6 +729,36 @@ pub fn not_guaranteed(outside: &[char]) -> Option<String> {
             &[("list", &list), ("rest", &rest.to_string())],
         )
     })
+}
+
+/// The line a preview draws, and - when it is a fragment - the sentence that
+/// says how much of the value it is. One function for the band of the value
+/// that went out, the band of the one about to go, and every value row of the
+/// value window (the owner's point 5), so the three cannot preview one value
+/// two ways.
+#[must_use]
+pub fn preview_line(preview: &ValuePreview) -> (String, String) {
+    match preview {
+        ValuePreview::Text(text) => (
+            text.shown.clone(),
+            // An empty string rather than an Option, because the view's switch
+            // is set from `is_empty()` and a second representation of "nothing"
+            // would be one more thing that can disagree with the first.
+            text.elided_total.map_or_else(String::new, |total| {
+                super::preview_elided(text.shown.chars().count(), total)
+            }),
+        ),
+        // A recipe is the whole value, exactly, so nothing is elided and there
+        // is nothing to confess.
+        ValuePreview::Recipe(recipe) => (super::recipe(recipe.count, &recipe.unit), String::new()),
+        ValuePreview::Padded { padding, rest } => (
+            super::padded_recipe(
+                &super::recipe(padding.count, &padding.unit),
+                &super::recipe(rest.count, &rest.unit),
+            ),
+            String::new(),
+        ),
+    }
 }
 
 #[cfg(test)]

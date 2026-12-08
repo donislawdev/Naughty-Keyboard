@@ -49,7 +49,7 @@ files = [
 # Which characters the typeface draws, read out of the font file. Facts about it
 # rather than its outlines, listed here because the table names the font as
 # where it came from.
-derived = ["crates/nkb-gui/src/typeface/table.rs"]
+derived = ["crates/nkb-adapters/src/typeface/table.rs"]
 
 [[components]]
 name = "Unicode Character Database"

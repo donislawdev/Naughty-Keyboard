@@ -37,18 +37,21 @@ too-many-arguments-threshold = 7
 # emit left the band. Seven since 2026-11-11, when what nkb send says about a
 # number with no value became a function of its own and report_send left it.
 # Eight since 2026-11-28: the ceiling came down to 153 and the band with it,
-# onto report_send, which did not grow - the owner's choice.
+# onto report_send, which did not grow - the owner's choice. Three at seven
+# arguments since 2026-12-07, when the extension's press started taking the
+# browser's name for the report block: a function its scripts call takes each
+# fact as a plain value - the owner's choice.
 [clippy.near.product]
 too-many-lines-threshold = 8
 cognitive-complexity-threshold = 1
 excessive-nesting-threshold = 1
-too-many-arguments-threshold = 2
+too-many-arguments-threshold = 3
 
 [clippy.near.all]
 too-many-lines-threshold = 3
 cognitive-complexity-threshold = 2
 excessive-nesting-threshold = 1
-too-many-arguments-threshold = 2
+too-many-arguments-threshold = 3
 
 # The size of a file, in lines that hold code: a comment or a blank line is
 # free, a line inside a string is code. Clippy has no lint for it, so
@@ -122,9 +125,14 @@ near = 13
 # shortcut that takes a key or a character went from i18n.rs to i18n/typing.rs
 # beside the sentences. 2113 on 2026-11-30, when how a value reached the field
 # went from nkb-app/src/advance_sequence.rs to advance_sequence/classify.rs beside
-# the sentences it goes with, and nkb-gui/src/live.rs is the largest.
+# the sentences it goes with, and nkb-gui/src/live.rs is the largest. 2112 on
+# 2026-12-03, when a type only its tests read left the imports of live.rs for
+# its test module, as the preview line went to the words of the palette. 2111
+# on 2026-12-07, when the value window's picker went from nkb-gui to
+# nkb-adapters for the browser extension, and live.rs no longer hands it the
+# preview line.
 [files.rust-whole]
-ceiling = 2113
+ceiling = 2111
 # 5 since 2026-10-10, the owner's choice twice that day: the ceiling came down
 # from 2907 to 2481, 2408, 2407 and 2363 as live.rs moved code into modules, the
 # band came down with it, and it reached advance_sequence.rs, settings_file.rs

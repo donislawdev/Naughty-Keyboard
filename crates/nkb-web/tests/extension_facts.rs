@@ -5,11 +5,11 @@
 //!
 //! The extension answers to the letters of the program's shortcut table
 //! (`D209` point 7): the same key for the same action, in a family of modifiers
-//! the browsers accept - `Alt+Shift` on Windows and Linux, `Control+Shift` on
-//! macOS. None of that is typed into the extension. This test asks the program
-//! for every action, its name and its keys, and keeps the answer in
-//! `extension/facts/shortcuts.json`, where `extension/build.py` reads it to
-//! write the two manifests.
+//! the browsers accept, which `extension/build.py` chooses for each browser and
+//! system beside the measurements behind it. None of the keys is typed into the
+//! extension. This test asks the program for every action, its name and its
+//! keys, and keeps the answer in `extension/facts/shortcuts.json`, where
+//! `extension/build.py` reads it to write the two manifests.
 //!
 //! - `key` is the key of the action in the program's table for Windows, the
 //!   one whose family the extension uses on Windows and Linux.

@@ -3,9 +3,10 @@
 // Put here by the background after the press, never by a rule that matches
 // pages, so it is in no page the tester did not press a shortcut in.
 //
-// It loads the module, picks the value and hands both to the field adapter
-// (field.js), which finds the field, types the value in and reads back what
-// the field kept.
+// It holds the press of a shortcut that types: the module's press, run once
+// over the field with the focus through the field adapter (field.js). It keeps
+// nothing: the background hands it what the extension keeps and stores what
+// comes back.
 
 "use strict";
 
@@ -16,10 +17,6 @@
   // The module's file, which the manifest lets this script read. It is part of
   // the extension, so reading it reaches no further than the extension itself.
   const MODULE_FILE = "nkb_web_bg.wasm";
-
-  // A day of the calendar in milliseconds: the module counts days in UTC from
-  // 1970-01-01, as the program does.
-  const DAY_MS = 86400000;
 
   let module = null;
 
@@ -41,11 +38,14 @@
     return ext.dom?.openOrClosedShadowRoot?.(element) ?? element.openOrClosedShadowRoot ?? element.shadowRoot;
   }
 
-  async function typeFirstValue() {
-    const field = adapter.find(document, shadowRootOf);
-    if (field.refused) {
-      return field;
-    }
+  /**
+   * One press of the shortcut `action` on this page: the session the module's
+   * press leaves, or the word of why the module did not load. `settings` and
+   * `session` are the texts the background keeps, `page` the page's address as
+   * the background read it from the tab, `browser` the browser's name and
+   * version as the background read them, `today` the day in UTC from 1970.
+   */
+  async function press(settings, session, action, page, browser, today) {
     let nkb;
     try {
       nkb = await loadModule();
@@ -53,13 +53,9 @@
       module = null;
       return { refused: "module", detail: String(error?.message ?? error) };
     }
-    const [pack] = nkb.built_in_pack_ids();
-    const text = nkb.built_in_value_text(pack, 0, Math.floor(Date.now() / DAY_MS));
-    if (text === undefined) {
-      return { refused: "no-value" };
-    }
-    return adapter.typeInto(field, text, nkb);
+    const field = adapter.pageField(document, shadowRootOf);
+    return { session: nkb.press(settings, session, action, field, page, browser, today) };
   }
 
-  globalThis.nkbField = Object.freeze({ typeFirstValue });
+  globalThis.nkbField = Object.freeze({ press });
 })();

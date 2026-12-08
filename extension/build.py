@@ -37,6 +37,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SOURCE = ROOT / "extension" / "src"
 FACTS = ROOT / "extension" / "facts" / "shortcuts.json"
+# The program's design dictionary, the one place a colour, a length or a size is
+# written down. The panel takes it as CSS variables, so the two toolkits draw
+# with one palette.
+TOKENS = ROOT / "crates" / "nkb-gui" / "ui" / "tokens.slint"
+TOKENS_CSS = "tokens.css"
+# The typeface values are shown in, as the program carries it, and its licence,
+# which every copy of it carries too.
+FONTS = ROOT / "crates" / "nkb-gui" / "ui" / "fonts"
+FONT_FILE = "DejaVuSansMono.ttf"
+FONT_LICENCE = "LICENSE-DejaVu.txt"
 
 BROWSERS = ("chrome", "firefox")
 
@@ -77,10 +87,20 @@ CONTENT_SECURITY_POLICY = "; ".join((
 # tester pressed a shortcut on, `scripting` puts the content script there,
 # `storage` keeps the extension's own state. `sidePanel` is Chrome's panel,
 # which Firefox has as a manifest key instead.
+#
+# The report block goes to the clipboard from a page of the extension's own,
+# because a page that is not a secure context gives a script no clipboard. In
+# Chrome that page is a document with no window (`offscreen`), which writes the
+# clipboard only with `clipboardWrite`: Chrome says at install that the
+# extension may change what is copied. Firefox's background writes it with no
+# permission. Measured on Linux on 2026-12-03.
 PERMISSIONS = {
-    "chrome": ["activeTab", "scripting", "storage", "sidePanel"],
+    "chrome": ["activeTab", "scripting", "storage", "sidePanel", "offscreen", "clipboardWrite"],
     "firefox": ["activeTab", "scripting", "storage"],
 }
+
+# Pages only one browser needs, and the browser that gets them.
+ONLY_IN = {"offscreen.html": "chrome", "offscreen.js": "chrome"}
 
 # Chrome takes four suggested shortcuts at most, and a manifest with a fifth
 # does not load at all ("Too many shortcuts specified"). These four are the
@@ -98,12 +118,33 @@ CHROME_LIMIT = 4
 # for the tester to choose. Measured on Linux on 2026-12-02.
 FIREFOX_MENU_KEYS = {"B", "H", "S"}
 
-# The modifiers of the two families (`D209` point 7): the program's letters
-# with `Alt+Shift` on Windows and Linux, and with `Control+Shift` on macOS,
-# because Chrome refuses `Ctrl+Alt` and `Command+Option` in any form and
-# `Option+Shift` types characters on a Mac.
+# On Windows `Alt+Shift+Space` reaches neither browser - Chrome 158 does
+# nothing with it, and Firefox 161 opens the window's system menu - so "Find a
+# value" has a letter of its own there (`D209` point 12, the owner's choice).
+# `L`, `G`, `J` and `Period` opened the panel in both, and `F`, the program's
+# letter on macOS, opens Firefox's File menu. Measured on Windows Server 2025 on
+# 2026-12-08. Linux keeps the program's key.
+WINDOWS_KEYS = {"open-packs": "L"}
+
+# The modifiers of the families (`D209` point 7): the program's letters with
+# `Alt+Shift` on Windows and Linux, and in Chrome on macOS with
+# `Control+Shift`, because Chrome refuses `Ctrl+Alt` and `Command+Option` in
+# any form and `Option+Shift` types characters on a Mac.
 FAMILY = "Alt+Shift+"
-MAC_FAMILY = "MacCtrl+Shift+"
+CHROME_MAC_FAMILY = "MacCtrl+Shift+"
+
+# Firefox on macOS takes the program's own chords there, `Command+Option` and
+# the letter (`D209` point 13, the owner's choice). With the keyboard in a
+# page's text field Firefox lets the field have a chord before the extension,
+# and the field moves and selects with `Control+Shift+N`, `P`, `A`, `F` and `B`
+# - macOS's editing keys - so those commands never fired there (Chrome takes a
+# command before the page). `Option+Shift` types a character, and
+# `Control+Option+F` and `B` move by a word. Of the program's chords Firefox
+# keeps `Command+Option+F` and `Z` for itself, outside a field too: "Find a
+# value" has `L` there, as on Windows, and "Previous pack" is left for the
+# tester to choose. Measured with Firefox 161 on macOS 27.2.1 on 2026-12-08.
+FIREFOX_MAC_FAMILY = "Command+Alt+"
+FIREFOX_MAC_KEYS = {"open-packs": "L", "previous-pack": None}
 # A chord Chrome does not load the manifest for: `Ctrl+Alt` under any platform
 # key, and `Command` or `MacCtrl` with `Alt` under `mac`.
 CONTROL_WITH_ALT = re.compile(r"\b(Ctrl|Command|MacCtrl)\+Alt\b|\bAlt\+(Ctrl|Command|MacCtrl)\b")
@@ -113,18 +154,33 @@ CONTROL_WITH_ALT = re.compile(r"\b(Ctrl|Command|MacCtrl)\+Alt\b|\bAlt\+(Ctrl|Com
 # variable is found too.
 NO_NETWORK = re.compile(
     r"\b(XMLHttpRequest|WebSocket|WebTransport|EventSource|sendBeacon|RTCPeerConnection"
-    r"|importScripts|Worker|SharedWorker|navigator\.connection)\b|https?://|wss?://"
+    r"|Worker|SharedWorker|navigator\.connection)\b|https?://|wss?://"
 )
-# `fetch(` is the one way in that the extension needs: the content script reads
-# the module from the extension itself. Allowed only where registered, and only
-# as many times as registered, with the reason.
+# `fetch(` is the one way in that the extension needs: each of the three places
+# the module runs reads it from the extension itself. Allowed only where
+# registered, only as many times as registered, with the reason, and in the
+# extension's own scripts only on the module's file.
 FETCHES = {
-    # The module's file, by `runtime.getURL`.
+    # The module's file, by `runtime.getURL`: the press that types, in a page.
     "content.js": 1,
-    # wasm-bindgen's loader, for a caller that hands it an address. The content
-    # script hands it the bytes, so this path never runs.
+    # The same: every other press, and what the extension keeps.
+    "background.js": 1,
+    # The same: the panel's model and the texts its Copy buttons copy.
+    "panel.js": 1,
+    # wasm-bindgen's loader, for a caller that hands it an address. Every
+    # caller hands it the bytes, so this path never runs.
     BRIDGE: 1,
 }
+MODULE_FETCH = re.compile(r"\bfetch\(ext\.runtime\.getURL\(MODULE_FILE\)\)")
+MODULE_FILE_NAME = re.compile(r'\bconst MODULE_FILE = "([^"]+)";')
+# `importScripts(` loads a script into a worker from wherever it names: Chrome's
+# background loads the module's bridge with it, which Firefox lists in the
+# manifest instead. Allowed only where registered, and only on the bridge. The
+# word itself stands only there and in a test of whether the worker has it.
+IMPORTS = {"background.js": ['"%s"' % BRIDGE]}
+IMPORT_CALL = re.compile(r"\bimportScripts\s*\(\s*([^)]*?)\s*\)")
+IMPORT_WORD = re.compile(r"\bimportScripts\b")
+IMPORT_TEST = re.compile(r"\btypeof\s+importScripts\b")
 
 # An import of the module is the bridge that wasm-bindgen writes, or nothing.
 MODULE_IMPORTS = re.compile(r"__wbindgen_\w+|__wbg_\w+")
@@ -148,27 +204,35 @@ PAGE_MEMBERS = frozenset({
     # editor that holds a rich text field. A frame of another origin is named
     # by its origin alone.
     "activeElement", "contentDocument", "shadowRoot", "openOrClosedShadowRoot", "dom",
-    "getRootNode", "parentElement", "isContentEditable", "isConnected", "localName", "type",
+    "getRootNode", "parentElement", "isContentEditable", "localName", "type",
     "disabled", "readOnly", "src", "origin", "ownerDocument", "defaultView", "Event",
-    # Typing in place of what the field holds: its whole content selected, one
-    # edit, and whether the field heard it.
+    # Typing in place of what the field holds - its whole content selected -
+    # or where its cursor is: one edit, and whether the field heard it.
     "select", "getSelection", "selectAllChildren", "execCommand", "addEventListener",
     "removeEventListener", "dispatchEvent",
-    # What the field holds after the edit - never asked of a password field -
-    # what the page declares about it and what the browser's checks say.
+    # What the field holds before an edit at the cursor and after the edit -
+    # never asked of a password field - what the page declares about it and
+    # what the browser's checks say.
     "value", "innerText", "maxLength", "minLength", "pattern", "min", "max", "step", "required",
     "inputMode", "autocomplete", "validity", "valueMissing", "typeMismatch", "patternMismatch",
     "tooLong", "tooShort", "rangeUnderflow", "rangeOverflow", "stepMismatch", "badInput",
     "customError", "validationMessage",
-    # The extension and its module.
-    "browser", "chrome", "runtime", "getURL", "arrayBuffer", "then", "built_in_pack_ids",
-    "built_in_value_text", "field_verdict", "nkbField", "nkbFieldAdapter",
-    # The scripts' own objects: a field found, a refusal and an outcome.
-    "element", "kind", "how", "password", "refused", "limits", "failed", "message", "verdict",
-    "find", "typeInto",
+    # What names the field, read before a value goes in, for the report block
+    # and the panel: its id and name, its label - the elements its
+    # aria-labelledby points at, its aria-label, its label elements, its
+    # placeholder, without the text of any field inside them - and the style
+    # that changes its letters.
+    "getAttribute", "id", "labels", "placeholder", "getElementById", "childNodes", "nodeType",
+    "nodeValue", "item", "getComputedStyle", "textTransform",
+    # The extension and its module: the press, over the field the adapter
+    # hands it.
+    "browser", "chrome", "runtime", "getURL", "arrayBuffer", "then", "press", "pageField",
+    "nkbField", "nkbFieldAdapter",
+    # The scripts' own objects: a field found, a refusal, an error's words.
+    "element", "kind", "how", "password", "refused", "message",
     # JavaScript itself.
-    "assign", "charCodeAt", "floor", "freeze", "from", "has", "includes", "length", "now",
-    "parse", "push",
+    "charCodeAt", "filter", "freeze", "from", "has", "includes", "join", "length", "map", "pop",
+    "push", "replace", "reverse", "slice", "split", "trim",
 })
 
 # Ways to reach a member the list cannot see, and names that reach the page or
@@ -178,8 +242,39 @@ COMPUTED_MEMBER = re.compile(r"(?:\?\.|(?<![\w$])(?!(?:const|let|var|return|of|i
 TAKEN_APART = re.compile(r"\b(?:const|let|var)\s*\{")
 UNSEEN_REACH = re.compile(r"(?<![.\w$])(eval|Function|Reflect|Proxy|setTimeout|setInterval"
                           r"|location|localStorage|sessionStorage|indexedDB|cookieStore|history"
-                          r"|navigator|opener|parent|top|frames)(?![\w$])")
+                          r"|opener|parent|top|frames)(?![\w$])")
+# The browser's description of the person and their machine, its clipboard and
+# its ways out: never named in a page script. The report block goes to the
+# clipboard from a page of the extension's own (PERMISSIONS).
+NAVIGATOR = re.compile(r"(?<![.\w$])navigator(?![\w$])")
 MEMBER = re.compile(r"(?<!\.)(?:\?\.|\.)(?!\.)\s*([A-Za-z_$][\w$]*)")
+
+# One design token of the program, as `tokens.slint` writes it, and the form of
+# its value for each kind. A value in another form - an expression, a unit CSS
+# reads otherwise - stops the build rather than reaching a style sheet wrong.
+TOKEN = re.compile(r"^\s*out property <(\w+)> ([a-z][a-z0-9-]*): (.+?);")
+TOKEN_VALUE = {
+    "color": re.compile(r"#[0-9A-Fa-f]{6}"),
+    "length": re.compile(r"\d+(\.\d+)?px"),
+    "int": re.compile(r"\d+"),
+    "float": re.compile(r"\d+\.\d+"),
+    "string": re.compile(r'"[^"\\]*"'),
+}
+# A colour or a length written into a style sheet of the extension instead of
+# named from the dictionary (the owner's GUI rules 1 and 12): a colour in any
+# notation, or a number with a unit. A bare number is allowed - a weight of a
+# flexible box, an order - since it is no colour and no length.
+RAW_STYLE = re.compile(
+    r"#[0-9A-Fa-f]{3,8}(?![\w-])"
+    r"|(?<![\w-])(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\("
+    r"|(?<![\w.-])\d*\.?\d+(?:px|em|rem|pt|pc|cm|mm|in|ex|ch|vw|vh|vmin|vmax|%)(?![\w-])"
+)
+TOKEN_USE = re.compile(r"var\(\s*--([\w-]+)")
+STYLE_URL = re.compile(r"""url\(\s*["']?([^"')\s]+)""")
+# A style written by hand on an element, which no style sheet guard reads: in
+# a script with its strings emptied, and the attribute named in a string.
+INLINE_STYLE = re.compile(r"\.style\b|\bstyle\s*=|\bcssText\b|\bsetProperty\b")
+STYLE_ATTRIBUTE = re.compile(r"""setAttribute(?:NS)?\(\s*(?:[^,]*,\s*)?["'`]style["'`]""")
 
 
 class BuildError(Exception):
@@ -259,11 +354,19 @@ def commands(browser, actions):
         keys = {}
         if browser == "chrome":
             if action["id"] in CHROME_SUGGESTED:
-                keys = {"default": FAMILY + action["key"], "mac": MAC_FAMILY + action["mac_key"]}
+                keys = {"default": FAMILY + action["key"],
+                        "mac": CHROME_MAC_FAMILY + action["mac_key"]}
         else:
             if action["key"] not in FIREFOX_MENU_KEYS:
                 keys["default"] = FAMILY + action["key"]
-            keys["mac"] = MAC_FAMILY + action["mac_key"]
+            mac = FIREFOX_MAC_KEYS.get(action["id"], action["mac_key"])
+            if mac:
+                keys["mac"] = FIREFOX_MAC_FAMILY + mac
+            elif "default" in keys:
+                # A default would reach macOS too, as `Option+Shift`.
+                keys = {"windows": keys["default"], "linux": keys["default"]}
+        if keys and action["id"] in WINDOWS_KEYS:
+            keys["windows"] = FAMILY + WINDOWS_KEYS[action["id"]]
         if keys:
             command["suggested_key"] = keys
         out[action["id"]] = command
@@ -280,7 +383,7 @@ def manifest(browser, actions):
         "version": version,
         "permissions": PERMISSIONS[browser],
         "content_security_policy": {"extension_pages": CONTENT_SECURITY_POLICY},
-        "action": {"default_title": "__MSG_extName__"},
+        "action": {"default_title": "__MSG_actionTitle__"},
         "commands": commands(browser, actions),
     }
     # The module is read by the content script from inside the page's tab, so
@@ -296,7 +399,8 @@ def manifest(browser, actions):
         out["side_panel"] = {"default_path": "panel.html"}
         resource["use_dynamic_url"] = True
     else:
-        out["background"] = {"scripts": ["background.js"]}
+        # The module's bridge first: Chrome's worker loads it itself.
+        out["background"] = {"scripts": [BRIDGE, "background.js"]}
         out["sidebar_action"] = {
             "default_panel": "panel.html",
             "default_title": "__MSG_extName__",
@@ -311,15 +415,75 @@ def manifest(browser, actions):
     return out
 
 
+# The actions whose name in the extension is its own, because in a browser the
+# action does something else: the program's palette collapses, the extension's
+# side panel shows or hides. Their names stand in _locales/en/messages.json.
+OWN_NAMES = ("toggle-visibility",)
+
+
 def messages(actions):
     """The extension's own messages, and the name of every action beside them."""
     out = json.loads((SOURCE / "_locales" / "en" / "messages.json").read_text(encoding="utf-8"))
     for action in actions:
-        out[message_name(action["id"])] = {
+        name = message_name(action["id"])
+        if action["id"] in OWN_NAMES:
+            if name not in out:
+                raise BuildError("messages.json gives %s no name of its own" % action["id"])
+            continue
+        out[name] = {
             "message": action["name"],
             "description": "The name of a shortcut's action, the same words the program uses.",
         }
     return out
+
+
+def design_tokens():
+    """The program's design tokens, name to value, in the order `tokens.slint` has them.
+
+    An image has no meaning to a style sheet and is left out.
+    """
+    tokens = {}
+    for line in TOKENS.read_text(encoding="utf-8").splitlines():
+        match = TOKEN.match(line)
+        if not match or match.group(1) == "image":
+            continue
+        kind, token, value = match.groups()
+        form = TOKEN_VALUE.get(kind)
+        if form is None or not form.fullmatch(value):
+            raise BuildError("tokens.slint gives %s the %s value %s, which a style sheet cannot take"
+                             % (token, kind, value))
+        tokens[token] = value
+    if "font-mono" not in tokens:
+        raise BuildError("tokens.slint names no font-mono")
+    return tokens
+
+
+def tokens_css(tokens):
+    """The style sheet of the tokens, with the typeface values are shown in.
+
+    The face is declared here, under the family name the dictionary gives it,
+    because a variable cannot name a family inside `@font-face`.
+    """
+    lines = [
+        "/* Written by extension/build.py from crates/nkb-gui/ui/tokens.slint, the",
+        "   program's design dictionary. Not to be edited: the next build writes it again. */",
+        "",
+        "@font-face {",
+        "  font-family: %s;" % tokens["font-mono"],
+        '  src: url("fonts/%s");' % FONT_FILE,
+        "}",
+        "",
+        ":root {",
+    ]
+    lines += ["  --%s: %s;" % (token, value) for token, value in tokens.items()]
+    lines.append("}")
+    return "\n".join(lines) + "\n"
+
+
+def write_text(path, text):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(text)
 
 
 def write_json(path, value):
@@ -334,10 +498,17 @@ def assemble(browser, bridge, out):
     if out.exists():
         shutil.rmtree(out)
     shutil.copytree(SOURCE, out)
+    for name, only in ONLY_IN.items():
+        if only != browser:
+            (out / name).unlink()
     for name in (BRIDGE, MODULE):
         shutil.copy2(bridge / name, out / name)
     write_json(out / "manifest.json", manifest(browser, actions))
     write_json(out / "_locales" / "en" / "messages.json", messages(actions))
+    write_text(out / TOKENS_CSS, tokens_css(design_tokens()))
+    for name in (FONT_FILE, FONT_LICENCE):
+        (out / "fonts").mkdir(exist_ok=True)
+        shutil.copy2(FONTS / name, out / "fonts" / name)
 
 
 # ---- the check ------------------------------------------------------------------------
@@ -435,11 +606,52 @@ def page_script_problems(folder):
                               (UNSEEN_REACH, None)):
             for match in pattern.finditer(code):
                 problems.append("%s reaches %s" % (name, what or repr(match.group(1))))
+        if NAVIGATOR.search(code):
+            problems.append("%s reaches navigator" % name)
         used.update(MEMBER.findall(code))
     for member in sorted(used - PAGE_MEMBERS):
         problems.append("a page script reaches .%s, which PAGE_MEMBERS does not list" % member)
     for member in sorted(PAGE_MEMBERS - used):
         problems.append("PAGE_MEMBERS lists .%s, which no page script reaches" % member)
+    return problems
+
+
+def style_problems(folder):
+    """What the extension's style sheets and pages write by hand that the dictionary names.
+
+    The look is data in one place (`tokens.slint`): a style sheet names a token
+    and never a colour or a length, names only tokens there are, loads only the
+    extension's own files, and nothing sets a style on an element, where no
+    style sheet guard would read it.
+    """
+    problems = []
+    tokens = folder / TOKENS_CSS
+    if not tokens.exists():
+        return ["%s is missing" % TOKENS_CSS]
+    known = set(re.findall(r"^\s*--([\w-]+):", tokens.read_text(encoding="utf-8"), re.M))
+    for name in (FONT_FILE, FONT_LICENCE):
+        if not (folder / "fonts" / name).exists():
+            problems.append("fonts/%s is missing" % name)
+    for path in sorted(folder.rglob("*")):
+        name = path.relative_to(folder).as_posix()
+        if path.suffix == ".css":
+            text = re.sub(r"/\*.*?\*/", "", path.read_text(encoding="utf-8"), flags=re.S)
+            if name != TOKENS_CSS:
+                for match in RAW_STYLE.finditer(text):
+                    problems.append("%s writes %s instead of naming a token" % (name, match.group(0)))
+            for token in TOKEN_USE.findall(text):
+                if token not in known:
+                    problems.append("%s names --%s, which tokens.slint does not give" % (name, token))
+            for source in STYLE_URL.findall(text):
+                if ":" in source or source.startswith("/"):
+                    problems.append("%s loads %s" % (name, source))
+        elif path.suffix in (".js", ".html") and name != BRIDGE:
+            text = path.read_text(encoding="utf-8")
+            code = script_code(text)[0] if path.suffix == ".js" else text
+            found = [match.group(0) for match in INLINE_STYLE.finditer(code)]
+            found += [match.group(0) for match in STYLE_ATTRIBUTE.finditer(text)]
+            for what in found:
+                problems.append("%s sets a style on an element (%s)" % (name, what))
     return problems
 
 
@@ -465,7 +677,7 @@ def verify(browser, folder):
     suggested = [c for c in found.get("commands", {}).values() if "suggested_key" in c]
     if browser == "chrome" and len(suggested) > CHROME_LIMIT:
         problems.append("Chrome refuses a manifest with %d suggested shortcuts" % len(suggested))
-    for command in suggested:
+    for command in suggested if browser == "chrome" else []:
         for chord in command["suggested_key"].values():
             if CONTROL_WITH_ALT.search(chord):
                 problems.append("Chrome refuses the whole manifest for %s" % chord)
@@ -480,14 +692,23 @@ def verify(browser, folder):
             if calls != FETCHES.get(name, 0):
                 problems.append("%s calls fetch %d times, and %d are registered"
                                 % (name, calls, FETCHES.get(name, 0)))
+            imports = IMPORT_CALL.findall(text)
+            if imports != IMPORTS.get(name, []):
+                problems.append("%s loads %r with importScripts, and %r is registered"
+                                % (name, imports, IMPORTS.get(name, [])))
+            if len(IMPORT_WORD.findall(text)) != len(imports) + len(IMPORT_TEST.findall(text)):
+                problems.append("%s names importScripts other than to load the bridge" % name)
         if path.suffix == ".html":
             for source in re.findall(r"""(?:src|href)\s*=\s*["']?([^"'\s>]+)""", text):
                 if ":" in source or source.startswith("/"):
                     problems.append("%s loads %s" % (name, source))
-    if (folder / "content.js").exists():
-        content = (folder / "content.js").read_text(encoding="utf-8")
-        if not re.search(r"\bfetch\(ext\.runtime\.getURL\(MODULE_FILE\)\)", content):
-            problems.append("content.js fetches something other than the module's file")
+    for name in sorted(FETCHES):
+        script = folder / name
+        if name == BRIDGE or not script.exists():
+            continue
+        text = script.read_text(encoding="utf-8")
+        if not MODULE_FETCH.search(text) or MODULE_FILE_NAME.findall(text) != [MODULE]:
+            problems.append("%s fetches something other than the module's file" % name)
 
     module = folder / MODULE
     if module.exists():
@@ -497,6 +718,7 @@ def verify(browser, folder):
     else:
         problems.append("%s is missing" % MODULE)
     problems.extend(page_script_problems(folder))
+    problems.extend(style_problems(folder))
     return problems
 
 

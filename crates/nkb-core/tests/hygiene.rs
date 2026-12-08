@@ -885,6 +885,12 @@ fn the_vocabulary_says_where_it_came_from() {
 /// Everything before the `#[cfg(test)]` that opens the test module, whatever
 /// attributes stand between the two. This workspace keeps a file's tests at
 /// its end, so what comes before is what ships.
+///
+/// Only a module written out in the file opens the tests. A test-only module
+/// kept in a file of its own (`mod samples;`) may stand among the shipped
+/// modules at the top, and cutting there would hide the rest of the file from
+/// every scan that reads this part. `nkb-cli/tests/closed_output.rs` keeps
+/// the same rule.
 fn shipped_part(text: &str) -> &str {
     // Inclusive of the line break, so the offsets hold for `\r\n` as well.
     let lines: Vec<&str> = text.split_inclusive('\n').collect();
@@ -894,7 +900,7 @@ fn shipped_part(text: &str) -> &str {
             let opens = lines[index + 1..]
                 .iter()
                 .find(|l| l.starts_with(|c: char| c.is_ascii_alphabetic()))
-                .is_some_and(|l| l.starts_with("mod "));
+                .is_some_and(|l| l.starts_with("mod ") && !l.trim_end().ends_with(';'));
             if opens {
                 return &text[..offset];
             }
@@ -995,6 +1001,16 @@ fn the_discard_scan_finds_each_shape_and_leaves_comments_alone() {
     let source = "fn a() {\n    let _ = b();\n}\n\n#[cfg(test)]\n#[allow(\n    clippy::panic,\n)]\nmod tests {\n    fn c() { let _ = d(); }\n}\n";
     let shipped: Vec<&str> = shipped_part(source).lines().collect();
     assert_eq!(shipped.len(), 4, "the test module was read as shipped code");
+    // A test-only module in a file of its own, declared among the shipped
+    // ones, does not end the shipped part.
+    let source =
+        "#[cfg(test)]\nmod fake;\nmod real;\n\npub fn a() {}\n\n#[cfg(test)]\nmod tests;\n";
+    let shipped: Vec<&str> = shipped_part(source).lines().collect();
+    assert_eq!(
+        shipped.len(),
+        8,
+        "a declared test module hid the code after it"
+    );
 }
 
 // ---------------------------------------------------------------------------
@@ -1275,7 +1291,11 @@ fn unreferenced(
 /// shrink and may not grow without somebody deciding that it should. A list
 /// that absorbs whatever the scan finds is not a guard but a place to put
 /// things.
-const KNOWN_UNUSED: &[(&str, &str)] = &[];
+const KNOWN_UNUSED: &[(&str, &str)] = &[(
+    "type_into",
+    "the field adapter's door for the tests on pages (extension/tests/fields.py), which must \
+     load the module the extension ships - a press reaches the adapter through `press`",
+)];
 
 /// Top-level `pub` definitions of one source, with the line each starts on.
 ///

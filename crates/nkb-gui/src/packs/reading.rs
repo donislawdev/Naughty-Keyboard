@@ -35,8 +35,8 @@ use nkb_app::{Clock, list_packs};
 use super::{Packs, strings};
 use crate::focus::POLL;
 use crate::live::{InUseNow, in_use_now};
-use crate::picker::{PackChoices, PackPicker};
-use crate::query::Query;
+use nkb_adapters::picker::{PackChoices, PackPicker};
+use nkb_adapters::query::Query;
 
 /// How long opening waits for the packs before the window shows without its
 /// list (the module header). The catalogue the tool carries reads in about

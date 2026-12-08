@@ -44,9 +44,9 @@ use crate::clipboard::SystemClipboardReader;
 use crate::focus::{HANDLE_WAIT, POLL, window_handle};
 use crate::on_request::{self, Later, Ready, Requested};
 use crate::packs::{Keyboard, SystemKeyboard, build_before_the_loop, forget_held_modifiers};
-use crate::query::KeyPress;
 use crate::tool_text::{BOX_LIMIT, Meaning, Scroll, ToolText};
 use crate::tool_view::{ListRow, compare_view, inspect_facts, inspect_rows};
+use nkb_adapters::query::KeyPress;
 use paste::{Came, PASTE_WAIT, Reading};
 use shown::{box_text, count, facts, hints, label, list};
 

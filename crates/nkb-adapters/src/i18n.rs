@@ -80,6 +80,7 @@ use crate::settings_file::SCHEMA;
 // Split by the window a word stands in, so that each window's words are found
 // in one file - and no file grows past the ceiling of `D113`. The paths stay
 // what they were: every name below is still `nkb_adapters::i18n::<name>`.
+pub mod browser;
 mod catalogue;
 mod causes;
 mod environment;
@@ -111,8 +112,8 @@ use limit::{Printed, printed_by};
 use palette::pattern_palette_label;
 pub use palette::{
     PaletteLabel, back_to, browser_did_not_open, counter, counts, label, limit_side,
-    next_end_of_pack, next_value, no_value_yet, not_guaranteed, pair_half, previous_types,
-    repeat_types, sent_to, skip_to, typing_counter, warnings,
+    next_end_of_pack, next_value, no_value_yet, not_guaranteed, pair_half, preview_line,
+    previous_types, repeat_types, sent_to, skip_to, typing_counter, warnings,
 };
 pub use registration::{ended, entry_news, registration, registrations, shortcuts_unavailable};
 pub use stop::stop_reason;

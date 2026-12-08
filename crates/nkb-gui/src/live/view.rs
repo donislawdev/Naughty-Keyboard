@@ -8,11 +8,15 @@ use std::cell::Cell;
 
 use nkb_core::hotkeys::HotkeyChord;
 use nkb_core::pack::PairHalf;
-use nkb_core::sequence::Sequence;
+use nkb_core::sequence::{Sequence, arrow_targets};
 use nkb_core::text::{SHOWN_EXPLANATION, SHOWN_NAME, shown_prose};
 use slint::ComponentHandle;
 
 use crate::{KeyLines, SentValue};
+
+/// The line a preview draws - one function for every window, and for the
+/// browser extension's panel.
+use nkb_adapters::i18n::preview_line;
 
 use super::*;
 
@@ -419,35 +423,6 @@ fn next_markers(offensive: bool, within: Option<bool>, halves: &[PairHalf]) -> V
     markers
 }
 
-/// The line a preview draws, and - when it is a fragment - the sentence that
-/// says how much of the value it is. One function for the band of the value
-/// that went out, the band of the one about to go, and every value row of the
-/// value window (the owner's point 5), so the three cannot preview one value
-/// two ways.
-pub(crate) fn preview_line(preview: &ValuePreview) -> (String, String) {
-    match preview {
-        ValuePreview::Text(text) => (
-            text.shown.clone(),
-            // An empty string rather than an Option, because the view's switch
-            // is set from `is_empty()` and a second representation of "nothing"
-            // would be one more thing that can disagree with the first.
-            text.elided_total.map_or_else(String::new, |total| {
-                i18n::preview_elided(text.shown.chars().count(), total)
-            }),
-        ),
-        // A recipe is the whole value, exactly, so nothing is elided and there
-        // is nothing to confess.
-        ValuePreview::Recipe(recipe) => (i18n::recipe(recipe.count, &recipe.unit), String::new()),
-        ValuePreview::Padded { padding, rest } => (
-            i18n::padded_recipe(
-                &i18n::recipe(padding.count, &padding.unit),
-                &i18n::recipe(rest.count, &rest.unit),
-            ),
-            String::new(),
-        ),
-    }
-}
-
 /// The value band, every line finished.
 pub(super) fn value_view(sent: &Sent) -> ValueView {
     ValueView {
@@ -738,28 +713,6 @@ fn fill_value(palette: &Palette, value: ValueView) {
     // The switch is read BEFORE the string moves into its property.
     palette.set_has_report(!value.report.is_empty());
     palette.set_report(value.report.into());
-}
-
-/// The values the two arrows step to (the owner's point 1, 2026-10-14), or
-/// `None` where an arrow moves nothing or reaches the end of the pack - the
-/// arrow then carries no number. The walk is the core's: back from the end
-/// goes to the last value, forward from the last to the end, forward from the
-/// end to the first (`D120`).
-pub(super) fn arrow_targets(
-    index: Option<usize>,
-    total: usize,
-    can_go_back: bool,
-) -> (Option<usize>, Option<usize>) {
-    match index {
-        Some(index) => (
-            (can_go_back && index > 1).then(|| index - 1),
-            (index < total).then_some(index + 1),
-        ),
-        None => (
-            (can_go_back && total > 0).then_some(total),
-            (total > 0).then_some(1),
-        ),
-    }
 }
 
 /// The band of the next value, on the main thread (`UX-GUI-001`).
@@ -1393,7 +1346,7 @@ mod tests {
                 value: "latin-small-a".to_owned(),
             },
             name: "Name with a Latin a".to_owned(),
-            preview: ValuePreview::Text(nkb_core::preview::preview("pawel")),
+            preview: nkb_core::preview::ValuePreview::Text(nkb_core::preview::preview("pawel")),
             offensive,
             breaks: None,
             halves,

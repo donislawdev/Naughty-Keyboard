@@ -1,48 +1,625 @@
-/* The panel's look until stage 3 of the extension gives it the program's
-   palette of colours, read from the program's design tokens. */
+/* The side panel, drawn with the program's design tokens (tokens.css, which
+   extension/build.py writes from crates/nkb-gui/ui/tokens.slint). This sheet
+   names tokens and never a colour or a length - the build refuses one.
 
-:root {
+   The panel is the program's palette in a panel the browser docks beside the
+   page: the same bands in the same order, the same type and the same states of
+   a button. What differs, and why: no resting transparency and no collapsed
+   state, because the panel does not lie over the page the tester types into,
+   and its width is the browser's and the tester's, so every band takes the
+   width it is given and a long line is cut, with the whole of it in a tooltip. */
+
+* {
+  box-sizing: border-box;
+}
+
+html {
   color-scheme: dark;
-  --surface: #16181d;
-  --text: #e6e8ee;
-  --text-secondary: #a9afbd;
-  --space: 12px;
-  --font: system-ui, sans-serif;
+  background: var(--surface);
 }
 
 body {
   margin: 0;
-  padding: var(--space);
   background: var(--surface);
-  color: var(--text);
-  font: 14px/1.4 var(--font);
+  color: var(--text-primary);
+  font-family: system-ui, sans-serif;
+  font-size: var(--type-body);
+  font-weight: var(--weight-regular);
 }
 
-h1 {
-  margin: 0 0 var(--space);
-  font-size: 16px;
-}
-
-h2 {
-  margin: 0 0 calc(var(--space) / 2);
-  font-size: 13px;
-  color: var(--text-secondary);
-}
-
-ul {
+p,
+pre,
+dl,
+dd {
   margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
-li {
+/* ---- layout ------------------------------------------------------------- */
+
+.row {
   display: flex;
-  justify-content: space-between;
-  gap: var(--space);
-  padding: 2px 0;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
 }
 
-.shortcut {
-  color: var(--text-secondary);
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.cut {
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* A line of facts the tester may need whole - a page's address, the counts -
+   wraps, and breaks inside a word that is longer than the line. */
+.wrap {
+  overflow-wrap: anywhere;
+}
+
+/* The header: the pack and the counter, on the raised ground of the chrome. */
+.chrome {
+  background: var(--surface-raised);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: var(--hairline) solid var(--border);
+}
+
+/* A band of the panel: the next value, the last value sent, the choices, the
+   keys. A rule parts each from the one above. */
+.band {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+}
+
+.band + .band,
+.band + .status {
+  border-top: var(--hairline) solid var(--border);
+}
+
+/* The pack and what the next press sends stay at the top of the panel while
+   the rest scrolls under them, as they stay in view in the palette. */
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface);
+}
+
+.top > .band {
+  border-bottom: var(--hairline) solid var(--border);
+}
+
+/* What the tool has to say, last, on the chrome's ground, and kept at the
+   bottom of the panel: whatever comes and goes here moves nothing above it. */
+.status {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface-raised);
+}
+
+/* ---- type --------------------------------------------------------------- */
+
+.title {
+  font-size: var(--type-title);
+  color: var(--text-primary);
+}
+
+.name,
+.body,
+.said {
+  font-size: var(--type-body);
+  color: var(--text-primary);
+}
+
+.small {
+  font-size: var(--type-small);
+  color: var(--text-secondary);
+}
+
+.muted,
+.unset {
+  color: var(--text-muted);
+}
+
+.mono {
+  font-family: var(--font-mono), monospace;
+}
+
+.counter {
+  font-family: var(--font-mono), monospace;
+  font-size: var(--type-body);
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+/* What a value breaks: as many lines as the palette gives it, the whole of it
+   in a tooltip. */
+.breaks {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--breaks-lines);
+  line-clamp: var(--breaks-lines);
+  overflow: hidden;
+}
+
+/* ---- the value ---------------------------------------------------------- */
+
+/* On a darker ground than the panel, so a value of characters nobody can see
+   still reads as an object with edges. */
+.sample {
+  min-height: var(--sample-height);
+  padding: var(--space-2);
+  background: var(--surface-sample);
+  border-radius: var(--radius-small);
+  font-family: var(--font-mono), monospace;
+  font-size: var(--type-preview);
+  color: var(--text-primary);
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  unicode-bidi: isolate;
+}
+
+/* A stand-in for a character a reader cannot see. */
+.mark {
+  color: var(--invisible);
+}
+
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.pill {
+  padding: var(--space-1) var(--space-2);
+  border: var(--hairline) solid currentColor;
+  border-radius: var(--radius-small);
+  font-size: var(--type-small);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* Meaning never hangs on the colour alone: a pill and a sentence carry the
+   word, and the colour is the third carrier. After every rule that colours
+   text, so that it wins over each. */
+.pill.risk,
+.said.risk {
+  color: var(--risk);
+}
+
+.pill.ok,
+.said.ok {
+  color: var(--ok);
+}
+
+/* Where the tester stands: the pack in use, the value the next press sends. */
+.pill.accent {
+  color: var(--accent);
+}
+
+.kept {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.report {
+  padding: var(--space-2);
+  background: var(--surface-sample);
+  border-radius: var(--radius-small);
+  font-family: var(--font-mono), monospace;
+  font-size: var(--type-small);
+  color: var(--text-secondary);
+  white-space: pre;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+/* ---- controls ----------------------------------------------------------- */
+
+.button {
+  flex: none;
+  padding: var(--space-1) var(--space-2);
+  background: var(--surface-raised);
+  border: var(--hairline) solid var(--border);
+  border-radius: var(--radius-small);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--type-small);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.button:hover {
+  border-color: var(--border-strong);
+  color: var(--accent);
+}
+
+.button:active {
+  border-color: var(--accent);
+  background: var(--surface-sample);
+}
+
+.button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--surface);
+}
+
+.button.primary:hover {
+  border-color: var(--text-primary);
+  color: var(--surface);
+}
+
+.button:disabled {
+  opacity: var(--alpha-disabled);
+  cursor: default;
+}
+
+.button:disabled:hover {
+  border-color: var(--border);
+  color: var(--text-secondary);
+}
+
+/* The buttons that walk the pack without typing: the number of the value they
+   go to, and an arrow on the side they go. */
+.button.back,
+.button.skip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.button.back::before,
+.button.skip::after {
+  content: "";
+  width: 0;
+  height: 0;
+  border-top: calc(var(--chevron-width) / 2) solid transparent;
+  border-bottom: calc(var(--chevron-width) / 2) solid transparent;
+}
+
+.button.back::before {
+  border-right: var(--chevron-height) solid currentColor;
+}
+
+.button.skip::after {
+  border-left: var(--chevron-height) solid currentColor;
+}
+
+button:focus-visible {
+  outline: var(--hairline) solid var(--accent);
+  outline-offset: var(--hairline);
+}
+
+/* Two or more ways side by side, the one in effect filled. */
+.switch {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.switch .button + .button {
+  border-left-width: 0;
+}
+
+.switch .button:first-child {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.switch .button:last-child {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.switch .button:not(:first-child):not(:last-child) {
+  border-radius: 0;
+}
+
+.label {
+  min-width: 0;
+}
+
+/* The pack's name, which opens the list of values: a link's colours on the
+   pointer, and the mark of a list to choose from. */
+.opener,
+.fold {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.opener:hover,
+.fold:hover {
+  color: var(--accent);
+}
+
+.opener .title {
+  color: inherit;
+}
+
+.fold {
+  font-size: var(--type-small);
+  color: var(--text-secondary);
+}
+
+.chevron,
+.fold::before {
+  flex: none;
+  width: 0;
+  height: 0;
+  border-left: calc(var(--chevron-width) / 2) solid transparent;
+  border-right: calc(var(--chevron-width) / 2) solid transparent;
+  border-top: var(--chevron-height) solid currentColor;
+}
+
+.fold::before {
+  content: "";
+}
+
+.fold[aria-expanded="false"]::before,
+.chevron.closed {
+  transform: rotate(-90deg);
+}
+
+/* The button that closes a window: a cross drawn as two strokes, in the
+   button's own colour, so cross and frame answer the pointer together. */
+.close {
+  display: grid;
+  place-items: center;
+  padding: var(--space-1);
+}
+
+.close::before,
+.close::after {
+  content: "";
+  grid-area: 1 / 1;
+  width: var(--cross-size);
+  height: var(--cross-stroke);
+  border-radius: var(--cross-stroke);
+  background: currentColor;
+  transform: rotate(45deg);
+}
+
+.close::after {
+  transform: rotate(-45deg);
+}
+
+/* ---- "Find a value" ----------------------------------------------------- */
+
+/* The window over the whole panel: its heading and the query line at the top,
+   the keys it takes at the bottom, and the list scrolling between them, so the
+   line the tester types into never scrolls away. */
+.finder {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+}
+
+/* The query line: the look of a field, the keyboard's mark in the accent. */
+.query {
+  display: flex;
+  padding: var(--space-2);
+  background: var(--surface-sample);
+  border: var(--hairline) solid var(--border);
+  border-radius: var(--radius);
+  font-size: var(--type-body);
+  color: var(--text-primary);
+  cursor: text;
+}
+
+.query:hover {
+  border-color: var(--border-strong);
+}
+
+.query:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+/* What was typed, whole spaces and all. A query longer than the line keeps
+   its end in view, where the caret is. */
+.query .typed {
+  display: flex;
+  justify-content: flex-end;
+  min-width: 0;
+  overflow: hidden;
+  white-space: pre;
+  unicode-bidi: plaintext;
+}
+
+/* An empty query keeps the line one line tall, and while the keyboard is
+   elsewhere it says how to bring it here. */
+.query .typed:empty::before {
+  content: "\200b";
+}
+
+.query:not(:focus) .typed:empty::before {
+  content: attr(data-wake);
+  color: var(--text-muted);
+}
+
+.query .caret {
+  flex: none;
+  width: var(--caret-width);
+  background: var(--accent);
+  visibility: hidden;
+}
+
+.query:focus .caret {
+  visibility: visible;
+}
+
+.find-list {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2) calc(var(--space-4) - var(--space-2));
+  overflow-y: auto;
+  border-top: var(--hairline) solid var(--border);
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+.find-list .empty {
+  padding: var(--space-2);
+}
+
+/* One row of the list, in every state, as the program's list draws it:
+
+     pointer here     ground one step brighter
+     pressed          ground one step darker
+     selected         the edge in the accent - the row Enter chooses
+     in use           a pill with the word, never the colour alone
+     cannot be used   faded as a whole, no pointer state
+
+   The fold mark stands in a column of its own beside the name, and what the
+   row says under the name starts under the name. */
+.pick {
+  flex: none;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  row-gap: var(--space-1);
+  align-items: center;
+  padding: var(--space-2);
+  border: var(--hairline) solid transparent;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.pick:hover {
+  background: var(--surface-raised);
+}
+
+.pick:active {
+  background: var(--surface-sample);
+}
+
+.pick.selected {
+  border-color: var(--accent);
+}
+
+.pick.heading,
+.pick.disabled {
+  cursor: default;
+}
+
+.pick.heading:hover,
+.pick.heading:active,
+.pick.disabled:hover,
+.pick.disabled:active {
+  background: none;
+}
+
+/* A heading cannot be chosen either, but it is a label, not a thing that is
+   unavailable, so it is not faded. */
+.pick.disabled:not(.heading) {
+  opacity: var(--alpha-disabled);
+}
+
+.pick > .lead {
+  grid-column: 1;
+  grid-row: 1;
+  margin-inline-end: var(--space-2);
+}
+
+.pick > .line {
+  grid-column: 2;
+}
+
+/* A row under another: one step in from the name of the row it stands under. */
+.pick > .indent {
+  width: calc(var(--fold-column) + var(--space-4));
+}
+
+.pick > .folds {
+  display: flex;
+  justify-content: center;
+  width: var(--fold-column);
+  color: var(--text-secondary);
+}
+
+.pick > .folds:hover {
+  color: var(--accent);
+}
+
+.pick .key {
+  flex: none;
+  color: var(--text-secondary);
+}
+
+/* What a value types, in the typeface of values. */
+.preview {
+  font-size: var(--type-body);
+  color: var(--text-secondary);
+  unicode-bidi: isolate;
+}
+
+/* The keys the window takes, at its bottom on the chrome's ground. */
+.hints {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface-raised);
+  border-top: var(--hairline) solid var(--border);
+  font-size: var(--type-small);
+  color: var(--text-muted);
+}
+
+.hint {
+  display: flex;
+  gap: var(--space-1);
+  white-space: nowrap;
+}
+
+.hint .key {
+  color: var(--text-secondary);
+}
+
+/* ---- the keys ----------------------------------------------------------- */
+
+.keys {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--type-small);
+}
+
+.keys dt {
+  font-family: var(--font-mono), monospace;
+  color: var(--text-secondary);
+}
+
+.keys dt.unset {
+  font-family: inherit;
+  color: var(--text-muted);
+}
+
+.keys dd {
+  color: var(--text-muted);
 }

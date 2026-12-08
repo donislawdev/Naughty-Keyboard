@@ -1,0 +1,224 @@
+"""What the tests of the extension in a real browser share.
+
+Where the repository is, the two outcomes of a run that are not a pass, the
+browsers themselves - downloaded by Selenium Manager, never one installed on
+the machine - and, for the tests that press a browser's own shortcuts
+(browser.py), a screen without a monitor: an X server without a screen (Xvfb)
+with a window manager (openbox), and keys sent by `xdotool` through the X
+server's test extension.
+"""
+
+import json
+import os
+import subprocess
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+class Red(Exception):
+    """A requirement the extension did not meet."""
+
+
+class NotMeasured(Exception):
+    """A control failed: the run cannot tell anything about the extension."""
+
+
+# ---- waiting --------------------------------------------------------------------------
+
+def wait_for(read, wanted, seconds=8.0):
+    """What `read()` gives once it gives `wanted`, or the last answer after `seconds`."""
+    deadline = time.monotonic() + seconds
+    value = read()
+    while value != wanted and time.monotonic() < deadline:
+        time.sleep(0.2)
+        value = read()
+    return value
+
+
+def until(read, seconds=5.0):
+    """What `read()` gives once it gives something, or the last empty answer."""
+    deadline = time.monotonic() + seconds
+    value = read()
+    while not value and time.monotonic() < deadline:
+        time.sleep(0.2)
+        value = read()
+    return value
+
+
+# ---- the screen -----------------------------------------------------------------------
+
+def display_taken(number):
+    """Whether a running X server holds display `number`.
+
+    A server writes its process number into the lock and takes the lock away
+    when it ends. One that was killed leaves it behind, and Xvfb itself takes
+    such a lock for free when the process in it is gone, so this does too.
+    """
+    try:
+        holder = Path("/tmp/.X%d-lock" % number).read_text(encoding="ascii").strip()
+    except FileNotFoundError:
+        return False
+    except (OSError, UnicodeDecodeError):
+        return True
+    return not holder.isdigit() or os.path.exists("/proc/%s" % holder)
+
+
+def stop(processes):
+    """Asks each process to end, so that Xvfb takes its lock away, and kills
+    only one that has not ended after a few seconds."""
+    for process in processes:
+        process.terminate()
+    for process in processes:
+        try:
+            process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            process.kill()
+
+
+def start_screen():
+    """Xvfb on the first free display from :91, and openbox on it.
+
+    From here on this process points at that display alone: on a desktop where
+    another one is set (WSLg, for one), no browser of this test opens on it.
+    """
+    for number in range(91, 99):
+        if not display_taken(number):
+            break
+    else:
+        raise NotMeasured("no free display between :91 and :98")
+    display = ":%d" % number
+    xvfb = subprocess.Popen(["Xvfb", display, "-screen", "0", "1600x1000x24", "-nolisten", "tcp"],
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    os.environ.pop("WAYLAND_DISPLAY", None)
+    os.environ.update(DISPLAY=display, XDG_SESSION_TYPE="x11", MOZ_ENABLE_WAYLAND="0",
+                      GDK_BACKEND="x11")
+    for _ in range(50):
+        if subprocess.run(["xdotool", "getdisplaygeometry"], capture_output=True).returncode == 0:
+            break
+        time.sleep(0.1)
+    else:
+        xvfb.kill()
+        raise NotMeasured("Xvfb did not start on " + display)
+    manager = subprocess.Popen(["openbox", "--sm-disable"], stdout=subprocess.DEVNULL,
+                               stderr=subprocess.DEVNULL)
+    time.sleep(0.5)
+    return [manager, xvfb]
+
+
+def xdo(*args):
+    return subprocess.run(["xdotool", *args], capture_output=True, text=True, timeout=15).stdout.strip()
+
+
+def bring_to_front(title):
+    """Gives the browser window whose title holds `title` the keyboard."""
+    for _ in range(50):
+        found = xdo("search", "--onlyvisible", "--name", title).split()
+        if found:
+            xdo("windowactivate", "--sync", found[-1])
+            time.sleep(0.3)
+            return
+        time.sleep(0.1)
+    raise NotMeasured("no window titled %r" % title)
+
+
+# ---- the browsers ---------------------------------------------------------------------
+
+def downloaded(options):
+    """Asks Selenium Manager for the browser itself, never one installed on the machine."""
+    options.browser_version = "stable"
+    os.environ["SE_FORCE_BROWSER_DOWNLOAD"] = "true"
+
+
+def started(start, log):
+    """A browser `start()` opened, or the reason it did not, with the end of its driver's log.
+
+    A browser that does not start says nothing about the extension, so it is a
+    run that measured nothing, not a failure of the extension.
+    """
+    from selenium.common.exceptions import WebDriverException
+
+    try:
+        return start()
+    except WebDriverException as error:
+        tail = ""
+        if log.exists():
+            tail = "\n".join(log.read_text(encoding="utf-8", errors="replace").splitlines()[-25:])
+        raise NotMeasured("the browser did not start: %s\n%s"
+                          % (str(error.msg or error).splitlines()[0], tail)) from None
+
+
+def chrome(folder, profile, arguments=()):
+    """Chrome for Testing in a window, with the extension in `folder` loaded unpacked."""
+    from selenium import webdriver
+    from selenium.webdriver.chrome.service import Service
+
+    options = webdriver.ChromeOptions()
+    downloaded(options)
+    for argument in ("--load-extension=%s" % folder, "--disable-extensions-except=%s" % folder,
+                     # Chrome for Testing ignores --load-extension without this, as the branded
+                     # Chrome does since 137 (measured with Chrome for Testing 158 on Windows).
+                     "--disable-features=DisableLoadExtensionCommandLineSwitch",
+                     "--ozone-platform=x11", "--no-first-run", "--no-default-browser-check",
+                     "--user-data-dir=%s" % profile, "--window-position=0,0",
+                     "--window-size=1400,900", *arguments):
+        options.add_argument(argument)
+    options.add_experimental_option("excludeSwitches", ["disable-extensions"])
+    log = Path(profile) / "chromedriver.log"
+    service = Service(log_output=str(log), service_args=["--verbose"])
+    return started(lambda: webdriver.Chrome(options=options, service=service), log)
+
+
+def firefox(folder, work, preferences=None, system_access=False):
+    """Firefox in a window, with the extension in `folder` installed for this
+    run, and the id Firefox gave the extension.
+
+    With `system_access`, the driver may also run a script in the browser's
+    own window (its chrome context), which Firefox allows only when the driver
+    is started so.
+    """
+    from selenium import webdriver
+    from selenium.webdriver.firefox.service import Service
+
+    options = webdriver.FirefoxOptions()
+    downloaded(options)
+    options.set_preference("browser.shell.checkDefaultBrowser", False)
+    for name, value in (preferences or {}).items():
+        options.set_preference(name, value)
+    log = Path(work) / "geckodriver.log"
+    service = Service(log_output=str(log),
+                      service_args=["--allow-system-access"] if system_access else [])
+    driver = started(lambda: webdriver.Firefox(options=options, service=service), log)
+    driver.set_window_rect(0, 0, 1400, 900)
+    return driver, driver.install_addon(str(folder), temporary=True)
+
+
+def chrome_extension(driver):
+    """What Chrome says about the loaded extension, from its extensions page."""
+    driver.get("chrome://extensions")
+    time.sleep(1)
+    raw = driver.execute_async_script("""
+      const done = arguments[arguments.length - 1];
+      chrome.developerPrivate.getExtensionsInfo({includeDisabled: true, includeTerminated: true})
+        .then((all) => done(JSON.stringify(all.map((e) => ({id: e.id, state: e.state,
+          warnings: e.installWarnings, errors: (e.manifestErrors || []).map((m) => m.message),
+          commands: (e.commands || []).map((c) => [c.name, c.keybinding])})))))
+        .catch((e) => done("ERR " + e));""")
+    if raw.startswith("ERR"):
+        raise NotMeasured("chrome://extensions did not answer: " + raw)
+    found = json.loads(raw)
+    if len(found) != 1:
+        raise Red("Chrome lists %d extensions, not the one under test" % len(found))
+    return found[0]
+
+
+def chrome_set_shortcut(driver, extension_id, command, chord):
+    """Sets a shortcut through the function the browser's shortcut page calls."""
+    answer = driver.execute_async_script("""
+      const done = arguments[arguments.length - 1];
+      chrome.developerPrivate.updateExtensionCommand({extensionId: arguments[0],
+        commandName: arguments[1], keybinding: arguments[2]})
+        .then(() => done("ok")).catch((e) => done("ERR " + e));""", extension_id, command, chord)
+    if answer != "ok":
+        raise NotMeasured("Chrome did not set %s: %s" % (chord, answer))

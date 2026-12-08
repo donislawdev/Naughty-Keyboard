@@ -20,7 +20,13 @@ pub mod i18n;
 pub mod keyboard;
 pub mod pack_folder;
 pub mod portal_entry;
+// The value window's list - the packs, the query and the selected row - and
+// the query line typed without a text field (`OBS-145`). No toolkit in them,
+// so the palette's window and the extension's panel draw what one picker
+// decides, tested without a window (GUI rule 15, `D209`).
+pub mod picker;
 pub mod portal_shortcuts;
+pub mod query;
 pub(crate) mod read_pack;
 pub mod report_text;
 pub mod screens;
@@ -32,6 +38,10 @@ pub mod startup;
 pub mod system_folders;
 pub mod team_folder;
 pub mod toml_pack;
+// What the shipped typeface draws by itself (`D52`, `D66`). Here rather than in
+// the core because it is a fact about a file the palette and the extension
+// carry, and the core must not learn where its tables come from.
+pub mod typeface;
 
 pub use boundary_text::EnglishBoundary;
 pub use built_in::BUILT_IN_PACKS;

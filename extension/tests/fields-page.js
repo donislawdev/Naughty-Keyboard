@@ -2,8 +2,10 @@
 // It plays the pages the adapter meets - a field that drops keys, one that
 // takes out letters as they arrive, one that refuses every edit, one that
 // keeps three units, one that a framework keeps in upper case - and runs one
-// case at a time: puts the old text back, gives a field the focus, runs the
-// adapter the way content.js does and says what the field holds after.
+// case at a time: puts the old text back, gives a field the focus and puts its
+// cursor where the case says, has the module type into the adapter's field the
+// way a press does (type_into in crates/nkb-web) and says what the field holds
+// after.
 
 "use strict";
 
@@ -62,6 +64,12 @@ const openRoot = shadowWith("open-host", "open", "<input>");
 const openEditorRoot = shadowWith("open-editor-host", "open", "<div contenteditable='true'>old</div>");
 const closedRoot = shadowWith("closed-host", "closed", "<input>");
 
+// Labels a page could point a field at to make the adapter read without end:
+// a text of a megabyte, and a hundred thousand elements before any text.
+byId("huge-text-label").textContent = "x".repeat(1000000);
+byId("many-children-label").append(
+  ...Array.from({ length: 100000 }, () => document.createElement("i")), "kept out");
+
 const EDITABLE = "old <b>text</b>";
 const EDITOR = "<p>first <span id='inner' tabindex='0'>inner</span></p><p>second</p>";
 
@@ -115,6 +123,14 @@ const targets = {
   slices: () => formField(byId("slices")),
   upper: () => formField(byId("upper")),
   pattern: () => formField(byId("pattern")),
+  labelled: () => formField(byId("labelled")),
+  "aria-named": () => formField(byId("aria-named")),
+  pointed: () => formField(byId("pointed")),
+  placeheld: () => formField(byId("placeheld")),
+  styled: () => formField(byId("styled")),
+  notes: () => editableField(byId("notes"), byId("notes"), "kept out"),
+  "huge-text": () => formField(byId("huge-text")),
+  "many-children": () => formField(byId("many-children")),
   editable: () => editableField(byId("editable"), byId("editable"), EDITABLE),
   inner: () => {
     const field = editableField(null, byId("editor"), EDITOR);
@@ -168,25 +184,29 @@ function holdsOf(name) {
 }
 
 /**
- * One case: `old` back in the field named `name`, the focus on it, `text`
- * typed by the adapter. Says what the adapter answered, what the field held
- * before and holds after, how often the adapter read the password field and
- * what the text beside the editor says - as JSON text, which writes a lone
- * surrogate as an escape: the driver cannot hand one over in a string.
+ * One case: `old` back in the field named `name`, the focus on it, its cursor
+ * at `at` where a case gives one, `text` typed the `way` a press types it -
+ * `replace` or `insert`. Says what the module answered, what the field held
+ * before and holds after, how often the password field was read and what the
+ * text beside the editor says - as JSON text, which writes a lone surrogate as
+ * an escape: the driver cannot hand one over in a string.
  */
-function run(name, text, old) {
-  return JSON.stringify(runCase(name, text, old));
+function run(name, text, old, way = "replace", at = null) {
+  return JSON.stringify(runCase(name, text, old, way, at));
 }
 
-function runCase(name, text, old) {
+function runCase(name, text, old, way, at) {
   const target = targets[name]();
   target.reset(old);
   const before = target.holds();
   document.activeElement?.blur();
   target.element?.focus();
+  if (at !== null) {
+    target.element.setSelectionRange(at, at);
+  }
   passwordReads = 0;
-  const field = nkbFieldAdapter.find(document, (element) => element.shadowRoot);
-  const outcome = field.refused ? field : nkbFieldAdapter.typeInto(field, text, nkb);
+  const field = nkbFieldAdapter.pageField(document, (element) => element.shadowRoot);
+  const outcome = JSON.parse(nkb.type_into(field, text, way));
   return {
     outcome,
     before,

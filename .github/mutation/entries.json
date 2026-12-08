@@ -578,7 +578,7 @@
     {
       "id": "M231",
       "why": "Ctrl+V types 'v' into the query - the clipboard shortcut looks as if it pasted something, and the promise says there is no clipboard here",
-      "file": "crates/nkb-gui/src/query.rs",
+      "file": "crates/nkb-adapters/src/query.rs",
       "find": "    press.meta || (press.control != press.alt && press.text.is_ascii())",
       "replace": "    press.meta",
       "test": "the_query_line_types_letters_and_nothing_from_the_clipboard_shortcuts",
@@ -587,11 +587,11 @@
     {
       "id": "M232",
       "why": "Backspace removes a code point, not a grapheme - after a letter with a combining accent a bare letter stays that the tester never typed",
-      "file": "crates/nkb-gui/src/query.rs",
+      "file": "crates/nkb-adapters/src/query.rs",
       "find": "            self.text.truncate(last_cluster_start(&self.text));",
       "replace": "            self.text.pop();",
       "test": "query::tests::backspace_erases_what_a_person_sees_as_one_character",
-      "runner": "rust:nkb-gui:lib"
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M233",
@@ -605,29 +605,29 @@
     {
       "id": "M234",
       "why": "the down arrow stops on a pack that cannot be chosen - Enter does nothing and the tester does not know why",
-      "file": "crates/nkb-gui/src/picker.rs",
+      "file": "crates/nkb-adapters/src/picker.rs",
       "find": "        if let Some(found) = (from..self.visible.len()).find(|&at| self.enabled_at(at)) {",
       "replace": "        if let Some(found) = (from..self.visible.len()).next() {",
       "test": "picker::tests::refused_and_unreadable_packs_stay_listed_and_are_skipped",
-      "runner": "rust:nkb-gui:lib"
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M235",
       "why": "Enter on the pack in use opens it anew - the count 7 / 34 goes back to zero though the tester only wanted to close the window",
-      "file": "crates/nkb-gui/src/picker.rs",
+      "file": "crates/nkb-adapters/src/picker.rs",
       "find": "                if self.in_use.as_deref() == Some(id.as_str()) {",
       "replace": "                if false {",
       "test": "picker::tests::it_opens_on_the_pack_in_use_with_every_pack_folded",
-      "runner": "rust:nkb-gui:lib"
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M236",
       "why": "a query of two words lets through packs that match one - the list does not narrow the way the tester types",
-      "file": "crates/nkb-gui/src/picker/haystack.rs",
+      "file": "crates/nkb-adapters/src/picker/haystack.rs",
       "find": "        words.iter().all(|word| self.holds(word))",
       "replace": "        words.iter().any(|word| self.holds(word))",
       "test": "picker::tests::words_must_all_match_and_case_is_not_minded",
-      "runner": "rust:nkb-gui:lib"
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M238",
@@ -803,7 +803,7 @@
     {
       "id": "M68",
       "why": "the typeface guarantee table promises a code point the typeface does NOT have (U+1D55B) - caught by the skrifa oracle for every code point, and by the render on its own",
-      "file": "crates/nkb-gui/src/typeface/table.rs",
+      "file": "crates/nkb-adapters/src/typeface/table.rs",
       "find": "    (0x1D55A, 0x1D55A),",
       "replace": "    (0x1D55A, 0x1D55B),",
       "test": "the_table_says_exactly_what_the_renderers_own_reading_says",
@@ -875,8 +875,8 @@
     {
       "id": "M76",
       "why": "the palette shows the unit alone without the count - 'a' instead of '100000 x \"a\"', a value a hundred thousand times shorter than the one sent",
-      "file": "crates/nkb-gui/src/live/view.rs",
-      "find": "ValuePreview::Recipe(recipe) => (i18n::recipe(recipe.count, &recipe.unit), String::new()),",
+      "file": "crates/nkb-adapters/src/i18n/palette.rs",
+      "find": "ValuePreview::Recipe(recipe) => (super::recipe(recipe.count, &recipe.unit), String::new()),",
       "replace": "ValuePreview::Recipe(recipe) => (recipe.unit.clone(), String::new()),",
       "test": "live::tests::a_view_reaches_the_window_field_by_field",
       "runner": "rust:nkb-gui:lib"
@@ -2279,38 +2279,38 @@
     {
       "id": "M416",
       "why": "the query does not search the values - 'pesel' finds nothing, exactly the owner's report (UX-GUI-002)",
-      "file": "crates/nkb-gui/src/picker.rs",
+      "file": "crates/nkb-adapters/src/picker.rs",
       "find": "                        .filter(|(_, value)| matches(&value.haystack))",
       "replace": "                        .filter(|(_, value)| false && matches(&value.haystack))",
       "test": "picker::tests::a_value_is_found_by_its_own_name_in_any_pack",
-      "runner": "rust:nkb-gui:lib"
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M417",
       "why": "the window opens on the first pack instead of the pack in use - Enter out of habit changes the pack (D108)",
-      "file": "crates/nkb-gui/src/picker.rs",
+      "file": "crates/nkb-adapters/src/picker.rs",
       "find": "            .or_else(|| self.position_of_in_use())\n            .or_else(first_pack)\n",
       "replace": "            .or_else(first_pack)\n            .or_else(|| self.position_of_in_use())\n",
       "test": "picker::tests::the_selection_stays_on_its_row_while_the_query_still_shows_it",
-      "runner": "rust:nkb-gui:lib"
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M418",
       "why": "a section heading can be selected and clicked - Enter on it does nothing and looks like a choice",
-      "file": "crates/nkb-gui/src/picker.rs",
+      "file": "crates/nkb-adapters/src/picker.rs",
       "find": "            Item::Heading(_) => false,",
       "replace": "            Item::Heading(_) => true,",
       "test": "picker::tests::a_heading_is_never_selected_nor_clicked",
-      "runner": "rust:nkb-gui:lib"
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M419",
       "why": "the next value without the 'next' pill in the window - the tester cannot see where they stand",
-      "file": "crates/nkb-gui/src/picker.rs",
+      "file": "crates/nkb-adapters/src/picker.rs",
       "find": "            && self.next.as_deref() == Some(choice.id.as_str())\n    }",
       "replace": "            && false\n    }",
       "test": "picker::tests::the_pack_in_use_opens_with_a_restart_row_that_makes_value_one_next",
-      "runner": "rust:nkb-gui:lib"
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M420",
@@ -2684,20 +2684,20 @@
     {
       "id": "M476",
       "why": "the value window without the Restart pack row - the way back to the start of the pack is hidden again (UX-GUI-007)",
-      "file": "crates/nkb-gui/src/picker.rs",
+      "file": "crates/nkb-adapters/src/picker.rs",
       "find": "                visible.push(Item::Restart(at));",
       "replace": "",
       "test": "picker::tests::the_pack_in_use_opens_with_a_restart_row_that_makes_value_one_next",
-      "runner": "rust:nkb-gui:lib"
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M477",
       "why": "the Restart pack row makes the LAST value the next one - a restart that does not go back to the start",
-      "file": "crates/nkb-gui/src/picker.rs",
+      "file": "crates/nkb-adapters/src/picker.rs",
       "find": "                    .first()",
       "replace": "                    .last()",
       "test": "picker::tests::the_pack_in_use_opens_with_a_restart_row_that_makes_value_one_next",
-      "runner": "rust:nkb-gui:lib"
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M478",
@@ -3260,20 +3260,20 @@
     {
       "id": "M555",
       "why": "the row names the place also for a word it shows itself - the value's name does not explain the hit (UX-GUI-008)",
-      "file": "crates/nkb-gui/src/picker/haystack.rs",
+      "file": "crates/nkb-adapters/src/picker/haystack.rs",
       "find": "            .filter(|word| !self.shown.contains(word.as_str()))\n",
       "replace": "            .filter(|_| true)\n",
       "test": "picker::tests::a_value_found_by_its_id_says_so",
-      "runner": "rust:nkb-gui:lib"
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M556",
       "why": "a word gets the LAST hidden place that holds it and not the first (UX-GUI-008)",
-      "file": "crates/nkb-gui/src/picker/haystack.rs",
+      "file": "crates/nkb-adapters/src/picker/haystack.rs",
       "find": "                    .find(|(_, part)| part.contains(word.as_str()))\n",
       "replace": "                    .rfind(|(_, part)| part.contains(word.as_str()))\n",
       "test": "picker::tests::the_row_names_each_hidden_place_a_word_needed_once_and_in_order",
-      "runner": "rust:nkb-gui:lib"
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M557",
@@ -3300,7 +3300,7 @@
       "find": "    (!found.is_empty()).then(|| {",
       "replace": "    false.then(|| {",
       "test": "picker::tests::a_pack_found_by_a_tag_says_so_beside_its_name",
-      "runner": "rust:nkb-gui:lib"
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M560",
@@ -3318,7 +3318,7 @@
       "find": "    if found.is_empty() {\n        return pack.to_owned();",
       "replace": "    if true {\n        return pack.to_owned();",
       "test": "picker::tests::a_value_found_by_its_id_says_so",
-      "runner": "rust:nkb-gui:lib"
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M562",
@@ -3377,20 +3377,20 @@
     {
       "id": "M569",
       "why": "a window built with a recent list does not show it - the list is not filtered anew (D106)",
-      "file": "crates/nkb-gui/src/picker.rs",
+      "file": "crates/nkb-adapters/src/picker.rs",
       "find": "        recent.clone_into(&mut self.recent);\n        self.filter();\n",
       "replace": "        recent.clone_into(&mut self.recent);\n",
       "test": "picker::tests::the_values_chosen_last_stand_in_a_closed_fold_on_top",
-      "runner": "rust:nkb-gui:lib"
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M570",
       "why": "after the Recent section is added the selection stays on the old row number and not on the next value (D106)",
-      "file": "crates/nkb-gui/src/picker.rs",
+      "file": "crates/nkb-adapters/src/picker.rs",
       "find": "        recent.clone_into(&mut self.recent);\n        self.filter();\n        self.select_on_opening();\n        self\n",
       "replace": "        recent.clone_into(&mut self.recent);\n        self.filter();\n        self\n",
       "test": "picker::tests::the_values_chosen_last_stand_in_a_closed_fold_on_top",
-      "runner": "rust:nkb-gui:lib"
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M572",
@@ -3530,83 +3530,83 @@
     {
       "id": "M588",
       "why": "a pack never unfolds - values can be found only by searching",
-      "file": "crates/nkb-gui/src/picker.rs",
+      "file": "crates/nkb-adapters/src/picker.rs",
       "find": "                if self.open.contains(&at) && self.foldable(at) {",
       "replace": "                if false && self.foldable(at) {",
       "test": "picker::tests::an_opened_pack_lists_its_values_with_what_each_types_and_folds_back",
-      "runner": "rust:nkb-gui:lib"
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M589",
       "why": "Recent unfolded at opening - eight rows above the packs (chosen: folded)",
-      "file": "crates/nkb-gui/src/picker.rs",
+      "file": "crates/nkb-adapters/src/picker.rs",
       "find": "            recent_open: false,",
       "replace": "            recent_open: true,",
       "test": "picker::tests::the_values_chosen_last_stand_in_a_closed_fold_on_top",
-      "runner": "rust:nkb-gui:lib"
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M590",
       "why": "the left arrow from a Recent value does not go back to the heading",
-      "file": "crates/nkb-gui/src/picker.rs",
+      "file": "crates/nkb-adapters/src/picker.rs",
       "find": "            Item::Recent { .. } => Item::RecentFold,",
       "replace": "            Item::Recent { .. } => return Folding::Nothing,",
       "test": "picker::tests::the_values_chosen_last_stand_in_a_closed_fold_on_top",
-      "runner": "rust:nkb-gui:lib"
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M591",
       "why": "a click on the mark of a pack that does not fold speaks of a change in the shape of the list",
-      "file": "crates/nkb-gui/src/picker.rs",
+      "file": "crates/nkb-adapters/src/picker.rs",
       "find": "        if self.fold_of(item).is_none() {\n            return Folding::Nothing;",
       "replace": "        if false {\n            return Folding::Nothing;",
       "test": "picker::tests::refused_and_unreadable_packs_stay_listed_and_are_skipped",
-      "runner": "rust:nkb-gui:lib"
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M592",
       "why": "Enter and a click on Recent do nothing - a heading that looks foldable and is not",
-      "file": "crates/nkb-gui/src/picker.rs",
+      "file": "crates/nkb-adapters/src/picker.rs",
       "find": "        if self.selected_item() == Some(Item::RecentFold) {",
       "replace": "        if false {",
       "test": "picker::tests::the_values_chosen_last_stand_in_a_closed_fold_on_top",
-      "runner": "rust:nkb-gui:lib"
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M593",
       "why": "a value row shows the name instead of the preview - nothing shows what it types",
-      "file": "crates/nkb-gui/src/picker/rows.rs",
+      "file": "crates/nkb-adapters/src/picker/rows.rs",
       "find": "                    preview: preview_line(&preview_of(&value.definition.on(today))).0,",
       "replace": "                    preview: value.name.clone(),",
       "test": "picker::tests::every_value_previews_as_the_palette_previews_it",
-      "runner": "rust:nkb-gui:lib"
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M594",
       "why": "a pack row starts with the id again - the description is pushed out of view",
-      "file": "crates/nkb-gui/src/picker/rows.rs",
+      "file": "crates/nkb-adapters/src/picker/rows.rs",
       "find": "            detail: with_source(shown_prose(&pack.description, SHOWN_DESCRIPTION)),",
       "replace": "            detail: with_source(format!(\"{}, {}\", pack.id, shown_prose(&pack.description, SHOWN_DESCRIPTION))),",
       "test": "picker::tests::a_pack_row_says_what_the_pack_is_for_and_nothing_before_it",
-      "runner": "rust:nkb-gui:lib"
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M595",
       "why": "after the query is erased the selection of a folded value falls to the top of the list instead of its pack",
-      "file": "crates/nkb-gui/src/picker.rs",
+      "file": "crates/nkb-adapters/src/picker.rs",
       "find": "            Item::Value { pack, .. } | Item::Restart(pack) => find(Item::Pack(pack)),",
       "replace": "            Item::Value { .. } | Item::Restart(_) => None,",
       "test": "picker::tests::erasing_the_query_keeps_the_selection_on_the_pack_of_the_value",
-      "runner": "rust:nkb-gui:lib"
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M596",
       "why": "the window's count counts rows and not the catalogue - 'values: 0' with folded packs (D108)",
-      "file": "crates/nkb-gui/src/picker.rs",
+      "file": "crates/nkb-adapters/src/picker.rs",
       "find": "            return i18n::packs_summary(all_values, self.packs.len());",
       "replace": "            return i18n::packs_summary(0, self.packs.len());",
       "test": "picker::tests::it_opens_on_the_pack_in_use_with_every_pack_folded",
-      "runner": "rust:nkb-gui:lib"
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M597",
@@ -3936,7 +3936,7 @@
       "id": "M634",
       "why": "the list of generated files hides a file written by hand - live.rs drops off the file axis",
       "file": "crates/nkb-adapters/tests/shape.rs",
-      "find": "    \"crates/nkb-gui/src/typeface/table.rs\",",
+      "find": "    \"crates/nkb-adapters/src/typeface/table.rs\",",
       "replace": "    \"crates/nkb-gui/src/live.rs\",",
       "test": "every_generated_file_still_says_it_is_generated",
       "runner": "rust:nkb-adapters:shape"
@@ -6470,11 +6470,11 @@
     {
       "id": "M918",
       "why": "Recent hides the values of the pack in use again - the tester does not see a value they chose themselves (D106)",
-      "file": "crates/nkb-gui/src/picker.rs",
+      "file": "crates/nkb-adapters/src/picker.rs",
       "find": "                    .position(|pack| pack.enabled && pack.id == key.pack)?;\n",
       "replace": "                    .position(|pack| pack.enabled && pack.id == key.pack && self.in_use.as_deref() != Some(key.pack.as_str()))?;\n",
       "test": "picker::tests::the_values_chosen_last_stand_in_a_closed_fold_on_top",
-      "runner": "rust:nkb-gui:lib"
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M919",
@@ -6497,20 +6497,20 @@
     {
       "id": "M921",
       "why": "the Restart pack row chooses like a value - the window does not tell a restart from a choice (D106)",
-      "file": "crates/nkb-gui/src/picker.rs",
+      "file": "crates/nkb-adapters/src/picker.rs",
       "find": ".map_or(Chosen::Nothing, |first| Chosen::Restart {",
       "replace": ".map_or(Chosen::Nothing, |first| Chosen::Value {",
       "test": "picker::tests::the_pack_in_use_opens_with_a_restart_row_that_makes_value_one_next",
-      "runner": "rust:nkb-gui:lib"
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M922",
       "why": "a value in Recent does not say it is next - the same row in the tree does (D106)",
-      "file": "crates/nkb-gui/src/picker.rs",
+      "file": "crates/nkb-adapters/src/picker.rs",
       "find": "badge: value_badge(choice, self.is_next(owner, choice)),",
       "replace": "badge: value_badge(choice, false),",
       "test": "picker::tests::the_values_chosen_last_stand_in_a_closed_fold_on_top",
-      "runner": "rust:nkb-gui:lib"
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M923",
@@ -7190,11 +7190,11 @@
     {
       "id": "M1004",
       "why": "the back arrow carries the number of the next value instead of the one it will step to (D127)",
-      "file": "crates/nkb-gui/src/live/view.rs",
-      "find": "            (can_go_back && index > 1).then(|| index - 1),",
-      "replace": "            (can_go_back && index > 1).then_some(index),",
-      "test": "live::view::tests::each_arrow_carries_the_value_it_steps_to",
-      "runner": "rust:nkb-gui:lib"
+      "file": "crates/nkb-core/src/sequence/arrows.rs",
+      "find": "                Some(index - 1)",
+      "replace": "                Some(index)",
+      "test": "sequence::arrows::tests::each_arrow_names_the_value_its_step_makes_next",
+      "runner": "rust:nkb-core:lib"
     },
     {
       "id": "M1005",
@@ -7964,20 +7964,20 @@
     {
       "id": "M1100",
       "why": "a value under its pack does not say which half of a pair it is - the Find a value window does not show pairs (D134)",
-      "file": "crates/nkb-gui/src/picker.rs",
+      "file": "crates/nkb-adapters/src/picker.rs",
       "find": "                        i18n::pair_halves(&choice.halves)",
       "replace": "                        None",
       "test": "picker::tests::a_value_under_its_pack_says_which_half_of_a_pair_it_is",
-      "runner": "rust:nkb-gui:lib"
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M1101",
       "why": "the name of a pair is not searched - 'against' does not find the halves, though the pair's name is the test they make together (D134)",
-      "file": "crates/nkb-gui/src/picker/rows.rs",
+      "file": "crates/nkb-adapters/src/picker/rows.rs",
       "find": "                    (MatchPlace::Pair, pair.name.as_str()),",
       "replace": "                    (MatchPlace::Pair, pair.id.as_str()),",
       "test": "picker::tests::a_value_is_found_by_its_pair_and_says_so",
-      "runner": "rust:nkb-gui:lib"
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M1102",
@@ -13900,56 +13900,56 @@
     {
       "id": "M1764",
       "why": "a query with a sign before its digits is taken for a limit (D178)",
-      "file": "crates/nkb-gui/src/picker/limit.rs",
+      "file": "crates/nkb-adapters/src/picker/limit.rs",
       "find": "        if !number.bytes().all(|byte| byte.is_ascii_digit()) {",
       "replace": "        if false {",
       "test": "picker::limit::tests::a_number_in_the_search_suggests_the_limit_with_that_number",
-      "runner": "rust:nkb-gui:lib"
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M1765",
       "why": "the row of the limit found by its words stands first - Enter after the first letters of a pack's name opens the limit window (D178)",
-      "file": "crates/nkb-gui/src/picker/limit.rs",
+      "file": "crates/nkb-adapters/src/picker/limit.rs",
       "find": "            Some(Place::Last)",
       "replace": "            Some(Place::First)",
       "test": "picker::limit::tests::the_row_is_found_by_its_own_words_below_what_else_they_find",
-      "runner": "rust:nkb-gui:lib"
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M1766",
       "why": "the row offering another limit says the one in use is that one (D178)",
-      "file": "crates/nkb-gui/src/picker/limit.rs",
+      "file": "crates/nkb-adapters/src/picker/limit.rs",
       "find": "            current: self.in_use() && suggested.is_none(),",
       "replace": "            current: self.in_use(),",
       "test": "picker::limit::tests::a_limit_in_use_is_where_the_window_opens_and_no_pack_is_in_use",
-      "runner": "rust:nkb-gui:lib"
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M1767",
       "why": "a number typed in the search leaves the selection on a value its digits found - Enter does not take the limit (D178)",
-      "file": "crates/nkb-gui/src/picker.rs",
+      "file": "crates/nkb-adapters/src/picker.rs",
       "find": "        self.selected = suggested\n",
       "replace": "        self.selected = suggested\n            .filter(|_| false)\n",
       "test": "picker::limit::tests::a_number_in_the_search_suggests_the_limit_with_that_number",
-      "runner": "rust:nkb-gui:lib"
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M1768",
       "why": "the row of the limit stands over a catalogue that could not be read and hides the sentence saying so (D178)",
-      "file": "crates/nkb-gui/src/picker.rs",
+      "file": "crates/nkb-adapters/src/picker.rs",
       "find": "            Some(_) => None,\n        };\n        if limit == Some(Place::First) {",
       "replace": "            Some(_) => self.limit.place(self.query.as_str(), &words),\n        };\n        if limit == Some(Place::First) {",
       "test": "picker::limit::tests::the_row_does_not_stand_over_a_catalogue_that_could_not_be_read",
-      "runner": "rust:nkb-gui:lib"
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M1769",
       "why": "with a limit in use the value window opens on the first pack and not on the row of the limit (D178)",
-      "file": "crates/nkb-gui/src/picker.rs",
+      "file": "crates/nkb-adapters/src/picker.rs",
       "find": "            .filter(|_| self.limit.in_use())",
       "replace": "            .filter(|_| false)",
       "test": "picker::limit::tests::a_limit_in_use_is_where_the_window_opens_and_no_pack_is_in_use",
-      "runner": "rust:nkb-gui:lib"
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M1770",

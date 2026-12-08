@@ -88,9 +88,9 @@ use crate::focus::{HANDLE_WAIT, POLL, window_handle};
 use crate::live::{Command, InUse};
 use crate::on_request;
 use crate::pack_folders::{FolderLink, HandedOver, SharedFolders};
-use crate::picker::{Chosen, Folding, PackPicker, Row, RowKind};
-use crate::query::{KeyPress, Pressed};
 use crate::{HintRow, PacksWindow, PickRow};
+use nkb_adapters::picker::{Chosen, Folding, PackPicker, Row, RowKind};
+use nkb_adapters::query::{KeyPress, Pressed};
 
 pub use reading::LIST_WAIT;
 use reading::{Reader, Shown};

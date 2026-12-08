@@ -50,11 +50,11 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
+use nkb_adapters::typeface::SHIPPED;
 use nkb_adapters::{BuiltInCatalogue, TomlPackFormat};
 use nkb_app::ports::{PackCatalogue, PackFormat, PackSource};
 use nkb_core::preview::{MARKER, is_invisible};
 use nkb_core::typeface::outside_guarantee;
-use nkb_gui::typeface::SHIPPED;
 use skrifa::MetadataProvider;
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
@@ -91,7 +91,8 @@ fn mapped_by_the_font(font: &[u8]) -> Vec<bool> {
 /// generator from now on: when the table and the font disagree, it writes the
 /// table the font implies, byte for byte in the committed shape.
 const TABLE_HEADER: &str = "\
-//! Generated from `ui/fonts/DejaVuSansMono.ttf`. Do not edit by hand.
+//! Generated from `crates/nkb-gui/ui/fonts/DejaVuSansMono.ttf`. Do not edit by
+//! hand.
 //!
 //! Every code point the shipped typeface maps to a glyph, as inclusive ranges,
 //! sorted and merged. Read from the typeface's own character map - the format
@@ -101,9 +102,9 @@ const TABLE_HEADER: &str = "\
 //! Produced first with fontTools and checked against `skrifa`, the library the
 //! toolkit's own text layout asks, so the table started life with two
 //! independent readings agreeing. What keeps it honest from then on is
-//! `tests/typeface_guarantee.rs`: it compares every one of the 1 114 112 code
-//! points, and when they disagree it writes the table it expected next to its
-//! other output, ready to replace this file.
+//! `crates/nkb-gui/tests/typeface_guarantee.rs`: it compares every one of the
+//! 1 114 112 code points, and when they disagree it writes the table it
+//! expected next to its other output, ready to replace this file.
 
 ";
 
@@ -171,7 +172,8 @@ fn the_table_says_exactly_what_the_renderers_own_reading_says() {
         panic!(
             "{} code points disagree between the shipped font and the guarantee table \
              (first twenty shown):\n{}\n\nThe table the font implies was written to {} - \
-             if the FONT changed on purpose, that file replaces src/typeface/table.rs.",
+             if the FONT changed on purpose, that file replaces \
+             crates/nkb-adapters/src/typeface/table.rs.",
             wrong.len(),
             shown.join("\n"),
             regenerated.display()

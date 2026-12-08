@@ -93,6 +93,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use nkb_adapters::i18n::PaletteLabel;
+use nkb_adapters::typeface::SHIPPED;
 use nkb_adapters::{
     ClipboardDelivery, DirectInjection, EnglishReport, GlobalShortcuts, PackFolders, SettingsFile,
     SystemClock, TomlPackFormat, default_bindings, i18n, layout_character,
@@ -109,7 +110,6 @@ use nkb_app::{
 };
 use nkb_core::boundary::Limit;
 use nkb_core::hotkeys::{Bindings, HotkeyAction, HotkeyChord};
-use nkb_core::preview::ValuePreview;
 use nkb_core::report::Arrival;
 use nkb_core::sequence::Delivery;
 use nkb_core::typeface::outside_guarantee;
@@ -117,7 +117,6 @@ use slint::{ModelRc, SharedString, VecModel, Weak};
 
 use crate::clipboard::SystemClipboard;
 use crate::focus::{Standing, standing_line};
-use crate::typeface::SHIPPED;
 // The view's own copy of a key: the same two identifiers, as Slint holds them.
 use crate::{HintRow, Marker, Palette, ValueKey as ShownKey};
 
@@ -151,7 +150,6 @@ use made::{in_play, publish};
 use memory::Memory;
 use presses::{PaletteShortcuts, between_presses};
 use recent::{after_press, carry_out_noting, keep_recent};
-pub(crate) use view::preview_line;
 use view::*;
 pub use view::{
     Legend, View, clearing_command, label_arrows, label_switches, legend, route_command,
@@ -1073,10 +1071,10 @@ mod tests {
     use super::{
         Command, CopyButton, Delivery, Duration, HotkeyAction, InFlight, LiveShortcuts, Memory,
         Outcome, Palette, Progress, ShortcutRegistration, ShownKey, Standing, ValueBand, ValueKey,
-        ValuePreview, Wait, apply, apply_in_flight, choose, clipboard_bar, copy_command,
-        in_flight_view, markers_in_flight, markers_of, set_compact, share, view_between, view_of,
-        with_standing,
+        Wait, apply, apply_in_flight, choose, clipboard_bar, copy_command, in_flight_view,
+        markers_in_flight, markers_of, set_compact, share, view_between, view_of, with_standing,
     };
+    use nkb_core::preview::ValuePreview;
 
     /// No standing sentence: the ordinary case, and the one the field-by-field
     /// test is about.

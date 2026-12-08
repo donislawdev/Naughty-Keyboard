@@ -28,6 +28,18 @@
 <p><label>Slices <input id="slices"></label></p>
 <p><label>Upper <input id="upper"></label></p>
 <p><label>Pattern <input id="pattern" pattern="[0-9]+" required></label></p>
+<!-- What names a field: the label never carries the text of a field or of an
+     editor, even one inside it. -->
+<p><label>Last <b>na</b>me <input id="labelled" name="lastName"> <textarea>kept out</textarea></label></p>
+<p><input id="aria-named" aria-label="  Search
+   the site "></p>
+<p id="pointed-label">Card <span>number</span><br>for <input value="4111 kept out"><select><option>kept out</option></select></p>
+<p><input id="pointed" aria-labelledby=" pointed-label missing pointed "></p>
+<p><input id="placeheld" placeholder="e.g. 00-950"></p>
+<p><label>Styled <input id="styled" style="text-transform: uppercase"></label></p>
+<div id="notes-box"><span>Notes</span><div id="notes" contenteditable="true" aria-labelledby="notes-box">kept out</div></div>
+<p><input id="huge-text" aria-labelledby="huge-text-label"><span id="huge-text-label"></span></p>
+<p><input id="many-children" aria-labelledby="many-children-label" placeholder="many"><span id="many-children-label"></span></p>
 <div id="editable" contenteditable="true">old <b>text</b></div>
 <p id="beside">beside the editor</p>
 <div id="editor" contenteditable="true"><p>first <span id="inner" tabindex="0">inner</span></p><p>second</p></div>

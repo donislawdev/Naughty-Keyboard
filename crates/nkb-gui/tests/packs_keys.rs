@@ -2,7 +2,7 @@
 //!
 //! # What this proves that `query.rs` cannot
 //!
-//! `nkb_gui::query` decides what a press means, and its own tests hand it
+//! `nkb_adapters::query` decides what a press means, and its own tests hand it
 //! presses directly. Whether the WINDOW hands it the same presses is a
 //! different question: the focus has to be on the query line, the picker's
 //! keys have to be caught before the line sees them, and the modifiers have to
@@ -33,8 +33,8 @@ mod offscreen;
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use nkb_adapters::query::{KeyPress, Pressed, Query};
 use nkb_gui::PacksWindow;
-use nkb_gui::query::{KeyPress, Pressed, Query};
 use slint::platform::WindowEvent;
 use slint::{ComponentHandle, SharedString};
 

@@ -32,7 +32,7 @@ use nkb_app::ports::ShortcutRegistration;
 use nkb_core::hotkeys::{Bindings, HotkeyAction, HotkeyChord};
 
 use crate::live::{DesktopNow, ShortcutsNow};
-use crate::picker::Badge;
+use nkb_adapters::picker::Badge;
 
 /// What a key press is, to this window.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

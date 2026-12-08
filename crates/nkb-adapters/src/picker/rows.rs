@@ -2,7 +2,7 @@
 //! and what a search finds it by. Out of `picker.rs`, which stands at the
 //! ceiling of `D113`.
 
-use nkb_adapters::i18n::{self, MatchPlace, PacksLabel};
+use crate::i18n::{self, MatchPlace, PacksLabel};
 use nkb_app::browse_packs::{Listing, PackEntry};
 use nkb_app::ports::SourceError;
 use nkb_core::calendar::Day;
@@ -11,12 +11,14 @@ use nkb_core::preview::preview_of;
 use nkb_core::text::{SHOWN_DESCRIPTION, SHOWN_NAME, shown_prose};
 
 use super::{Badge, Empty, Haystack, PackChoice, ValueChoice};
-use crate::live::preview_line;
+use crate::i18n::preview_line;
 
 /// The packs as the window offers them, made from what `list_packs` found:
 /// the part of a list that does not depend on the pack in use, and the part
 /// that takes time - a preview of every value. Made where the packs are read,
-/// so the main thread only puts the list together (`packs/reading.rs`).
+/// so the main thread only puts the list together (`nkb-gui/src/packs/reading.rs`),
+/// and kept by the extension's module, which builds the list at every key.
+#[derive(Debug, Clone)]
 pub struct PackChoices {
     pub(super) packs: Vec<PackChoice>,
     pub(super) empty: Option<Empty>,

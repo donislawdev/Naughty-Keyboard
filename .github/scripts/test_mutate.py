@@ -756,11 +756,11 @@ class PlanAndReport(Planted):
         self.addCleanup(environment.stop)
         os.environ.pop("GITHUB_STEP_SUMMARY", None)
 
-    def result(self, part, parts, verdicts, finished=True, trusted=True):
+    def result(self, part, parts, verdicts, finished=True, canaries_held=True):
         mutate.write_json(os.path.join(self.results, "result-%d.json" % part), {
             "schema": 1, "part": part, "parts": parts, "selected": len(verdicts),
             "entries": [{"id": i, "verdict": v, "detail": "", "seconds": 1.0} for i, v in verdicts.items()],
-            "canaries": [], "trusted": trusted, "finished": finished, "seconds": 60})
+            "canaries": [], "trusted": canaries_held, "finished": finished, "seconds": 60})
 
     def report(self, parts=2, entries=2, gate=True):
         printed = io.StringIO()
@@ -794,7 +794,7 @@ class PlanAndReport(Planted):
         self.assertIn("part 1 did not report", text)
         self.result(1, 2, {}, finished=False)
         self.assertIn("part 1 stopped before its last entry", self.report()[1])
-        self.result(1, 2, {}, trusted=False)
+        self.result(1, 2, {}, canaries_held=False)
         self.assertIn("a canary came out otherwise", self.report()[1])
 
     def test_a_count_that_does_not_add_up_is_a_failure(self):
