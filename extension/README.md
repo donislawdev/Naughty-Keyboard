@@ -75,6 +75,8 @@ script or a page that sets a style on an element.
 
 The extension answers to the letters of the program's shortcuts: `Alt+Shift`
 and the letter on Windows and Linux, `Control+Shift` and the letter on macOS.
+One differs: "Find a value" is `Alt+Shift+L` on Windows, because neither
+browser gets `Alt+Shift+Space` there - Firefox opens the window's menu with it.
 
 Chrome lets an extension suggest four shortcuts, and on Windows and Linux it
 does not assign `Alt+Shift+N`, `P`, `R` and `B`, which are its own shortcuts

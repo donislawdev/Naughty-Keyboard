@@ -334,16 +334,33 @@ fn pattern_report_count(count: ReportCount, one: bool) -> &'static str {
     }
 }
 
-/// How lines end. The system's own convention, because the block is pasted on
-/// this machine: old Notepad and several Windows mail clients show a
-/// line-feed-only text as one line. Safe to choose here and nowhere else - the
-/// block's content is escaped, so every line break in it is one this module put
-/// there. (A VALUE sent through clipboard mode must never be converted this way:
-/// its line breaks are the test.)
-#[cfg(windows)]
-const LINE_END: &str = "\r\n";
-#[cfg(not(windows))]
-const LINE_END: &str = "\n";
+/// How lines end on a system that is, or is not, Windows. The system's own
+/// convention, because the block is pasted on that machine: old Notepad and
+/// several Windows mail clients show a line-feed-only text as one line. Safe to
+/// choose here and nowhere else - the block's content is escaped, so every line
+/// break in it is one this module put there. (A VALUE sent through clipboard
+/// mode must never be converted this way: its line breaks are the test.)
+#[must_use]
+pub const fn line_end(windows: bool) -> &'static str {
+    if windows { "\r\n" } else { "\n" }
+}
+
+/// How lines end on the system this program is built for.
+const LINE_END: &str = line_end(cfg!(windows));
+
+/// A block with the line ends of a system that is, or is not, Windows,
+/// whatever ends it was written with. The browser extension's module is built
+/// for no system and learns the browser's only when the block goes to the
+/// clipboard. Every line break of a block is one of its line ends - its
+/// content is escaped - so nothing of a value changes.
+#[must_use]
+pub fn with_line_ends(block: &str, windows: bool) -> String {
+    block
+        .split('\n')
+        .map(|line| line.strip_suffix('\r').unwrap_or(line))
+        .collect::<Vec<_>>()
+        .join(line_end(windows))
+}
 
 /// The block, every line finished, without a line break after the last one -
 /// pasting into a single-line field must not leave an empty line behind.
@@ -721,6 +738,26 @@ mod tests {
 
     fn lines(text: &str) -> Vec<&str> {
         text.split(LINE_END).collect()
+    }
+
+    #[test]
+    fn a_block_takes_the_line_ends_of_the_system_it_goes_to_whatever_it_was_written_with() {
+        let text = report_text(&block());
+        for windows in [true, false] {
+            let moved = with_line_ends(&text, windows);
+            assert_eq!(moved.matches(line_end(windows)).count(), 9, "nine breaks");
+            assert_eq!(moved.matches('\n').count(), 9, "no break added or lost");
+            assert_eq!(moved.matches('\r').count(), if windows { 9 } else { 0 });
+            assert_eq!(
+                moved.lines().collect::<Vec<_>>(),
+                text.lines().collect::<Vec<_>>(),
+                "the lines themselves stay"
+            );
+            assert_eq!(
+                with_line_ends(&moved, !windows),
+                with_line_ends(&text, !windows)
+            );
+        }
     }
 
     #[test]

@@ -360,6 +360,38 @@ fn the_way_of_each_value_reaches_the_field() {
 }
 
 #[test]
+fn the_report_block_goes_to_the_clipboard_with_the_line_ends_of_the_browsers_system() {
+    let sent = press_on(
+        &FakeField::keeping_all(),
+        HotkeyAction::NextValue,
+        Session::default(),
+    );
+    let kept = report_to_copy(&sent).map(str::to_owned).unwrap_or_default();
+    let breaks = kept.lines().count().saturating_sub(1);
+    assert!(breaks >= 9, "a block of {} lines:\n{kept}", breaks + 1);
+    let written = sent.write();
+    let windows = crate::report_to_copy(&written, "win").unwrap_or_default();
+    assert_eq!(windows.matches("\r\n").count(), breaks, "CR LF on Windows");
+    assert_eq!(
+        windows.matches('\n').count(),
+        breaks,
+        "and no line feed alone"
+    );
+    for other in ["linux", "mac", "cros", ""] {
+        let copied = crate::report_to_copy(&written, other).unwrap_or_default();
+        assert!(!copied.contains('\r'), "a line feed alone on {other:?}");
+        assert_eq!(
+            copied.lines().collect::<Vec<_>>(),
+            windows.lines().collect::<Vec<_>>()
+        );
+    }
+    assert_eq!(
+        crate::report_to_copy(&Session::default().write(), "win"),
+        None
+    );
+}
+
+#[test]
 fn the_report_block_is_said_copied_or_absent_and_its_text_is_the_kept_one() {
     let nothing = press_on(
         &FakeField::keeping_all(),

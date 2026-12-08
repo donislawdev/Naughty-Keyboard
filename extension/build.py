@@ -118,6 +118,14 @@ CHROME_LIMIT = 4
 # for the tester to choose. Measured on Linux on 2026-12-02.
 FIREFOX_MENU_KEYS = {"B", "H", "S"}
 
+# On Windows `Alt+Shift+Space` reaches neither browser - Chrome 158 does
+# nothing with it, and Firefox 161 opens the window's system menu - so "Find a
+# value" has a letter of its own there (`D209` point 7, the owner's choice).
+# `L`, `G`, `J` and `Period` opened the panel in both, and `F`, the program's
+# letter on macOS, opens Firefox's File menu. Measured on Windows Server 2025 on
+# 2026-12-08. Linux keeps the program's key.
+WINDOWS_KEYS = {"open-packs": "L"}
+
 # The modifiers of the two families (`D209` point 7): the program's letters
 # with `Alt+Shift` on Windows and Linux, and with `Control+Shift` on macOS,
 # because Chrome refuses `Ctrl+Alt` and `Command+Option` in any form and
@@ -338,6 +346,8 @@ def commands(browser, actions):
             if action["key"] not in FIREFOX_MENU_KEYS:
                 keys["default"] = FAMILY + action["key"]
             keys["mac"] = MAC_FAMILY + action["mac_key"]
+        if keys and action["id"] in WINDOWS_KEYS:
+            keys["windows"] = FAMILY + WINDOWS_KEYS[action["id"]]
         if keys:
             command["suggested_key"] = keys
         out[action["id"]] = command

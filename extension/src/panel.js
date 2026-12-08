@@ -39,6 +39,10 @@
   // the model - so a key in "Find a value" is answered and drawn at once,
   // without a round to the storage. Null while the module did not load.
   let last = null;
+  // The browser's word for its system, which the report block's line ends
+  // follow (`report_to_copy` in crates/nkb-web). Known from the first drawing,
+  // before any Copy button stands.
+  let system = "";
   // "Find a value" while it is open: where it stands, as the text the module
   // wrote for it. Null while it is closed. The window starts afresh at every
   // opening, as the program's does.
@@ -123,7 +127,11 @@
 
   async function draw() {
     const mine = ++drawing;
-    const commands = await ext.commands.getAll();
+    const [commands, platform] = await Promise.all([
+      ext.commands.getAll(),
+      ext.runtime.getPlatformInfo(),
+    ]);
+    system = platform.os;
     let read;
     try {
       nkb = await loadModule();
@@ -257,7 +265,7 @@
         copy(does, "copy", nkb?.last_value_text(drawn));
         break;
       case "copy-report":
-        copy(does, "report", nkb?.report_to_copy(drawn));
+        copy(does, "report", nkb?.report_to_copy(drawn, system));
         break;
       case "way":
         ask({ way: value });

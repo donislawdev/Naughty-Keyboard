@@ -113,6 +113,16 @@ class TheShortcuts(unittest.TestCase):
             else:
                 self.assertEqual(keys["default"], "Alt+Shift+" + action["key"])
 
+    def test_find_a_value_has_a_letter_of_its_own_on_windows(self):
+        self.assertEqual(self.suggested("firefox")["open-packs"],
+                         {"default": "Alt+Shift+Space", "windows": "Alt+Shift+L",
+                          "mac": "MacCtrl+Shift+F"})
+        others = [keys for name, keys in self.suggested("firefox").items() if name != "open-packs"]
+        self.assertFalse([keys for keys in others if "windows" in keys])
+        taken = {action["key"] for action in ACTIONS} | build.FIREFOX_MENU_KEYS | {"F"}
+        for letter in build.WINDOWS_KEYS.values():
+            self.assertNotIn(letter, taken)
+
     def test_the_mac_family_keeps_the_programs_mac_key(self):
         # Space is the system's on a Mac, and the program uses F there.
         self.assertEqual(self.suggested("firefox")["open-packs"]["mac"], "MacCtrl+Shift+F")

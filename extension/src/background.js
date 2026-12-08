@@ -252,7 +252,8 @@ async function toClipboard(text) {
  */
 async function reportCopied(nkb, settings, session) {
   const said = nkb.press_in_panel(settings, session, "copy-report", today());
-  const text = nkb.report_to_copy(session);
+  const { os } = await ext.runtime.getPlatformInfo();
+  const text = nkb.report_to_copy(session, os);
   if (text === undefined) {
     return said;
   }

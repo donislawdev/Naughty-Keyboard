@@ -51,6 +51,7 @@ mod state;
 mod view;
 
 use nkb_adapters::i18n::browser::{field_refusal, said as message_said};
+use nkb_adapters::report_text::with_line_ends;
 use nkb_adapters::{BUILT_IN_PACKS, TomlPackFormat};
 use nkb_app::PackFormat;
 use nkb_app::advance_sequence::Message;
@@ -231,13 +232,20 @@ impl Field for NoPage {
     }
 }
 
+/// The browser's word for Windows in what it says of its system
+/// (`runtime.getPlatformInfo`): the one system whose lines end CR LF.
+const WINDOWS: &str = "win";
+
 /// The report block a press of "copy report block" puts on the clipboard: the
-/// block of the value that went out last, as it was when it went out. Nothing
-/// before a value went out.
+/// block of the value that went out last, as it was when it went out, with the
+/// line ends of the system the browser runs on - `system` being the browser's
+/// word for it - as the program's block has them (`D68`). Nothing before a
+/// value went out.
 #[wasm_bindgen]
 #[must_use]
-pub fn report_to_copy(session: &str) -> Option<String> {
-    press::report_to_copy(&Session::read(session)).map(str::to_owned)
+pub fn report_to_copy(session: &str, system: &str) -> Option<String> {
+    press::report_to_copy(&Session::read(session))
+        .map(|block| with_line_ends(block, system == WINDOWS))
 }
 
 /// The session, saying the browser did not take the report block, in its
