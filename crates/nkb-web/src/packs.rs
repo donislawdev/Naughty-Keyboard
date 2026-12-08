@@ -43,7 +43,11 @@ pub fn step(
     direction: Direction,
     today: Day,
 ) -> (Settings, Session) {
-    let current = held(&settings, session.place.as_ref(), today).map(|held| held.pack);
+    // From values made for a limit, which stand above the packs, the step
+    // goes to the first pack or the last, as the program's does (`D178`).
+    let current = held(&settings, session.place.as_ref(), today)
+        .filter(|held| held.made.is_none())
+        .map(|held| held.pack);
     let other = neighbour(
         &BuiltInCatalogue::new(),
         &TomlPackFormat,

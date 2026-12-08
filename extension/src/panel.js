@@ -47,6 +47,9 @@
   // wrote for it. Null while it is closed. The window starts afresh at every
   // opening, as the program's does.
   let finding = null;
+  // The length limit window while it is open, the same way: opened from the
+  // row of the limit in "Find a value", which closes for it.
+  let limiting = null;
 
   let module = null;
   let nkb = null;
@@ -113,8 +116,9 @@
   }
 
   /**
-   * Draws the panel from what it drew last, with "Find a value" over it while
-   * that is open - at once, for a key or a click in the window.
+   * Draws the panel from what it drew last, with "Find a value" or the length
+   * limit window over it while one is open - at once, for a key or a click in
+   * the window.
    */
   function redraw() {
     if (!last) {
@@ -122,7 +126,8 @@
     }
     const find = finding === null ? null : JSON.parse(nkb.find_model(
       last.settings, last.session, finding, last.names, last.shortcuts, today()));
-    view.render(root, { ...last.model, find }, on);
+    const limit = limiting === null ? null : JSON.parse(nkb.limit_model(limiting));
+    view.render(root, { ...last.model, find, limit }, on);
   }
 
   async function draw() {
@@ -145,6 +150,7 @@
       if (mine === drawing) {
         last = null;
         finding = null;
+        limiting = null;
         view.render(root, broken(error, commands), on);
       }
       return;
@@ -167,8 +173,43 @@
     if (done.choose) {
       ask({ choose: done.choose });
     }
+    // The row of the length limit: its window opens in place of this one.
+    if (typeof done.limiting === "string") {
+      limiting = done.limiting;
+    }
     redraw();
     return done.taken;
+  }
+
+  /**
+   * What a key or a click in the length limit window came to, as the module
+   * gives it: where the window stands, or that it closed, and its values for
+   * the background to put in use. Answers whether the key was the window's.
+   */
+  function limitActed(text) {
+    const done = JSON.parse(text);
+    if (done.use) {
+      ask({ limit: done.limiting });
+    }
+    limiting = done.close ? null : done.limiting;
+    redraw();
+    return done.taken;
+  }
+
+  /** What the panel's length limit window hears: true when a key was its own. */
+  function inLimit(does, value) {
+    if (limiting === null || !last) {
+      return false;
+    }
+    switch (does) {
+      case "limit-key":
+        return limitActed(nkb.limit_key(limiting, String(value?.key ?? ""), value?.modifiers ?? []));
+      case "limit-click":
+        limitActed(nkb.limit_click(limiting, String(value?.part ?? ""), value?.at ?? 0));
+        return true;
+      default:
+        return false;
+    }
   }
 
   /** What the panel's "Find a value" hears: true when a key was its own. */
@@ -237,6 +278,9 @@
     if (String(does).startsWith("find-")) {
       return inFind(does, value);
     }
+    if (String(does).startsWith("limit-")) {
+      return inLimit(does, value);
+    }
     switch (does) {
       case "open-packs":
         // The pack's name opens "Find a value", on the pack in use.
@@ -259,7 +303,7 @@
         openShortcutSettings();
         break;
       case "copy-next":
-        copy(does, "copy", nkb?.value_text(value, today()));
+        copy(does, "copy", nkb?.value_text(drawn, value, today()));
         break;
       case "copy-last":
         copy(does, "copy", nkb?.last_value_text(drawn));
@@ -307,19 +351,26 @@
     holdPort().catch(() => {});
   }
 
-  // Where the background asks the panel to open "Find a value" (background.js).
+  // Where the background asks the panel to open "Find a value", and the text
+  // the window opens with (background.js).
   const FIND = "find";
+  const OPENING = "find-opening";
 
   /**
    * The shortcut of "Find a value" was pressed in a page: the window opens,
    * or stays where it stands when it is open, and the background hears that
-   * the request was taken. `request` is the time of the press, or nothing.
+   * the request was taken. `request` is the time of the press, or nothing, and
+   * `opening` the text the window opens with: the length limit of the field
+   * the shortcut was pressed in, which an open window takes too. The length
+   * limit window gives way to it.
    */
-  function requested(request) {
+  function requested(request, opening) {
     if (!Number.isFinite(request)) {
       return;
     }
-    finding ??= "";
+    const fresh = typeof opening === "string" ? opening : "";
+    finding = finding === null || !nkb ? fresh : nkb.find_reopened(finding, fresh);
+    limiting = null;
     ask({ found: request });
     redraw();
   }
@@ -329,14 +380,15 @@
   // shortcuts again when it comes back into view).
   ext.storage.onChanged.addListener((changes, area) => {
     if (area === "session" && changes[FIND]) {
-      requested(changes[FIND].newValue);
+      requested(changes[FIND].newValue, changes[OPENING]?.newValue);
     }
     if ((area === "local" && changes[SETTINGS]) || (area === "session" && changes[SESSION])) {
       draw();
     }
   });
   // A panel the shortcut opened finds the request waiting.
-  ext.storage.session.get(FIND).then((kept) => requested(kept[FIND]), () => {});
+  ext.storage.session.get([FIND, OPENING])
+    .then((kept) => requested(kept[FIND], kept[OPENING]), () => {});
   ext.commands.onChanged?.addListener(draw);
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) {

@@ -323,6 +323,7 @@ mod tests {
                 pack: "whitespace".to_owned(),
                 version: "1.0".to_owned(),
                 position,
+                made: None,
             }),
             ..Session::default()
         }

@@ -25,6 +25,10 @@ pub mod portal_entry;
 // so the palette's window and the extension's panel draw what one picker
 // decides, tested without a window (GUI rule 15, `D209`).
 pub mod picker;
+// The length limit window's form: two numbers typed a digit at a time, a unit
+// and the values they give (`D178`). No toolkit in it either, so the
+// palette's window and the extension's panel walk the same form (`D209`).
+pub mod limit_form;
 pub mod portal_shortcuts;
 pub mod query;
 pub(crate) mod read_pack;

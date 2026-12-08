@@ -30,37 +30,54 @@ use nkb_adapters::query::{BACKSPACE, KeyPress, Pressed};
 use nkb_adapters::{BuiltInCatalogue, TomlPackFormat};
 use nkb_app::browse_packs::list_packs;
 use nkb_app::{UpcomingValue, note_used};
+use nkb_core::boundary::Limit;
 use nkb_core::calendar::Day;
 use nkb_core::hotkeys::HotkeyAction;
 use nkb_core::identity::ValueKey;
 use nkb_core::text::{SHOWN_NAME, shown_prose};
 
 use crate::json;
+use crate::limit;
 use crate::model::Said;
 use crate::press::held;
-use crate::state::{Place, Session, Settings, Writer, records};
+use crate::state::{Place, Session, Settings, Writer, limit_of, limit_words, records};
 use crate::view::Shortcuts;
 
 const FINDING: &str = "nkb-finding 1";
 
+/// Where the window stands, and the length limit the field in the page
+/// declared when the window's shortcut opened it there - offered by the row
+/// of the limit for as long as the window is open.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Finding {
+    pub stance: Stance,
+    pub field: Option<Limit>,
+}
+
 /// Where the window stands, from the text the panel kept. A text of another
 /// form, or none, is a window just opened.
-pub fn read(text: &str) -> Stance {
-    let mut stance = Stance::default();
+pub fn read(text: &str) -> Finding {
+    let mut finding = Finding::default();
+    let stance = &mut finding.stance;
     for record in records(text, FINDING) {
         match record.as_slice() {
             [tag, query] if tag == "query" => query.clone_into(&mut stance.query),
             [tag, pack] if tag == "open" => stance.open.push(pack.clone()),
             [tag] if tag == "recent" => stance.recent_open = true,
             [tag, at] if tag == "selected" => stance.selected = at.parse().ok(),
+            [tag, limit @ ..] if tag == "field" => {
+                let words: Vec<&str> = limit.iter().map(String::as_str).collect();
+                finding.field = limit_of(&words);
+            }
             _ => {}
         }
     }
-    stance
+    finding
 }
 
-/// The text the panel keeps for `stance`.
-pub fn write(stance: &Stance) -> String {
+/// The text the panel keeps for `finding`.
+pub fn write(finding: &Finding) -> String {
+    let stance = &finding.stance;
     let mut out = Writer::new(FINDING);
     out.record(&["query", &stance.query]);
     for pack in &stance.open {
@@ -71,6 +88,9 @@ pub fn write(stance: &Stance) -> String {
     }
     if let Some(at) = stance.selected {
         out.record(&["selected", &at.to_string()]);
+    }
+    if let Some(limit) = finding.field {
+        out.record(&limit_words("field", limit).each_ref().map(String::as_str));
     }
     out.done()
 }
@@ -103,10 +123,12 @@ fn choices(today: Day) -> PackChoices {
 }
 
 /// The picker over the packs this extension carries, opening on the pack in
-/// use with the value the next press types marked - and without the row of
-/// the length limit, whose window the extension does not have yet.
-fn picker(settings: &Settings, session: &Session, stance: &Stance, today: Day) -> PackPicker {
+/// use with the value the next press types marked - or, while the values of a
+/// limit are in use, on the row of the length limit, which names it. That row
+/// offers the field's own limit where the window holds one.
+fn picker(settings: &Settings, session: &Session, finding: &Finding, today: Day) -> PackPicker {
     let held = held(settings, session.place.as_ref(), today);
+    let made = held.as_ref().and_then(|held| held.made);
     let next = held
         .as_ref()
         .and_then(|held| match held.advance.upcoming()? {
@@ -115,23 +137,26 @@ fn picker(settings: &Settings, session: &Session, stance: &Stance, today: Day) -
         });
     PackPicker::over(
         choices(today),
-        held.as_ref().map(|held| held.pack.as_str()),
+        held.as_ref()
+            .filter(|held| held.made.is_none())
+            .map(|held| held.pack.as_str()),
         next.as_deref(),
     )
-    .without_generators()
+    .with_limit(made)
+    .with_field_limit(finding.field)
     .with_recent(&settings.recent)
-    .at(stance)
+    .at(&finding.stance)
 }
 
 /// What the panel draws of the window, as JSON text.
 pub fn model(
     settings: &Settings,
     session: &Session,
-    stance: &Stance,
+    finding: &Finding,
     shortcuts: &Shortcuts,
     today: Day,
 ) -> String {
-    let picker = picker(settings, session, stance, today)
+    let picker = picker(settings, session, finding, today)
         .with_restart_key(shortcuts.of(HotkeyAction::RestartPack).map(str::to_owned));
     let selected = picker.selected();
     let drawn = picker.rows();
@@ -207,7 +232,7 @@ fn badge_json(badge: &Badge) -> String {
 /// field takes the same six keys (`QueryField` in `field.slint`) and passes
 /// every other one to the query.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Key<'a> {
+pub(crate) enum Key<'a> {
     Up,
     Down,
     Enter,
@@ -225,7 +250,7 @@ enum Key<'a> {
 /// `modifiers` the ones held among `control`, `alt` and `meta`. The browser
 /// reports the Command key of macOS as `meta`: a shortcut there as everywhere
 /// else, so `Cmd+V` types no "v", as the query's rule wants (`is_shortcut`).
-fn key_of<'a>(key: &'a str, modifiers: &[String]) -> Key<'a> {
+pub(crate) fn key_of<'a>(key: &'a str, modifiers: &[String]) -> Key<'a> {
     let held = |name: &str| modifiers.iter().any(|modifier| modifier == name);
     let press = |text: &'a str| KeyPress {
         text,
@@ -262,45 +287,53 @@ fn is_named(key: &str) -> bool {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Acted {
     /// Where the window stands now.
-    pub stance: Stance,
+    pub finding: Finding,
     /// A pack, and a value in it, to make the one the next press types.
     pub choice: Option<(String, Option<String>)>,
     /// The window closes: a choice, the pack in use chosen, or Escape.
     pub close: bool,
     /// The press was the window's, so the browser does nothing else with it.
     pub taken: bool,
+    /// The row of the length limit was chosen: the text of the limit window
+    /// it opens, with the limit the row offered typed in ([`limit::opened`]).
+    pub limiting: Option<String>,
 }
 
 impl Acted {
-    fn of(stance: Stance, chosen: Chosen) -> Self {
-        let (choice, close) = match chosen {
-            Chosen::Pack(pack) => (Some((pack, None)), true),
+    /// What `chosen` comes to in the window `picker` is now, which offered
+    /// the limit it names.
+    fn of(picker: &PackPicker, field: Option<Limit>, chosen: Chosen) -> Self {
+        let (choice, close, limiting) = match chosen {
+            Chosen::Pack(pack) => (Some((pack, None)), true, None),
             Chosen::Value { pack, value } | Chosen::Restart { pack, value } => {
-                (Some((pack, Some(value))), true)
+                (Some((pack, Some(value))), true, None)
             }
-            Chosen::InUse => (None, true),
-            // The row of the limit is never offered here.
-            Chosen::Limit { .. } | Chosen::Folded | Chosen::Nothing => (None, false),
+            Chosen::InUse => (None, true, None),
+            Chosen::Limit { .. } => (None, true, Some(limit::opened(picker.limit_offered()))),
+            Chosen::Folded | Chosen::Nothing => (None, false, None),
         };
         Self {
-            stance,
+            finding: at(picker, field),
             choice,
             close,
             taken: true,
+            limiting,
         }
     }
 
-    fn stays(stance: Stance, taken: bool) -> Self {
+    fn stays(finding: Finding, taken: bool) -> Self {
         Self {
-            stance,
+            finding,
             choice: None,
             close: false,
             taken,
+            limiting: None,
         }
     }
 
     /// As JSON text: `finding`, the text to keep, `choose` with `pack` and
-    /// `value` or null, `close` and `taken`.
+    /// `value` or null, `close`, `taken`, and `limiting` - the text of the
+    /// length limit window to open - where the row of the limit was chosen.
     pub fn json(&self) -> String {
         let choose = self.choice.as_ref().map(|(pack, value)| {
             json::Object::new()
@@ -309,11 +342,20 @@ impl Acted {
                 .close()
         });
         json::Object::new()
-            .text("finding", &write(&self.stance))
+            .text("finding", &write(&self.finding))
             .or_null("choose", choose)
             .flag("close", self.close)
             .flag("taken", self.taken)
+            .text_if("limiting", self.limiting.as_deref())
             .close()
+    }
+}
+
+/// Where `picker` stands, with the field's limit the window keeps.
+fn at(picker: &PackPicker, field: Option<Limit>) -> Finding {
+    Finding {
+        stance: picker.stance(),
+        field,
     }
 }
 
@@ -321,12 +363,12 @@ impl Acted {
 pub fn key(
     settings: &Settings,
     session: &Session,
-    stance: &Stance,
+    finding: &Finding,
     key: &str,
     modifiers: &[String],
     today: Day,
 ) -> Acted {
-    let mut picker = picker(settings, session, stance, today);
+    let mut picker = picker(settings, session, finding, today);
     match key_of(key, modifiers) {
         Key::Up => picker.previous(),
         Key::Down => picker.next(),
@@ -338,47 +380,47 @@ pub fn key(
         }
         Key::Enter => {
             let chosen = picker.enter();
-            return Acted::of(picker.stance(), chosen);
+            return Acted::of(&picker, finding.field, chosen);
         }
         Key::Escape => {
             return Acted {
                 close: true,
-                ..Acted::stays(picker.stance(), true)
+                ..Acted::stays(at(&picker, finding.field), true)
             };
         }
         Key::Query(press) => {
             let taken = picker.press(press) != Pressed::NotOurs;
-            return Acted::stays(picker.stance(), taken);
+            return Acted::stays(at(&picker, finding.field), taken);
         }
-        Key::Other => return Acted::stays(picker.stance(), false),
+        Key::Other => return Acted::stays(at(&picker, finding.field), false),
     }
-    Acted::stays(picker.stance(), true)
+    Acted::stays(at(&picker, finding.field), true)
 }
 
 /// A click on row `row` of the list as drawn.
 pub fn click(
     settings: &Settings,
     session: &Session,
-    stance: &Stance,
+    finding: &Finding,
     row: usize,
     today: Day,
 ) -> Acted {
-    let mut picker = picker(settings, session, stance, today);
+    let mut picker = picker(settings, session, finding, today);
     let chosen = picker.click(row);
-    Acted::of(picker.stance(), chosen)
+    Acted::of(&picker, finding.field, chosen)
 }
 
 /// A click on the fold mark of row `row`: where the window stands after it.
 pub fn toggle(
     settings: &Settings,
     session: &Session,
-    stance: &Stance,
+    finding: &Finding,
     row: usize,
     today: Day,
-) -> Stance {
-    let mut picker = picker(settings, session, stance, today);
+) -> Finding {
+    let mut picker = picker(settings, session, finding, today);
     picker.toggle(row);
-    picker.stance()
+    at(&picker, finding.field)
 }
 
 /// What a choice in the window leaves, as the program's `choose_value` does.
@@ -397,7 +439,10 @@ pub fn choose(
     value: Option<&str>,
     today: Day,
 ) -> (Settings, Session) {
-    let in_use = held(&settings, session.place.as_ref(), today).map(|held| held.pack);
+    // Values made for a limit are no pack, whatever they are called.
+    let in_use = held(&settings, session.place.as_ref(), today)
+        .filter(|held| held.made.is_none())
+        .map(|held| held.pack);
     let (mut settings, mut session) = if in_use.as_deref() == Some(pack) {
         let said = Vec::new();
         (settings, Session { said, ..session })
@@ -427,6 +472,7 @@ pub fn choose(
             pack: held.pack,
             version: held.version,
             position,
+            made: held.made,
         });
     } else {
         let name = shown_prose(held.advance.pack_name().unwrap_or(&held.pack), SHOWN_NAME);
@@ -467,9 +513,9 @@ mod tests {
     }
 
     fn keys(settings: &Settings, session: &Session, pressed: &[&str]) -> Acted {
-        let mut acted = Acted::stays(Stance::default(), false);
+        let mut acted = Acted::stays(Finding::default(), false);
         for &one in pressed {
-            acted = key(settings, session, &acted.stance, one, &none(), TODAY);
+            acted = key(settings, session, &acted.finding, one, &none(), TODAY);
         }
         acted
     }
@@ -503,29 +549,58 @@ mod tests {
             let pasted = key(
                 &settings,
                 &session,
-                &Stance::default(),
+                &Finding::default(),
                 "v",
                 &[modifier.to_owned()],
                 TODAY,
             );
             assert!(
-                pasted.stance.query.is_empty() && !pasted.taken,
+                pasted.finding.stance.query.is_empty() && !pasted.taken,
                 "{modifier}"
             );
         }
     }
 
     #[test]
-    fn the_finding_text_keeps_where_the_window_stands() {
-        let stance = Stance {
-            query: "tab\there".to_owned(),
-            open: vec!["whitespace".to_owned(), "unicode-text".to_owned()],
-            recent_open: true,
-            selected: Some(7),
+    fn the_finding_text_keeps_where_the_window_stands_and_the_fields_limit() {
+        let finding = Finding {
+            stance: Stance {
+                query: "tab\there".to_owned(),
+                open: vec!["whitespace".to_owned(), "unicode-text".to_owned()],
+                recent_open: true,
+                selected: Some(7),
+            },
+            field: Limit::new(nkb_core::boundary::Unit::Utf16, None, Some(50)).ok(),
         };
-        assert_eq!(read(&write(&stance)), stance);
-        assert_eq!(read(""), Stance::default());
-        assert_eq!(read("nkb-finding 9\nquery\tx\n"), Stance::default());
+        assert_eq!(read(&write(&finding)), finding);
+        assert_eq!(read(""), Finding::default());
+        assert_eq!(read("nkb-finding 9\nquery\tx\n"), Finding::default());
+    }
+
+    /// The row of the length limit opens its window with the limit the field
+    /// declared - the text of that window is what the choice hands on.
+    #[test]
+    fn the_row_of_the_limit_opens_its_window_with_the_fields_limit() {
+        let field = Limit::new(nkb_core::boundary::Unit::Utf16, None, Some(50)).ok();
+        let finding = Finding {
+            field,
+            ..Finding::default()
+        };
+        let settings = Settings::default();
+        let session = Session::default();
+        // The row stands first: one row up from the pack in use, past its
+        // heading.
+        let acted = key(&settings, &session, &finding, "ArrowUp", &none(), TODAY);
+        let acted = key(&settings, &session, &acted.finding, "Enter", &none(), TODAY);
+        assert!(acted.close && acted.choice.is_none());
+        assert_eq!(acted.limiting, Some(limit::opened(field)));
+        assert!(acted.json().contains("\"limiting\":"), "{}", acted.json());
+        // The field's limit stays with the window while it is open.
+        assert_eq!(acted.finding.field, field);
+        // Another key hands on no window.
+        let down = key(&settings, &session, &finding, "ArrowDown", &none(), TODAY);
+        assert_eq!(down.limiting, None);
+        assert!(!down.json().contains("limiting"));
     }
 
     #[test]
@@ -543,7 +618,7 @@ mod tests {
             acted.choice,
             Some((second.to_owned(), Some(wanted.clone()))),
             "{:?}",
-            acted.stance
+            acted.finding
         );
         assert!(acted.close);
 
@@ -655,14 +730,14 @@ mod tests {
         let model = model(
             &Settings::default(),
             &Session::default(),
-            &Stance::default(),
+            &Finding::default(),
             &Shortcuts::from(&["restart-pack".to_owned()], &["Alt+Shift+0".to_owned()]),
             TODAY,
         );
         assert!(model.contains("\"heading\":\"Find a value\""), "{model}");
         assert!(
-            !model.contains("\"kind\":\"limit\""),
-            "no limit row in the panel"
+            model.contains("\"kind\":\"limit\""),
+            "the panel offers the length limit, as the program's window does"
         );
         assert_eq!(model.matches("\"selected\":true").count(), 1);
         assert!(model.contains("\"kind\":\"pack\""));
@@ -691,11 +766,11 @@ mod tests {
         };
         let shortcuts = Shortcuts::from(&[], &[]);
         let draw =
-            |stance: &Stance| model(&settings, &Session::default(), stance, &shortcuts, TODAY);
-        let folded = draw(&Stance::default());
+            |finding: &Finding| model(&settings, &Session::default(), finding, &shortcuts, TODAY);
+        let folded = draw(&Finding::default());
         assert_eq!(folded.matches("\"kind\":\"fold\"").count(), 1, "{folded}");
         assert!(folded.contains("\"fold\":false"), "{folded}");
-        let fold = picker(&settings, &Session::default(), &Stance::default(), TODAY)
+        let fold = picker(&settings, &Session::default(), &Finding::default(), TODAY)
             .rows()
             .iter()
             .position(|row| row.kind == RowKind::Fold)
@@ -703,11 +778,11 @@ mod tests {
         let opened = toggle(
             &settings,
             &Session::default(),
-            &Stance::default(),
+            &Finding::default(),
             fold,
             TODAY,
         );
-        assert!(opened.recent_open);
+        assert!(opened.stance.recent_open);
         let open = draw(&opened);
         assert!(open.contains("\"fold\":true"), "{open}");
         assert_eq!(

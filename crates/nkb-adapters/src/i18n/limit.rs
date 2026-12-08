@@ -28,6 +28,9 @@ pub enum LimitLabel {
     Heading,
     /// What the row in the value window says beside its name.
     RowDetail,
+    /// What it says in place of that when it offers the limit the field in
+    /// the page declares - the extension's panel only (`D209`).
+    RowFromField,
     Most,
     Least,
     /// The label of the switch between the four units.
@@ -54,6 +57,7 @@ fn pattern_limit_label(label: LimitLabel) -> &'static str {
         LimitLabel::Title => "Naughty Keyboard - length limit",
         LimitLabel::Heading => "Length limit",
         LimitLabel::RowDetail => "Values that test how much text a field takes",
+        LimitLabel::RowFromField => "The limit the field in the page declares",
         LimitLabel::Most => "At most",
         LimitLabel::Least => "At least",
         LimitLabel::Unit => "Counted in",

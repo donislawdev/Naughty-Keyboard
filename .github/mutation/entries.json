@@ -13837,65 +13837,65 @@
     {
       "id": "M1757",
       "why": "a zero typed before a digit stays in the number - 07 where the tester typed 7 (D178)",
-      "file": "crates/nkb-gui/src/limit_form.rs",
+      "file": "crates/nkb-adapters/src/limit_form.rs",
       "find": "        if self.digits == \"0\" {\n            self.digits.clear();\n        }\n",
       "replace": "",
       "test": "limit_form::tests::a_number_never_starts_with_a_zero_and_holds_six_digits",
-      "runner": "rust:nkb-gui:lib"
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M1758",
       "why": "a number takes a seventh digit - more than the largest limit has (D178)",
-      "file": "crates/nkb-gui/src/limit_form.rs",
+      "file": "crates/nkb-adapters/src/limit_form.rs",
       "find": "        if self.digits.len() >= MAX_DIGITS {",
       "replace": "        if self.digits.len() > MAX_DIGITS {",
       "test": "limit_form::tests::a_number_never_starts_with_a_zero_and_holds_six_digits",
-      "runner": "rust:nkb-gui:lib"
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M1759",
       "why": "a digit pressed with Ctrl is typed into the limit - a shortcut becomes a number (D178)",
-      "file": "crates/nkb-gui/src/limit_form.rs",
+      "file": "crates/nkb-adapters/src/limit_form.rs",
       "find": "        if is_shortcut(press) || !digit.is_ascii_digit() {",
       "replace": "        if !digit.is_ascii_digit() {",
       "test": "limit_form::tests::only_digits_and_backspace_are_the_number_s",
-      "runner": "rust:nkb-gui:lib"
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M1760",
       "why": "a most that is out of range marks the other number as the one at fault (D178)",
-      "file": "crates/nkb-gui/src/limit_form.rs",
+      "file": "crates/nkb-adapters/src/limit_form.rs",
       "find": "            (Bound::Most, Err(LimitProblem::MaxOutOfRange))",
       "replace": "            (Bound::Least, Err(LimitProblem::MaxOutOfRange))",
       "test": "limit_form::tests::the_number_at_fault_is_named_and_the_action_is_off",
-      "runner": "rust:nkb-gui:lib"
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M1761",
       "why": "the start keeps its row number when a digit makes another list - the walk starts at a value nobody chose (D178)",
-      "file": "crates/nkb-gui/src/limit_form.rs",
+      "file": "crates/nkb-adapters/src/limit_form.rs",
       "find": "            .map(|limit| (limit, boundary::values(limit)));\n        self.selected = 0;\n",
       "replace": "            .map(|limit| (limit, boundary::values(limit)));\n",
       "test": "limit_form::tests::the_start_moves_within_the_list_and_goes_back_to_the_top_with_a_new_one",
-      "runner": "rust:nkb-gui:lib"
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M1762",
       "why": "the window hands the palette the first value whatever row the tester chose to start from (D178)",
-      "file": "crates/nkb-gui/src/limit_form.rs",
+      "file": "crates/nkb-adapters/src/limit_form.rs",
       "find": "            .then(|| values.get(self.selected).map(BoundaryValue::id))",
       "replace": "            .then(|| values.first().map(BoundaryValue::id))",
       "test": "limit_form::tests::the_start_moves_within_the_list_and_goes_back_to_the_top_with_a_new_one",
-      "runner": "rust:nkb-gui:lib"
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M1763",
       "why": "the start moves past the last value of the list (D178)",
-      "file": "crates/nkb-gui/src/limit_form.rs",
+      "file": "crates/nkb-adapters/src/limit_form.rs",
       "find": "        if self.selected + 1 < self.values().len() {",
       "replace": "        if self.selected < self.values().len() {",
       "test": "limit_form::tests::the_start_moves_within_the_list_and_goes_back_to_the_top_with_a_new_one",
-      "runner": "rust:nkb-gui:lib"
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M1764",
@@ -13919,7 +13919,7 @@
       "id": "M1766",
       "why": "the row offering another limit says the one in use is that one (D178)",
       "file": "crates/nkb-adapters/src/picker/limit.rs",
-      "find": "            current: self.in_use() && suggested.is_none(),",
+      "find": "            current: self.in_use() && offered == self.made,",
       "replace": "            current: self.in_use(),",
       "test": "picker::limit::tests::a_limit_in_use_is_where_the_window_opens_and_no_pack_is_in_use",
       "runner": "rust:nkb-adapters:lib"

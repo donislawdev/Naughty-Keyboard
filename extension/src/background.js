@@ -356,8 +356,10 @@ function togglePanel(tab) {
 }
 
 // Where the background asks the panel to open "Find a value": the time of the
-// press, kept in the session's storage until the panel says it took it.
+// press, kept in the session's storage until the panel says it took it - and,
+// written with it, the text the window opens with.
 const FIND = "find";
+const OPENING = "find-opening";
 
 /**
  * Opens the side panel, or answers why it did not: before any await, as
@@ -378,15 +380,37 @@ function openPanel(tab) {
 }
 
 /**
+ * The text "Find a value" opens with, from the field of the page the shortcut
+ * was pressed in: the length limit it declares, which the window's row of the
+ * limit offers (`find_opened_on` in crates/nkb-web). Empty where the page is
+ * not one the extension may read - the browser's own pages, a grant gone.
+ */
+async function fieldOpening(tab) {
+  try {
+    const front = await pressedIn(tab);
+    if (front?.id === undefined) {
+      return "";
+    }
+    const text = await inTab(front.id, () => globalThis.nkbField.findOpening(), []);
+    return typeof text === "string" ? text : "";
+  } catch {
+    return "";
+  }
+}
+
+/**
  * The shortcut of "Find a value", pressed in a page: the side panel opens on
  * the window. The request waits in the session's storage, where a panel just
  * opening reads it as it starts and an open one hears it written. A panel the
  * browser did not open leaves no request behind to surprise the next opening.
+ * The field is read after the panel is asked to open, which must come before
+ * anything is awaited.
  */
 function openFind(tab) {
   const opening = openPanel(tab);
   const asked = Date.now();
-  ext.storage.session.set({ [FIND]: asked })
+  fieldOpening(tab)
+    .then((text) => ext.storage.session.set({ [FIND]: asked, [OPENING]: text }))
     .then(() => opening)
     .catch(async (error) => {
       const kept = await ext.storage.session.get(FIND);
@@ -432,6 +456,14 @@ async function fromPanel(message) {
     const value = typeof choice.value === "string" ? choice.value : "";
     await run("open-packs", (nkb, settings, session) =>
       JSON.parse(nkb.choose_value(settings, session, choice.pack, value, today())));
+    return;
+  }
+  // The length limit window's values put in use. Nothing is remembered: the
+  // settings still name the pack, as the program's do (`D178`).
+  if (typeof message?.limit === "string") {
+    const limiting = message.limit;
+    await run("open-packs", (nkb, settings, session) =>
+      nkb.choose_limit(session, limiting, today()));
     return;
   }
   // The panel opened "Find a value" on the request of the shortcut.

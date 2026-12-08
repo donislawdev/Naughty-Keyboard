@@ -225,9 +225,10 @@ PAGE_MEMBERS = frozenset({
     "getAttribute", "id", "labels", "placeholder", "getElementById", "childNodes", "nodeType",
     "nodeValue", "item", "getComputedStyle", "textTransform",
     # The extension and its module: the press, over the field the adapter
-    # hands it.
+    # hands it, and the press of "Find a value", which asks the module only
+    # for the length limit the field declares.
     "browser", "chrome", "runtime", "getURL", "arrayBuffer", "then", "press", "pageField",
-    "nkbField", "nkbFieldAdapter",
+    "nkbField", "nkbFieldAdapter", "find_opened_on",
     # The scripts' own objects: a field found, a refusal, an error's words.
     "element", "kind", "how", "password", "refused", "message",
     # JavaScript itself.

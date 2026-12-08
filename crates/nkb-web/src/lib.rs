@@ -44,17 +44,20 @@ mod find;
 #[cfg(test)]
 mod gallery;
 mod json;
+mod limit;
 mod model;
 mod packs;
 mod press;
 mod state;
 mod view;
 
+use nkb_adapters::boundary_text::EnglishBoundary;
 use nkb_adapters::i18n::browser::{field_refusal, said as message_said};
 use nkb_adapters::report_text::with_line_ends;
 use nkb_adapters::{BUILT_IN_PACKS, TomlPackFormat};
-use nkb_app::PackFormat;
-use nkb_app::advance_sequence::Message;
+use nkb_app::advance_sequence::{MADE_SET_ID, Message};
+use nkb_app::{MadeSet, PackFormat};
+use nkb_core::boundary::Limit;
 use nkb_core::calendar::Day;
 use nkb_core::hotkeys::HotkeyAction;
 use wasm_bindgen::prelude::wasm_bindgen;
@@ -366,6 +369,70 @@ pub fn find_toggle(settings: &str, session: &str, finding: &str, row: u32, today
     ))
 }
 
+/// The text of "Find a value" its shortcut opens it with, pressed in the page
+/// whose field with the focus `field` is: a window just opened, whose row of
+/// the length limit offers the limit that field declares, if it declares one
+/// (`field::declared_limit`). Nothing of what the field holds is read.
+#[wasm_bindgen]
+#[must_use]
+pub fn find_opened_on(field: &PageField) -> String {
+    find::write(&find::Finding {
+        field: field::declared_limit(field),
+        ..find::Finding::default()
+    })
+}
+
+/// "Find a value" as it stands in `finding`, pressed open again in a page
+/// whose field gave `opening` ([`find_opened_on`]): where it stands stays, and
+/// the length limit it offers is that field's now.
+#[wasm_bindgen]
+#[must_use]
+pub fn find_reopened(finding: &str, opening: &str) -> String {
+    find::write(&find::Finding {
+        field: find::read(opening).field,
+        ..find::read(finding)
+    })
+}
+
+/// What the panel draws of the length limit window the text `limiting` keeps,
+/// as JSON text. The text comes from the choice of its row in "Find a value"
+/// (`limiting` in what [`find_key`] gives), and from the window's own keys and
+/// clicks after.
+#[wasm_bindgen]
+#[must_use]
+pub fn limit_model(limiting: &str) -> String {
+    limit::Window::read(limiting).model()
+}
+
+/// A key pressed in the length limit window, as [`find_key`] takes it. JSON
+/// text: `limiting`, the text to keep, `use` - hand that text to
+/// [`choose_limit`] - `close` and `taken`.
+#[wasm_bindgen]
+#[must_use]
+pub fn limit_key(limiting: &str, key: &str, modifiers: Vec<String>) -> String {
+    limit::Window::read(limiting).key(key, &modifiers).json()
+}
+
+/// A click on `part` of the length limit window - `most`, `least`, `unit`,
+/// `row`, `use` or `close` - with `at` the place of the unit or the row,
+/// counted from 0 as the model lists them: JSON text as [`limit_key`] gives.
+#[wasm_bindgen]
+#[must_use]
+pub fn limit_click(limiting: &str, part: &str, at: u32) -> String {
+    limit::Window::read(limiting)
+        .click(part, usize::try_from(at).unwrap_or(usize::MAX))
+        .json()
+}
+
+/// The values of the length limit window `limiting` keeps put in use: the
+/// session that walks them from the value chosen to start from. The settings
+/// stay as they were: the program remembers no limit either (`D178`).
+#[wasm_bindgen]
+#[must_use]
+pub fn choose_limit(session: &str, limiting: &str, today: i32) -> String {
+    limit::choose(Session::read(session), limiting, day(today)).write()
+}
+
 /// A choice in "Find a value": the settings and the session it leaves, as
 /// JSON text holding the two texts as `settings` and `session`. `pack` opens
 /// when it is not the one in use, and `value`, unless it is empty, becomes the
@@ -400,13 +467,15 @@ pub fn settings_with_way(settings: &str, way: &str) -> String {
 }
 
 /// The text of the value `reference` names, `pack/value`, on `today`: what
-/// the Copy button beside the next value copies. Nothing for a value this
-/// extension does not carry.
+/// the Copy button beside the next value copies. A value of the set made for
+/// the limit `session` walks is made from that limit. Nothing for a value
+/// this extension does not carry.
 #[wasm_bindgen]
 #[must_use]
-pub fn value_text(reference: &str, today: i32) -> Option<String> {
+pub fn value_text(session: &str, reference: &str, today: i32) -> Option<String> {
     let (pack, value) = reference.split_once('/')?;
-    text_of(pack, value, day(today))
+    let made = Session::read(session).place.and_then(|place| place.made);
+    text_of(pack, value, made, day(today))
 }
 
 /// The text of the value that went out last, as it went out: a value of type
@@ -415,12 +484,24 @@ pub fn value_text(reference: &str, today: i32) -> Option<String> {
 #[must_use]
 pub fn last_value_text(session: &str) -> Option<String> {
     let last = Session::read(session).last?;
-    text_of(&last.pack, &last.value, Day::from_days_since_1970(last.day))
+    text_of(
+        &last.pack,
+        &last.value,
+        last.made,
+        Day::from_days_since_1970(last.day),
+    )
 }
 
-fn text_of(pack: &str, value: &str, on: Day) -> Option<String> {
-    let (_, text) = BUILT_IN_PACKS.iter().find(|(id, _)| *id == pack)?;
-    let parsed = TomlPackFormat.parse(text)?;
+/// The text of `value` of the pack `pack` on the day `on`: of the set made for
+/// `made` where that is the pack named, else of a pack the extension carries.
+fn text_of(pack: &str, value: &str, made: Option<Limit>, on: Day) -> Option<String> {
+    let parsed = match made {
+        Some(limit) if pack == MADE_SET_ID => MadeSet::new(limit, &EnglishBoundary).pack().clone(),
+        _ => {
+            let (_, text) = BUILT_IN_PACKS.iter().find(|(id, _)| *id == pack)?;
+            TomlPackFormat.parse(text)?
+        }
+    };
     let value = parsed
         .values
         .iter()
@@ -461,7 +542,7 @@ mod tests {
         // `whitespace` opens with `Kowalski` and an escaped space after it: the
         // escape is the format's, the space is what types.
         assert_eq!(
-            value_text(&reference("whitespace", 0), A_DAY).as_deref(),
+            value_text("", &reference("whitespace", 0), A_DAY).as_deref(),
             Some("Kowalski ")
         );
     }
@@ -470,10 +551,13 @@ mod tests {
     fn nothing_comes_back_for_a_pack_or_a_value_that_is_not_there() {
         let real = reference("whitespace", 0);
         let (_, value) = real.split_once('/').expect("a reference has a slash");
-        assert_eq!(value_text(&format!("no-such-pack/{value}"), A_DAY), None);
-        assert_eq!(value_text("whitespace/no-such-value", A_DAY), None);
-        assert_eq!(value_text("whitespace", A_DAY), None);
-        assert!(value_text(&real, A_DAY).is_some());
+        assert_eq!(
+            value_text("", &format!("no-such-pack/{value}"), A_DAY),
+            None
+        );
+        assert_eq!(value_text("", "whitespace/no-such-value", A_DAY), None);
+        assert_eq!(value_text("", "whitespace", A_DAY), None);
+        assert!(value_text("", &real, A_DAY).is_some());
     }
 
     #[test]
@@ -488,7 +572,7 @@ mod tests {
             assert!(!values.is_empty(), "{pack} gave no values");
             for value in &values {
                 assert!(
-                    value_text(&format!("{pack}/{}", value.id), A_DAY).is_some(),
+                    value_text("", &format!("{pack}/{}", value.id), A_DAY).is_some(),
                     "{pack}/{} did not build",
                     value.id
                 );
@@ -530,8 +614,8 @@ mod tests {
             .position(|v| matches!(v.definition, Definition::NextDate(_)))
             .expect("time-zones holds a next-date value");
         let value = reference("time-zones", index);
-        let now = value_text(&value, A_DAY);
-        let next_year = value_text(&value, A_DAY + 366);
+        let now = value_text("", &value, A_DAY);
+        let next_year = value_text("", &value, A_DAY + 366);
         assert!(now.is_some());
         assert_ne!(now, next_year, "a date a year later stayed the same");
     }

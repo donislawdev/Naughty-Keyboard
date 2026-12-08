@@ -11,7 +11,8 @@ built and is not released yet.
   writes what the extension keeps, the field adapter (`field.js`), which finds
   the field, types into it - in place of all it holds, or at the cursor - and
   reads back what it holds, the content script, which runs a press that types
-  in the page, the side panel: its view (`panel-view.js`), which draws a
+  in the page and, at the press of "Find a value", reads the length limit the
+  field declares, the side panel: its view (`panel-view.js`), which draws a
   model of finished text and holds no logic, its controller (`panel.js`) and
   its style sheet, and in Chrome a page with no window (`offscreen.html`),
   which puts the report block on the clipboard.
@@ -121,4 +122,6 @@ another, then on a second page the walk back and forward through the pack and
 the copy of the report block, which it reads from the system's clipboard - and
 in Chrome reads the panel the presses left, opens and closes it with its
 shortcut, and types a query into the panel's "Find a value", whose choice is
-the value the next press types. The `extension` job of CI runs all four.
+the value the next press types. On a field that declares `maxlength`, "Find a
+value" offers that limit, and the values of its length limit window are what
+the next presses type. The `extension` job of CI runs all four.

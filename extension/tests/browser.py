@@ -43,7 +43,13 @@ What it requires:
   and leave the field alone: in Chrome straight after the shortcut that opens
   the panel, and after one click on the window where it shows in a panel open
   already, in Firefox after one click on the window - where the keyboard stays
-  in the page.
+  in the page,
+- in Chrome, the same shortcut pressed in a field with `maxlength="5"` makes the
+  window offer that limit - its row named by Python from the page, not by the
+  extension - the row opens the length limit window on it, a key moves the
+  value to start from and Enter uses the values: the next press in a page
+  types the value that row names. (Firefox's sidebar cannot be read, and the
+  field is read there by the same script.)
 
 The many cases of the field adapter run in fields.py, without the extension:
 here the content script runs in the extension's own world, which is what these
@@ -727,6 +733,98 @@ def found_by_shortcut(driver, page, keys, wanted, log, look=None, click=None):
     return problems
 
 
+# The field of the page that declares a length (page.html), and what the
+# window's row of the limit calls the limit it declares: `maxlength` counts
+# UTF-16 code units.
+LIMITED_ID = "five"
+LIMITED_ROW = "Length limit: at most 5 UTF-16 units"
+
+# What the panel shows of "Find a value" and of the length limit window: the
+# row of the limit, the numbers and the unit, and the value the walk starts
+# from.
+LIMITING = """
+const named = (row) => row?.querySelector('.name')?.textContent ?? '';
+return {
+  row: named(document.querySelector('.pick[data-kind="limit"]')),
+  most: document.querySelector('.query.number[data-value="most"] .typed')?.textContent ?? null,
+  unit: document.querySelector('[data-does="limit-unit"][aria-checked="true"]')?.textContent ?? '',
+  start: named(document.querySelector('.limit-list .pick.selected')),
+  title: document.querySelector('header .title')?.textContent ?? '',
+};
+"""
+# A value of a length limit as the window names it: the count of a filler.
+FILLED = re.compile(r"(\d+) x (\S)")
+
+
+def limit_by_shortcut(driver, panel, page, keys, log):
+    """The shortcut of "Find a value", pressed in a field that declares a
+    length, read in a tab of the panel beside the page's tab - which hears the
+    request as Chrome's side panel does: the row of the limit offers the
+    field's limit, the window it opens starts on it, and the value the walk
+    starts from is the one the next press types. What went wrong, one
+    sentence each."""
+    from selenium.webdriver.common.action_chains import ActionChains
+    from selenium.webdriver.common.by import By
+    from selenium.webdriver.common.keys import Keys
+
+    driver.get(page)
+    page_tab = driver.current_window_handle
+    driver.switch_to.new_window("tab")
+    driver.get(panel)
+    panel_tab = driver.current_window_handle
+    until(lambda: driver.find_elements(By.CSS_SELECTOR, ".opener"))
+    driver.switch_to.window(page_tab)
+    bring_to_front(TITLE)
+    driver.find_element("id", LIMITED_ID).click()
+    press(keys, "open-packs")
+    time.sleep(PANEL_READY)
+    driver.switch_to.window(panel_tab)
+    shown = wait_for(lambda: driver.execute_script(LIMITING)["row"], LIMITED_ROW)
+    log("%s in a field with maxlength=5: the row of the limit reads %r" % (keys["open-packs"], shown))
+    if shown != LIMITED_ROW:
+        return ["after %s in a field with maxlength=5 the row of the limit reads %r, not %r"
+                % (keys["open-packs"], shown, LIMITED_ROW)]
+    driver.find_element(By.CSS_SELECTOR, '.pick[data-kind="limit"]').click()
+    window = wait_for(lambda: driver.execute_script(LIMITING)["most"], "5")
+    opened = driver.execute_script(LIMITING)
+    log("the row opens the window: at most %r in %r, starting at %r"
+        % (window, opened["unit"], opened["start"]))
+    problems = []
+    if window != "5" or opened["unit"] != "UTF-16 units":
+        return ["the row of the limit opened the window at most %r in %r, not 5 UTF-16 units"
+                % (window, opened["unit"])]
+    def moved():
+        now = driver.execute_script(LIMITING)["start"]
+        return now if now != opened["start"] else ""
+
+    ActionChains(driver).send_keys(Keys.ARROW_DOWN).perform()
+    start = until(moved)
+    filled = FILLED.fullmatch(start or "")
+    if not filled:
+        return ["the down arrow moved the start to %r, not a value of a filler" % start]
+    wanted = filled.group(2) * int(filled.group(1))
+    ActionChains(driver).send_keys(Keys.ENTER).perform()
+    after = wait_for(lambda: driver.execute_script(LIMITING)["most"], None)
+    title = driver.execute_script(LIMITING)["title"]
+    log("down and Enter: starts at %r, the window %s, the panel headed %r"
+        % (start, "closed" if after is None else "open", title))
+    if after is not None or LIMITED_ROW not in title:
+        problems.append("after Enter the window is %s and the panel headed %r, not %r"
+                        % ("closed" if after is None else "open", title, LIMITED_ROW))
+    driver.close()
+    driver.switch_to.window(page_tab)
+    bring_to_front(TITLE)
+    driver.find_element("id", FIELD_ID).click()
+    driver.execute_script("empty(arguments[0])", FIELD_ID)
+    press(keys, "next-value")
+    got = wait_value(driver, FIELD_ID, wanted)
+    log("then %s: the field holds %r" % (keys["next-value"], got))
+    if got != wanted:
+        problems.append("after the values of the limit were used the next press typed %r, not %r (%s)"
+                        % (got, wanted, start))
+    return problems
+
+
 def side_panels(driver):
     """How many side panels of the extension Chrome holds open: the targets of
     its developer protocol that show the panel's page. A tab is not one of them
@@ -829,6 +927,7 @@ def run_chrome(folder, pages, packs, clipboard, log):
             log("side panels open: %d" % side_panels(driver))
             problems += found_by_shortcut(driver, pages[1], keys, [wanted], log,
                                           click=lambda: chrome_panel_foot(driver))
+        problems += limit_by_shortcut(driver, panel, pages[1], keys, log)
         if problems:
             raise Red("\n  ".join(problems))
     finally:

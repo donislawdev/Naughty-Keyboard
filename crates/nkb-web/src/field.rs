@@ -16,7 +16,7 @@
 //! `None` for one.
 
 use nkb_adapters::i18n::browser::{Check, FieldRefusal};
-use nkb_core::boundary::Sizes;
+use nkb_core::boundary::{Limit, Sizes, Unit};
 use nkb_core::inspect::items_of_utf16;
 use nkb_core::kept::{Kept, kept};
 use wasm_bindgen::prelude::wasm_bindgen;
@@ -414,6 +414,52 @@ impl Field for PageField {
     }
 }
 
+/// The kinds of field the length a page declares binds: `maxlength` and
+/// `minlength` count in these and nowhere else (HTML Standard, the attributes'
+/// "applies to" lists, read 2026-12-08). A number field takes its `max` as a
+/// number, not as a length.
+const LENGTH_KINDS: [&str; 7] = [
+    "text", "search", "url", "tel", "email", "password", "textarea",
+];
+
+/// The length limit the field with the focus declares, read without typing
+/// anything and without reading what it holds: only its kind, `maxlength`
+/// and `minlength`. Read when the tester presses the shortcut of "Find a
+/// value" in the page, so its row can offer that limit (`D209`). `None` where
+/// nothing takes typing there.
+pub fn declared_limit(field: &PageField) -> Option<Limit> {
+    if !field.find().is_empty() {
+        return None;
+    }
+    length_limit(
+        &field.kind(),
+        field.declared("maxlength").as_deref(),
+        field.declared("minlength").as_deref(),
+    )
+}
+
+/// The limit a field of `kind` declares with `maxlength` = `most` and
+/// `minlength` = `least`, as the page wrote them. Both count UTF-16 code
+/// units, as `maxlength` does. `None` for a kind they do not bind, a field
+/// that declares neither, and one whose numbers make no limit this extension
+/// makes values for - zero, more than the largest, the least above the most -
+/// so the row offers nothing rather than something the field did not say.
+fn length_limit(kind: &str, most: Option<&str>, least: Option<&str>) -> Option<Limit> {
+    if !LENGTH_KINDS.contains(&kind) {
+        return None;
+    }
+    let number = |word: Option<&str>| -> Result<Option<u32>, ()> {
+        match word {
+            None => Ok(None),
+            Some(word) if !word.is_empty() && word.bytes().all(|byte| byte.is_ascii_digit()) => {
+                word.parse().map(Some).map_err(|_| ())
+            }
+            Some(_) => Err(()),
+        }
+    };
+    Limit::new(Unit::Utf16, number(least).ok()?, number(most).ok()?).ok()
+}
+
 #[cfg(test)]
 #[allow(
     clippy::expect_used,
@@ -421,6 +467,45 @@ impl Field for PageField {
 )]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_field_declares_a_length_limit_in_utf16_units_only_where_the_length_binds() {
+        let limit = |least, most| Limit::new(Unit::Utf16, least, most).ok();
+        assert_eq!(
+            length_limit("text", Some("50"), None),
+            limit(None, Some(50))
+        );
+        assert_eq!(
+            length_limit("textarea", Some("50"), Some("2")),
+            limit(Some(2), Some(50))
+        );
+        assert_eq!(length_limit("email", None, Some("3")), limit(Some(3), None));
+        assert_eq!(
+            length_limit("password", Some("8"), None),
+            limit(None, Some(8))
+        );
+        for (kind, most, least) in [
+            // Kinds a length does not bind.
+            ("number", Some("5"), None),
+            ("date", Some("5"), None),
+            ("editable", Some("5"), None),
+            // Nothing declared.
+            ("text", None, None),
+            // No limit: zero, more than the largest, the least above the most.
+            ("text", Some("0"), None),
+            ("text", Some("100001"), None),
+            ("text", Some("5"), Some("9")),
+            // Not a number as the browser hands it.
+            ("text", Some("+5"), None),
+            ("text", Some(""), None),
+        ] {
+            assert_eq!(
+                length_limit(kind, most, least),
+                None,
+                "{kind} {most:?} {least:?}"
+            );
+        }
+    }
 
     #[test]
     fn every_refusal_word_of_the_scripts_is_read_and_an_unknown_one_is_no_field() {

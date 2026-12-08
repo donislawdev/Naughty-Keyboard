@@ -23,11 +23,11 @@
 //! megabyte, and every digit typed makes the list again - so nothing here may
 //! cost what building one of them would.
 
-use nkb_adapters::boundary_text::value_name;
-use nkb_adapters::i18n;
+use crate::boundary_text::value_name;
+use crate::i18n;
 use nkb_core::boundary::{self, BoundaryValue, Limit, LimitProblem, MAX_LIMIT, Unit};
 
-use nkb_adapters::query::{BACKSPACE, KeyPress, Pressed, is_shortcut};
+use crate::query::{BACKSPACE, KeyPress, Pressed, is_shortcut};
 
 /// Which of the two numbers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

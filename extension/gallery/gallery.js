@@ -53,7 +53,9 @@ function stretched(model) {
 function states() {
   const out = {};
   for (const [name, state] of Object.entries(globalThis.nkbGalleryStates)) {
-    out[name] = { ...state.model, keys: KEYS[state.browser], find: state.find ?? null };
+    out[name] = {
+      ...state.model, keys: KEYS[state.browser], find: state.find ?? null, limit: state.limit ?? null,
+    };
   }
   out["long-text"] = stretched(out["next-and-folded"]);
   // What panel.js draws when the module did not load, with its message.
@@ -83,7 +85,7 @@ function draw() {
   for (const width of WIDTHS) {
     for (const [name, model] of Object.entries(STATES)) {
       const frame = document.createElement("div");
-      frame.className = "frame w" + width + (model.find ? " finding" : "");
+      frame.className = "frame w" + width + (model.find || model.limit ? " finding" : "");
       frame.dataset.state = name;
       frame.dataset.width = String(width);
       const caption = document.createElement("div");

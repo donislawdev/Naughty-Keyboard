@@ -26,14 +26,11 @@
 use std::fmt::Write as _;
 use std::path::PathBuf;
 
-use nkb_adapters::i18n::browser::Check;
 use nkb_core::hotkeys::{Convention, HotkeyAction, default_bindings};
-use nkb_core::identity::ValueKey;
 
-use crate::fake_field::FakeField;
-use crate::field::{About, Declared};
-use crate::state::{Session, Settings, Way};
-use nkb_adapters::picker::Stance;
+mod states;
+
+use states::states;
 
 /// 2026-12-03.
 const TODAY: i32 = 20_790;
@@ -95,6 +92,8 @@ struct State {
     /// Where "Find a value" stands, when it is open: the text the keys
     /// pressed in it left.
     find: Option<String>,
+    /// Where the length limit window stands, when it is open, the same way.
+    limit: Option<String>,
 }
 
 impl State {
@@ -117,331 +116,19 @@ impl State {
         ))
     }
 
+    fn limit_model(&self) -> Option<String> {
+        self.limit.as_deref().map(crate::limit_model)
+    }
+
     /// The panel and the window open over it, as the panel draws them.
     fn drawn(&self) -> String {
-        format!("{}{}", self.model(), self.find_model().unwrap_or_default())
+        format!(
+            "{}{}{}",
+            self.model(),
+            self.find_model().unwrap_or_default(),
+            self.limit_model().unwrap_or_default()
+        )
     }
-}
-
-fn press(settings: &str, session: &str, action: HotkeyAction, field: &FakeField) -> String {
-    crate::press_with(
-        settings,
-        session,
-        action.id(),
-        field,
-        (PAGE, BROWSER),
-        TODAY,
-    )
-}
-
-/// The session `count` presses of "type the value shown" leave, from the start.
-fn typed(settings: &str, count: usize, field: &FakeField) -> String {
-    (0..count).fold(String::new(), |session, _| {
-        press(settings, &session, HotkeyAction::NextValue, field)
-    })
-}
-
-fn state(
-    name: &'static str,
-    browser: Browser,
-    (settings, session): (&str, &str),
-    open: &'static [&'static str],
-    shows: &'static str,
-) -> State {
-    State {
-        name,
-        browser,
-        settings: settings.to_owned(),
-        session: session.to_owned(),
-        open,
-        shows,
-        find: None,
-    }
-}
-
-/// A state with "Find a value" open over the panel, after `keys` pressed in it,
-/// named as the browser names them.
-fn finding(
-    name: &'static str,
-    browser: Browser,
-    (settings, session): (&str, &str),
-    keys: &[&str],
-    shows: &'static str,
-) -> State {
-    let (kept, now) = (Settings::read(settings), Session::read(session));
-    let stance = keys.iter().fold(Stance::default(), |stance, key| {
-        crate::find::key(&kept, &now, &stance, key, &[], crate::day(TODAY)).stance
-    });
-    State {
-        find: Some(crate::find::write(&stance)),
-        ..state(name, browser, (settings, session), &[], shows)
-    }
-}
-
-/// Every state the gallery draws, in the order it draws them.
-fn states() -> Vec<State> {
-    let fresh = "";
-    // A form's field as a page names it, so the band and the block show a
-    // label and the attributes a developer finds it by.
-    let whole = FakeField {
-        about: About {
-            tag: "input".to_owned(),
-            label: "Last name".to_owned(),
-            id: "last-name".to_owned(),
-            name: "lastName".to_owned(),
-            transform: String::new(),
-        },
-        ..FakeField::keeping_all()
-    };
-    let first = typed(fresh, 1, &whole);
-    let third = typed(fresh, 3, &whole);
-    let recent = Settings {
-        recent: [
-            "unicode-text/rtl-override",
-            "whitespace/leading-space",
-            "injections/single-quote",
-        ]
-        .iter()
-        .filter_map(|reference| ValueKey::parse(reference))
-        .collect(),
-        ..Settings::default()
-    }
-    .write();
-    let cut = FakeField {
-        keeps: |text| Some(text.chars().take(5).collect()),
-        declared: Declared::from(|name| match name {
-            "maxlength" => Some("5".to_owned()),
-            "required" => Some(String::new()),
-            _ => None,
-        }),
-        about: About {
-            transform: "uppercase".to_owned(),
-            ..whole.about.clone()
-        },
-        ..FakeField::keeping_all()
-    };
-    let password = FakeField {
-        kind: "password",
-        keeps: |_| None,
-        failed: vec![Check::TooShort],
-        ..FakeField::keeping_all()
-    };
-    let date = FakeField {
-        kind: "date",
-        set: true,
-        keeps: |_| Some(String::new()),
-        ..FakeField::keeping_all()
-    };
-    let email = FakeField {
-        kind: "email",
-        failed: vec![Check::TypeMismatch],
-        message: "Please include an \"@\" in the email address.",
-        ..FakeField::keeping_all()
-    };
-    let around = FakeField {
-        before: Some("Dear "),
-        keeps: |text| Some(format!("Dear {text}")),
-        ..FakeField::keeping_all()
-    };
-    let insert = crate::settings_with_way(fresh, "insert");
-    // A pack whose first value the bundled typeface does not draw by itself.
-    let emoji = Settings {
-        pack: Some("emoji-complex".to_owned()),
-        way: Way::Replace,
-        ..Settings::default()
-    }
-    .write();
-    let copied = crate::press_in_panel(fresh, &first, "copy-report", TODAY);
-    let gone = Settings {
-        pack: Some("a-pack-of-another-version".to_owned()),
-        way: Way::Replace,
-        ..Settings::default()
-    }
-    .write();
-    let (chrome, firefox) = (Browser::Chrome, Browser::Firefox);
-    vec![
-        state(
-            "first-run-chrome",
-            chrome,
-            (fresh, fresh),
-            &[],
-            "Set a shortcut for",
-        ),
-        state(
-            "first-run-firefox",
-            firefox,
-            (fresh, fresh),
-            &[],
-            "Nothing sent yet",
-        ),
-        state(
-            "next-and-folded",
-            firefox,
-            (fresh, &third),
-            &[],
-            "value 4 of 12",
-        ),
-        state(
-            "last-whole",
-            firefox,
-            (fresh, &first),
-            &["last"],
-            "kept whole",
-        ),
-        state(
-            "last-cut",
-            firefox,
-            (fresh, &typed(fresh, 1, &cut)),
-            &["last"],
-            "cut at its limit",
-        ),
-        state(
-            "report-open",
-            firefox,
-            (fresh, &first),
-            &["last", "report"],
-            "Value:    whitespace/trailing-space",
-        ),
-        state(
-            "report-copied",
-            firefox,
-            (fresh, &copied),
-            &["last", "report", "copy-report"],
-            "Copied",
-        ),
-        state(
-            "report-failed",
-            firefox,
-            (
-                fresh,
-                &crate::report_failed(
-                    &copied,
-                    "the browser did not let the extension write to the clipboard",
-                ),
-            ),
-            &["last"],
-            "was not copied",
-        ),
-        state(
-            "password",
-            firefox,
-            (fresh, &typed(fresh, 1, &password)),
-            &["last"],
-            "never read",
-        ),
-        state(
-            "date-set",
-            firefox,
-            (fresh, &typed(fresh, 1, &date)),
-            &["last"],
-            "takes no typing",
-        ),
-        state(
-            "browser-check",
-            firefox,
-            (fresh, &typed(fresh, 1, &email)),
-            &["last"],
-            "Please include",
-        ),
-        state(
-            "insert-at-cursor",
-            firefox,
-            (&insert, &typed(&insert, 1, &around)),
-            &["last"],
-            "\"chosen\":1",
-        ),
-        state(
-            "typeface-note",
-            firefox,
-            (&emoji, &typed(&emoji, 1, &whole)),
-            &["last"],
-            "not guaranteed by the bundled font: U+1F468",
-        ),
-        state(
-            "end-of-pack",
-            firefox,
-            (fresh, &typed(fresh, 12, &whole)),
-            &[],
-            // No value at the end, and still the lines of stepping back and
-            // repeating.
-            r#""value":null,"lines":["Alt+Shift+P goes back and types value 11","Alt+Shift+R types value 12 again"]"#,
-        ),
-        state(
-            "end-of-pack-said",
-            firefox,
-            (fresh, &typed(fresh, 13, &whole)),
-            &[],
-            "Press again to start over",
-        ),
-        state(
-            "refused-frame",
-            firefox,
-            (
-                fresh,
-                &crate::refused(&first, "other-origin-frame", "https://pay.example"),
-            ),
-            &[],
-            "pay.example",
-        ),
-        state(
-            "refused-no-access",
-            chrome,
-            (fresh, &crate::refused(fresh, "no-access", "")),
-            &[],
-            "nothing was typed",
-        ),
-        state(
-            "pressed-while-busy",
-            firefox,
-            (fresh, &crate::pressed_while_busy(&first, "next-value")),
-            &[],
-            "still",
-        ),
-        state(
-            "pack-gone",
-            firefox,
-            (&gone, fresh),
-            &[],
-            "is not in this version",
-        ),
-        finding(
-            "find-opened",
-            firefox,
-            (fresh, &first),
-            &[],
-            "Search values and packs",
-        ),
-        finding(
-            "find-pack-open",
-            firefox,
-            (fresh, &first),
-            &["ArrowRight", "ArrowDown", "ArrowDown"],
-            "\"kind\":\"restart\"",
-        ),
-        finding(
-            "find-query",
-            chrome,
-            (fresh, &first),
-            &["b", "o", "m"],
-            "in its",
-        ),
-        finding(
-            "find-nothing",
-            chrome,
-            (fresh, &first),
-            &["q", "q", "q"],
-            "Nothing matches",
-        ),
-        // The values chosen last in the window, opened above the packs: one of
-        // the pack in use and two of others, the most recent first.
-        finding(
-            "find-recent",
-            firefox,
-            (&recent, &first),
-            &["ArrowUp", "ArrowRight"],
-            "\"fold\":true",
-        ),
-    ]
 }
 
 /// A JSON text with every character beyond ASCII written as an escape, so
@@ -485,14 +172,17 @@ fn file_text(states: &[State]) -> String {
         let find = state
             .find_model()
             .map_or_else(String::new, |find| format!(", \"find\": {}", ascii(&find)));
-        if quotes_a_semicolon(&model) || quotes_a_semicolon(&find) {
+        let limit = state.limit_model().map_or_else(String::new, |limit| {
+            format!(", \"limit\": {}", ascii(&limit))
+        });
+        if quotes_a_semicolon(&model) || quotes_a_semicolon(&find) || quotes_a_semicolon(&limit) {
             out.push_str(
                 "  // prose-punctuation-exempt: the pack's own prose, where a semicolon is allowed (D31)\n",
             );
         }
         let _ = writeln!(
             out,
-            "  \"{}\": {{ \"browser\": \"{}\", \"model\": {model}{find} }},",
+            "  \"{}\": {{ \"browser\": \"{}\", \"model\": {model}{find}{limit} }},",
             state.name,
             state.browser.word(),
         );

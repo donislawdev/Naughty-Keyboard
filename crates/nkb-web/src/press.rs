@@ -36,12 +36,13 @@
 use std::cell::RefCell;
 use std::sync::atomic::AtomicBool;
 
+use nkb_adapters::boundary_text::EnglishBoundary;
 use nkb_adapters::i18n::browser::{
     self, BrowserLabel, FieldRefusal, browser_label, cut_notes, declares, fails, field_refusal,
     kept_pill, kept_sentence, page_text, transformed, typed_into,
 };
 use nkb_adapters::i18n::{
-    PaletteLabel, counts, label, not_guaranteed, preview_line, shape_line, warnings,
+    PaletteLabel, counts, label, limit_side, not_guaranteed, preview_line, shape_line, warnings,
 };
 use nkb_adapters::report_text::{
     InBrowser, PageElement, Put, report_text, report_text_in_browser, with_line_ends,
@@ -55,6 +56,7 @@ use nkb_app::ports::{
     ValueDelivery, Waiting,
 };
 use nkb_app::send_value::Clearing;
+use nkb_core::boundary::Limit;
 use nkb_core::calendar::Day;
 use nkb_core::hotkeys::HotkeyAction;
 use nkb_core::kept::Kept;
@@ -85,16 +87,22 @@ pub struct Held {
     /// The pack the settings name, when this extension does not carry it and
     /// the first pack stands in its place.
     pub gone: Option<String>,
+    /// The limit the values in use were made for, when no pack is in use.
+    pub made: Option<Limit>,
 }
 
-/// Builds the sequence from what the extension keeps: the pack the settings
-/// name, or the first built-in pack, at the place the session kept for that
-/// pack and version. `None` only for an extension with no pack at all.
+/// Builds the sequence from what the extension keeps: the values of the limit
+/// the place was kept in, or else the pack the settings name, or the first
+/// built-in pack, at the place the session kept for that pack and version.
+/// `None` only for an extension with no pack at all.
 pub fn held(settings: &Settings, place: Option<&Place>, today: Day) -> Option<Held> {
     let mut advance = AdvanceSequence::new(Box::new(Today(today)));
     let catalogue = BuiltInCatalogue::new();
+    let made = place.and_then(|place| place.made);
     let mut gone = None;
-    if let Some(pack) = &settings.pack
+    if let Some(limit) = made {
+        advance.choose_limit(limit, &EnglishBoundary);
+    } else if let Some(pack) = &settings.pack
         && advance
             .choose_pack(&catalogue, &TomlPackFormat, pack)
             .is_err()
@@ -120,6 +128,7 @@ pub fn held(settings: &Settings, place: Option<&Place>, today: Day) -> Option<He
         pack,
         version,
         gone,
+        made,
     })
 }
 
@@ -364,6 +373,7 @@ pub fn press(settings: &Settings, session: Session, pressed: &Pressed<'_>) -> Se
             pack: held.pack,
             version: held.version,
             position: outcome.sequence.position,
+            made: held.made,
         }),
         last,
         said: sentences.into_iter().map(Said::plain).collect(),
@@ -432,6 +442,7 @@ fn last_sent(
         value: sent.key.value.clone(),
         day: pressed.today.days_since_1970(),
         reference: sent.facts.reference.clone(),
+        made: held.made,
         shown: shown(sent, result, way, pressed.page),
         report: sent.report.clone().unwrap_or_default(),
     }
@@ -453,6 +464,11 @@ fn shown(sent: &Sent, result: &FieldResult, way: Way, page: &str) -> SentValue {
     if sent.offensive {
         pills.push(Pill::new(label(PaletteLabel::Offensive), Tone::Risk));
     }
+    // Not a risk on either side: outside the limit is what the value is for.
+    pills.extend(
+        sent.within
+            .map(|within| Pill::new(limit_side(within), Tone::Plain)),
+    );
     if sent.facts.warnings > 0 {
         pills.push(Pill::new(&warnings(sent.facts.warnings), Tone::Risk));
     }

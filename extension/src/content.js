@@ -4,9 +4,10 @@
 // pages, so it is in no page the tester did not press a shortcut in.
 //
 // It holds the press of a shortcut that types: the module's press, run once
-// over the field with the focus through the field adapter (field.js). It keeps
-// nothing: the background hands it what the extension keeps and stores what
-// comes back.
+// over the field with the focus through the field adapter (field.js), and the
+// press of "Find a value", which reads the length limit that field declares and
+// nothing it holds. It keeps nothing: the background hands it what the
+// extension keeps and stores what comes back.
 
 "use strict";
 
@@ -57,5 +58,20 @@
     return { session: nkb.press(settings, session, action, field, page, browser, today) };
   }
 
-  globalThis.nkbField = Object.freeze({ press });
+  /**
+   * The press of "Find a value" on this page: the text the window opens with,
+   * offering the length limit the field with the focus declares. Empty where
+   * the module did not load: the window then opens as it does anywhere.
+   */
+  async function findOpening() {
+    try {
+      const nkb = await loadModule();
+      return nkb.find_opened_on(adapter.pageField(document, shadowRootOf));
+    } catch {
+      module = null;
+      return "";
+    }
+  }
+
+  globalThis.nkbField = Object.freeze({ press, findOpening });
 })();

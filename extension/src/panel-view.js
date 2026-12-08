@@ -42,7 +42,7 @@
  * @typedef {{fold: Fold, rows: KeyRow[], change: Button}} Keys
  * @typedef {{text: string, tone?: "risk" | "ok", button?: Button}} Said
  * @typedef {{text: string, risky: boolean, current: boolean}} Badge
- * @typedef {{kind: "heading" | "fold" | "pack" | "value" | "restart", title: string,
+ * @typedef {{kind: "heading" | "fold" | "pack" | "value" | "restart" | "limit", title: string,
  *   detail: string, aside?: string, badge: Badge | null, current: boolean,
  *   enabled: boolean, key?: string, fold: boolean | null, tree: boolean, child: boolean,
  *   selected: boolean}} FindRow
@@ -54,10 +54,22 @@
  *   prompt: string, wake: string, summary: string, empty: string, rows: FindRow[],
  *   hints: Hint[]}} Find
  *   `wake` is what the empty query line says while the keyboard is elsewhere.
+ * @typedef {{part: "most" | "least", label: string, digits: string, fault: boolean,
+ *   keyboard: boolean}} LimitNumber
+ *   `fault` is a number that stands in the way of a list, `keyboard` the one
+ *   the digits go to.
+ * @typedef {{label: string, on: boolean}} LimitUnit
+ * @typedef {{name: string, length: string, outside: boolean, side: string,
+ *   selected: boolean}} LimitLine
+ *   `side` is the pill that says on which side of the limit the value is.
+ * @typedef {{heading: string, close: string, numbers: LimitNumber[],
+ *   unit: string, units: LimitUnit[], lines: LimitLine[], account: string,
+ *   empty: string, use: string, usable: boolean, hints: Hint[]}} Limit
  * @typedef {{title: string, opens: Button | null, counter: string, next: Next | null,
  *   last: Last | null, choices: Choice[], keys: Keys | null, said: Said[],
- *   find?: Find | null}} Model
- *   `find` is "Find a value", drawn in place of the panel while it is open.
+ *   find?: Find | null, limit?: Limit | null}} Model
+ *   `find` is "Find a value", and `limit` the length limit window opened from
+ *   it, each drawn in place of the panel while it is open.
  */
 
 (() => {
@@ -303,7 +315,8 @@
   let findDrawings = 0;
 
   /**
-   * One row of the list. A pack is its name over what it is for, read whole.
+   * One row of the list. A pack is its name over what it is for, read whole,
+   * and so is the row of the length limit, over the limit it offers.
    * A value is its name over what it types: the panel is narrower than the
    * program's window, so what a value types has a line of its own, as it does
    * in the band of the next value, and so has the pack it was found in.
@@ -361,7 +374,7 @@
       const types = line("mono preview line", spec.detail);
       types.dir = "ltr";
       row.append(types);
-    } else if (spec.kind === "pack" && spec.detail) {
+    } else if ((spec.kind === "pack" || spec.kind === "limit") && spec.detail) {
       row.append(element("div", "small wrap line", spec.detail));
     }
     if (spec.aside) {
@@ -414,6 +427,36 @@
     return query;
   }
 
+  /**
+   * The head of a window drawn over the panel: its heading, and the button
+   * that closes it, which hands on `does`.
+   */
+  function windowHead(heading, closeLabel, does, onClose) {
+    const head = element("header", "chrome row");
+    const close = element("button", "button close");
+    close.type = "button";
+    close.dataset.does = does;
+    close.dataset.value = "";
+    close.title = closeLabel;
+    close.setAttribute("aria-label", closeLabel);
+    close.addEventListener("click", onClose);
+    head.append(line("title grow", heading), close);
+    return head;
+  }
+
+  /** The keys a window takes, at its foot, and what stands beside them. */
+  function hintBar(hints, ...beside) {
+    const bar = element("footer", "hints");
+    const keys = element("div", "hint-keys");
+    for (const hint of hints) {
+      const pair = element("span", "hint");
+      pair.append(element("span", "mono key", hint.key), element("span", "", hint.does));
+      keys.append(pair);
+    }
+    bar.append(keys, ...beside);
+    return bar;
+  }
+
   function finder(find, on) {
     const drawing = ++findDrawings;
     const list = "nkb-find-" + drawing;
@@ -422,16 +465,7 @@
     const made = element("div", "finder");
     made.setAttribute("role", "dialog");
     made.setAttribute("aria-label", find.heading);
-
-    const head = element("header", "chrome row");
-    const close = element("button", "button close");
-    close.type = "button";
-    close.dataset.does = "find-close";
-    close.dataset.value = "";
-    close.title = find.close;
-    close.setAttribute("aria-label", find.close);
-    close.addEventListener("click", () => on("find-close"));
-    head.append(line("title grow", find.heading), close);
+    const head = windowHead(find.heading, find.close, "find-close", () => on("find-close"));
 
     // A visible label above the line, not a placeholder in it: a placeholder
     // goes with the first letter, and with it the only words saying what the
@@ -451,12 +485,7 @@
       rows.append(element("div", "body empty", find.empty));
     }
 
-    const hints = element("footer", "hints");
-    for (const hint of find.hints) {
-      const pair = element("span", "hint");
-      pair.append(element("span", "mono key", hint.key), element("span", "", hint.does));
-      hints.append(pair);
-    }
+    const hints = hintBar(find.hints);
 
     // A click on the window anywhere but a button, a row or the line itself
     // leaves the keyboard on the query line, as a click on the program's
@@ -511,10 +540,148 @@
     (again ?? root.querySelector(".query")).focus({ preventScroll: true });
   }
 
+  // ---- "Length limit" ---------------------------------------------------
+  //
+  // The program's length limit window drawn in the panel as "Find a value" is,
+  // opened from that window's row of the limit: the two numbers, the unit, the
+  // values they give and the main action. What a key does and what the list
+  // holds are the module's (`limit.rs` in crates/nkb-web), the layout is the
+  // program's (`limit.slint`): the labels in a column of their own, the numbers
+  // and the unit in the next.
+  //
+  // Each number is a line like the query line, for the same reason, and each
+  // takes the keyboard on its own: Tab is the browser's, as it is the toolkit's
+  // in the program's window. The line that gets the keyboard says so with a
+  // click on its part, so the digits go where the keyboard is. An empty line
+  // says nothing: the window opens from a choice made in the panel, so the
+  // keyboard is the panel's already.
+
+  /** The line of one number, holding the keyboard. */
+  function numberLine(number, on) {
+    const kinds = ["query", "number", number.keyboard ? "keyboard" : "", number.fault ? "fault" : ""];
+    const made = element("div", kinds.filter(Boolean).join(" "));
+    made.tabIndex = 0;
+    made.dataset.does = "limit-key";
+    made.dataset.value = number.part;
+    made.setAttribute("role", "textbox");
+    made.setAttribute("aria-label", number.label);
+    if (number.fault) {
+      made.setAttribute("aria-invalid", "true");
+    }
+    made.title = number.digits;
+    made.append(element("span", "typed", number.digits), element("span", "caret"));
+    made.addEventListener("focus", () => {
+      if (!number.keyboard) {
+        on("limit-click", { part: number.part, at: 0 });
+      }
+    });
+    made.addEventListener("keydown", (event) => {
+      if (event.isComposing || event.key === "Tab") {
+        return;
+      }
+      if (on("limit-key", { key: event.key, modifiers: modifiersOf(event) }) === true) {
+        event.preventDefault();
+      }
+    });
+    return made;
+  }
+
+  /** One value of the limit: its name, its length and the side it is on. */
+  function limitRow(spec, at, on, id) {
+    const row = element("div", spec.selected ? "pick selected" : "pick");
+    row.id = id;
+    row.setAttribute("role", "option");
+    row.setAttribute("aria-selected", spec.selected ? "true" : "false");
+    const named = element("div", "row line");
+    named.append(line("name grow", spec.name));
+    if (spec.length) {
+      named.append(element("span", "small muted", spec.length));
+    }
+    named.append(pill({ text: spec.side, tone: spec.outside ? "risk" : undefined }));
+    row.append(named);
+    row.addEventListener("click", () => on("limit-click", { part: "row", at }));
+    return row;
+  }
+
+  function limiter(limit, on) {
+    const list = "nkb-limit-" + ++findDrawings;
+    const made = element("div", "finder");
+    made.setAttribute("role", "dialog");
+    made.setAttribute("aria-label", limit.heading);
+    const close = () => on("limit-click", { part: "close", at: 0 });
+    const head = windowHead(limit.heading, limit.close, "limit-close", close);
+
+    const form = element("section", "band form");
+    for (const number of limit.numbers) {
+      form.append(element("div", "small", number.label), numberLine(number, on));
+    }
+    const group = element("div", "switch");
+    group.setAttribute("role", "radiogroup");
+    group.setAttribute("aria-label", limit.unit);
+    limit.units.forEach((unit, at) => {
+      const option = button({ label: unit.label, does: "limit-unit", value: String(at), primary: unit.on },
+        () => on("limit-click", { part: "unit", at }));
+      option.setAttribute("role", "radio");
+      option.setAttribute("aria-checked", unit.on ? "true" : "false");
+      group.append(option);
+    });
+    // The account stays while it is empty, so the list starts on one line
+    // whether the numbers make a limit or not.
+    form.append(element("div", "small", limit.unit), group,
+      line("small muted account", limit.account));
+    const rows = element("div", "find-list limit-list");
+    rows.id = list;
+    rows.setAttribute("role", "listbox");
+    rows.setAttribute("aria-label", limit.heading);
+    if (limit.lines.length) {
+      rows.append(...limit.lines.map((row, at) => limitRow(row, at, on, list + "-" + at)));
+    } else {
+      rows.append(element("div", "body empty", limit.empty));
+    }
+
+    // The main action stands in the window's corner, at the foot of the keys.
+    const use = button({ label: limit.use, does: "limit-use", primary: true, enabled: limit.usable },
+      () => on("limit-click", { part: "use", at: 0 }));
+    const hints = hintBar(limit.hints, use);
+
+    // A click anywhere but a button, a row or a number gives the keyboard
+    // back to the number it was in, and Escape closes from anywhere.
+    made.addEventListener("mousedown", (event) => {
+      if (!event.target.closest("button, .pick, .query")) {
+        event.preventDefault();
+        made.querySelector(".query.keyboard")?.focus({ preventScroll: true });
+      }
+    });
+    made.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !event.target.closest(".query")) {
+        event.preventDefault();
+        close();
+      }
+    });
+    made.append(head, form, rows, hints);
+    return made;
+  }
+
+  /**
+   * Draws the length limit window in place of the panel, as "Find a value" is
+   * drawn: the list keeps where it was scrolled to, and the keyboard stays on
+   * what had it, or goes to the number the digits go to.
+   */
+  function renderLimit(root, limit, on, kept) {
+    const scrolled = root.querySelector(".limit-list")?.scrollTop ?? 0;
+    root.replaceChildren(limiter(limit, on));
+    const list = root.querySelector(".limit-list");
+    list.scrollTop = scrolled;
+    reveal(list, list.querySelector(".pick.selected"));
+    const again = kept && [...root.querySelectorAll("[data-does]")].find(
+      (made) => made.dataset.does === kept[0] && made.dataset.value === kept[1]);
+    (again ?? root.querySelector(".query.keyboard")).focus({ preventScroll: true });
+  }
+
   /**
    * Draws `model` into `root` in place of what it held. `on(does, value)` hears
-   * every click, and every key pressed in "Find a value" - for which it
-   * answers whether the key was the window's.
+   * every click, and every key pressed in "Find a value" and in the length
+   * limit window - for which it answers whether the key was the window's.
    *
    * @param {HTMLElement} root
    * @param {Model} model
@@ -523,13 +690,17 @@
   function render(root, model, on) {
     const focused = root.ownerDocument.activeElement;
     let kept = focused && root.contains(focused) ? [focused.dataset.does, focused.dataset.value] : null;
+    if (model.limit) {
+      renderLimit(root, model.limit, on, kept);
+      return;
+    }
     if (model.find) {
       renderFind(root, model.find, on, kept);
       return;
     }
     // The window closed: the keyboard goes back to the pack's name, which
     // opened it.
-    if (kept && String(kept[0]).startsWith("find-")) {
+    if (kept && /^(find|limit)-/.test(String(kept[0]))) {
       kept = [model.opens?.does, ""];
     }
     // What the next press sends stays in view with the pack above it, and what

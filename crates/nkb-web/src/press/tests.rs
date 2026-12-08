@@ -168,6 +168,7 @@ fn a_place_kept_for_another_version_of_the_pack_starts_it_over() {
             pack: "whitespace".to_owned(),
             version: "0.9".to_owned(),
             position: Position::Running { done: 2, total: 99 },
+            made: None,
         }),
         ..Session::default()
     };
@@ -283,6 +284,7 @@ fn the_end_of_a_pack_is_said_before_it_starts_over_and_nothing_is_typed() {
                 total: total_of("whitespace"),
                 warned: false,
             },
+            made: None,
         }),
         ..Session::default()
     };
