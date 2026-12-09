@@ -16,12 +16,28 @@ for (const type of ["input", "change"]) {
   byId("date").addEventListener(type, () => dateHeard.push(type));
 }
 
+// Two fields the page checks the way pages answer the person typing - when
+// the focus leaves the field, and after a pause in the typing - and marks
+// invalid whatever they hold, with an error message beside them.
+function marked(field, message) {
+  field.setAttribute("aria-invalid", "true");
+  byId(field.id + "-error").textContent = message;
+}
+byId("on-leave").addEventListener("blur", (event) => marked(event.target, "Checked on leaving."));
+let pause = null;
+byId("paused").addEventListener("input", (event) => {
+  clearTimeout(pause);
+  pause = setTimeout(() => marked(event.target, "Checked after a pause."), 200);
+});
+
 const fields = {
   control: () => byId("control"),
   field: () => byId("field"),
   five: () => byId("five"),
   "read-only": () => byId("read-only"),
   date: () => byId("date"),
+  "on-leave": () => byId("on-leave"),
+  paused: () => byId("paused"),
   frame: () => byId("frame").contentDocument.getElementById("inner"),
   closed: () => closedRoot.querySelector("input"),
 };

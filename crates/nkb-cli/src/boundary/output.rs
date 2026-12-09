@@ -21,9 +21,9 @@
 //! two reads both documents.
 
 use crate::emit_output::{EmitFormat, Form, csv_cell, encode_base64, not_a_formula};
-use crate::english::plural;
 use crate::json::Json;
 use nkb_adapters::boundary_text::value_name;
+use nkb_adapters::english::plural;
 use nkb_core::boundary::{BoundaryValue, Limit};
 use nkb_core::text::LiteralText;
 

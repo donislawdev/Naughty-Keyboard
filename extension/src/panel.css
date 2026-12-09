@@ -227,6 +227,13 @@ dd {
   scrollbar-color: var(--border-strong) transparent;
 }
 
+/* What `nkb lint` says of a pack, in the pack folder window: its lines wrap,
+   as the panel is too narrow to show one whole. */
+.report.wrapped {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 /* ---- controls ----------------------------------------------------------- */
 
 .button {
@@ -455,9 +462,20 @@ button:focus-visible {
   content: "\200b";
 }
 
-.query:not(:focus) .typed:empty::before {
+.query:not(:focus) .typed[data-wake]:empty::before {
   content: attr(data-wake);
   color: var(--text-muted);
+}
+
+/* A number of the length limit: the program's width of the line, and the
+   colour of risk on the edge of a number that stands in the way of a list. */
+.query.number {
+  width: var(--limit-number-width);
+}
+
+.query.fault,
+.query.fault:hover {
+  border-color: var(--risk);
 }
 
 .query .caret {
@@ -579,16 +597,50 @@ button:focus-visible {
   unicode-bidi: isolate;
 }
 
-/* The keys the window takes, at its bottom on the chrome's ground. */
+/* The length limit window's numbers and unit: a form, the labels in a column
+   of their own and what they name in the next. */
+.band.form {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  justify-items: start;
+  gap: var(--space-2) var(--space-3);
+}
+
+/* How much the values come to together, under the form across both its
+   columns: one line tall while there are none. */
+.band.form > .account {
+  grid-column: 1 / -1;
+  justify-self: stretch;
+}
+
+.account:empty::before {
+  content: "\200b";
+}
+
+/* The keys the window takes, at its bottom on the chrome's ground, and the
+   window's main action, if it has one, in the corner under them: the keys of
+   the length limit take the panel's whole width, so the action has a line of
+   its own rather than standing over their words. */
 .hints {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1) var(--space-4);
+  justify-content: flex-end;
+  align-items: flex-end;
+  gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
   background: var(--surface-raised);
   border-top: var(--hairline) solid var(--border);
   font-size: var(--type-small);
   color: var(--text-muted);
+}
+
+.hint-keys {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
 }
 
 .hint {

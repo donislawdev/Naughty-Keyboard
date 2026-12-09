@@ -55,12 +55,12 @@ use nkb_core::boundary::Unit;
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
 use crate::focus::{HANDLE_WAIT, POLL, window_handle};
-use crate::limit_form::{Bound, LimitForm, Opening, ValueLine};
 use crate::live::{Command, InUse, in_use_now};
 use crate::on_request::{self, Later, Ready, Requested};
 use crate::pack_folders::HandedOver;
 use crate::packs::{Keyboard, SystemKeyboard, build_before_the_loop, forget_held_modifiers};
 use crate::{HintRow, LimitWindow, PickRow};
+use nkb_adapters::limit_form::{Bound, LimitForm, Opening, ValueLine};
 use nkb_adapters::query::{KeyPress, Pressed};
 
 /// The number the tester typed in the value window's search, for this window

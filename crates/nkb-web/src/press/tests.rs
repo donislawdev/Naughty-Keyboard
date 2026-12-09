@@ -1,6 +1,7 @@
 use super::*;
 use crate::fake_field::FakeField;
 use crate::field::{About, Declared};
+use nkb_adapters::BUILT_IN_PACKS;
 use nkb_core::sequence::Position;
 
 /// 2026-12-03.
@@ -27,6 +28,7 @@ fn press_in_way(field: &FakeField, action: HotkeyAction, session: Session, way: 
             field,
             page: "a.example/form",
             browser: "Firefox 161",
+            packs: &Packs::read(""),
             today: TODAY,
         },
     )
@@ -70,9 +72,9 @@ fn a_press_types_the_first_value_and_keeps_its_place_and_its_band() {
     let report = &last.report;
     assert!(report.starts_with("Value:"), "{report}");
     for line in [
-        "Delivery: typed as one edit in place of everything the field held · one input event and no key events",
-        "Kept:     the whole value",
-        "Target:   Firefox 161 · a.example/form · input type=\"text\"",
+        "Delivery:  typed as one edit in place of everything the field held · one input event and no key events",
+        "Kept:      the whole value",
+        "Target:    Firefox 161 · a.example/form · input type=\"text\"",
     ] {
         assert!(report.lines().any(|got| got == line), "{line}\n{report}");
     }
@@ -114,8 +116,8 @@ fn the_block_and_the_band_name_the_field_as_the_page_does() {
     );
     let report = &last.report;
     for line in [
-        "Target:   Firefox 161 · a.example/form · field \"Email address\" · input type=\"email\" id=\"email\" name=\"user_email\" maxlength=\"5\"",
-        "Kept:     5 of 9 UTF-16 units - cut at the limit the field declares · shown with text-transform: uppercase, so the letters on screen may differ from what the field holds",
+        "Target:    Firefox 161 · a.example/form · field \"Email address\" · input type=\"email\" id=\"email\" name=\"user_email\" maxlength=\"5\"",
+        "Kept:      5 of 9 UTF-16 units - cut at the limit the field declares · shown with text-transform: uppercase, so the letters on screen may differ from what the field holds",
     ] {
         assert!(report.lines().any(|got| got == line), "{line}\n{report}");
     }
@@ -133,7 +135,7 @@ fn a_value_set_rather_than_typed_says_so_in_the_block_and_earns_no_replaced_pill
         .expect("a value");
     assert!(
         last.report.lines().any(|line| line
-            == "Delivery: set the way a page's own code sets it, with input and change events - the field takes no typing"),
+            == "Delivery:  set the way a page's own code sets it, with input and change events - the field takes no typing"),
         "{}",
         last.report
     );
@@ -168,6 +170,7 @@ fn a_place_kept_for_another_version_of_the_pack_starts_it_over() {
             pack: "whitespace".to_owned(),
             version: "0.9".to_owned(),
             position: Position::Running { done: 2, total: 99 },
+            made: None,
         }),
         ..Session::default()
     };
@@ -283,6 +286,7 @@ fn the_end_of_a_pack_is_said_before_it_starts_over_and_nothing_is_typed() {
                 total: total_of("whitespace"),
                 warned: false,
             },
+            made: None,
         }),
         ..Session::default()
     };
@@ -307,6 +311,7 @@ fn total_of(pack: &str) -> usize {
             way: Way::Replace,
             ..Settings::default()
         },
+        Packs::read("").catalogue(),
         None,
         TODAY,
     )
@@ -344,6 +349,7 @@ fn the_way_of_each_value_reaches_the_field() {
             field: &field,
             page: "",
             browser: "",
+            packs: &Packs::read(""),
             today: TODAY,
         },
     );
@@ -453,10 +459,59 @@ fn a_pack_this_extension_does_not_carry_gives_way_to_the_first() {
         way: Way::Replace,
         ..Settings::default()
     };
-    let held = held(&settings, None, TODAY).expect("the first pack");
-    assert_eq!(held.gone.as_deref(), Some("no-such-pack"));
+    let none = Packs::read("");
+    let held = held(&settings, none.catalogue(), None, TODAY).expect("the first pack");
+    assert_eq!(held.gone, Some(("no-such-pack".to_owned(), false)));
     assert_eq!(
         Some(held.pack.as_str()),
         BUILT_IN_PACKS.first().map(|(id, _)| *id)
     );
+}
+
+/// The text of a copy of a folder `mine` holding the pack files `files`,
+/// each by its identifier and its text.
+fn copy_of(files: &[(&str, &str)]) -> String {
+    let paths: Vec<String> = files
+        .iter()
+        .map(|(id, _)| format!("mine/{id}.toml"))
+        .collect();
+    let sizes: Vec<f64> = files.iter().map(|(_, text)| text.len() as f64).collect();
+    let bytes: Vec<u8> = files.iter().flat_map(|(_, text)| text.bytes()).collect();
+    let lengths: Vec<u32> = files
+        .iter()
+        .map(|(_, text)| u32::try_from(text.len()).expect("a short text"))
+        .collect();
+    crate::imported::copy(&paths, &sizes, &bytes, &lengths, TODAY)
+        .expect("imported")
+        .write()
+}
+
+#[test]
+fn an_imported_pack_is_typed_and_one_that_does_not_load_is_said() {
+    let (_, whitespace) = BUILT_IN_PACKS[0];
+    let mine = whitespace.replacen(&format!("\"{}\"", BUILT_IN_PACKS[0].0), "\"mine\"", 1);
+    assert_ne!(mine, whitespace, "the first pack names its id");
+    let packs = Packs::read(&copy_of(&[("mine", &mine)]));
+    let settings = Settings {
+        pack: Some("mine".to_owned()),
+        ..Settings::default()
+    };
+    let chosen = held(&settings, packs.catalogue(), None, TODAY).expect("a pack");
+    assert_eq!(chosen.pack, "mine");
+    assert_eq!(chosen.gone, None);
+
+    // The same pack, broken: the first pack stands in, and the panel says
+    // the pack is there and does not load.
+    let broken = Packs::read(&copy_of(&[("mine", "[pack]\n")]));
+    let chosen = held(&settings, broken.catalogue(), None, TODAY).expect("a pack");
+    assert_eq!(chosen.gone, Some(("mine".to_owned(), true)));
+    assert_eq!(chosen.pack, BUILT_IN_PACKS[0].0);
+
+    // A broken copy of the first pack: it is the first pack, it does not
+    // load, and the built-in one behind it is not taken (`D173`).
+    let first = BUILT_IN_PACKS[0].0;
+    let shadowed = Packs::read(&copy_of(&[(first, "[pack]\n")]));
+    let chosen = held(&Settings::default(), shadowed.catalogue(), None, TODAY).expect("a pack");
+    assert_eq!(chosen.gone, Some((first.to_owned(), true)));
+    assert_eq!(chosen.pack, BUILT_IN_PACKS[1].0);
 }

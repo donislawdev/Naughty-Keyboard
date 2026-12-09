@@ -250,6 +250,13 @@ impl PackSink for DirectoryPackSink {
 fn fill_new(mut file: std::fs::File, path: &Path, text: &str) -> Result<(), SinkError> {
     let filled =
         std::io::Write::write_all(&mut file, text.as_bytes()).and_then(|()| file.sync_all());
+    #[cfg_attr(
+        target_family = "wasm",
+        expect(
+            clippy::drop_non_drop,
+            reason = "a file closes when dropped, before the removal, which Windows refuses                       for an open file - a file of WebAssembly has nothing to close"
+        )
+    )]
     drop(file);
     if filled.is_err() {
         let _ = std::fs::remove_file(path);

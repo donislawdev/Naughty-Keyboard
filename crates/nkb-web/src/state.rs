@@ -20,11 +20,20 @@
 //! as the defaults: the settings outlive an update of the extension, and an
 //! extension that cannot read what an older one wrote starts at the first
 //! pack rather than stopping. A record this form does not know is passed over.
+//!
+//! # A set made for a limit is the session's
+//!
+//! The values made for a length limit (`D178`) stand where a pack stands, and
+//! the program remembers neither the limit nor the place in it from one run to
+//! the next. So the limit is kept with the place, in the session, and the
+//! settings still name the pack the tester walks after it.
 
 use nkb_app::RECENT_KEPT;
+use nkb_core::boundary::{Limit, Unit};
 use nkb_core::identity::ValueKey;
 use nkb_core::sequence::Position;
 
+use crate::imported::Packs;
 use crate::model::{KeptShown, Piece, Pill, Said, SentValue, Tone};
 
 const SETTINGS: &str = "nkb-settings 1";
@@ -112,6 +121,9 @@ pub struct Place {
     pub pack: String,
     pub version: String,
     pub position: Position,
+    /// The limit the values were made for, when they are no pack's: the
+    /// place is then in those values, whatever pack the settings name.
+    pub made: Option<Limit>,
 }
 
 /// The value that went out last: which it was, on which day, and the band and
@@ -126,8 +138,33 @@ pub struct LastSent {
     pub day: i64,
     /// `pack/value`, the reference the report block and its sentence name.
     pub reference: String,
+    /// The limit it was made for, when it was made for one: what makes its
+    /// text again.
+    pub made: Option<Limit>,
     pub shown: SentValue,
     pub report: String,
+}
+
+/// The three texts the extension keeps, read: the settings, the copy of the
+/// tester's folder and the session - what the panel's windows stand on.
+#[derive(Debug, Clone)]
+pub struct Kept {
+    pub settings: Settings,
+    pub packs: Packs,
+    pub session: Session,
+}
+
+impl Kept {
+    /// Reads the texts as the extension keeps them, an empty one as the
+    /// defaults - and the copy as no folder imported.
+    #[must_use]
+    pub fn read(settings: &str, packs: &str, session: &str) -> Self {
+        Self {
+            settings: Settings::read(settings),
+            packs: Packs::read(packs),
+            session: Session::read(session),
+        }
+    }
 }
 
 /// What this browser session holds between two presses.
@@ -144,6 +181,7 @@ impl Session {
         let mut shown = SentValue::default();
         let mut identity = None;
         let mut report = String::new();
+        let (mut made, mut last_made) = (None, None);
         for record in records(text, SESSION) {
             let fields: Vec<&str> = record.iter().map(String::as_str).collect();
             match fields.as_slice() {
@@ -152,8 +190,11 @@ impl Session {
                         pack: (*pack).to_owned(),
                         version: (*version).to_owned(),
                         position,
+                        made: None,
                     });
                 }
+                ["made", limit @ ..] => made = limit_of(limit),
+                ["last-made", limit @ ..] => last_made = limit_of(limit),
                 ["last", pack, version, value, day, reference] => {
                     identity = day.parse().ok().map(|day| {
                         (
@@ -173,12 +214,16 @@ impl Session {
                 fields => read_shown(&mut shown, fields),
             }
         }
+        if let Some(place) = session.place.as_mut() {
+            place.made = made;
+        }
         session.last = identity.map(|(pack, version, value, day, reference)| LastSent {
             pack,
             version,
             value,
             day,
             reference,
+            made: last_made,
             shown,
             report,
         });
@@ -195,6 +240,9 @@ impl Session {
             ];
             record.extend(position_words(place.position));
             out.record(&record.iter().map(String::as_str).collect::<Vec<_>>());
+            if let Some(limit) = place.made {
+                out.record(&limit_words("made", limit).each_ref().map(String::as_str));
+            }
         }
         if let Some(last) = &self.last {
             out.record(&[
@@ -205,6 +253,13 @@ impl Session {
                 &last.day.to_string(),
                 &last.reference,
             ]);
+            if let Some(limit) = last.made {
+                out.record(
+                    &limit_words("last-made", limit)
+                        .each_ref()
+                        .map(String::as_str),
+                );
+            }
             write_shown(&mut out, &last.shown);
             out.record(&["report", &last.report]);
         }
@@ -233,11 +288,17 @@ fn read_shown(shown: &mut SentValue, fields: &[&str]) {
                 pill: Pill::new(pill, Tone::from_word(tone)),
                 sentence: owned(sentence),
                 notes: Vec::new(),
+                page: String::new(),
             });
         }
         ["note", text] => {
             if let Some(kept) = shown.kept.as_mut() {
                 kept.notes.push(owned(text));
+            }
+        }
+        ["page", text] => {
+            if let Some(kept) = shown.kept.as_mut() {
+                kept.page = owned(text);
             }
         }
         _ => {}
@@ -269,7 +330,40 @@ fn write_shown(out: &mut Writer, shown: &SentValue) {
         for note in &kept.notes {
             out.record(&["note", note]);
         }
+        if !kept.page.is_empty() {
+            out.record(&["page", &kept.page]);
+        }
     }
+}
+
+/// A limit as the record `tag` writes it: the unit's word, then the least and
+/// the most, each empty where the limit has none.
+pub(crate) fn limit_words(tag: &str, limit: Limit) -> [String; 4] {
+    let number = |bound: Option<u32>| bound.map_or_else(String::new, |bound| bound.to_string());
+    [
+        tag.to_owned(),
+        limit.unit().id().to_owned(),
+        number(limit.min()),
+        number(limit.max()),
+    ]
+}
+
+/// The limit a record's words after its tag name, or `None` where they name
+/// none - another form, a number that is not ASCII digits, no bound.
+pub(crate) fn limit_of(words: &[&str]) -> Option<Limit> {
+    let bound = |word: &str| -> Result<Option<u32>, ()> {
+        if word.is_empty() {
+            Ok(None)
+        } else if word.bytes().all(|byte| byte.is_ascii_digit()) {
+            word.parse().map(Some).map_err(|_| ())
+        } else {
+            Err(())
+        }
+    };
+    let [unit, least, most] = words else {
+        return None;
+    };
+    Limit::new(Unit::parse(unit)?, bound(least).ok()?, bound(most).ok()?).ok()
 }
 
 /// A place a press leaves the sequence at, in words. Only those: a value in
@@ -472,6 +566,9 @@ mod tests {
                 pill: Pill::new("kept whole", Tone::Ok),
                 sentence: "The field holds the value as it was typed.".to_owned(),
                 notes: vec!["one".to_owned(), "two".to_owned()],
+                page:
+                    "The page marks the field invalid, with no message (read as the value went in)."
+                        .to_owned(),
             }),
         };
         Session {
@@ -482,6 +579,7 @@ mod tests {
                     total: 3,
                     warned: true,
                 },
+                made: Limit::new(Unit::Bytes, Some(2), Some(50)).ok(),
             }),
             last: Some(LastSent {
                 pack: "p".to_owned(),
@@ -489,6 +587,7 @@ mod tests {
                 value: "v".to_owned(),
                 day: 20_790,
                 reference: "p/v".to_owned(),
+                made: Limit::new(Unit::Utf16, None, Some(7)).ok(),
                 shown,
                 report: "Value:    p/v\nName:     x\n".to_owned(),
             }),
@@ -532,6 +631,7 @@ mod tests {
                     pack: "p".to_owned(),
                     version: "2.0".to_owned(),
                     position,
+                    made: None,
                 }),
                 ..Session::default()
             };
@@ -542,6 +642,7 @@ mod tests {
                 pack: "p".to_owned(),
                 version: "1".to_owned(),
                 position: Position::NoPack,
+                made: None,
             }),
             ..Session::default()
         };
@@ -550,6 +651,31 @@ mod tests {
             let text = format!("{SESSION}\nplace\tp\t1\t{broken}\n");
             assert_eq!(Session::read(&text).place, None, "{broken}");
         }
+    }
+
+    #[test]
+    fn a_limit_comes_back_with_its_place_and_one_that_names_none_is_dropped() {
+        let written = a_session().write();
+        let read = Session::read(&written);
+        let made = read.place.as_ref().and_then(|place| place.made);
+        assert_eq!(made, Limit::new(Unit::Bytes, Some(2), Some(50)).ok());
+        assert!(written.contains("\nmade\tbytes\t2\t50\n"), "{written}");
+        let place = "place\tboundary\t0.5.0\tready\t9";
+        for broken in [
+            "made\tbytes\t\t",
+            "made\tinches\t\t5",
+            "made\tbytes\t+5\t",
+            "made\tbytes\t9\t5",
+            "made\tbytes\t5",
+            "made\tbytes\t\t0",
+        ] {
+            let text = format!("{SESSION}\n{place}\n{broken}\n");
+            let read = Session::read(&text);
+            assert_eq!(read.place.map(|place| place.made), Some(None), "{broken}");
+        }
+        // A limit with no place to belong to is no place either.
+        let alone = format!("{SESSION}\nmade\tbytes\t\t5\n");
+        assert_eq!(Session::read(&alone).place, None);
     }
 
     #[test]

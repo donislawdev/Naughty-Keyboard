@@ -29,10 +29,10 @@
 //! the first one - a note about lost information inside the data file would be
 //! the exact fault it warns about.
 
-use crate::english::plural;
 use crate::exit::ExitCode;
 use crate::json::Json;
 use crate::output::{is_open, out};
+use nkb_adapters::english::plural;
 use nkb_app::emit_values::{Emission, EmittedValue, NotBuilt};
 use std::io::Write as _;
 

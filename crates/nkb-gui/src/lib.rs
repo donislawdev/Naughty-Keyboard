@@ -82,16 +82,14 @@ pub mod about;
 // file manager (`D175`). It stays open when the tester goes elsewhere, so a
 // folder can be dropped on it - the module says why.
 pub mod pack_folders;
-// The length limit window's form: two numbers typed a digit at a time, a unit
-// and the values they give, tested without a window like `query` (`D178`).
-pub mod limit_form;
-// The length limit window itself, on the main thread: what `limit_form`
-// decides moved onto the window, opened from the value window's first row,
-// which gives way to it and hands it the keyboard it lent (`D178`).
+// The length limit window, on the main thread: what the form with no window
+// (`nkb_adapters::limit_form`) decides moved onto the window, opened from the
+// value window's first row, which gives way to it and hands it the keyboard it
+// lent (`D178`).
 pub mod length_limit;
 // The Tools window (`D207`): a box with what a key press means in it, and
-// what the window shows of its boxes - both without a window, like
-// `limit_form` - then the window itself, on the main thread, with the one
+// what the window shows of its boxes - both without a window, like the length
+// limit's form - then the window itself, on the main thread, with the one
 // place that reads the clipboard, a paste (`tools/paste.rs`).
 pub mod tool_text;
 pub mod tool_view;

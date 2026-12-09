@@ -10,11 +10,17 @@ built and is not released yet.
   shortcuts and the panel's clicks, runs each press and is the one place that
   writes what the extension keeps, the field adapter (`field.js`), which finds
   the field, types into it - in place of all it holds, or at the cursor - and
-  reads back what it holds, the content script, which runs a press that types
-  in the page, the side panel: its view (`panel-view.js`), which draws a
-  model of finished text and holds no logic, its controller (`panel.js`) and
-  its style sheet, and in Chrome a page with no window (`offscreen.html`),
-  which puts the report block on the clipboard.
+  reads back what it holds and what the page says of it (`aria-invalid` and
+  the text its `aria-errormessage` and `aria-describedby` point at), the
+  content script, which runs a press that types in the page, keeps the field
+  the value went into and reads what the page says of it again when the
+  background asks - half a second after the press and when the report block is
+  copied - and, at the press of "Find a value", reads the length limit the
+  field declares, the side panel: its view (`panel-view.js`), which draws a
+  model of finished text and holds no logic, its controller (`panel.js`),
+  which also reads the pack files of a folder the tester imports, and its
+  style sheet, and in Chrome a page with no window (`offscreen.html`), which
+  puts the report block on the clipboard.
 - `gallery/` - every state of the side panel, drawn by the panel's own view
   and style sheets from the models the module makes after real presses
   (`states.js`, written by
@@ -40,8 +46,10 @@ The catalogue, the packs' format, the walk through a pack and everything that
 decides what a value is come from `crates/nkb-web`, compiled to WebAssembly -
 the program's own sequence, the verdict on what a field kept of a value and
 the panel's model too. The module runs in three places: the background, the
-page a shortcut typed into, and the panel. What the extension keeps are two
-texts the module writes and reads, which the scripts only store. The scripts
+page a shortcut typed into, and the panel. What the extension keeps are three
+texts the module writes and reads, which the scripts only store: the settings,
+the session, and the copy of an imported pack folder - the pack files that lie
+in the folder itself, each checked by the rules of `nkb lint`. The scripts
 here find the field, type into it and read it back, and keep nothing of the
 catalogue themselves.
 
@@ -118,7 +126,18 @@ and the status line scrolled out of a short panel. `browser.py` needs Linux
 with Xvfb, openbox, xdotool and xclip: it opens both browsers on a screen with
 no monitor and presses the shortcuts there - one value of the pack after
 another, then on a second page the walk back and forward through the pack and
-the copy of the report block, which it reads from the system's clipboard - and
-in Chrome reads the panel the presses left, opens and closes it with its
+the copy of the report block, which it reads from the system's clipboard, and
+what a page that checks a field on leaving it says in the block copied after
+the focus left - and in Chrome reads the panel the presses left, and what a
+page that checks after a pause in the typing said half a second after the
+press, in the panel and in the block its Copy puts on the clipboard, opens and
+closes the panel with its
 shortcut, and types a query into the panel's "Find a value", whose choice is
-the value the next press types. The `extension` job of CI runs all four.
+the value the next press types. On a field that declares `maxlength`, "Find a
+value" offers that limit, and the values of its length limit window are what
+the next presses type. Then, in Chrome, it imports a folder of packs through
+the panel's pack folder window - the test answers the browser's folder picker
+itself, as the picker does not open on a screen with no monitor - checks what
+the window says of a pack that does not load, types a value of an imported
+pack in a fresh page and forgets the folder again. The `extension` job of CI
+runs all four.

@@ -286,6 +286,7 @@ jobs:
       - name: Set up Rust
         uses: ./.github/actions/setup-rust
         with:
+          components: clippy
           targets: wasm32-unknown-unknown
           system-libraries: "false"
 
@@ -317,6 +318,12 @@ jobs:
 
       - name: Build the extension
         run: python extension/build.py
+
+      # The clippy job builds for the runner's own system, so the code only
+      # WebAssembly compiles - the bridge to the objects of a page - is held to
+      # the same lints here.
+      - name: Clippy for WebAssembly
+        run: cargo clippy -p nkb-web --target wasm32-unknown-unknown --locked -- -D warnings
 
       # Ubuntu 24.04 keeps user namespaces from every program its AppArmor
       # profiles do not name, and Chrome builds its sandbox from them. The

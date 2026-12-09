@@ -14,6 +14,7 @@ pub mod canonical;
 pub mod catalogue;
 pub mod character_cells;
 pub mod clipboard_delivery;
+pub mod english;
 pub mod focus;
 pub mod fs;
 pub mod i18n;
@@ -25,6 +26,11 @@ pub mod portal_entry;
 // so the palette's window and the extension's panel draw what one picker
 // decides, tested without a window (GUI rule 15, `D209`).
 pub mod picker;
+// The length limit window's form: two numbers typed a digit at a time, a unit
+// and the values they give (`D178`). No toolkit in it either, so the
+// palette's window and the extension's panel walk the same form (`D209`).
+pub mod limit_form;
+pub mod lint_text;
 pub mod portal_shortcuts;
 pub mod query;
 pub(crate) mod read_pack;
@@ -45,7 +51,7 @@ pub mod typeface;
 
 pub use boundary_text::EnglishBoundary;
 pub use built_in::BUILT_IN_PACKS;
-pub use catalogue::{BuiltInCatalogue, FolderCatalogue, FolderHolds, PackFolders};
+pub use catalogue::{BuiltInCatalogue, FolderCatalogue, FolderCopy, FolderHolds, PackFolders};
 pub use clipboard_delivery::ClipboardDelivery;
 pub use focus::{
     Aside, KeptFocus, LentFocus, StackingError, holds_keyboard, no_keyboard_menu,

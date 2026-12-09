@@ -6,10 +6,10 @@
 //! somebody is still reading: a megabyte of text is a million rows, and none
 //! of them is built before the one before it is written.
 
-use crate::english::{listed, plural};
 use crate::json::Json;
 use crate::sent_notes::text_counts;
 use crate::tool::rows::{Cells, cells, padded, row_json, unicode};
+use nkb_adapters::english::{listed, plural};
 use nkb_adapters::i18n::shape_line;
 use nkb_core::inspect::{Item, Normalized, Summary, alike_forms, rows, summary};
 use nkb_core::preview::ShapeFact;

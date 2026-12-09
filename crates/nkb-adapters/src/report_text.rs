@@ -48,7 +48,7 @@ use crate::i18n::{fill, shape_line, substitution_names};
 
 mod browser;
 
-pub use browser::{InBrowser, PageElement, Put};
+pub use browser::{InBrowser, PageElement, Put, with_page_said};
 
 /// The report block in English, ready to paste.
 #[derive(Debug, Clone, Copy, Default)]
@@ -76,6 +76,10 @@ pub enum ReportLabel {
     /// Only from the browser extension: what the field kept of the value,
     /// read back after it went in (`D209`).
     Kept,
+    /// Only from the browser extension: what the page says of the field -
+    /// marked invalid, its error message, its description - and when that
+    /// was read (`D209` pkt 15).
+    PageSaid,
     Breaks,
     Expected,
     Target,
@@ -93,6 +97,7 @@ fn pattern_report_label(label: ReportLabel) -> &'static str {
         ReportLabel::Size => "Size:",
         ReportLabel::Delivery => "Delivery:",
         ReportLabel::Kept => "Kept:",
+        ReportLabel::PageSaid => "Page said:",
         ReportLabel::Breaks => "Breaks:",
         ReportLabel::Expected => "Expected:",
         ReportLabel::Target => "Target:",
@@ -373,7 +378,7 @@ pub fn report_text(block: &ReportBlock) -> String {
 /// what the extension knows of the page and the field in place of what the
 /// program reads of a window (`D209`, plan 3.1). The labels and their order
 /// are the program's, with `Delivery:` always present - the extension presses
-/// no key - and `Kept:` after it.
+/// no key - and `Kept:` and `Page said:` after it.
 #[must_use]
 pub fn report_text_in_browser(block: &ReportBlock, in_browser: &InBrowser) -> String {
     written(block, Some(in_browser))
@@ -409,6 +414,7 @@ fn written(block: &ReportBlock, in_browser: Option<&InBrowser>) -> String {
         Some(in_browser) => lines.extend([
             (ReportLabel::Delivery, browser::delivery(in_browser)),
             (ReportLabel::Kept, browser::kept(in_browser)),
+            (ReportLabel::PageSaid, browser::page_said(&in_browser.said)),
         ]),
     }
     lines.extend([

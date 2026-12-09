@@ -13,6 +13,14 @@
 //! own words too, like any row - and then it stands LAST, below what else the
 //! words find: a tester typing the first letters of a pack's name must not
 //! have Enter open this window instead.
+//!
+//! # The field's own limit
+//!
+//! In the browser the window can know the limit before anyone types it: the
+//! field the tester pressed the window's shortcut in declares one (`maxlength`
+//! and `minlength`, `D209`). The row then names that limit and says where it
+//! comes from - and a number typed in the search still wins, because it is
+//! the tester's.
 
 use crate::boundary_text::set_name;
 use crate::i18n::{self, LimitLabel};
@@ -32,9 +40,10 @@ pub(super) enum Place {
 pub(super) struct LimitRow {
     /// The limit the values in use were made for.
     made: Option<Limit>,
+    /// The limit the field in the page declares, where the window opened from
+    /// a field that declares one.
+    field: Option<Limit>,
     haystack: Haystack,
-    /// Whether the window can open the length limit window at all.
-    offered: bool,
 }
 
 impl LimitRow {
@@ -48,7 +57,7 @@ impl LimitRow {
                 ],
                 [],
             ),
-            offered: true,
+            field: None,
         }
     }
 
@@ -71,9 +80,7 @@ impl LimitRow {
     /// Where the row stands in the list a query leaves, if it stands there -
     /// the module's header says which place and why.
     pub(super) fn place(&self, query: &str, words: &[String]) -> Option<Place> {
-        if !self.offered {
-            None
-        } else if words.is_empty() || Self::suggested(query).is_some() {
+        if words.is_empty() || Self::suggested(query).is_some() {
             Some(Place::First)
         } else if self.haystack.matches(words) {
             Some(Place::Last)
@@ -82,19 +89,31 @@ impl LimitRow {
         }
     }
 
-    /// The row as drawn: the name of the limit it would open with - suggested
-    /// by the query, or in use - or its own name, and what it is for.
+    /// The limit the row's window opens with: a number typed in the search,
+    /// else the field's own, else the one in use.
+    pub(super) fn offered(&self, query: &str) -> Option<Limit> {
+        Self::suggested(query).or(self.field).or(self.made)
+    }
+
+    /// The row as drawn: the name of the limit it would open with, or its own
+    /// name, and what it is for - or, for the field's limit, where it is from.
     pub(super) fn row(&self, query: &str, tree: bool) -> Row {
-        let suggested = Self::suggested(query);
+        let from_field = Self::suggested(query).is_none() && self.field.is_some();
+        let offered = self.offered(query);
         Row {
             kind: RowKind::Limit,
-            title: suggested.or(self.made).map_or_else(
+            title: offered.map_or_else(
                 || i18n::limit_label(LimitLabel::Heading).to_owned(),
                 set_name,
             ),
-            detail: i18n::limit_label(LimitLabel::RowDetail).to_owned(),
+            detail: i18n::limit_label(if from_field {
+                LimitLabel::RowFromField
+            } else {
+                LimitLabel::RowDetail
+            })
+            .to_owned(),
             // In use, unless the row offers another limit than the one in use.
-            current: self.in_use() && suggested.is_none(),
+            current: self.in_use() && offered == self.made,
             enabled: true,
             tree,
             ..Row::default()
@@ -103,16 +122,21 @@ impl LimitRow {
 }
 
 impl super::PackPicker {
-    /// The same picker without the row that opens the length limit window, nor
-    /// its heading: for a window that has no such window to open - the browser
-    /// extension's panel, until it has one (`D209`). Called after
-    /// [`Self::with_limit`], which offers the row again.
+    /// The same picker with the row of the length limit offering the limit the
+    /// field in the page declares, or nothing where it declares none (`D209`).
+    /// Called after [`Self::with_limit`], which makes the row anew.
     #[must_use]
-    pub fn without_generators(mut self) -> Self {
-        self.limit.offered = false;
-        self.filter();
-        self.select_on_opening();
+    pub fn with_field_limit(mut self, field: Option<Limit>) -> Self {
+        self.limit.field = field;
         self
+    }
+
+    /// The limit the length limit window opens with when the row is chosen:
+    /// a number typed in the search, else the field's own, else the one in
+    /// use. `None` opens it with nothing typed.
+    #[must_use]
+    pub fn limit_offered(&self) -> Option<Limit> {
+        self.limit.offered(self.query.as_str())
     }
 }
 
@@ -154,26 +178,42 @@ mod tests {
         assert_eq!(picker.unfold(), Folding::Nothing);
     }
 
-    /// A number in the search is most likely the limit from a specification:
-    /// the row offers itself with that number, first in the list.
+    /// The field the window was opened from declares a limit: the row names
+    /// it and where it is from, the window opens with it - and a number the
+    /// tester types wins over it.
     #[test]
-    fn a_window_without_generators_offers_no_limit_even_for_a_number() {
-        let generators = i18n::packs_label(crate::i18n::PacksLabel::Generators);
-        let tree = shipped(Some("whitespace")).without_generators();
-        assert!(of_kind(&tree, RowKind::Limit).is_empty());
-        assert!(tree.rows().iter().all(|row| row.title != generators));
-        // It opens on the pack in use, as it does with the row.
-        assert_eq!(selected_row(&tree).title, "Whitespace");
+    fn the_limit_a_field_declares_names_the_row_and_a_typed_number_wins() {
+        use nkb_core::boundary::Unit;
+        let field = Limit::new(Unit::Utf16, Some(2), Some(50)).expect("a limit");
+        let mut picker = shipped(Some("whitespace")).with_field_limit(Some(field));
+        let row = of_kind(&picker, RowKind::Limit)[0].clone();
+        assert_eq!(row.title, "Length limit: 2 to 50 UTF-16 units");
+        assert_eq!(row.detail, "The limit the field in the page declares");
+        assert!(!row.current, "nothing made for a limit is in use");
+        assert_eq!(picker.limit_offered(), Some(field));
+        assert_eq!(
+            selected_row(&picker).title,
+            "Whitespace",
+            "the window still opens on the pack in use"
+        );
+        type_in(&mut picker, "30");
+        let row = of_kind(&picker, RowKind::Limit)[0].clone();
+        assert_eq!(row.title, "Length limit: at most 30 graphemes");
+        assert_eq!(row.detail, "Values that test how much text a field takes");
+        assert_eq!(
+            picker.limit_offered(),
+            Limit::new(Unit::Graphemes, None, Some(30)).ok()
+        );
 
-        let mut picker = shipped(Some("whitespace")).without_generators();
-        type_in(&mut picker, "50");
-        assert!(of_kind(&picker, RowKind::Limit).is_empty());
-        assert!(!matches!(picker.enter(), Chosen::Limit { .. }));
-
-        // The canary: the same number with the row offered finds it.
-        let mut offered = shipped(Some("whitespace"));
-        type_in(&mut offered, "50");
-        assert_eq!(of_kind(&offered, RowKind::Limit).len(), 1);
+        // The canary: with no field's limit the row names none.
+        let plain = shipped(Some("whitespace"));
+        assert_eq!(of_kind(&plain, RowKind::Limit)[0].title, "Length limit");
+        assert_eq!(plain.limit_offered(), None);
+        // The field's limit, when it is the one in use, is in use.
+        let same = PackPicker::new(Ok(listing()), TODAY, None, Some("empty"))
+            .with_limit(Some(field))
+            .with_field_limit(Some(field));
+        assert!(of_kind(&same, RowKind::Limit)[0].current);
     }
 
     #[test]

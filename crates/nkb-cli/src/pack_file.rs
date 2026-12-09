@@ -22,7 +22,7 @@ use nkb_app::LintOutcome;
 use nkb_core::text::escaped_prose;
 
 use crate::exit::ExitCode;
-use crate::lint_report::pack_file_limit;
+use nkb_adapters::lint_text::pack_file_limit;
 
 /// A pack file a person named: where it is read from, the identifier it is read
 /// as, and its name as it may be printed.

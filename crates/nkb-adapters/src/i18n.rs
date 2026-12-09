@@ -96,7 +96,8 @@ mod typing;
 mod windows;
 
 pub use catalogue::{
-    catalogue_notes, choose_error, folder_not_read, pack_overrides, pack_source, source_badge,
+    catalogue_notes, choose_error, folder_not_read, misnamed_note, pack_overrides, pack_source,
+    source_badge,
 };
 pub use causes::closed_window as closed_window_cause;
 pub use environment::{Environment, OwnWindow, environment, nothing_sent_for};

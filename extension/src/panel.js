@@ -22,9 +22,10 @@
   const DAY_MS = 86400000;
   // How long a Copy button says it copied: the palette's two seconds.
   const COPIED_MS = 2000;
-  // Where the background keeps the two texts (background.js).
+  // Where the background keeps the texts (background.js).
   const SETTINGS = "settings";
   const SESSION = "session";
+  const PACKS = "packs";
 
   // What the panel holds for as long as it is open: what the tester folded or
   // opened, and the Copy button that copied a moment ago.
@@ -47,6 +48,17 @@
   // wrote for it. Null while it is closed. The window starts afresh at every
   // opening, as the program's does.
   let finding = null;
+  // The length limit window while it is open, the same way: opened from the
+  // row of the limit in "Find a value", which closes for it.
+  let limiting = null;
+  // The pack folder window while it is open, opened from the head of "Find a
+  // value", which stands under it again when it closes: what came of the
+  // last click in it, as the module said it, or null.
+  let folder = null;
+  // The copy of the tester's folder, read once while the panel is open: it
+  // is the largest text the extension keeps, and it changes only at an
+  // import, which the panel hears.
+  let packs = null;
 
   let module = null;
   let nkb = null;
@@ -85,13 +97,15 @@
     };
   }
 
-  /** The settings and the session as the background keeps them. */
+  /** The settings, the copy of the folder and the session as the background
+   *  keeps them. */
   async function kept() {
     const [local, session] = await Promise.all([
-      ext.storage.local.get(SETTINGS),
+      ext.storage.local.get(packs === null ? [SETTINGS, PACKS] : SETTINGS),
       ext.storage.session.get(SESSION),
     ]);
-    return { settings: local[SETTINGS] ?? "", session: session[SESSION] ?? "" };
+    packs ??= local[PACKS] ?? "";
+    return { settings: local[SETTINGS] ?? "", packs, session: session[SESSION] ?? "" };
   }
 
   /** What the panel holds open, in the module's words for it. */
@@ -113,16 +127,20 @@
   }
 
   /**
-   * Draws the panel from what it drew last, with "Find a value" over it while
-   * that is open - at once, for a key or a click in the window.
+   * Draws the panel from what it drew last, with "Find a value" or the length
+   * limit window over it while one is open - at once, for a key or a click in
+   * the window.
    */
   function redraw() {
     if (!last) {
       return;
     }
     const find = finding === null ? null : JSON.parse(nkb.find_model(
-      last.settings, last.session, finding, last.names, last.shortcuts, today()));
-    view.render(root, { ...last.model, find }, on);
+      last.kept, finding, last.names, last.shortcuts, today()));
+    const limit = limiting === null ? null : JSON.parse(nkb.limit_model(limiting));
+    const shown = folder === null ? null
+      : { ...JSON.parse(nkb.folder_model(last.packs)), news: folder.news };
+    view.render(root, { ...last.model, find, limit, folder: shown }, on);
   }
 
   async function draw() {
@@ -135,16 +153,20 @@
     let read;
     try {
       nkb = await loadModule();
-      const { settings, session } = await kept();
+      const { settings, packs: copy, session } = await kept();
       const names = commands.map((command) => command.name);
       const shortcuts = commands.map((command) => command.shortcut ?? "");
-      const model = JSON.parse(nkb.panel_model(settings, session, names, shortcuts, state(), today()));
+      // The three texts as the module takes them, in one array.
+      const texts = [settings, copy, session];
+      const model = JSON.parse(nkb.panel_model(texts, names, shortcuts, state(), today()));
       model.keys = keys(commands);
-      read = { settings, session, names, shortcuts, model };
+      read = { kept: texts, packs: copy, names, shortcuts, model };
     } catch (error) {
       if (mine === drawing) {
         last = null;
         finding = null;
+        limiting = null;
+        folder = null;
         view.render(root, broken(error, commands), on);
       }
       return;
@@ -167,8 +189,43 @@
     if (done.choose) {
       ask({ choose: done.choose });
     }
+    // The row of the length limit: its window opens in place of this one.
+    if (typeof done.limiting === "string") {
+      limiting = done.limiting;
+    }
     redraw();
     return done.taken;
+  }
+
+  /**
+   * What a key or a click in the length limit window came to, as the module
+   * gives it: where the window stands, or that it closed, and its values for
+   * the background to put in use. Answers whether the key was the window's.
+   */
+  function limitActed(text) {
+    const done = JSON.parse(text);
+    if (done.use) {
+      ask({ limit: done.limiting });
+    }
+    limiting = done.close ? null : done.limiting;
+    redraw();
+    return done.taken;
+  }
+
+  /** What the panel's length limit window hears: true when a key was its own. */
+  function inLimit(does, value) {
+    if (limiting === null || !last) {
+      return false;
+    }
+    switch (does) {
+      case "limit-key":
+        return limitActed(nkb.limit_key(limiting, String(value?.key ?? ""), value?.modifiers ?? []));
+      case "limit-click":
+        limitActed(nkb.limit_click(limiting, String(value?.part ?? ""), value?.at ?? 0));
+        return true;
+      default:
+        return false;
+    }
   }
 
   /** What the panel's "Find a value" hears: true when a key was its own. */
@@ -178,13 +235,13 @@
     }
     switch (does) {
       case "find-key":
-        return acted(nkb.find_key(last.settings, last.session, finding,
-          String(value?.key ?? ""), value?.modifiers ?? [], today()));
+        return acted(nkb.find_key(last.kept, finding, String(value?.key ?? ""),
+          value?.modifiers ?? [], today()));
       case "find-click":
-        acted(nkb.find_click(last.settings, last.session, finding, value, today()));
+        acted(nkb.find_click(last.kept, finding, value, today()));
         return true;
       case "find-toggle":
-        finding = nkb.find_toggle(last.settings, last.session, finding, value, today());
+        finding = nkb.find_toggle(last.kept, finding, value, today());
         redraw();
         return true;
       case "find-close":
@@ -194,6 +251,138 @@
       default:
         return false;
     }
+  }
+
+  /** What the panel's pack folder window hears. */
+  function inFolder(does) {
+    switch (does) {
+      case "folder-open":
+        folder = { news: null };
+        break;
+      case "folder-close":
+        folder = null;
+        break;
+      case "folder-import":
+        pickFolder();
+        return;
+      case "folder-forget":
+        changeCopy({ forget: true }, "forgotten", "not-forgotten", "");
+        return;
+      default:
+        return;
+    }
+    redraw();
+  }
+
+  /** What came of a click in the pack folder window, as the module said it. */
+  function tell(news) {
+    if (folder !== null) {
+      folder = { news };
+      redraw();
+    }
+  }
+
+  /**
+   * Hands a change of the copy to the background, which keeps it, and says
+   * what came of it: `done` where the background kept it, else `failed`
+   * with the browser's words.
+   */
+  async function changeCopy(message, done, failed, name) {
+    const reply = await ext.runtime.sendMessage(message)
+      .catch((error) => ({ failed: String(error?.message ?? error) }));
+    const refused = typeof reply?.failed === "string";
+    tell(JSON.parse(nkb.folder_news(refused ? failed : done, name, refused ? reply.failed : "")));
+  }
+
+  // The length the module reads as a file the browser would not read
+  // (`import_copy` in crates/nkb-web).
+  const UNREAD = 0xffffffff;
+
+  /**
+   * Imports the files of the folder the tester picked: the module says which
+   * to read from their names and sizes, the panel reads those, the module
+   * makes the copy of them, and the background keeps it. Nothing is read of
+   * a file the module did not name, and nothing leaves the browser.
+   */
+  async function importFolder(files) {
+    if (!files.length || !nkb) {
+      return;
+    }
+    const paths = files.map((file) => file.webkitRelativePath || file.name);
+    const sizes = files.map((file) => file.size);
+    const plan = JSON.parse(nkb.import_plan(paths, sizes));
+    if (plan.said !== undefined) {
+      tell(plan);
+      return;
+    }
+    const parts = [];
+    const lengths = [];
+    for (const at of plan.read) {
+      try {
+        const part = new Uint8Array(await files[at].arrayBuffer());
+        parts.push(part);
+        lengths.push(part.length);
+      } catch {
+        lengths.push(UNREAD);
+      }
+    }
+    const bytes = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
+    let offset = 0;
+    for (const part of parts) {
+      bytes.set(part, offset);
+      offset += part.length;
+    }
+    const made = JSON.parse(nkb.import_copy(paths, sizes, bytes, lengths, today()));
+    if (made.said !== undefined) {
+      tell(made);
+      return;
+    }
+    await changeCopy({ import: made.packs }, "imported", "not-kept", made.folder);
+  }
+
+  // The browser's picker of a folder: an element of the panel's own, never
+  // drawn, which the window's Import button clicks - a picker opens only
+  // from the tester's click.
+  let picker = null;
+
+  function pickFolder() {
+    if (picker === null) {
+      picker = document.createElement("input");
+      picker.type = "file";
+      picker.webkitdirectory = true;
+      picker.hidden = true;
+      picker.addEventListener("change", () => {
+        const files = [...picker.files];
+        // The same folder picked again is a change too.
+        picker.value = "";
+        importFolder(files).catch((error) => {
+          tell(JSON.parse(nkb.folder_news("not-kept", "", String(error?.message ?? error))));
+        });
+      });
+      document.body.append(picker);
+    }
+    picker.click();
+  }
+
+  // How long Copy of the report block waits for the background to ask the
+  // page again what it says of the field. Past it the block is copied as drawn:
+  // well inside the time a browser lets a click write the clipboard.
+  const ANSWER_WAIT_MS = 1000;
+
+  /**
+   * Copies the report block with what the page says of the field now: the
+   * background asks the page again first, and a page that checks a field when
+   * the focus leaves it has answered once the tester clicked here.
+   */
+  async function copyReport(does) {
+    const answer = await Promise.race([
+      ext.runtime.sendMessage({ answer: true }).catch(() => undefined),
+      new Promise((resolve) => {
+        setTimeout(resolve, ANSWER_WAIT_MS);
+      }),
+    ]);
+    const session = typeof answer?.session === "string" ? answer.session : drawn;
+    copy(does, "report", nkb?.report_to_copy(session, system));
   }
 
   /** Hands what the panel asks for to the background, which writes it. */
@@ -234,8 +423,15 @@
   }
 
   function on(does, value) {
+    if (String(does).startsWith("folder-")) {
+      inFolder(does);
+      return true;
+    }
     if (String(does).startsWith("find-")) {
       return inFind(does, value);
+    }
+    if (String(does).startsWith("limit-")) {
+      return inLimit(does, value);
     }
     switch (does) {
       case "open-packs":
@@ -259,13 +455,13 @@
         openShortcutSettings();
         break;
       case "copy-next":
-        copy(does, "copy", nkb?.value_text(value, today()));
+        copy(does, "copy", nkb?.value_text(last?.packs ?? "", drawn, value, today()));
         break;
       case "copy-last":
-        copy(does, "copy", nkb?.last_value_text(drawn));
+        copy(does, "copy", nkb?.last_value_text(last?.packs ?? "", drawn));
         break;
       case "copy-report":
-        copy(does, "report", nkb?.report_to_copy(drawn, system));
+        copyReport(does);
         break;
       case "way":
         ask({ way: value });
@@ -307,19 +503,27 @@
     holdPort().catch(() => {});
   }
 
-  // Where the background asks the panel to open "Find a value" (background.js).
+  // Where the background asks the panel to open "Find a value", and the text
+  // the window opens with (background.js).
   const FIND = "find";
+  const OPENING = "find-opening";
 
   /**
    * The shortcut of "Find a value" was pressed in a page: the window opens,
    * or stays where it stands when it is open, and the background hears that
-   * the request was taken. `request` is the time of the press, or nothing.
+   * the request was taken. `request` is the time of the press, or nothing, and
+   * `opening` the text the window opens with: the length limit of the field
+   * the shortcut was pressed in, which an open window takes too. The length
+   * limit window gives way to it.
    */
-  function requested(request) {
+  function requested(request, opening) {
     if (!Number.isFinite(request)) {
       return;
     }
-    finding ??= "";
+    const fresh = typeof opening === "string" ? opening : "";
+    finding = finding === null || !nkb ? fresh : nkb.find_reopened(finding, fresh);
+    limiting = null;
+    folder = null;
     ask({ found: request });
     redraw();
   }
@@ -329,14 +533,19 @@
   // shortcuts again when it comes back into view).
   ext.storage.onChanged.addListener((changes, area) => {
     if (area === "session" && changes[FIND]) {
-      requested(changes[FIND].newValue);
+      requested(changes[FIND].newValue, changes[OPENING]?.newValue);
     }
-    if ((area === "local" && changes[SETTINGS]) || (area === "session" && changes[SESSION])) {
+    if (area === "local" && changes[PACKS]) {
+      packs = changes[PACKS].newValue ?? "";
+    }
+    if ((area === "local" && (changes[SETTINGS] || changes[PACKS]))
+      || (area === "session" && changes[SESSION])) {
       draw();
     }
   });
   // A panel the shortcut opened finds the request waiting.
-  ext.storage.session.get(FIND).then((kept) => requested(kept[FIND]), () => {});
+  ext.storage.session.get([FIND, OPENING])
+    .then((kept) => requested(kept[FIND], kept[OPENING]), () => {});
   ext.commands.onChanged?.addListener(draw);
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) {

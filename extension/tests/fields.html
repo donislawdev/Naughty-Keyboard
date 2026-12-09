@@ -18,7 +18,7 @@
 <p><label>Number <input id="number" type="number"></label></p>
 <p><label>Date <input id="date" type="date"></label></p>
 <p><label>Email <input id="email" type="email"></label></p>
-<p><label>Password <input id="password" type="password" minlength="12" autocomplete="new-password"></label></p>
+<p><label>Password <input id="password" type="password" minlength="12" autocomplete="new-password" aria-describedby="password-hint"></label> <span id="password-hint">At least 12 characters.</span></p>
 <p><label>Read only <input id="read-only" readonly value="kept"></label></p>
 <p><label>Check <input id="check" type="checkbox"></label></p>
 <p><label>Choice <select id="choice"><option>one</option><option>two</option></select></label></p>
@@ -40,6 +40,16 @@
 <div id="notes-box"><span>Notes</span><div id="notes" contenteditable="true" aria-labelledby="notes-box">kept out</div></div>
 <p><input id="huge-text" aria-labelledby="huge-text-label"><span id="huge-text-label"></span></p>
 <p><input id="many-children" aria-labelledby="many-children-label" placeholder="many"><span id="many-children-label"></span></p>
+<!-- What a page says of a field as the person types: a description, and a
+     field marked invalid with its error message - at once, after a pause in
+     the typing, when the focus leaves it. fields-page.js holds their checks. -->
+<p><input id="hint" aria-describedby="hint-text"> <span id="hint-text">Between 2 and 40 letters.</span></p>
+<p><input id="at-once" aria-errormessage="at-once-error"> <span id="at-once-error"></span></p>
+<p><input id="paused" aria-errormessage="paused-error"> <span id="paused-error"></span></p>
+<p><input id="on-leave" aria-errormessage="on-leave-error" aria-describedby="on-leave-error"> <span id="on-leave-error"></span></p>
+<p><input id="stale" aria-errormessage="stale-error"> <span id="stale-error" hidden>Old error</span></p>
+<p><input id="spelling" aria-invalid="spelling"></p>
+<p id="card-box">Shown on the card <input id="card" aria-describedby="card-box"> <input value="kept out"></p>
 <div id="editable" contenteditable="true">old <b>text</b></div>
 <p id="beside">beside the editor</p>
 <div id="editor" contenteditable="true"><p>first <span id="inner" tabindex="0">inner</span></p><p>second</p></div>

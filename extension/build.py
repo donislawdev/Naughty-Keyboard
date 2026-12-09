@@ -224,12 +224,22 @@ PAGE_MEMBERS = frozenset({
     # that changes its letters.
     "getAttribute", "id", "labels", "placeholder", "getElementById", "childNodes", "nodeType",
     "nodeValue", "item", "getComputedStyle", "textTransform",
+    # What the page says of the field a value went into, as it goes in and
+    # again later: its aria-invalid and the text of the elements its
+    # aria-errormessage and aria-describedby point at, read as a label is. The
+    # field is kept weakly with the session its press left and the time it went
+    # in, and typing into it since that the browser marks as the person's own
+    # ends what the page's answer is about.
+    "answerOf", "put_into", "page_answered", "deref", "isConnected", "isTrusted", "now", "round",
     # The extension and its module: the press, over the field the adapter
-    # hands it.
+    # hands it, and the press of "Find a value", which asks the module only
+    # for the length limit the field declares.
     "browser", "chrome", "runtime", "getURL", "arrayBuffer", "then", "press", "pageField",
-    "nkbField", "nkbFieldAdapter",
-    # The scripts' own objects: a field found, a refusal, an error's words.
-    "element", "kind", "how", "password", "refused", "message",
+    "nkbField", "nkbFieldAdapter", "find_opened_on",
+    # The scripts' own objects: a field found, a refusal, an error's words, the
+    # field the last value went into.
+    "element", "kind", "how", "password", "refused", "message", "field", "left", "at", "typed",
+    "heard",
     # JavaScript itself.
     "charCodeAt", "filter", "freeze", "from", "has", "includes", "join", "length", "map", "pop",
     "push", "replace", "reverse", "slice", "split", "trim",

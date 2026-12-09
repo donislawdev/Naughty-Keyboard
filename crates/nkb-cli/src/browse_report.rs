@@ -22,7 +22,7 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::english::plural;
+use nkb_adapters::english::plural;
 use nkb_adapters::{FOLDER_WAIT, PackFolders};
 use nkb_app::{CatalogueSource, Listing, PackEntry, PackOrigin, SourceError, SourceSkipped};
 use nkb_core::metrics::TextMetrics;
@@ -292,7 +292,7 @@ fn reason_words(reason: SourceError, subject: &str) -> String {
         }
         SourceError::TooLarge => format!(
             "{subject} is larger than {}, the most a pack file may be",
-            crate::lint_report::pack_file_limit()
+            nkb_adapters::lint_text::pack_file_limit()
         ),
     }
 }

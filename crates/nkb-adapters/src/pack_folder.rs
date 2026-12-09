@@ -255,15 +255,32 @@ fn list_folder(folder: &Path) -> Result<FolderListing, SourceSkipped> {
 }
 
 /// What a file name in a pack folder is.
-enum Kind {
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Kind {
+    /// A pack file, by the pack identifier its name gives.
     Pack(String),
+    /// A `.toml` file whose name is no pack identifier, named back as given.
     Misnamed(String),
 }
 
 /// `None` for a name that is not a pack file at all, or one passed over in
 /// silence: not `.toml`, hidden, or a translation.
 fn kind_of(name: &OsStr) -> Option<Kind> {
-    let shown = name.to_string_lossy();
+    kind_of_shown(&name.to_string_lossy(), name.to_str().is_some())
+}
+
+/// What the file `name` is in a pack folder - by the rule the folder on a disk
+/// is read with, for a folder the browser extension is given name by name
+/// (`D209`). `None` for a name that is not a pack file at all, or one passed
+/// over in silence.
+#[must_use]
+pub fn kind_of_name(name: &str) -> Option<Kind> {
+    kind_of_shown(name, true)
+}
+
+/// `unicode` says whether the system gave the name as Unicode: `shown` marks
+/// what it lost where it did not.
+fn kind_of_shown(shown: &str, unicode: bool) -> Option<Kind> {
     let stem = shown.strip_suffix(".toml")?;
     if stem.starts_with('.') {
         return None;
@@ -276,10 +293,10 @@ fn kind_of(name: &OsStr) -> Option<Kind> {
     let translation = stem
         .rsplit_once('.')
         .is_some_and(|(pack, language)| is_pack_id(pack) && is_language(language));
-    if translation && name.to_str().is_some() {
+    if translation && unicode {
         return None;
     }
-    Some(Kind::Misnamed(shown.into_owned()))
+    Some(Kind::Misnamed(shown.to_owned()))
 }
 
 /// A language tag as translation files carry it (`pack-format.md` 10): two or
@@ -453,5 +470,17 @@ mod tests {
             Some(Kind::Misnamed(_))
         ));
         assert!(kind_of(OsStr::new("alpha.json")).is_none());
+    }
+
+    #[test]
+    fn a_name_given_as_text_is_told_by_the_rule_a_folder_is_read_with() {
+        assert_eq!(kind_of_name("alpha.toml"), Some(Kind::Pack("alpha".into())));
+        assert_eq!(
+            kind_of_name("My Pack.toml"),
+            Some(Kind::Misnamed("My Pack.toml".into()))
+        );
+        assert_eq!(kind_of_name("alpha.pl.toml"), None);
+        assert_eq!(kind_of_name(".alpha.toml"), None);
+        assert_eq!(kind_of_name("alpha.TOML"), None);
     }
 }

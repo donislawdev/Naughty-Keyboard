@@ -13,6 +13,10 @@
 //! count after a label instead (`graphemes: 1`), so no language needs a rule
 //! at all (`D80`). This file is the reason the two surfaces read differently,
 //! and it is on purpose.
+//!
+//! It lives beside the other words of the tool, not in `nkb`, because the
+//! sentences of `nkb lint` ([`crate::lint_text`]) use it, and the browser
+//! extension shows those sentences as `nkb lint` prints them.
 
 /// A count with its noun, in the number the count actually is.
 ///

@@ -3,7 +3,7 @@
 
 use std::cell::RefCell;
 
-use nkb_adapters::i18n::browser::{Check, FieldRefusal};
+use nkb_adapters::i18n::browser::{Check, FieldRefusal, PageSaid};
 
 use crate::field::{About, Declared, Field, Typed};
 use crate::state::Way;
@@ -25,6 +25,8 @@ pub struct FakeField {
     pub failed: Vec<Check>,
     pub message: &'static str,
     pub about: About,
+    /// What the page says of the field as the value goes in.
+    pub said: PageSaid,
     pub typed: RefCell<Vec<(String, Way)>>,
 }
 
@@ -44,6 +46,7 @@ impl FakeField {
                 tag: "input".to_owned(),
                 ..About::default()
             },
+            said: PageSaid::default(),
             typed: RefCell::new(Vec::new()),
         }
     }
@@ -86,6 +89,7 @@ impl Field for FakeField {
             failed: self.failed.clone(),
             message: self.message.to_owned(),
             about: self.about.clone(),
+            said: self.said.clone(),
         }
     }
 }

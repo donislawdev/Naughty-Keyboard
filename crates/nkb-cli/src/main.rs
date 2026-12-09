@@ -14,14 +14,12 @@ mod boundary;
 mod browse_report;
 mod clearing;
 mod emit_output;
-mod english;
 mod exit;
 mod folders;
 mod help;
 mod json;
 mod limit_args;
 mod lint_json;
-mod lint_report;
 mod on_the_way;
 mod output;
 mod pack_file;
@@ -38,6 +36,7 @@ use help::{
     print_emit_help, print_fmt_help, print_help, print_lint_help, print_new_pack_help,
     print_packs_help, print_show_help,
 };
+use nkb_adapters::lint_text;
 use nkb_adapters::{DirectoryPackSink, PackFolders, SystemClock, TomlPackFormat};
 use nkb_app::{
     EmitOutcome, FormatOutcome, LintOutcome, NewPackOutcome, ShowOutcome, emit_values, format_pack,
@@ -154,7 +153,7 @@ fn lint(args: &[String]) -> ExitCode {
         if json {
             out!("{}", lint_json::document(&[], VERSION).render());
         } else {
-            for line in lint_report::explanation() {
+            for line in lint_text::explanation() {
                 outln!("{line}");
             }
         }
@@ -164,7 +163,7 @@ fn lint(args: &[String]) -> ExitCode {
     // In machine readable mode standard output carries the document and nothing
     // else. One stray line of prose beside it and the consumer's parse fails.
     if explain && !json {
-        for line in lint_report::explanation() {
+        for line in lint_text::explanation() {
             outln!("{line}");
         }
         outln!();
@@ -193,10 +192,10 @@ fn lint(args: &[String]) -> ExitCode {
 
     match &outcome {
         LintOutcome::Judged(report) => {
-            for line in lint_report::lines(report, path) {
+            for line in lint_text::lines(report, path) {
                 outln!("{line}");
             }
-            for line in lint_report::summary(report) {
+            for line in lint_text::summary(report) {
                 outln!("{line}");
             }
             lint_exit(&outcome)
