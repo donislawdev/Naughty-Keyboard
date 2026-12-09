@@ -86,6 +86,8 @@ struct State {
     name: &'static str,
     browser: Browser,
     settings: String,
+    /// The copy of an imported folder: empty for none.
+    packs: String,
     session: String,
     open: &'static [&'static str],
     shows: &'static str,
@@ -94,21 +96,32 @@ struct State {
     find: Option<String>,
     /// Where the length limit window stands, when it is open, the same way.
     limit: Option<String>,
+    /// What the pack folder window says came of the last click, when it is
+    /// open: the JSON the module gave, or `null`.
+    folder: Option<String>,
 }
 
 impl State {
+    /// The three texts as the scripts hand them to the module.
+    fn kept(&self) -> Vec<String> {
+        vec![
+            self.settings.clone(),
+            self.packs.clone(),
+            self.session.clone(),
+        ]
+    }
+
     fn model(&self) -> String {
         let (names, shortcuts) = self.browser.commands();
         let open = self.open.iter().map(|&fold| fold.to_owned()).collect();
-        crate::panel_model(&self.settings, &self.session, names, shortcuts, open, TODAY)
+        crate::panel_model(self.kept(), names, shortcuts, open, TODAY)
     }
 
     fn find_model(&self) -> Option<String> {
         let finding = self.find.as_ref()?;
         let (names, shortcuts) = self.browser.commands();
         Some(crate::find_model(
-            &self.settings,
-            &self.session,
+            self.kept(),
             finding,
             names,
             shortcuts,
@@ -120,13 +133,23 @@ impl State {
         self.limit.as_deref().map(crate::limit_model)
     }
 
+    /// The pack folder window, with what came of the last click in it, as
+    /// the panel's script puts the two together.
+    fn folder_model(&self) -> Option<String> {
+        let news = self.folder.as_deref()?;
+        let model = crate::folder_model(&self.packs);
+        let open = model.strip_suffix('}').expect("an object");
+        Some(format!("{open},\"news\":{news}}}"))
+    }
+
     /// The panel and the window open over it, as the panel draws them.
     fn drawn(&self) -> String {
         format!(
-            "{}{}{}",
+            "{}{}{}{}",
             self.model(),
             self.find_model().unwrap_or_default(),
-            self.limit_model().unwrap_or_default()
+            self.limit_model().unwrap_or_default(),
+            self.folder_model().unwrap_or_default()
         )
     }
 }
@@ -175,14 +198,20 @@ fn file_text(states: &[State]) -> String {
         let limit = state.limit_model().map_or_else(String::new, |limit| {
             format!(", \"limit\": {}", ascii(&limit))
         });
-        if quotes_a_semicolon(&model) || quotes_a_semicolon(&find) || quotes_a_semicolon(&limit) {
+        let folder = state.folder_model().map_or_else(String::new, |folder| {
+            format!(", \"folder\": {}", ascii(&folder))
+        });
+        if [&model, &find, &limit, &folder]
+            .into_iter()
+            .any(|part| quotes_a_semicolon(part))
+        {
             out.push_str(
                 "  // prose-punctuation-exempt: the pack's own prose, where a semicolon is allowed (D31)\n",
             );
         }
         let _ = writeln!(
             out,
-            "  \"{}\": {{ \"browser\": \"{}\", \"model\": {model}{find}{limit} }},",
+            "  \"{}\": {{ \"browser\": \"{}\", \"model\": {model}{find}{limit}{folder} }},",
             state.name,
             state.browser.word(),
         );

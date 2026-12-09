@@ -32,6 +32,7 @@
 //! look, without a restart.
 
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use nkb_app::keep_settings::SettingsMessage;
 use nkb_app::{
@@ -249,10 +250,76 @@ fn spoils_the_team_folder(said: &SettingsMessage) -> bool {
     }
 }
 
+/// A folder of pack files as a copy holds it, file by file: what the browser
+/// extension keeps of a folder the tester imported (`D209`). A page of the
+/// browser is handed a folder's files once, when the tester picks it, and
+/// cannot look at the folder again, so the copy stands where the folder
+/// stands for the program: the tester's own folder, read by the same rules.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct FolderCopy {
+    packs: Vec<(String, Result<String, SourceError>)>,
+    misnamed: Vec<String>,
+}
+
+impl FolderCopy {
+    /// A copy of a folder that held the pack files `packs` - each by its
+    /// identifier, with its text or why it could not be read - and the
+    /// `.toml` files `misnamed`, whose name is not a pack identifier. Kept in
+    /// alphabetical order, as a folder is listed, and each pack once: the
+    /// first of two files of one identifier is kept.
+    #[must_use]
+    pub fn new(
+        mut packs: Vec<(String, Result<String, SourceError>)>,
+        mut misnamed: Vec<String>,
+    ) -> Self {
+        packs.sort_by(|one, other| one.0.cmp(&other.0));
+        packs.dedup_by(|later, kept| later.0 == kept.0);
+        misnamed.sort();
+        Self { packs, misnamed }
+    }
+
+    /// The pack files, by identifier in alphabetical order, each with its
+    /// text or why it could not be read.
+    #[must_use]
+    pub fn packs(&self) -> &[(String, Result<String, SourceError>)] {
+        &self.packs
+    }
+
+    /// The `.toml` files whose name is not a pack identifier.
+    #[must_use]
+    pub fn misnamed(&self) -> &[String] {
+        &self.misnamed
+    }
+
+    fn read(&self, id: &str) -> Result<String, SourceError> {
+        self.packs
+            .binary_search_by(|(pack, _)| pack.as_str().cmp(id))
+            .map_or(Err(SourceError::NotFound), |at| self.packs[at].1.clone())
+    }
+
+    fn listing(&self) -> FolderListing {
+        FolderListing {
+            // A copy has no place on a disk: nothing is compared with it, as
+            // the team folder is never one beside a copy.
+            resolved: PathBuf::new(),
+            packs: self.packs.iter().map(|(id, _)| id.clone()).collect(),
+            misnamed: self.misnamed.clone(),
+        }
+    }
+}
+
+/// Where one folder's packs are read from: the folder on the disk, or a copy
+/// of it.
+#[derive(Debug, Clone)]
+enum Reader {
+    Disk(PackFolder),
+    Copy(Arc<FolderCopy>),
+}
+
 /// One folder as one snapshot found it.
 #[derive(Debug, Clone)]
 struct Layer {
-    folder: PackFolder,
+    reader: Reader,
     listing: FolderListing,
 }
 
@@ -263,13 +330,20 @@ impl Layer {
             .binary_search_by(|pack| pack.as_str().cmp(id))
             .is_ok()
     }
+
+    fn read(&self, id: &str) -> Result<String, SourceError> {
+        match &self.reader {
+            Reader::Disk(folder) => folder.read(id),
+            Reader::Copy(copy) => copy.read(id),
+        }
+    }
 }
 
 fn layer(folder: &Result<PackFolder, SourceSkipped>) -> Result<Layer, SourceSkipped> {
     let folder = folder.as_ref().map_err(|why| *why)?;
     let listing = folder.list()?;
     Ok(Layer {
-        folder: folder.clone(),
+        reader: Reader::Disk(folder.clone()),
         listing,
     })
 }
@@ -298,6 +372,23 @@ pub struct FolderCatalogue {
 }
 
 impl FolderCatalogue {
+    /// The built-in packs and, as the tester's own folder, the copy `own` -
+    /// what the browser extension reads packs from (`D209`). No team folder:
+    /// the extension imports one folder. With no copy, the built-in packs
+    /// alone, the own folder said to be not set.
+    #[must_use]
+    pub fn of_copy(own: Option<FolderCopy>) -> Self {
+        Self {
+            team: Err(SourceSkipped::NotSet),
+            own: own.map_or(Err(SourceSkipped::NotSet), |copy| {
+                Ok(Layer {
+                    listing: copy.listing(),
+                    reader: Reader::Copy(Arc::new(copy)),
+                })
+            }),
+        }
+    }
+
     /// What the folder of `source` held in this snapshot, for the pack folders
     /// window (`D175`) - `None` for the built-in packs, which have no folder.
     #[must_use]
@@ -428,7 +519,7 @@ impl PackCatalogue for FolderCatalogue {
 
 fn read_from(layer: &Result<Layer, SourceSkipped>, id: &str) -> Result<String, SourceError> {
     match layer {
-        Ok(layer) => layer.folder.read(id),
+        Ok(layer) => layer.read(id),
         // Unreachable: a source that was not read holds no pack to be found
         // in it. Said as a missing pack rather than trusted to never happen.
         Err(_) => Err(SourceError::NotFound),
@@ -764,6 +855,73 @@ mod tests {
         assert_eq!(
             coverage.misnamed,
             vec![(CatalogueSource::Own, String::from("Not A Pack.toml"))]
+        );
+    }
+
+    #[test]
+    fn a_copy_of_a_folder_is_read_as_the_own_folder_by_the_same_rules() {
+        let copy = FolderCopy::new(
+            vec![
+                (String::from("zeta"), Ok(String::from("zeta text"))),
+                (String::from("whitespace"), Err(SourceError::NotUtf8)),
+                (String::from("alpha"), Ok(String::from("alpha text"))),
+                (String::from("alpha"), Ok(String::from("a second alpha"))),
+            ],
+            vec![String::from("Not A Pack.toml")],
+        );
+        let catalogue = FolderCatalogue::of_copy(Some(copy));
+        let listed: Vec<(String, CatalogueSource)> = catalogue
+            .list()
+            .expect("a list")
+            .into_iter()
+            .map(|listed| (listed.id, listed.origin.source))
+            .collect();
+        // The built-in packs in their order, the overridden one in its place,
+        // then the copy's own packs alphabetically - as a folder on a disk.
+        assert_eq!(listed.len(), BUILT_IN_PACKS.len() + 2);
+        assert_eq!(
+            listed[listed.len() - 2..],
+            [
+                (String::from("alpha"), CatalogueSource::Own),
+                (String::from("zeta"), CatalogueSource::Own),
+            ]
+        );
+        let at = BUILT_IN_PACKS
+            .iter()
+            .position(|(id, _)| *id == "whitespace")
+            .expect("built in");
+        assert_eq!(
+            listed[at],
+            (String::from("whitespace"), CatalogueSource::Own)
+        );
+
+        // A pack of the copy that cannot be read is still the one in use:
+        // the built-in pack behind it is not taken instead (`D173`).
+        let broken = catalogue.find("whitespace").expect("held");
+        assert_eq!(broken.text, Err(SourceError::NotUtf8));
+        assert_eq!(broken.origin.overrides, vec![CatalogueSource::BuiltIn]);
+        assert_eq!(catalogue.read("alpha"), Ok(String::from("alpha text")));
+        assert_eq!(
+            catalogue.holds_of(CatalogueSource::Own),
+            Some(FolderHolds::Packs {
+                count: 3,
+                instead: 1,
+                misnamed: 1
+            })
+        );
+        assert_eq!(
+            catalogue.holds_of(CatalogueSource::Team),
+            Some(FolderHolds::Skipped(SourceSkipped::NotSet))
+        );
+
+        // No copy: the built-in packs alone, and the account says so.
+        let alone = FolderCatalogue::of_copy(None);
+        assert_eq!(alone.list().expect("a list").len(), BUILT_IN_PACKS.len());
+        assert!(
+            alone
+                .coverage()
+                .skipped
+                .contains(&(CatalogueSource::Own, SourceSkipped::NotSet))
         );
     }
 }

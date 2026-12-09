@@ -15,6 +15,7 @@ use nkb_core::calendar::Day;
 use nkb_core::hotkeys::HotkeyAction;
 use nkb_core::text::{SHOWN_EXPLANATION, SHOWN_NAME, shown_prose};
 
+use crate::imported::Packs;
 use crate::model::{
     Button, Choice, Fold, Last, Model, Next, NextValue, Pill, Report, Said, Tone, pieces,
 };
@@ -61,17 +62,18 @@ pub struct PanelState {
 /// The whole panel, but for the list of shortcuts, which is the browser's.
 pub fn model(
     settings: &Settings,
+    packs: &Packs,
     session: &Session,
     shortcuts: &Shortcuts,
     state: PanelState,
     today: Day,
 ) -> Model {
-    let held = held(settings, session.place.as_ref(), today);
+    let held = held(settings, packs.catalogue(), session.place.as_ref(), today);
     let advance = held.as_ref().map(|held| &held.advance);
     let mut said: Vec<Said> = held
         .as_ref()
-        .and_then(|held| held.gone.as_deref())
-        .map(|gone| Said::plain(pack_gone(gone)))
+        .and_then(|held| held.gone.as_ref())
+        .map(|(gone, broken)| Said::plain(pack_gone(gone, *broken)))
         .into_iter()
         .collect();
     said.extend(session.said.iter().cloned());
@@ -294,6 +296,11 @@ fn way_choice(way: Way) -> Choice {
 )]
 mod tests {
     use super::*;
+
+    /// The packs with no folder imported: the built-in ones.
+    fn no_copy() -> crate::imported::Packs {
+        crate::imported::Packs::read("")
+    }
     use crate::state::Place;
     use nkb_core::sequence::Position;
 
@@ -339,7 +346,7 @@ mod tests {
 
     /// How many values the pack of [`settings`] holds.
     fn total() -> usize {
-        held(&settings(), None, TODAY)
+        held(&settings(), no_copy().catalogue(), None, TODAY)
             .and_then(|held| held.advance.counter())
             .map(|(_, total)| total)
             .expect("a built-in pack")
@@ -349,6 +356,7 @@ mod tests {
     fn the_panel_names_the_pack_its_place_and_the_value_next() {
         let model = model(
             &settings(),
+            &no_copy(),
             &at(Position::Running {
                 done: 2,
                 total: total(),
@@ -388,6 +396,7 @@ mod tests {
     fn at_the_end_of_a_pack_the_band_says_so_and_holds_no_value() {
         let fresh = model(
             &settings(),
+            &no_copy(),
             &Session::default(),
             &browser_shortcuts(),
             PanelState::default(),
@@ -396,6 +405,7 @@ mod tests {
         let total = total();
         let end = model(
             &settings(),
+            &no_copy(),
             &at(Position::Exhausted {
                 total,
                 warned: false,
@@ -421,6 +431,7 @@ mod tests {
         );
         let end_set = model(
             &settings(),
+            &no_copy(),
             &at(Position::Exhausted {
                 total,
                 warned: false,
@@ -459,6 +470,7 @@ mod tests {
         };
         let model = model(
             &gone,
+            &no_copy(),
             &session,
             &browser_shortcuts(),
             PanelState::default(),
@@ -478,6 +490,7 @@ mod tests {
     fn the_model_is_json_the_view_reads() {
         let model = model(
             &settings(),
+            &no_copy(),
             &at(Position::Ready { total: 1 }),
             &browser_shortcuts(),
             PanelState {

@@ -1,15 +1,18 @@
-//! Turning a verdict into the lines a person reads.
+//! Turning a verdict of `nkb lint` into the lines a person reads.
 //!
 //! # Why the sentences live here and not next to the rules
 //!
 //! A rule carries a code, a severity and a status. It carries no words, because
 //! words belong to a surface and the same rule is reported by two of them. This
-//! module is the command line surface's half of that.
+//! module is the words of `nkb lint`: the command line prints them, and the
+//! browser extension shows them beside a pack it imported (`D209`), because a
+//! tester who imports a folder there may have no `nkb` to run.
 //!
 //! Every sentence below is reached through a key with exactly one value, and it
-//! will never get a second one: the command line speaks English only, while the
-//! graphical interface is the part that gets translated. The mechanism is shared,
-//! the key space is not.
+//! will never get a second one: `nkb lint` speaks English only, while the
+//! graphical interface is the part that gets translated. The extension shows
+//! the lines as `nkb lint` prints them, so a line found in one can be looked up
+//! in the other. The mechanism is shared, the key space is not.
 //!
 //! # What the shape of a line is for
 //!

@@ -23,11 +23,11 @@
 
 use std::cell::RefCell;
 
-use nkb_adapters::i18n::browser::{BrowserLabel, browser_label};
+use nkb_adapters::TomlPackFormat;
+use nkb_adapters::i18n::browser::{BrowserLabel, ImportLabel, browser_label, import_label};
 use nkb_adapters::i18n::{PacksLabel, packs_label, value_gone};
 use nkb_adapters::picker::{Badge, Chosen, PackChoices, PackPicker, Row, RowKind, Stance};
 use nkb_adapters::query::{BACKSPACE, KeyPress, Pressed};
-use nkb_adapters::{BuiltInCatalogue, TomlPackFormat};
 use nkb_app::browse_packs::list_packs;
 use nkb_app::{UpcomingValue, note_used};
 use nkb_core::boundary::Limit;
@@ -36,11 +36,12 @@ use nkb_core::hotkeys::HotkeyAction;
 use nkb_core::identity::ValueKey;
 use nkb_core::text::{SHOWN_NAME, shown_prose};
 
+use crate::imported::Packs;
 use crate::json;
 use crate::limit;
 use crate::model::Said;
 use crate::press::held;
-use crate::state::{Place, Session, Settings, Writer, limit_of, limit_words, records};
+use crate::state::{Kept, Place, Session, Settings, Writer, limit_of, limit_words, records};
 use crate::view::Shortcuts;
 
 const FINDING: &str = "nkb-finding 1";
@@ -103,19 +104,19 @@ thread_local! {
     /// 1 ms with the packs kept (measured 2026-12-07). So they are read once
     /// a day rather than at every key. The window itself is still built anew
     /// from its text each time.
-    static CHOICES: RefCell<Option<(Day, PackChoices)>> = const { RefCell::new(None) };
+    static CHOICES: RefCell<Option<(Day, Packs, PackChoices)>> = const { RefCell::new(None) };
 }
 
 /// The packs this extension carries, as the window offers them on `today`.
-fn choices(today: Day) -> PackChoices {
+fn choices(packs: &Packs, today: Day) -> PackChoices {
     CHOICES.with(|kept| {
         let mut kept = kept.borrow_mut();
         match kept.as_ref() {
-            Some((day, choices)) if *day == today => choices.clone(),
+            Some((day, read, choices)) if *day == today && read.same(packs) => choices.clone(),
             _ => {
                 let choices =
-                    PackChoices::of(list_packs(&BuiltInCatalogue::new(), &TomlPackFormat), today);
-                *kept = Some((today, choices.clone()));
+                    PackChoices::of(list_packs(packs.catalogue(), &TomlPackFormat), today);
+                *kept = Some((today, packs.clone(), choices.clone()));
                 choices
             }
         }
@@ -126,8 +127,13 @@ fn choices(today: Day) -> PackChoices {
 /// use with the value the next press types marked - or, while the values of a
 /// limit are in use, on the row of the length limit, which names it. That row
 /// offers the field's own limit where the window holds one.
-fn picker(settings: &Settings, session: &Session, finding: &Finding, today: Day) -> PackPicker {
-    let held = held(settings, session.place.as_ref(), today);
+fn picker(kept: &Kept, finding: &Finding, today: Day) -> PackPicker {
+    let Kept {
+        settings,
+        packs,
+        session,
+    } = kept;
+    let held = held(settings, packs.catalogue(), session.place.as_ref(), today);
     let made = held.as_ref().and_then(|held| held.made);
     let next = held
         .as_ref()
@@ -136,7 +142,7 @@ fn picker(settings: &Settings, session: &Session, finding: &Finding, today: Day)
             UpcomingValue::EndOfPack { .. } => None,
         });
     PackPicker::over(
-        choices(today),
+        choices(packs, today),
         held.as_ref()
             .filter(|held| held.made.is_none())
             .map(|held| held.pack.as_str()),
@@ -149,14 +155,8 @@ fn picker(settings: &Settings, session: &Session, finding: &Finding, today: Day)
 }
 
 /// What the panel draws of the window, as JSON text.
-pub fn model(
-    settings: &Settings,
-    session: &Session,
-    finding: &Finding,
-    shortcuts: &Shortcuts,
-    today: Day,
-) -> String {
-    let picker = picker(settings, session, finding, today)
+pub fn model(kept: &Kept, finding: &Finding, shortcuts: &Shortcuts, today: Day) -> String {
+    let picker = picker(kept, finding, today)
         .with_restart_key(shortcuts.of(HotkeyAction::RestartPack).map(str::to_owned));
     let selected = picker.selected();
     let drawn = picker.rows();
@@ -180,6 +180,14 @@ pub fn model(
     json::Object::new()
         .text("heading", packs_label(PacksLabel::Heading))
         .text("close", packs_label(PacksLabel::Close))
+        .raw(
+            "folder",
+            &json::Object::new()
+                .text("label", import_label(ImportLabel::Link))
+                .text("does", "folder-open")
+                .text("action", import_label(ImportLabel::LinkAction))
+                .close(),
+        )
         .text("current", packs_label(PacksLabel::InUse))
         .text("query", picker.query())
         .text("prompt", packs_label(PacksLabel::Search))
@@ -360,15 +368,8 @@ fn at(picker: &PackPicker, field: Option<Limit>) -> Finding {
 }
 
 /// A key pressed in the window.
-pub fn key(
-    settings: &Settings,
-    session: &Session,
-    finding: &Finding,
-    key: &str,
-    modifiers: &[String],
-    today: Day,
-) -> Acted {
-    let mut picker = picker(settings, session, finding, today);
+pub fn key(kept: &Kept, finding: &Finding, key: &str, modifiers: &[String], today: Day) -> Acted {
+    let mut picker = picker(kept, finding, today);
     match key_of(key, modifiers) {
         Key::Up => picker.previous(),
         Key::Down => picker.next(),
@@ -398,27 +399,15 @@ pub fn key(
 }
 
 /// A click on row `row` of the list as drawn.
-pub fn click(
-    settings: &Settings,
-    session: &Session,
-    finding: &Finding,
-    row: usize,
-    today: Day,
-) -> Acted {
-    let mut picker = picker(settings, session, finding, today);
+pub fn click(kept: &Kept, finding: &Finding, row: usize, today: Day) -> Acted {
+    let mut picker = picker(kept, finding, today);
     let chosen = picker.click(row);
     Acted::of(&picker, finding.field, chosen)
 }
 
 /// A click on the fold mark of row `row`: where the window stands after it.
-pub fn toggle(
-    settings: &Settings,
-    session: &Session,
-    finding: &Finding,
-    row: usize,
-    today: Day,
-) -> Finding {
-    let mut picker = picker(settings, session, finding, today);
+pub fn toggle(kept: &Kept, finding: &Finding, row: usize, today: Day) -> Finding {
+    let mut picker = picker(kept, finding, today);
     picker.toggle(row);
     at(&picker, finding.field)
 }
@@ -434,13 +423,14 @@ pub fn toggle(
 /// tester did not choose.
 pub fn choose(
     settings: Settings,
+    packs: &Packs,
     session: Session,
     pack: &str,
     value: Option<&str>,
     today: Day,
 ) -> (Settings, Session) {
     // Values made for a limit are no pack, whatever they are called.
-    let in_use = held(&settings, session.place.as_ref(), today)
+    let in_use = held(&settings, packs.catalogue(), session.place.as_ref(), today)
         .filter(|held| held.made.is_none())
         .map(|held| held.pack);
     let (mut settings, mut session) = if in_use.as_deref() == Some(pack) {
@@ -456,7 +446,7 @@ pub fn choose(
     let Some(value) = value else {
         return (settings, session);
     };
-    let Some(mut held) = held(&settings, session.place.as_ref(), today) else {
+    let Some(mut held) = held(&settings, packs.catalogue(), session.place.as_ref(), today) else {
         return (settings, session);
     };
     if held.advance.choose_next(value) {
@@ -489,6 +479,20 @@ pub fn choose(
 )]
 mod tests {
     use super::*;
+
+    /// The packs with no folder imported: the built-in ones.
+    fn no_copy() -> crate::imported::Packs {
+        crate::imported::Packs::read("")
+    }
+
+    /// The texts kept with no folder imported.
+    fn built_in(settings: &Settings, session: &Session) -> Kept {
+        Kept {
+            settings: settings.clone(),
+            packs: no_copy(),
+            session: session.clone(),
+        }
+    }
     use crate::fake_field::FakeField;
     use nkb_adapters::BUILT_IN_PACKS;
     use nkb_app::browse_packs::PackEntry;
@@ -503,8 +507,7 @@ mod tests {
     fn typed_once(settings: &Settings) -> Session {
         let field = FakeField::keeping_all();
         Session::read(&crate::press_with(
-            &settings.write(),
-            "",
+            (&settings.write(), "", ""),
             "next-value",
             &field,
             ("", ""),
@@ -515,7 +518,13 @@ mod tests {
     fn keys(settings: &Settings, session: &Session, pressed: &[&str]) -> Acted {
         let mut acted = Acted::stays(Finding::default(), false);
         for &one in pressed {
-            acted = key(settings, session, &acted.finding, one, &none(), TODAY);
+            acted = key(
+                &built_in(settings, session),
+                &acted.finding,
+                one,
+                &none(),
+                TODAY,
+            );
         }
         acted
     }
@@ -547,8 +556,7 @@ mod tests {
         let session = Session::default();
         for modifier in ["control", "meta"] {
             let pasted = key(
-                &settings,
-                &session,
+                &built_in(&settings, &session),
                 &Finding::default(),
                 "v",
                 &[modifier.to_owned()],
@@ -590,15 +598,33 @@ mod tests {
         let session = Session::default();
         // The row stands first: one row up from the pack in use, past its
         // heading.
-        let acted = key(&settings, &session, &finding, "ArrowUp", &none(), TODAY);
-        let acted = key(&settings, &session, &acted.finding, "Enter", &none(), TODAY);
+        let acted = key(
+            &built_in(&settings, &session),
+            &finding,
+            "ArrowUp",
+            &none(),
+            TODAY,
+        );
+        let acted = key(
+            &built_in(&settings, &session),
+            &acted.finding,
+            "Enter",
+            &none(),
+            TODAY,
+        );
         assert!(acted.close && acted.choice.is_none());
         assert_eq!(acted.limiting, Some(limit::opened(field)));
         assert!(acted.json().contains("\"limiting\":"), "{}", acted.json());
         // The field's limit stays with the window while it is open.
         assert_eq!(acted.finding.field, field);
         // Another key hands on no window.
-        let down = key(&settings, &session, &finding, "ArrowDown", &none(), TODAY);
+        let down = key(
+            &built_in(&settings, &session),
+            &finding,
+            "ArrowDown",
+            &none(),
+            TODAY,
+        );
         assert_eq!(down.limiting, None);
         assert!(!down.json().contains("limiting"));
     }
@@ -623,7 +649,14 @@ mod tests {
         assert!(acted.close);
 
         let (pack, value) = acted.choice.expect("a choice");
-        let (settings, left) = choose(settings, session, &pack, value.as_deref(), TODAY);
+        let (settings, left) = choose(
+            settings,
+            &no_copy(),
+            session,
+            &pack,
+            value.as_deref(),
+            TODAY,
+        );
         assert_eq!(settings.pack.as_deref(), Some(second));
         assert_eq!(
             settings.recent,
@@ -634,7 +667,8 @@ mod tests {
             "the value chosen is the first recent one (D106)"
         );
         assert!(left.last.is_none(), "the last value goes with its pack");
-        let held = held(&settings, left.place.as_ref(), TODAY).expect("a pack");
+        let held =
+            held(&settings, no_copy().catalogue(), left.place.as_ref(), TODAY).expect("a pack");
         assert!(matches!(
             held.advance.upcoming(),
             Some(UpcomingValue::Value { key, .. }) if key.value == wanted
@@ -643,7 +677,7 @@ mod tests {
 
     /// The id of value `index` (from 1) of a built-in pack.
     fn value_id(pack: &str, index: usize) -> String {
-        list_packs(&BuiltInCatalogue::new(), &TomlPackFormat)
+        list_packs(no_copy().catalogue(), &TomlPackFormat)
             .expect("the built-in catalogue lists")
             .entries
             .iter()
@@ -662,7 +696,12 @@ mod tests {
 
     /// The id of the value the next press types.
     fn next_id(settings: &Settings, session: &Session) -> Option<String> {
-        let held = held(settings, session.place.as_ref(), TODAY)?;
+        let held = held(
+            settings,
+            no_copy().catalogue(),
+            session.place.as_ref(),
+            TODAY,
+        )?;
         match held.advance.upcoming()? {
             UpcomingValue::Value { key, .. } => Some(key.value),
             UpcomingValue::EndOfPack { .. } => None,
@@ -676,7 +715,14 @@ mod tests {
         let pack = BUILT_IN_PACKS[0].0;
         let third = value_id(pack, 3);
         assert_eq!(next_id(&settings, &session), Some(value_id(pack, 2)));
-        let (kept, left) = choose(settings.clone(), session.clone(), pack, Some(&third), TODAY);
+        let (kept, left) = choose(
+            settings.clone(),
+            &no_copy(),
+            session.clone(),
+            pack,
+            Some(&third),
+            TODAY,
+        );
         assert_eq!(
             (&kept.pack, kept.way),
             (&settings.pack, settings.way),
@@ -693,13 +739,21 @@ mod tests {
         assert_eq!(next_id(&kept, &left), Some(third));
 
         // The restart row chooses the pack alone, which notes no value.
-        let (restarted, _) = choose(settings.clone(), session.clone(), pack, None, TODAY);
+        let (restarted, _) = choose(
+            settings.clone(),
+            &no_copy(),
+            session.clone(),
+            pack,
+            None,
+            TODAY,
+        );
         assert!(restarted.recent.is_empty());
 
         // A value the pack does not hold moves nothing, is said and is not
         // noted.
         let (unnoted, refused) = choose(
             settings,
+            &no_copy(),
             session.clone(),
             pack,
             Some("no-such-value"),
@@ -728,8 +782,7 @@ mod tests {
     #[test]
     fn the_model_names_the_window_its_rows_and_the_selected_one() {
         let model = model(
-            &Settings::default(),
-            &Session::default(),
+            &built_in(&Settings::default(), &Session::default()),
             &Finding::default(),
             &Shortcuts::from(&["restart-pack".to_owned()], &["Alt+Shift+0".to_owned()]),
             TODAY,
@@ -765,19 +818,28 @@ mod tests {
             ..Settings::default()
         };
         let shortcuts = Shortcuts::from(&[], &[]);
-        let draw =
-            |finding: &Finding| model(&settings, &Session::default(), finding, &shortcuts, TODAY);
+        let draw = |finding: &Finding| {
+            model(
+                &built_in(&settings, &Session::default()),
+                finding,
+                &shortcuts,
+                TODAY,
+            )
+        };
         let folded = draw(&Finding::default());
         assert_eq!(folded.matches("\"kind\":\"fold\"").count(), 1, "{folded}");
         assert!(folded.contains("\"fold\":false"), "{folded}");
-        let fold = picker(&settings, &Session::default(), &Finding::default(), TODAY)
-            .rows()
-            .iter()
-            .position(|row| row.kind == RowKind::Fold)
-            .expect("the fold row");
+        let fold = picker(
+            &built_in(&settings, &Session::default()),
+            &Finding::default(),
+            TODAY,
+        )
+        .rows()
+        .iter()
+        .position(|row| row.kind == RowKind::Fold)
+        .expect("the fold row");
         let opened = toggle(
-            &settings,
-            &Session::default(),
+            &built_in(&settings, &Session::default()),
             &Finding::default(),
             fold,
             TODAY,

@@ -293,7 +293,7 @@ pub fn catalogue_notes(coverage: &CatalogueCoverage, folders: &PackFolders) -> V
             .filter(|(from, _)| *from == source)
             .map(|(_, name)| name.as_str())
             .collect();
-        notes.extend(misnamed(source, &names));
+        notes.extend(misnamed_note(source, &names));
     }
     if let Ok(own) = folders.own() {
         notes.push(fill(
@@ -333,7 +333,10 @@ pub fn source_badge(origin: &PackOrigin) -> Option<&'static str> {
     }
 }
 
-fn misnamed(source: CatalogueSource, names: &[&str]) -> Option<String> {
+/// The note of the files of the folder of `source` whose name is not a pack
+/// name: none for none.
+#[must_use]
+pub fn misnamed_note(source: CatalogueSource, names: &[&str]) -> Option<String> {
     let note = match names.len() {
         0 => return None,
         1 => FolderNote::MisnamedOne,

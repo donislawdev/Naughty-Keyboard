@@ -9,11 +9,13 @@
 // nothing (measured in both browsers on 2026-12-02), so the panel walks the pack
 // and copies, and only a shortcut types.
 //
-// What the extension keeps is two texts the module writes and reads
-// (crates/nkb-web/src/state.rs). The settings - the pack, and how each value
-// meets the field - stay in the extension's storage. The session - the place in
-// the pack, the value that went out last with what the field kept, and what the
-// last press said - stays in the memory of this browser session only. It names
+// What the extension keeps is three texts the module writes and reads
+// (crates/nkb-web/src/state.rs and imported.rs). The settings - the pack, and
+// how each value meets the field - and the copy of a folder of the tester's own
+// packs, when one is imported, stay in the extension's storage. The session -
+// the place in the pack, the value that went out last with what the field
+// kept, and what the last press said - stays in the memory of this browser
+// session only. It names
 // the page a value went into by its address without query, fragment or
 // credentials, for the report block, and never holds what a field holds.
 
@@ -43,6 +45,7 @@ const DAY_MS = 86400000;
 // Where each text is kept, and under which key.
 const SETTINGS = "settings";
 const SESSION = "session";
+const PACKS = "packs";
 
 let module = null;
 
@@ -63,14 +66,34 @@ function today() {
   return Math.floor(Date.now() / DAY_MS);
 }
 
-/** The settings and the session as the extension keeps them: an empty text
- *  for one not kept yet, which the module reads as the defaults. */
+// The copy of the tester's folder, read once while the background runs: it
+// is the largest text the extension keeps, and only this file changes it.
+let packsRead = null;
+
+function packsKept() {
+  packsRead ??= ext.storage.local.get(PACKS).then((local) => local[PACKS] ?? "", (error) => {
+    packsRead = null;
+    throw error;
+  });
+  return packsRead;
+}
+
+/** The settings, the copy of the folder and the session as the extension
+ *  keeps them: an empty text for one not kept yet, which the module reads as
+ *  the defaults - and as no folder imported. */
 async function kept() {
-  const [local, session] = await Promise.all([
+  const [local, packs, session] = await Promise.all([
     ext.storage.local.get(SETTINGS),
+    packsKept(),
     ext.storage.session.get(SESSION),
   ]);
-  return { settings: local[SETTINGS] ?? "", session: session[SESSION] ?? "" };
+  return { settings: local[SETTINGS] ?? "", packs, session: session[SESSION] ?? "" };
+}
+
+/** The three texts as the module takes them: one array, in the order of
+ *  `texts` in crates/nkb-web/src/lib.rs. */
+function inOrder({ settings, packs, session }) {
+  return [settings, packs, session];
 }
 
 async function keepSession(session) {
@@ -189,15 +212,15 @@ async function inTab(tabId, func, args) {
  * the browser keeps from every extension (its own pages, the store) ends in
  * the refusal, and so does a page whose grant has gone.
  */
-async function typedIn(nkb, settings, session, action, tab) {
+async function typedIn(nkb, texts, action, tab) {
   const front = await pressedIn(tab);
   if (front?.id === undefined) {
-    return nkb.refused(session, "no-tab", "");
+    return nkb.refused(texts.session, "no-tab", "");
   }
   try {
     const address = front.url ?? (await ext.tabs.get(front.id)).url ?? "";
     const answer = await inTab(front.id, (...given) => globalThis.nkbField.press(...given),
-      [settings, session, action, pageOf(address), await browserNamed(), today()]);
+      [inOrder(texts), action, pageOf(address), await browserNamed(), today()]);
     if (typeof answer?.session === "string") {
       if (answer.typed === true) {
         typedTab = front.id;
@@ -205,9 +228,9 @@ async function typedIn(nkb, settings, session, action, tab) {
       }
       return answer.session;
     }
-    return nkb.refused(session, answer?.refused ?? "no-access", answer?.detail ?? "");
+    return nkb.refused(texts.session, answer?.refused ?? "no-access", answer?.detail ?? "");
   } catch (error) {
-    return nkb.refused(session, "no-access", String(error?.message ?? error));
+    return nkb.refused(texts.session, "no-access", String(error?.message ?? error));
   }
 }
 
@@ -318,9 +341,10 @@ async function toClipboard(text) {
  * page says of the field now: a page that checks a field when the focus leaves
  * it answers only then. Where the browser refuses, its words are said.
  */
-async function reportCopied(nkb, settings, session) {
-  const answered = await pageAnswered(nkb, await answeringTab(), session);
-  const said = nkb.press_in_panel(settings, answered, "copy-report", today());
+async function reportCopied(nkb, texts) {
+  const answered = await pageAnswered(nkb, await answeringTab(), texts.session);
+  const said = nkb.press_in_panel(inOrder({ ...texts, session: answered }), "copy-report",
+    today());
   const { os } = await ext.runtime.getPlatformInfo();
   const text = nkb.report_to_copy(answered, os);
   if (text === undefined) {
@@ -334,19 +358,19 @@ async function reportCopied(nkb, settings, session) {
  * What one press of the shortcut `action` leaves, from the tab `tab`: the
  * session, or the settings and the session of a step to another pack.
  */
-async function pressed(nkb, settings, session, action, tab) {
+async function pressed(nkb, texts, action, tab) {
   if (action === "copy-report") {
-    return reportCopied(nkb, settings, session);
+    return reportCopied(nkb, texts);
   }
   if (nkb.types_a_value(action)) {
-    return typedIn(nkb, settings, session, action, tab);
+    return typedIn(nkb, texts, action, tab);
   }
   // The pack is remembered, so a step changes the settings as well.
   if (nkb.steps_pack(action)) {
-    return JSON.parse(nkb.step_pack(settings, session, action, today()));
+    return JSON.parse(nkb.step_pack(inOrder(texts), action, today()));
   }
   // Walking the pack and starting it over need no page.
-  return nkb.press_in_panel(settings, session, action, today());
+  return nkb.press_in_panel(inOrder(texts), action, today());
 }
 
 // Every change of what the extension keeps, one after another - a press, the
@@ -366,9 +390,9 @@ function inTurn(task) {
 let busy = false;
 
 /**
- * Runs one press, `press(nkb, settings, session)`, and keeps what it leaves -
- * or says `action` came while the last press still ran, once that press has
- * kept what it left.
+ * Runs one press, `press(nkb, texts)` over the texts the extension keeps, and
+ * keeps what it leaves - or says `action` came while the last press still
+ * ran, once that press has kept what it left.
  */
 async function run(action, press) {
   const nkb = await loadModule();
@@ -382,8 +406,7 @@ async function run(action, press) {
   busy = true;
   try {
     await inTurn(async () => {
-      const { settings, session } = await kept();
-      await keepLeft(await press(nkb, settings, session));
+      await keepLeft(await press(nkb, await kept()));
     });
   } finally {
     busy = false;
@@ -517,25 +540,62 @@ function onCommand(command, tab) {
     openFind(tab);
     return;
   }
-  run(command, (nkb, settings, session) => pressed(nkb, settings, session, command, tab))
+  run(command, (nkb, texts) => pressed(nkb, texts, command, tab))
     .catch((error) => console.error("Naughty Keyboard:", error));
+}
+
+/**
+ * Keeps `after` as the copy of the tester's folder - an empty text forgets
+ * it - with the session it leaves: one that starts over where the pack in
+ * use, or the one the last value came from, reads otherwise now. In turn with
+ * the presses, so none types from a copy half kept. Answers the browser's
+ * words where it did not keep the copy - the storage is full - and then
+ * nothing changed.
+ */
+function copyKept(after) {
+  return inTurn(async () => {
+    const nkb = await loadModule();
+    const texts = await kept();
+    const left = nkb.session_after_import(inOrder(texts), after, today());
+    try {
+      if (after) {
+        await ext.storage.local.set({ [PACKS]: after });
+      } else {
+        await ext.storage.local.remove(PACKS);
+      }
+    } catch (error) {
+      packsRead = null;
+      return { failed: String(error?.message ?? error) };
+    }
+    packsRead = Promise.resolve(after);
+    if (left !== texts.session) {
+      await keepSession(left);
+    }
+    return {};
+  });
 }
 
 /**
  * What the side panel asks for: a press that walks the pack, a choice in
  * "Find a value", the request of its shortcut taken, the way each value meets
  * the field, a Copy the browser refused, what the page says now before the
- * report block is copied. The panel types nothing: its press of an action that
- * types says so. Answers only the last: the session with the page's answer.
+ * report block is copied, a folder of packs imported or forgotten. The panel
+ * types nothing: its press of an action that types says so. Answers what the
+ * page says, and what came of a change of the copy.
  */
 async function fromPanel(message) {
   if (message?.answer === true) {
     return { session: await answerKept(await answeringTab()) };
   }
+  if (typeof message?.import === "string") {
+    return copyKept(message.import);
+  }
+  if (message?.forget === true) {
+    return copyKept("");
+  }
   if (typeof message?.press === "string") {
     const action = message.press;
-    await run(action, (nkb, settings, session) =>
-      nkb.press_in_panel(settings, session, action, today()));
+    await run(action, (nkb, texts) => nkb.press_in_panel(inOrder(texts), action, today()));
     return;
   }
   // A choice runs as a press of the window's shortcut does: one that comes
@@ -544,16 +604,15 @@ async function fromPanel(message) {
   const choice = message?.choose;
   if (typeof choice?.pack === "string") {
     const value = typeof choice.value === "string" ? choice.value : "";
-    await run("open-packs", (nkb, settings, session) =>
-      JSON.parse(nkb.choose_value(settings, session, choice.pack, value, today())));
+    await run("open-packs", (nkb, texts) =>
+      JSON.parse(nkb.choose_value(inOrder(texts), choice.pack, value, today())));
     return;
   }
   // The length limit window's values put in use. Nothing is remembered: the
   // settings still name the pack, as the program's do (`D178`).
   if (typeof message?.limit === "string") {
     const limiting = message.limit;
-    await run("open-packs", (nkb, settings, session) =>
-      nkb.choose_limit(session, limiting, today()));
+    await run("open-packs", (nkb, { session }) => nkb.choose_limit(session, limiting, today()));
     return;
   }
   // The panel opened "Find a value" on the request of the shortcut.
@@ -598,8 +657,9 @@ ext.runtime.onMessage.addListener((message, sender, sendResponse) => {
     console.error("Naughty Keyboard:", error);
     return undefined;
   });
-  // Only the panel's question of what the page says waits for an answer.
-  if (message?.answer !== true) {
+  // Only the panel's question of what the page says, and a change of the
+  // copy, wait for an answer.
+  if (message?.answer !== true && typeof message?.import !== "string" && message?.forget !== true) {
     return false;
   }
   done.then((reply) => sendResponse(reply ?? {}));

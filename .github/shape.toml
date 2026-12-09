@@ -37,21 +37,22 @@ too-many-arguments-threshold = 7
 # emit left the band. Seven since 2026-11-11, when what nkb send says about a
 # number with no value became a function of its own and report_send left it.
 # Eight since 2026-11-28: the ceiling came down to 153 and the band with it,
-# onto report_send, which did not grow - the owner's choice. Three at seven
-# arguments since 2026-12-07, when the extension's press started taking the
-# browser's name for the report block: a function its scripts call takes each
-# fact as a plain value - the owner's choice.
+# onto report_send, which did not grow - the owner's choice. Two at seven
+# arguments since 2026-12-09, when the functions of the extension's module
+# that read all three texts it keeps started taking them as one array - the
+# owner's choice over a band of six, once the copy of a pack folder became
+# the third text.
 [clippy.near.product]
 too-many-lines-threshold = 8
 cognitive-complexity-threshold = 1
 excessive-nesting-threshold = 1
-too-many-arguments-threshold = 3
+too-many-arguments-threshold = 2
 
 [clippy.near.all]
 too-many-lines-threshold = 3
 cognitive-complexity-threshold = 2
 excessive-nesting-threshold = 1
-too-many-arguments-threshold = 3
+too-many-arguments-threshold = 2
 
 # The size of a file, in lines that hold code: a comment or a blank line is
 # free, a line inside a string is code. Clippy has no lint for it, so

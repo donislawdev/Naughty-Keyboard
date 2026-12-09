@@ -21,10 +21,13 @@
 //!
 //! # What the extension keeps, it keeps as text of this module
 //!
-//! The settings and the session (`state.rs`) are texts this module writes and
-//! reads. A script stores them where the browser keeps an extension's data and
-//! hands them back unread, so the form of what the extension remembers is
-//! decided here, in one place.
+//! The settings and the session (`state.rs`), and the copy of a folder of the
+//! tester's own packs (`imported.rs`), are texts this module writes and reads.
+//! A script stores them where the browser keeps an extension's data and hands
+//! them back unread, so the form of what the extension remembers is decided
+//! here, in one place. Where a function takes `packs`, it is that copy - an
+//! empty text for none - and the packs it offers are the built-in packs and
+//! the copy's, as the program offers its own and a folder's.
 //!
 //! # What this package must never do
 //!
@@ -42,8 +45,10 @@ mod answer;
 mod fake_field;
 mod field;
 mod find;
+mod folder;
 #[cfg(test)]
 mod gallery;
+mod imported;
 mod json;
 mod limit;
 mod model;
@@ -52,12 +57,12 @@ mod press;
 mod state;
 mod view;
 
+use nkb_adapters::TomlPackFormat;
 use nkb_adapters::boundary_text::EnglishBoundary;
 use nkb_adapters::i18n::browser::{field_refusal, said as message_said};
 use nkb_adapters::report_text::with_line_ends;
-use nkb_adapters::{BUILT_IN_PACKS, TomlPackFormat};
 use nkb_app::advance_sequence::{MADE_SET_ID, Message};
-use nkb_app::{MadeSet, PackFormat};
+use nkb_app::{MadeSet, PackCatalogue, PackFormat};
 use nkb_core::boundary::Limit;
 use nkb_core::calendar::Day;
 use nkb_core::hotkeys::HotkeyAction;
@@ -66,9 +71,10 @@ use wasm_bindgen::prelude::wasm_bindgen;
 pub use answer::PageAnswer;
 pub use field::PageField;
 use field::{Field, Typed, refusal_of};
+use imported::Packs;
 use nkb_adapters::i18n::browser::FieldRefusal;
 use press::Pressed;
-use state::{Session, Settings, Way};
+use state::{Kept, Session, Settings, Way};
 use view::{PanelState, Shortcuts};
 
 /// One typing into the page's field `field`, the way a press types, and what
@@ -94,28 +100,42 @@ fn day(today: i32) -> Day {
     Day::from_days_since_1970(i64::from(today))
 }
 
+/// The three texts the extension keeps, as its scripts hand them to every
+/// function here that reads all three: one array, `[settings, packs,
+/// session]` - the settings, the copy of the tester's folder and the session.
+/// A text the array does not hold reads as one not kept yet.
+fn texts(kept: &[String]) -> (&str, &str, &str) {
+    let part = |place: usize| kept.get(place).map_or("", String::as_str);
+    (part(0), part(1), part(2))
+}
+
+/// The three texts the extension keeps, read, from the array [`texts`] takes.
+fn kept_of(kept: &[String]) -> Kept {
+    let (settings, packs, session) = texts(kept);
+    Kept::read(settings, packs, session)
+}
+
 /// One press of the extension's shortcut `action` on a page, with the field
 /// the script found there: the session the press leaves.
 ///
-/// `settings` and `session` are the texts the extension keeps (`state.rs`),
+/// `kept` is the three texts the extension keeps, as `texts` reads them,
 /// `action` the name of the extension's command, which is the program's name
-/// of the action, `page` the origin and path of the page, as the background
-/// read them from the tab, and `browser` the browser and its major version as
-/// the background read them (`Firefox 161`), for the report block. A name this
-/// version does not know does nothing: the background sends only names the
-/// manifest gives it.
+/// of the action, and `at` the page and the browser, for the report block:
+/// the origin and path of the page, as the background read them from the
+/// tab, and the browser and its major version as the background read them
+/// (`Firefox 161`). A name this version does not know does nothing: the
+/// background sends only names the manifest gives it.
 #[wasm_bindgen]
 #[must_use]
 pub fn press(
-    settings: &str,
-    session: &str,
+    kept: Vec<String>,
     action: &str,
     field: &PageField,
-    page: &str,
-    browser: &str,
+    at: Vec<String>,
     today: i32,
 ) -> String {
-    press_with(settings, session, action, field, (page, browser), today)
+    let part = |place: usize| at.get(place).map_or("", String::as_str);
+    press_with(texts(&kept), action, field, (part(0), part(1)), today)
 }
 
 /// Whether the extension's shortcut `action` types a value into the page's
@@ -136,16 +156,24 @@ pub fn steps_pack(action: &str) -> bool {
     HotkeyAction::from_id(action).is_some_and(|action| packs::direction(action).is_some())
 }
 
-/// A press of "next pack" or "previous pack": the settings and the session it
-/// leaves, as JSON text holding the two texts as `settings` and `session`.
+/// A press of "next pack" or "previous pack" over the texts `kept`: the
+/// settings and the session it leaves, as JSON text holding the two texts as
+/// `settings` and `session`.
 /// The pack one step along the program's list opens from its first value and
 /// is remembered (`D120`). Another action leaves both as they were.
 #[wasm_bindgen]
 #[must_use]
-pub fn step_pack(settings: &str, session: &str, action: &str, today: i32) -> String {
+pub fn step_pack(kept: Vec<String>, action: &str, today: i32) -> String {
+    let (settings, packs, session) = texts(&kept);
     let (settings, session) = (Settings::read(settings), Session::read(session));
     let (settings, session) = match HotkeyAction::from_id(action).and_then(packs::direction) {
-        Some(direction) => packs::step(settings, session, direction, day(today)),
+        Some(direction) => packs::step(
+            settings,
+            &Packs::read(packs),
+            session,
+            direction,
+            day(today),
+        ),
         None => (settings, session),
     };
     json::Object::new()
@@ -158,19 +186,20 @@ pub fn step_pack(settings: &str, session: &str, action: &str, today: i32) -> Str
 /// it over. One that would type says the panel cannot reach a page.
 #[wasm_bindgen]
 #[must_use]
-pub fn press_in_panel(settings: &str, session: &str, action: &str, today: i32) -> String {
-    press_with(settings, session, action, &NoPage, ("", ""), today)
+pub fn press_in_panel(kept: Vec<String>, action: &str, today: i32) -> String {
+    press_with(texts(&kept), action, &NoPage, ("", ""), today)
 }
 
-/// `at` is the page and the browser, as [`press`] takes them.
+/// `kept` is the settings, the packs and the session, and `at` the page and
+/// the browser, as [`press`] takes them.
 fn press_with(
-    settings: &str,
-    session: &str,
+    kept: (&str, &str, &str),
     action: &str,
     field: &dyn Field,
     at: (&str, &str),
     today: i32,
 ) -> String {
+    let (settings, packs, session) = kept;
     let found = Session::read(session);
     let Some(action) = HotkeyAction::from_id(action) else {
         return found.write();
@@ -183,6 +212,7 @@ fn press_with(
             field,
             page: at.0,
             browser: at.1,
+            packs: &Packs::read(packs),
             today: day(today),
         },
     )
@@ -270,17 +300,18 @@ pub fn pressed_while_busy(session: &str, action: &str) -> String {
 #[wasm_bindgen]
 #[must_use]
 pub fn panel_model(
-    settings: &str,
-    session: &str,
+    kept: Vec<String>,
     names: Vec<String>,
     shortcuts: Vec<String>,
     open: Vec<String>,
     today: i32,
 ) -> String {
     let is_open = |fold: &str| open.iter().any(|name| name == fold);
+    let kept = kept_of(&kept);
     view::model(
-        &Settings::read(settings),
-        &Session::read(session),
+        &kept.settings,
+        &kept.packs,
+        &kept.session,
         &Shortcuts::from(&names, &shortcuts),
         PanelState {
             last: is_open("last"),
@@ -301,16 +332,14 @@ pub fn panel_model(
 #[wasm_bindgen]
 #[must_use]
 pub fn find_model(
-    settings: &str,
-    session: &str,
+    kept: Vec<String>,
     finding: &str,
     names: Vec<String>,
     shortcuts: Vec<String>,
     today: i32,
 ) -> String {
     find::model(
-        &Settings::read(settings),
-        &Session::read(session),
+        &kept_of(&kept),
         &find::read(finding),
         &Shortcuts::from(&names, &shortcuts),
         day(today),
@@ -325,16 +354,14 @@ pub fn find_model(
 #[wasm_bindgen]
 #[must_use]
 pub fn find_key(
-    settings: &str,
-    session: &str,
+    kept: Vec<String>,
     finding: &str,
     key: &str,
     modifiers: Vec<String>,
     today: i32,
 ) -> String {
     find::key(
-        &Settings::read(settings),
-        &Session::read(session),
+        &kept_of(&kept),
         &find::read(finding),
         key,
         &modifiers,
@@ -347,10 +374,9 @@ pub fn find_key(
 /// them: JSON text as [`find_key`] gives it.
 #[wasm_bindgen]
 #[must_use]
-pub fn find_click(settings: &str, session: &str, finding: &str, row: u32, today: i32) -> String {
+pub fn find_click(kept: Vec<String>, finding: &str, row: u32, today: i32) -> String {
     find::click(
-        &Settings::read(settings),
-        &Session::read(session),
+        &kept_of(&kept),
         &find::read(finding),
         usize::try_from(row).unwrap_or(usize::MAX),
         day(today),
@@ -361,10 +387,9 @@ pub fn find_click(settings: &str, session: &str, finding: &str, row: u32, today:
 /// A click on the fold mark of row `row` of "Find a value": the text to keep.
 #[wasm_bindgen]
 #[must_use]
-pub fn find_toggle(settings: &str, session: &str, finding: &str, row: u32, today: i32) -> String {
+pub fn find_toggle(kept: Vec<String>, finding: &str, row: u32, today: i32) -> String {
     find::write(&find::toggle(
-        &Settings::read(settings),
-        &Session::read(session),
+        &kept_of(&kept),
         &find::read(finding),
         usize::try_from(row).unwrap_or(usize::MAX),
         day(today),
@@ -464,10 +489,16 @@ pub fn choose_limit(session: &str, limiting: &str, today: i32) -> String {
 /// one the next press types - as a choice in the program's window does.
 #[wasm_bindgen]
 #[must_use]
-pub fn choose_value(settings: &str, session: &str, pack: &str, value: &str, today: i32) -> String {
+pub fn choose_value(kept: Vec<String>, pack: &str, value: &str, today: i32) -> String {
+    let Kept {
+        settings,
+        packs,
+        session,
+    } = kept_of(&kept);
     let (settings, session) = find::choose(
-        Settings::read(settings),
-        Session::read(session),
+        settings,
+        &packs,
+        session,
         pack,
         Some(value).filter(|value| !value.is_empty()),
         day(today),
@@ -476,6 +507,67 @@ pub fn choose_value(settings: &str, session: &str, pack: &str, value: &str, toda
         .text("settings", &settings.write())
         .text("session", &session.write())
         .close()
+}
+
+/// The pack folder window as JSON for its view: where the copy `packs` comes
+/// from, and what `nkb lint` says of each of its packs that has something to
+/// say.
+#[wasm_bindgen]
+#[must_use]
+pub fn folder_model(packs: &str) -> String {
+    folder::model(&Packs::read(packs))
+}
+
+/// The files of the folder the tester picked to read: `paths` is each file's
+/// place inside the folder, the folder's name first, as the browser gives it
+/// (`webkitRelativePath`), and `sizes` their sizes in bytes. JSON text: `read`,
+/// the places among `paths` of the files to read, in that order - or `said`
+/// and `fault`, why the folder is not imported at all.
+#[wasm_bindgen]
+#[must_use]
+pub fn import_plan(paths: Vec<String>, sizes: Vec<f64>) -> String {
+    folder::planned(&paths, &sizes)
+}
+
+/// The copy of the folder [`import_plan`] read, from the bytes of the files
+/// it named: `bytes` holds them one after another, each as long as `lengths`
+/// says, and a file the browser would not read has the length 4294967295 and
+/// no bytes. JSON text: `packs`, the text to keep, and `folder` - or `said`
+/// and `fault`.
+#[wasm_bindgen]
+#[must_use]
+pub fn import_copy(
+    paths: Vec<String>,
+    sizes: Vec<f64>,
+    bytes: Vec<u8>,
+    lengths: Vec<u32>,
+    today: i32,
+) -> String {
+    folder::copied(&paths, &sizes, &bytes, &lengths, day(today))
+}
+
+/// What the pack folder window says of a change of the copy, by its word -
+/// `imported`, `forgotten`, or `not-kept` and `not-forgotten` with the
+/// browser's `reason` - as JSON text with `said` and `fault`.
+#[wasm_bindgen]
+#[must_use]
+pub fn folder_news(word: &str, folder: &str, reason: &str) -> String {
+    folder::news(word, folder, reason)
+}
+
+/// The session the change of the copy from the one `kept` holds to `after`
+/// leaves - the text `after` is empty where the copy is forgotten. It starts
+/// over where the pack in use, or the one the last value came from, reads
+/// otherwise.
+#[wasm_bindgen]
+#[must_use]
+pub fn session_after_import(kept: Vec<String>, after: &str, today: i32) -> String {
+    let Kept {
+        settings,
+        packs,
+        session,
+    } = kept_of(&kept);
+    folder::session_after(&settings, session, &packs, &Packs::read(after), day(today)).write()
 }
 
 /// The settings with the way each value meets the field changed to `way`, a
@@ -494,39 +586,47 @@ pub fn settings_with_way(settings: &str, way: &str) -> String {
 /// The text of the value `reference` names, `pack/value`, on `today`: what
 /// the Copy button beside the next value copies. A value of the set made for
 /// the limit `session` walks is made from that limit. Nothing for a value
-/// this extension does not carry.
+/// the packs do not hold.
 #[wasm_bindgen]
 #[must_use]
-pub fn value_text(session: &str, reference: &str, today: i32) -> Option<String> {
+pub fn value_text(packs: &str, session: &str, reference: &str, today: i32) -> Option<String> {
     let (pack, value) = reference.split_once('/')?;
     let made = Session::read(session).place.and_then(|place| place.made);
-    text_of(pack, value, made, day(today))
+    text_of(&Packs::read(packs), (pack, None, value), made, day(today))
 }
 
 /// The text of the value that went out last, as it went out: a value of type
-/// `next-date` gives the date of that day, not today's.
+/// `next-date` gives the date of that day, not today's. Nothing where the
+/// pack it came from is not at the version it went out of any more.
 #[wasm_bindgen]
 #[must_use]
-pub fn last_value_text(session: &str) -> Option<String> {
+pub fn last_value_text(packs: &str, session: &str) -> Option<String> {
     let last = Session::read(session).last?;
     text_of(
-        &last.pack,
-        &last.value,
+        &Packs::read(packs),
+        (&last.pack, Some(&last.version), &last.value),
         last.made,
         Day::from_days_since_1970(last.day),
     )
 }
 
-/// The text of `value` of the pack `pack` on the day `on`: of the set made for
-/// `made` where that is the pack named, else of a pack the extension carries.
-fn text_of(pack: &str, value: &str, made: Option<Limit>, on: Day) -> Option<String> {
+/// The text on the day `on` of the value `named` names: its pack, the
+/// version that pack must be at, if it must, and the value. Of the set made
+/// for `made` where that is the pack named, else of the pack of `packs`.
+fn text_of(
+    packs: &Packs,
+    named: (&str, Option<&str>, &str),
+    made: Option<Limit>,
+    on: Day,
+) -> Option<String> {
+    let (pack, version, value) = named;
     let parsed = match made {
         Some(limit) if pack == MADE_SET_ID => MadeSet::new(limit, &EnglishBoundary).pack().clone(),
-        _ => {
-            let (_, text) = BUILT_IN_PACKS.iter().find(|(id, _)| *id == pack)?;
-            TomlPackFormat.parse(text)?
-        }
+        _ => TomlPackFormat.parse(&packs.catalogue().find(pack)?.text.ok()?)?,
     };
+    if version.is_some_and(|version| version != parsed.version) {
+        return None;
+    }
     let value = parsed
         .values
         .iter()
@@ -542,6 +642,7 @@ fn text_of(pack: &str, value: &str, made: Option<Limit>, on: Day) -> Option<Stri
 )]
 mod tests {
     use super::*;
+    use nkb_adapters::BUILT_IN_PACKS;
     use nkb_core::value::Definition;
 
     /// A built-in pack, parsed.
@@ -567,7 +668,7 @@ mod tests {
         // `whitespace` opens with `Kowalski` and an escaped space after it: the
         // escape is the format's, the space is what types.
         assert_eq!(
-            value_text("", &reference("whitespace", 0), A_DAY).as_deref(),
+            value_text("", "", &reference("whitespace", 0), A_DAY).as_deref(),
             Some("Kowalski ")
         );
     }
@@ -577,12 +678,12 @@ mod tests {
         let real = reference("whitespace", 0);
         let (_, value) = real.split_once('/').expect("a reference has a slash");
         assert_eq!(
-            value_text("", &format!("no-such-pack/{value}"), A_DAY),
+            value_text("", "", &format!("no-such-pack/{value}"), A_DAY),
             None
         );
-        assert_eq!(value_text("", "whitespace/no-such-value", A_DAY), None);
-        assert_eq!(value_text("", "whitespace", A_DAY), None);
-        assert!(value_text("", &real, A_DAY).is_some());
+        assert_eq!(value_text("", "", "whitespace/no-such-value", A_DAY), None);
+        assert_eq!(value_text("", "", "whitespace", A_DAY), None);
+        assert!(value_text("", "", &real, A_DAY).is_some());
     }
 
     #[test]
@@ -597,7 +698,7 @@ mod tests {
             assert!(!values.is_empty(), "{pack} gave no values");
             for value in &values {
                 assert!(
-                    value_text("", &format!("{pack}/{}", value.id), A_DAY).is_some(),
+                    value_text("", "", &format!("{pack}/{}", value.id), A_DAY).is_some(),
                     "{pack}/{} did not build",
                     value.id
                 );
@@ -613,7 +714,7 @@ mod tests {
             pack: Some(BUILT_IN_PACKS[1].0.to_owned()),
             ..Settings::read("")
         };
-        let stepped = step_pack("", "", "next-pack", A_DAY);
+        let stepped = step_pack(Vec::new(), "next-pack", A_DAY);
         assert_eq!(
             stepped,
             json::Object::new()
@@ -621,7 +722,7 @@ mod tests {
                 .text("session", &Session::default().write())
                 .close()
         );
-        let unchanged = step_pack("", "", "next-value", A_DAY);
+        let unchanged = step_pack(Vec::new(), "next-value", A_DAY);
         assert_eq!(
             unchanged,
             json::Object::new()
@@ -639,8 +740,8 @@ mod tests {
             .position(|v| matches!(v.definition, Definition::NextDate(_)))
             .expect("time-zones holds a next-date value");
         let value = reference("time-zones", index);
-        let now = value_text("", &value, A_DAY);
-        let next_year = value_text("", &value, A_DAY + 366);
+        let now = value_text("", "", &value, A_DAY);
+        let next_year = value_text("", "", &value, A_DAY + 366);
         assert!(now.is_some());
         assert_ne!(now, next_year, "a date a year later stayed the same");
     }

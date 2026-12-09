@@ -28,6 +28,7 @@ use nkb_core::boundary::{Limit, Unit};
 use nkb_core::calendar::Day;
 
 use crate::find::{Key, key_of};
+use crate::imported::Packs;
 use crate::json;
 use crate::press::held;
 use crate::state::{Place, Session, Settings, records};
@@ -290,7 +291,9 @@ pub fn choose(session: Session, text: &str, today: Day) -> Session {
         position: nkb_core::sequence::Position::NoPack,
         made: Some(limit),
     };
-    let Some(mut held) = held(&Settings::default(), Some(&made), today) else {
+    // Values made for a limit read no pack, so the built-in packs will do.
+    let none = Packs::read("");
+    let Some(mut held) = held(&Settings::default(), none.catalogue(), Some(&made), today) else {
         return session;
     };
     if let Some(start) = start {
@@ -447,11 +450,11 @@ mod tests {
         let text = session.write();
         let reference = format!("{MADE_SET_ID}/{third}");
         assert_eq!(
-            crate::value_text(&text, &reference, TODAY),
+            crate::value_text("", &text, &reference, TODAY),
             Some(values[2].materialise())
         );
         assert_eq!(
-            crate::value_text("", &reference, TODAY),
+            crate::value_text("", "", &reference, TODAY),
             None,
             "no limit, no value"
         );
@@ -459,7 +462,13 @@ mod tests {
         // The next press types the value chosen to start from.
         let field = FakeField::keeping_all();
         let settings = Settings::default().write();
-        let after = crate::press_with(&settings, &text, "next-value", &field, ("", ""), TODAY);
+        let after = crate::press_with(
+            (&settings, "", &text),
+            "next-value",
+            &field,
+            ("", ""),
+            TODAY,
+        );
         assert_eq!(field.texts(), [values[2].materialise()]);
         let left = Session::read(&after);
         assert_eq!(
@@ -477,12 +486,13 @@ mod tests {
             last.shown.pills
         );
         assert_eq!(
-            crate::last_value_text(&after),
+            crate::last_value_text("", &after),
             Some(values[2].materialise())
         );
 
         // A step to another pack leaves the values for the first pack.
-        let stepped: String = crate::step_pack(&settings, &after, "next-pack", TODAY);
+        let kept = vec![settings.clone(), String::new(), after.clone()];
+        let stepped: String = crate::step_pack(kept, "next-pack", TODAY);
         assert!(
             stepped.contains(nkb_adapters::BUILT_IN_PACKS[0].0),
             "{stepped}"
@@ -490,6 +500,7 @@ mod tests {
         // A choice of a pack does too.
         let (_, chosen) = crate::find::choose(
             Settings::default(),
+            &crate::imported::Packs::read(""),
             left,
             nkb_adapters::BUILT_IN_PACKS[1].0,
             None,

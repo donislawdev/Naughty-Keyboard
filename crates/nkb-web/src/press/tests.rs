@@ -1,6 +1,7 @@
 use super::*;
 use crate::fake_field::FakeField;
 use crate::field::{About, Declared};
+use nkb_adapters::BUILT_IN_PACKS;
 use nkb_core::sequence::Position;
 
 /// 2026-12-03.
@@ -27,6 +28,7 @@ fn press_in_way(field: &FakeField, action: HotkeyAction, session: Session, way: 
             field,
             page: "a.example/form",
             browser: "Firefox 161",
+            packs: &Packs::read(""),
             today: TODAY,
         },
     )
@@ -309,6 +311,7 @@ fn total_of(pack: &str) -> usize {
             way: Way::Replace,
             ..Settings::default()
         },
+        Packs::read("").catalogue(),
         None,
         TODAY,
     )
@@ -346,6 +349,7 @@ fn the_way_of_each_value_reaches_the_field() {
             field: &field,
             page: "",
             browser: "",
+            packs: &Packs::read(""),
             today: TODAY,
         },
     );
@@ -455,10 +459,59 @@ fn a_pack_this_extension_does_not_carry_gives_way_to_the_first() {
         way: Way::Replace,
         ..Settings::default()
     };
-    let held = held(&settings, None, TODAY).expect("the first pack");
-    assert_eq!(held.gone.as_deref(), Some("no-such-pack"));
+    let none = Packs::read("");
+    let held = held(&settings, none.catalogue(), None, TODAY).expect("the first pack");
+    assert_eq!(held.gone, Some(("no-such-pack".to_owned(), false)));
     assert_eq!(
         Some(held.pack.as_str()),
         BUILT_IN_PACKS.first().map(|(id, _)| *id)
     );
+}
+
+/// The text of a copy of a folder `mine` holding the pack files `files`,
+/// each by its identifier and its text.
+fn copy_of(files: &[(&str, &str)]) -> String {
+    let paths: Vec<String> = files
+        .iter()
+        .map(|(id, _)| format!("mine/{id}.toml"))
+        .collect();
+    let sizes: Vec<f64> = files.iter().map(|(_, text)| text.len() as f64).collect();
+    let bytes: Vec<u8> = files.iter().flat_map(|(_, text)| text.bytes()).collect();
+    let lengths: Vec<u32> = files
+        .iter()
+        .map(|(_, text)| u32::try_from(text.len()).expect("a short text"))
+        .collect();
+    crate::imported::copy(&paths, &sizes, &bytes, &lengths, TODAY)
+        .expect("imported")
+        .write()
+}
+
+#[test]
+fn an_imported_pack_is_typed_and_one_that_does_not_load_is_said() {
+    let (_, whitespace) = BUILT_IN_PACKS[0];
+    let mine = whitespace.replacen(&format!("\"{}\"", BUILT_IN_PACKS[0].0), "\"mine\"", 1);
+    assert_ne!(mine, whitespace, "the first pack names its id");
+    let packs = Packs::read(&copy_of(&[("mine", &mine)]));
+    let settings = Settings {
+        pack: Some("mine".to_owned()),
+        ..Settings::default()
+    };
+    let chosen = held(&settings, packs.catalogue(), None, TODAY).expect("a pack");
+    assert_eq!(chosen.pack, "mine");
+    assert_eq!(chosen.gone, None);
+
+    // The same pack, broken: the first pack stands in, and the panel says
+    // the pack is there and does not load.
+    let broken = Packs::read(&copy_of(&[("mine", "[pack]\n")]));
+    let chosen = held(&settings, broken.catalogue(), None, TODAY).expect("a pack");
+    assert_eq!(chosen.gone, Some(("mine".to_owned(), true)));
+    assert_eq!(chosen.pack, BUILT_IN_PACKS[0].0);
+
+    // A broken copy of the first pack: it is the first pack, it does not
+    // load, and the built-in one behind it is not taken (`D173`).
+    let first = BUILT_IN_PACKS[0].0;
+    let shadowed = Packs::read(&copy_of(&[(first, "[pack]\n")]));
+    let chosen = held(&Settings::default(), shadowed.catalogue(), None, TODAY).expect("a pack");
+    assert_eq!(chosen.gone, Some((first.to_owned(), true)));
+    assert_eq!(chosen.pack, BUILT_IN_PACKS[1].0);
 }

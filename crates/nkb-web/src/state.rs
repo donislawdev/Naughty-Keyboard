@@ -33,6 +33,7 @@ use nkb_core::boundary::{Limit, Unit};
 use nkb_core::identity::ValueKey;
 use nkb_core::sequence::Position;
 
+use crate::imported::Packs;
 use crate::model::{KeptShown, Piece, Pill, Said, SentValue, Tone};
 
 const SETTINGS: &str = "nkb-settings 1";
@@ -142,6 +143,28 @@ pub struct LastSent {
     pub made: Option<Limit>,
     pub shown: SentValue,
     pub report: String,
+}
+
+/// The three texts the extension keeps, read: the settings, the copy of the
+/// tester's folder and the session - what the panel's windows stand on.
+#[derive(Debug, Clone)]
+pub struct Kept {
+    pub settings: Settings,
+    pub packs: Packs,
+    pub session: Session,
+}
+
+impl Kept {
+    /// Reads the texts as the extension keeps them, an empty one as the
+    /// defaults - and the copy as no folder imported.
+    #[must_use]
+    pub fn read(settings: &str, packs: &str, session: &str) -> Self {
+        Self {
+            settings: Settings::read(settings),
+            packs: Packs::read(packs),
+            session: Session::read(session),
+        }
+    }
 }
 
 /// What this browser session holds between two presses.

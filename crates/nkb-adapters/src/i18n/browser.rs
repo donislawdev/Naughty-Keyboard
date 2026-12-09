@@ -31,9 +31,14 @@ use nkb_core::hotkeys::{Bindings, Convention, HotkeyAction};
 use nkb_core::kept::{Cut, Kept};
 
 mod checks;
+mod folder;
 mod page;
 
 pub use checks::{Check, fails};
+pub use folder::{
+    ImportLabel, ImportNews, PackNote, folder_from, import_label, import_news, more_lines,
+    pack_note,
+};
 pub use page::{Invalid, PageSaid, in_seconds, page_note};
 
 /// A word or a sentence of the panel that the program does not have.
@@ -126,8 +131,12 @@ pub enum BrowserLabel {
     CounterKept,
     ReportFailed,
     CopyFailed,
-    /// The pack the panel remembers is not in this version of the extension.
+    /// The pack the panel remembers is not offered any more: not in this
+    /// version of the extension, nor in the folder imported now.
     PackGone,
+    /// The pack the panel remembers is in the imported folder and does not
+    /// load there.
+    PackBroken,
     /// The empty query line of "Find a value" while the keyboard is
     /// elsewhere: Firefox opens its sidebar on the window and leaves the
     /// keyboard in the page, and one click on the window brings it over.
@@ -224,7 +233,10 @@ pub(super) fn pattern_browser_label(label: BrowserLabel) -> &'static str {
         BrowserLabel::ReportFailed => "The report block was not copied: {detail}.",
         BrowserLabel::CopyFailed => "The value was not copied: {detail}.",
         BrowserLabel::PackGone => {
-            "The pack \"{id}\" is not in this version of the extension, so the first pack is in use."
+            "The pack \"{id}\" is not offered any more, so the first pack is in use."
+        }
+        BrowserLabel::PackBroken => {
+            "Your pack \"{id}\" does not load, so another pack is in use. The pack folder window of \"Find a value\" says why."
         }
         BrowserLabel::ClickToType => "Click here to type",
     }
@@ -565,11 +577,16 @@ pub fn no_value_yet(shortcut: Option<&str>) -> String {
     }
 }
 
-/// The pack the panel remembered is not in this version of the extension.
+/// The pack the panel remembered is not offered, or - `broken` - is in the
+/// imported folder and does not load there.
 #[must_use]
-pub fn pack_gone(id: &str) -> String {
+pub fn pack_gone(id: &str, broken: bool) -> String {
     fill(
-        pattern_browser_label(BrowserLabel::PackGone),
+        pattern_browser_label(if broken {
+            BrowserLabel::PackBroken
+        } else {
+            BrowserLabel::PackGone
+        }),
         &[("id", &page_text(id))],
     )
 }
@@ -642,7 +659,8 @@ mod tests {
             repeat_line(1, "Alt+Shift+R"),
             no_value_yet(Some("Alt+Shift+N")),
             no_value_yet(None),
-            pack_gone("gone"),
+            pack_gone("gone", false),
+            pack_gone("gone", true),
             kept_sentence(&cut("abc", "ab", Some(2))),
             kept_sentence(&cut("abc", "ab", None)),
         ];

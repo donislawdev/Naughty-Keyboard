@@ -13,8 +13,7 @@ use crate::state::{Session, Settings, Way};
 
 fn press(settings: &str, session: &str, action: HotkeyAction, field: &FakeField) -> String {
     crate::press_with(
-        settings,
-        session,
+        (settings, "", session),
         action.id(),
         field,
         (PAGE, BROWSER),
@@ -40,12 +39,115 @@ fn state(
         name,
         browser,
         settings: settings.to_owned(),
+        packs: String::new(),
         session: session.to_owned(),
         open,
         shows,
         find: None,
         limit: None,
+        folder: None,
     }
+}
+
+/// The copy of a folder `team-packs` holding `files`, each by its name and
+/// its text, as the panel's import makes it.
+fn copy_of(files: &[(&str, &str)]) -> String {
+    let paths: Vec<String> = files
+        .iter()
+        .map(|(name, _)| format!("team-packs/{name}"))
+        .collect();
+    let sizes: Vec<f64> = files.iter().map(|(_, text)| text.len() as f64).collect();
+    let read = crate::imported::plan(&paths, &sizes).expect("a plan").read;
+    let bytes: Vec<u8> = read.iter().flat_map(|at| files[*at].1.bytes()).collect();
+    let lengths: Vec<u32> = read
+        .iter()
+        .map(|at| u32::try_from(files[*at].1.len()).expect("a short text"))
+        .collect();
+    crate::imported::copy(&paths, &sizes, &bytes, &lengths, crate::day(TODAY))
+        .expect("imported")
+        .write()
+}
+
+/// A folder of the tester's packs: one of their own, one that takes the
+/// place of the built-in `whitespace` and does not load, and a file named
+/// in a way no pack is.
+fn team_packs() -> String {
+    let (_, whitespace) = nkb_adapters::BUILT_IN_PACKS[0];
+    let names = whitespace
+        .replacen("\"whitespace\"", "\"checkout-names\"", 1)
+        .replacen("\"Whitespace\"", "\"Checkout names\"", 1);
+    copy_of(&[
+        ("checkout-names.toml", &names),
+        (
+            "whitespace.toml",
+            "format = 1\n\n[pack]\nid = \"whitespace\"\n",
+        ),
+        ("Release notes.toml", ""),
+    ])
+}
+
+/// A state with the pack folder window open over "Find a value", over the
+/// copy `packs`, saying `news` - the module's JSON of what came of the last
+/// click, or `null`.
+fn folder(name: &'static str, packs: &str, news: &str, shows: &'static str) -> State {
+    State {
+        packs: packs.to_owned(),
+        find: Some(String::new()),
+        folder: Some(news.to_owned()),
+        ..state(name, Browser::Chrome, ("", ""), &[], shows)
+    }
+}
+
+/// The states of the tester's own packs: the window that imports them, and
+/// the panel and "Find a value" with them imported.
+fn own_packs() -> [State; 5] {
+    let packs = team_packs();
+    let mine = Settings {
+        pack: Some("checkout-names".to_owned()),
+        way: Way::Replace,
+        ..Settings::default()
+    }
+    .write();
+    [
+        folder("folder-none", "", "null", "No folder is imported"),
+        folder(
+            "folder-imported",
+            &packs,
+            &crate::folder_news("imported", "team-packs", ""),
+            "whitespace, does not load",
+        ),
+        folder(
+            "folder-refused",
+            "",
+            &crate::import_plan(
+                (0..=nkb_adapters::pack_folder::FOLDER_FILES_LIMIT)
+                    .map(|at| format!("downloads/pack-{at}.toml"))
+                    .collect(),
+                vec![1.0; nkb_adapters::pack_folder::FOLDER_FILES_LIMIT + 1],
+            ),
+            "Is it the right folder?",
+        ),
+        State {
+            packs: packs.clone(),
+            ..state(
+                "own-pack-in-use",
+                Browser::Firefox,
+                (&mine, ""),
+                &[],
+                "Checkout names",
+            )
+        },
+        State {
+            packs,
+            ..state(
+                "own-pack-broken",
+                Browser::Firefox,
+                ("", ""),
+                &[],
+                "does not load, so another pack is in use",
+            )
+        },
+    ]
 }
 
 /// A state with "Find a value" open over the panel, after `keys` pressed in it,
@@ -57,11 +159,11 @@ fn finding(
     keys: &[&str],
     shows: &'static str,
 ) -> State {
-    let (kept, now) = (Settings::read(settings), Session::read(session));
+    let kept = crate::state::Kept::read(settings, "", session);
     let finding = keys
         .iter()
         .fold(crate::find::Finding::default(), |finding, key| {
-            crate::find::key(&kept, &now, &finding, key, &[], crate::day(TODAY)).finding
+            crate::find::key(&kept, &finding, key, &[], crate::day(TODAY)).finding
         });
     State {
         find: Some(crate::find::write(&finding)),
@@ -221,7 +323,11 @@ pub(super) fn states() -> Vec<State> {
         ..Settings::default()
     }
     .write();
-    let copied = crate::press_in_panel(fresh, &first, "copy-report", TODAY);
+    let copied = crate::press_in_panel(
+        vec![fresh.to_owned(), String::new(), first.clone()],
+        "copy-report",
+        TODAY,
+    );
     let gone = Settings {
         pack: Some("a-pack-of-another-version".to_owned()),
         way: Way::Replace,
@@ -374,7 +480,7 @@ pub(super) fn states() -> Vec<State> {
             firefox,
             (&gone, fresh),
             &[],
-            "is not in this version",
+            "is not offered any more",
         ),
         finding(
             "find-opened",
@@ -446,5 +552,6 @@ pub(super) fn states() -> Vec<State> {
         ),
     ];
     all.extend(page_answers(&whole.about));
+    all.extend(own_packs());
     all
 }

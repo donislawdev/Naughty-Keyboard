@@ -8,11 +8,11 @@
 mod output;
 
 use crate::emit_output::{EmitFormat, Form};
-use crate::english::listed;
 use crate::exit::ExitCode;
 use crate::help::print_boundary_help;
 use crate::limit_args::{LimitOption, LimitWishes, Refusal, see_help};
 use crate::output::{is_open, out};
+use nkb_adapters::english::listed;
 use nkb_core::boundary::{Limit, values};
 use output::Shape;
 use std::io::Write;

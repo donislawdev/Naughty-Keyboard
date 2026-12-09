@@ -50,10 +50,11 @@
  *   nothing, `tree` a row that keeps the column of fold marks, `child` a row
  *   that stands under another.
  * @typedef {{key: string, does: string}} Hint
- * @typedef {{heading: string, close: string, current: string, query: string,
- *   prompt: string, wake: string, summary: string, empty: string, rows: FindRow[],
- *   hints: Hint[]}} Find
- *   `wake` is what the empty query line says while the keyboard is elsewhere.
+ * @typedef {{heading: string, close: string, folder: Button, current: string,
+ *   query: string, prompt: string, wake: string, summary: string, empty: string,
+ *   rows: FindRow[], hints: Hint[]}} Find
+ *   `wake` is what the empty query line says while the keyboard is elsewhere,
+ *   and `folder` the link to the pack folder window in the window's head.
  * @typedef {{part: "most" | "least", label: string, digits: string, fault: boolean,
  *   keyboard: boolean}} LimitNumber
  *   `fault` is a number that stands in the way of a list, `keyboard` the one
@@ -65,11 +66,21 @@
  * @typedef {{heading: string, close: string, numbers: LimitNumber[],
  *   unit: string, units: LimitUnit[], lines: LimitLine[], account: string,
  *   empty: string, use: string, usable: boolean, hints: Hint[]}} Limit
+ * @typedef {{title: string, fault: boolean, lines: string[]}} FolderPack
+ *   A pack of the imported folder with something to say: the lines are
+ *   `nkb lint`'s.
+ * @typedef {{heading: string, summary: string, close: string, closeAction: string,
+ *   import: string, importAction: string, forget?: string, forgetAction: string,
+ *   asks: string, from: string, state?: string, misnamed?: string,
+ *   problems: string, packs: FolderPack[], news?: Said | null}} Folder
+ *   `forget` is there only while a folder is imported, and `news` is what
+ *   came of the last click: the controller's, not the module's model.
  * @typedef {{title: string, opens: Button | null, counter: string, next: Next | null,
  *   last: Last | null, choices: Choice[], keys: Keys | null, said: Said[],
- *   find?: Find | null, limit?: Limit | null}} Model
- *   `find` is "Find a value", and `limit` the length limit window opened from
- *   it, each drawn in place of the panel while it is open.
+ *   find?: Find | null, limit?: Limit | null, folder?: Folder | null}} Model
+ *   `find` is "Find a value", and `limit` the length limit window and
+ *   `folder` the pack folder window opened from it, each drawn in place of
+ *   the panel while it is open.
  */
 
 (() => {
@@ -470,6 +481,9 @@
     made.setAttribute("role", "dialog");
     made.setAttribute("aria-label", find.heading);
     const head = windowHead(find.heading, find.close, "find-close", () => on("find-close"));
+    // The link to the pack folder window stands before the close button, as
+    // the program's stands in the head of its value window.
+    head.insertBefore(button(find.folder, on), head.lastChild);
 
     // A visible label above the line, not a placeholder in it: a placeholder
     // goes with the first letter, and with it the only words saying what the
@@ -682,6 +696,85 @@
     (again ?? root.querySelector(".query.keyboard")).focus({ preventScroll: true });
   }
 
+  // ---- "Pack folder" ----------------------------------------------------
+  //
+  // The window of the tester's own packs, opened from the head of "Find a
+  // value": where the imported copy comes from, what `nkb lint` says of each
+  // of its packs that has something to say, and the two actions - import a
+  // folder, the main one, and forget the packs. The module writes every word
+  // (`folder.rs` in crates/nkb-web). The lines of `nkb lint` are monospaced
+  // and wrap: in a panel a third of the width of a terminal, a line kept
+  // whole showed its file and its code and hid what it says.
+
+  /** One pack with something to say: its line, and `nkb lint`'s under it. */
+  function folderPack(spec) {
+    const made = element("div", "band");
+    made.append(element("div", spec.fault ? "said risk" : "said", spec.title));
+    if (spec.lines.length) {
+      made.append(element("div", "report wrapped", spec.lines.join("\n")));
+    }
+    return made;
+  }
+
+  function folderWindow(folder, on) {
+    const made = element("div", "finder");
+    made.setAttribute("role", "dialog");
+    made.setAttribute("aria-label", folder.heading);
+    const head = windowHead(folder.heading, folder.closeAction, "folder-close",
+      () => on("folder-close"));
+
+    const about = element("section", "band");
+    about.append(element("div", "body", folder.summary), facts("small", folder.from));
+    if (folder.state) {
+      about.append(facts("small muted", folder.state));
+    }
+    if (folder.misnamed) {
+      about.append(element("div", "said risk", folder.misnamed));
+    }
+    if (folder.news) {
+      about.append(element("div", folder.news.fault ? "said risk" : "said ok", folder.news.said));
+    }
+
+    const packs = element("div", "find-list folder-list");
+    if (folder.packs.length) {
+      const heading = element("div", "band small", folder.problems);
+      packs.append(heading, ...folder.packs.map(folderPack));
+    }
+
+    const actions = [];
+    if (folder.forget) {
+      actions.push(button({ label: folder.forget, does: "folder-forget",
+        action: folder.forgetAction }, on));
+    }
+    actions.push(button({ label: folder.import, does: "folder-import",
+      action: folder.importAction, primary: true }, on));
+    const foot = hintBar([], ...actions);
+    foot.querySelector(".hint-keys").append(element("span", "", folder.asks));
+
+    made.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        on("folder-close");
+      }
+    });
+    made.append(head, about, packs, foot);
+    return made;
+  }
+
+  /**
+   * Draws the pack folder window in place of the panel: the list keeps where
+   * it was scrolled to, and the keyboard stays on the button that had it, or
+   * goes to the main action.
+   */
+  function renderFolder(root, folder, on, kept) {
+    const scrolled = root.querySelector(".folder-list")?.scrollTop ?? 0;
+    root.replaceChildren(folderWindow(folder, on));
+    root.querySelector(".folder-list").scrollTop = scrolled;
+    const again = kept && [...root.querySelectorAll("button")].find(
+      (made) => made.dataset.does === kept[0] && made.dataset.value === kept[1]);
+    (again ?? root.querySelector("button.primary")).focus({ preventScroll: true });
+  }
+
   /**
    * Draws `model` into `root` in place of what it held. `on(does, value)` hears
    * every click, and every key pressed in "Find a value" and in the length
@@ -694,6 +787,10 @@
   function render(root, model, on) {
     const focused = root.ownerDocument.activeElement;
     let kept = focused && root.contains(focused) ? [focused.dataset.does, focused.dataset.value] : null;
+    if (model.folder) {
+      renderFolder(root, model.folder, on, kept);
+      return;
+    }
     if (model.limit) {
       renderLimit(root, model.limit, on, kept);
       return;
@@ -704,7 +801,7 @@
     }
     // The window closed: the keyboard goes back to the pack's name, which
     // opened it.
-    if (kept && /^(find|limit)-/.test(String(kept[0]))) {
+    if (kept && /^(find|limit|folder)-/.test(String(kept[0]))) {
       kept = [model.opens?.does, ""];
     }
     // What the next press sends stays in view with the pack above it, and what

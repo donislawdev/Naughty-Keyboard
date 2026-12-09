@@ -56,6 +56,16 @@ What it requires:
   value to start from and Enter uses the values: the next press in a page
   types the value that row names. (Firefox's sidebar cannot be read, and the
   field is read there by the same script.)
+- in Chrome, "Import a folder" in the pack folder window of "Find a value"
+  imports a folder of about 1 MiB written here: a pack of its own, a pack named
+  like a built-in one that does not load, a file that is no pack and a pack in
+  a subfolder. The window counts the two packs, names the broken one with the
+  lines of `nkb lint` about it and offers to forget them, a value of the
+  imported pack chosen in "Find a value" is what the next press types - in the
+  same page and in a fresh one - and after "Forget these packs" the panel says
+  the imported pack is not offered any more. The folder picker does not open
+  on a screen with no monitor, so the test answers it through ChromeDriver
+  with the browser's own dialog held back.
 
 The many cases of the field adapter run in fields.py, without the extension:
 here the content script runs in the extension's own world, which is what these
@@ -921,6 +931,186 @@ def limit_by_shortcut(driver, panel, page, keys, log):
     return problems
 
 
+# ---- the pack folder -------------------------------------------------------------------
+
+# The folder a tester imports: a pack of their own, padded with comment lines to
+# about a mebibyte so a press measures the cost of carrying the copy, one that
+# takes the place of the built-in `whitespace` and does not load, a file that is
+# no pack, and a pack in a folder inside it, which is not read.
+IMPORTED_NAME = "Imported names"
+CANARY_NAME = "Imported canary"
+CANARY = "nkb imported 42"
+PADDING_LINES = 10_500
+# What the window says of the folder once it is imported: two pack files, one
+# of them in place of a built-in pack.
+IMPORTED_STATE = "packs: 2 \N{MIDDLE DOT} used instead of another pack: 1"
+
+# What the panel shows of the pack folder window.
+FOLDER = """
+const shown = document.querySelector('.finder[role="dialog"]');
+const all = (selector) => [...(shown?.querySelectorAll(selector) ?? [])].map((made) => made.textContent);
+return {
+  heading: shown?.querySelector('header .title')?.textContent ?? '',
+  said: all('.said'),
+  small: all('.small'),
+  reports: all('.report'),
+  forget: Boolean(shown?.querySelector('[data-does="folder-forget"]')),
+};
+"""
+
+
+def team_folder(where):
+    """The folder `team-packs` under `where`, written for the test."""
+    folder = where / "team-packs"
+    (folder / "old").mkdir(parents=True)
+    text = (ROOT / "packs" / "whitespace.toml").read_text(encoding="utf-8")
+    for old, new in (('id          = "whitespace"', 'id          = "imported-names"'),
+                     ('name        = "Whitespace"', 'name        = "%s"' % IMPORTED_NAME),
+                     ('name   = "Trailing space"', 'name   = "%s"' % CANARY_NAME)):
+        if old not in text:
+            raise NotMeasured("packs/whitespace.toml no longer holds %r" % old)
+        text = text.replace(old, new, 1)
+    text = re.sub(r"(?m)^value  = .*$", 'value  = "%s"' % CANARY, text, count=1)
+    text += "".join("# padding %05d %s\n" % (at, "x" * 80) for at in range(PADDING_LINES))
+    (folder / "imported-names.toml").write_text(text, encoding="utf-8", newline="")
+    (folder / "whitespace.toml").write_text('format = 1\n\n[pack]\nid = "whitespace"\n',
+                                            encoding="utf-8", newline="")
+    (folder / "notes.txt").write_text("not a pack\n", encoding="utf-8", newline="")
+    (folder / "old" / "imported-old.toml").write_text(text.replace("imported-names", "imported-old"),
+                                                      encoding="utf-8", newline="")
+    return folder
+
+
+def folder_window(driver, panel):
+    """The panel with the pack folder window open: from the pack's name, the
+    head of "Find a value" and its link."""
+    from selenium.webdriver.common.by import By
+
+    driver.get(panel)
+    bring_to_front("Naughty Keyboard")
+    until(lambda: driver.find_elements(By.CSS_SELECTOR, ".opener"))
+    driver.find_element(By.CSS_SELECTOR, ".opener").click()
+    until(lambda: driver.find_elements(By.CSS_SELECTOR, '[data-does="folder-open"]'))
+    driver.find_element(By.CSS_SELECTOR, '[data-does="folder-open"]').click()
+    return wait_for(lambda: driver.execute_script(FOLDER)["heading"], "Pack folder")
+
+
+def timed_press(driver, keys):
+    """Seconds from the press of the next value to a value in the empty field,
+    and the value."""
+    started = time.monotonic()
+    press(keys, "next-value")
+    wait_for(lambda: field_value(driver, FIELD_ID) != "", True)
+    took = time.monotonic() - started
+    got = field_value(driver, FIELD_ID)
+    time.sleep(SETTLE)
+    return took, got
+
+
+def folder_imported(driver, panel, page, keys, log):
+    """The tester's own folder of packs, in Chrome: the pack folder window opens
+    from the head of "Find a value", the folder picked for its Import button is
+    read - its pack files only, not the folder inside it - with what `nkb lint`
+    says of the pack that does not load, a value of the imported pack found in
+    "Find a value" is the one the next press in a page types, the copy costs
+    a press little, and Forget takes the packs away again. What went wrong, one
+    sentence each.
+
+    The folder goes into the picker the way ChromeDriver uploads one, with
+    Chrome's own dialogs kept shut: what the tester sees of them is measured
+    by hand."""
+    from selenium.webdriver.common.by import By
+
+    where = Path(tempfile.mkdtemp(prefix="nkb-ext-folder-"))
+    problems = []
+    try:
+        folder = team_folder(where)
+        driver.get(page)
+        bring_to_front(TITLE)
+        driver.find_element("id", FIELD_ID).click()
+        driver.execute_script("empty(arguments[0])", FIELD_ID)
+        before = field_value(driver, FIELD_ID)
+        took, got = timed_press(driver, keys)
+        log("a press before the import: %.2f s to type %r" % (took, got))
+        if folder_window(driver, panel) != "Pack folder":
+            return ["the link in the head of Find a value opened no pack folder window: %r"
+                    % driver.execute_script(FOLDER)]
+        driver.execute_cdp_cmd("Page.setInterceptFileChooserDialog", {"enabled": True})
+        driver.find_element(By.CSS_SELECTOR, '[data-does="folder-import"]').click()
+        picker = until(lambda: driver.find_elements(By.CSS_SELECTOR, "input[type=file]"))
+        if not picker:
+            return ["the Import button made no picker of a folder"]
+        picker[0].send_keys(str(folder))
+        shown = wait_for(lambda: IMPORTED_STATE in " ".join(driver.execute_script(FOLDER)["small"]), True)
+        window = driver.execute_script(FOLDER)
+        log("imported: %r" % {key: value for key, value in window.items() if key != "reports"})
+        if not shown:
+            return ["after the import the window says %r, not %r" % (window, IMPORTED_STATE)]
+        reports = "\n".join(window["reports"])
+        log("nkb lint in the window: %r" % reports[:200])
+        if "whitespace, does not load" not in window["said"] or "team-packs/whitespace.toml" not in reports \
+                or "E003" not in reports:
+            problems.append("the window does not say why whitespace does not load: %r" % window)
+        if not window["forget"]:
+            problems.append("the window offers no Forget once a folder is imported")
+        # A value of the imported pack, chosen in "Find a value".
+        xdo("key", "Escape")
+        driver.get(panel)
+        bring_to_front("Naughty Keyboard")
+        until(lambda: driver.find_elements(By.CSS_SELECTOR, ".opener"))
+        driver.find_element(By.CSS_SELECTOR, ".opener").click()
+        wait_for(lambda: driver.execute_script(FINDER)["focused"], "query")
+        xdo("type", "--delay", "40", CANARY_NAME)
+        selected = wait_for(lambda: driver.execute_script(FINDER)["name"], CANARY_NAME)
+        if selected != CANARY_NAME:
+            return problems + ["Find a value selects %r for %r, not the imported value"
+                               % (selected, CANARY_NAME)]
+        xdo("key", "Return")
+        title = wait_for(lambda: driver.execute_script(FINDER)["title"], IMPORTED_NAME)
+        log("Enter on %r: the panel is headed %r" % (CANARY_NAME, title))
+        if title != IMPORTED_NAME:
+            problems.append("after choosing the imported value the panel is headed %r" % title)
+        # The press in a page the copy has not reached yet, then the next.
+        driver.get(page)
+        bring_to_front(TITLE)
+        driver.find_element("id", FIELD_ID).click()
+        driver.execute_script("empty(arguments[0])", FIELD_ID)
+        took, got = timed_press(driver, keys)
+        log("the first press in a fresh page: %.2f s to type %r" % (took, got))
+        if got != CANARY:
+            problems.append("the press after choosing the imported value typed %r, not %r" % (got, CANARY))
+        driver.execute_script("empty(arguments[0])", FIELD_ID)
+        press(keys, "back-one-value")
+        time.sleep(SETTLE)
+        took, got = timed_press(driver, keys)
+        log("back one, then a press in the same page: %.2f s to type %r" % (took, got))
+        # Forget takes the packs away, and the pack in use with them.
+        folder_window(driver, panel)
+        driver.find_element(By.CSS_SELECTOR, '[data-does="folder-forget"]').click()
+        gone = wait_for(lambda: driver.execute_script(FOLDER)["forget"], False)
+        window = driver.execute_script(FOLDER)
+        log("forgotten: %r" % window["said"])
+        if gone or not any("forgotten" in said for said in window["said"]):
+            problems.append("Forget left the window saying %r" % window)
+        xdo("key", "Escape")
+        driver.get(panel)
+        said = wait_for(lambda: driver.execute_script(
+            "return [...document.querySelectorAll('.status .said')].map((made) => made.textContent)"
+            ".join(' ')").find("imported-names") >= 0, True)
+        log("the panel after Forget says the pack is gone: %s" % said)
+        if not said:
+            problems.append("after Forget the panel does not say the imported pack is gone")
+        if before != "":
+            problems.append("the field held %r before the presses" % before)
+    finally:
+        try:
+            driver.execute_cdp_cmd("Page.setInterceptFileChooserDialog", {"enabled": False})
+        except Exception:  # noqa: BLE001 - the browser may be gone, and the run says why
+            pass
+        shutil.rmtree(where, ignore_errors=True)
+    return problems
+
+
 def side_panels(driver):
     """How many side panels of the extension Chrome holds open: the targets of
     its developer protocol that show the panel's page. A tab is not one of them
@@ -1026,6 +1216,7 @@ def run_chrome(folder, pages, packs, clipboard, log):
         problems += limit_by_shortcut(driver, panel, pages[1], keys, log)
         problems += page_answered_later(driver, keys, clipboard, pages[0], log)
         problems += panel_answered_later(driver, keys, clipboard, panel, log)
+        problems += folder_imported(driver, panel, pages[1], keys, log)
         if problems:
             raise Red("\n  ".join(problems))
     finally:

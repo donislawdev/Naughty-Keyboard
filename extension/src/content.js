@@ -68,12 +68,12 @@
   /**
    * One press of the shortcut `action` on this page: the session the module's
    * press leaves, and whether a value went into a field here - or the word of
-   * why the module did not load. `settings` and
-   * `session` are the texts the background keeps, `page` the page's address as
+   * why the module did not load. `kept` is the texts the background keeps,
+   * `[settings, packs, session]`, `page` the page's address as
    * the background read it from the tab, `browser` the browser's name and
    * version as the background read them, `today` the day in UTC from 1970.
    */
-  async function press(settings, session, action, page, browser, today) {
+  async function press(kept, action, page, browser, today) {
     let nkb;
     try {
       nkb = await loadModule();
@@ -82,7 +82,7 @@
       return { refused: "module", detail: String(error?.message ?? error) };
     }
     const field = adapter.pageField(document, shadowRootOf);
-    const left = nkb.press(settings, session, action, field, page, browser, today);
+    const left = nkb.press(kept, action, field, [page, browser], today);
     const into = field.put_into();
     if (into) {
       remember(into, left);

@@ -5,10 +5,10 @@
 //! The changes are a thousand items at most (`nkb_core::compare`), so both
 //! are built whole and written in one piece.
 
-use crate::english::{listed, plural};
 use crate::json::Json;
 use crate::sent_notes::text_counts;
 use crate::tool::rows::{Cells, cells, padded, row_json, unicode};
+use nkb_adapters::english::{listed, plural};
 use nkb_adapters::i18n::verdict_sentence;
 use nkb_core::compare::{Change, Comparison, MOST_EDITS, Verdict};
 use nkb_core::inspect::{Item, Row, Summary, summary};

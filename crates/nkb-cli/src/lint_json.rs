@@ -25,7 +25,7 @@
 //! computing the first from the second is exactly the step a caller forgets.
 
 use crate::json::Json;
-use crate::lint_report;
+use nkb_adapters::lint_text;
 use nkb_adapters::toml_pack::SUPPORTED_FORMAT;
 use nkb_app::LintOutcome;
 use nkb_core::lint::{
@@ -152,7 +152,7 @@ fn skipped_rule(skipped: &SkippedRule) -> Json {
         ),
         (
             "message".to_owned(),
-            Json::text(lint_report::skip_sentence(skipped)),
+            Json::text(lint_text::skip_sentence(skipped)),
         ),
     ])
 }
@@ -189,7 +189,7 @@ fn problem(problem: &LintProblem, path: &str) -> Json {
         ),
         (
             "message".to_owned(),
-            Json::text(lint_report::sentence(problem)),
+            Json::text(lint_text::sentence(problem)),
         ),
     ])
 }

@@ -116,8 +116,7 @@ mod tests {
 
     fn typed(session: &str, field: &FakeField) -> Session {
         Session::read(&crate::press_with(
-            "",
-            session,
+            ("", "", session),
             HotkeyAction::NextValue.id(),
             field,
             ("http://shop.test/form", "Firefox 161"),

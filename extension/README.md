@@ -17,9 +17,10 @@ built and is not released yet.
   background asks - half a second after the press and when the report block is
   copied - and, at the press of "Find a value", reads the length limit the
   field declares, the side panel: its view (`panel-view.js`), which draws a
-  model of finished text and holds no logic, its controller (`panel.js`) and
-  its style sheet, and in Chrome a page with no window (`offscreen.html`),
-  which puts the report block on the clipboard.
+  model of finished text and holds no logic, its controller (`panel.js`),
+  which also reads the pack files of a folder the tester imports, and its
+  style sheet, and in Chrome a page with no window (`offscreen.html`), which
+  puts the report block on the clipboard.
 - `gallery/` - every state of the side panel, drawn by the panel's own view
   and style sheets from the models the module makes after real presses
   (`states.js`, written by
@@ -45,8 +46,10 @@ The catalogue, the packs' format, the walk through a pack and everything that
 decides what a value is come from `crates/nkb-web`, compiled to WebAssembly -
 the program's own sequence, the verdict on what a field kept of a value and
 the panel's model too. The module runs in three places: the background, the
-page a shortcut typed into, and the panel. What the extension keeps are two
-texts the module writes and reads, which the scripts only store. The scripts
+page a shortcut typed into, and the panel. What the extension keeps are three
+texts the module writes and reads, which the scripts only store: the settings,
+the session, and the copy of an imported pack folder - the pack files that lie
+in the folder itself, each checked by the rules of `nkb lint`. The scripts
 here find the field, type into it and read it back, and keep nothing of the
 catalogue themselves.
 
@@ -132,4 +135,9 @@ closes the panel with its
 shortcut, and types a query into the panel's "Find a value", whose choice is
 the value the next press types. On a field that declares `maxlength`, "Find a
 value" offers that limit, and the values of its length limit window are what
-the next presses type. The `extension` job of CI runs all four.
+the next presses type. Then, in Chrome, it imports a folder of packs through
+the panel's pack folder window - the test answers the browser's folder picker
+itself, as the picker does not open on a screen with no monitor - checks what
+the window says of a pack that does not load, types a value of an imported
+pack in a fresh page and forgets the folder again. The `extension` job of CI
+runs all four.

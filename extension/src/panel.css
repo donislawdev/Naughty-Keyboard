@@ -227,6 +227,13 @@ dd {
   scrollbar-color: var(--border-strong) transparent;
 }
 
+/* What `nkb lint` says of a pack, in the pack folder window: its lines wrap,
+   as the panel is too narrow to show one whole. */
+.report.wrapped {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 /* ---- controls ----------------------------------------------------------- */
 
 .button {

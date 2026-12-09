@@ -5,7 +5,7 @@
 
 use std::io::Write;
 
-use crate::english::plural;
+use nkb_adapters::english::plural;
 use nkb_app::Following;
 use nkb_core::substitutions::Substitutions;
 

@@ -4,31 +4,31 @@
     {
       "id": "K1",
       "why": "a count of one is written in the plural, which the named test sees",
-      "file": "crates/nkb-cli/src/english.rs",
+      "file": "crates/nkb-adapters/src/english.rs",
       "find": "    if count == 1 {",
       "replace": "    if false {",
       "test": "english::tests::a_count_of_one_is_written_in_the_singular",
-      "runner": "rust:nkb-cli:bin=nkb",
+      "runner": "rust:nkb-adapters:lib",
       "expect": "caught"
     },
     {
       "id": "K2",
       "why": "a doc comment says the same in fewer words, which no test can see",
-      "file": "crates/nkb-cli/src/english.rs",
+      "file": "crates/nkb-adapters/src/english.rs",
       "find": "/// A count with its noun, in the number the count actually is.",
       "replace": "/// A count with its noun, in the number the count is.",
       "test": "english::tests::a_count_of_one_is_written_in_the_singular",
-      "runner": "rust:nkb-cli:bin=nkb",
+      "runner": "rust:nkb-adapters:lib",
       "expect": "MISSED"
     },
     {
       "id": "K3",
       "why": "a line that does not compile, so no test runs at all",
-      "file": "crates/nkb-cli/src/english.rs",
+      "file": "crates/nkb-adapters/src/english.rs",
       "find": "pub fn plural(count: usize, noun: &str) -> String {",
       "replace": "pub fn plural(count: usize, noun: &str) -> String {\n    let text: u8 = \"text\";",
       "test": "english::tests::a_count_of_one_is_written_in_the_singular",
-      "runner": "rust:nkb-cli:bin=nkb",
+      "runner": "rust:nkb-adapters:lib",
       "expect": "BROKEN"
     },
     {
@@ -147,11 +147,11 @@
     {
       "id": "M199",
       "why": "the English of the command line is always plural - '1 code points' beside the shortest values of the catalogue, in nkb show, emit and send at once",
-      "file": "crates/nkb-cli/src/english.rs",
+      "file": "crates/nkb-adapters/src/english.rs",
       "find": "    if count == 1 {",
       "replace": "    if false {",
       "test": "english::tests::a_count_of_one_is_written_in_the_singular",
-      "runner": "rust:nkb-cli:bin=nkb"
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M200",
@@ -7847,11 +7847,11 @@
     {
       "id": "M1086",
       "why": "E018 says of a wrong word that the field is missing - the author looks for a field they can see on screen",
-      "file": "crates/nkb-cli/src/lint_report.rs",
+      "file": "crates/nkb-adapters/src/lint_text.rs",
       "find": "        RuleCode::NextDateRuleIncomplete if subject.contains(\" = \") => format!(",
       "replace": "        RuleCode::NextDateRuleIncomplete if false => format!(",
-      "test": "lint_report::tests::a_date_rule_says_whether_a_part_is_missing_or_names_no_day",
-      "runner": "rust:nkb-cli:bin=nkb"
+      "test": "lint_text::tests::a_date_rule_says_whether_a_part_is_missing_or_names_no_day",
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M1087",
@@ -12055,20 +12055,20 @@
     {
       "id": "M1551",
       "why": "the file name on each lint line is not escaped - ESC in it reaches the terminal (R25)",
-      "file": "crates/nkb-cli/src/lint_report.rs",
+      "file": "crates/nkb-adapters/src/lint_text.rs",
       "find": "    let file = escaped_prose(file);",
       "replace": "    let file = file.to_owned();",
-      "test": "lint_report::tests::a_hostile_file_name_key_or_identifier_is_printed_escaped",
-      "runner": "rust:nkb-cli:bin=nkb"
+      "test": "lint_text::tests::a_hostile_file_name_key_or_identifier_is_printed_escaped",
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M1552",
       "why": "the key and identifier a lint problem names are not escaped - a direction override reorders the line (R25)",
-      "file": "crates/nkb-cli/src/lint_report.rs",
+      "file": "crates/nkb-adapters/src/lint_text.rs",
       "find": "        shown(problem.subject.as_deref()),\n        shown(problem.owner.as_deref()),",
       "replace": "        problem.subject.clone().unwrap_or_default(),\n        problem.owner.clone().unwrap_or_default(),",
-      "test": "lint_report::tests::a_hostile_file_name_key_or_identifier_is_printed_escaped",
-      "runner": "rust:nkb-cli:bin=nkb"
+      "test": "lint_text::tests::a_hostile_file_name_key_or_identifier_is_printed_escaped",
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M1553",
@@ -13234,20 +13234,20 @@
     {
       "id": "M1690",
       "why": "a finding about the pack reads as one about a value named pack - the author looks for a value that is not there (D174)",
-      "file": "crates/nkb-cli/src/lint_report.rs",
+      "file": "crates/nkb-adapters/src/lint_text.rs",
       "find": "        \"pack\" => format!(\"the pack's `{field}`\"),",
       "replace": "        \"pack\" => format!(\"`{field}` of `pack`\"),",
-      "test": "lint_report::tests::prose_findings_name_the_field_its_owner_and_what_was_found",
-      "runner": "rust:nkb-cli:bin=nkb"
+      "test": "lint_text::tests::prose_findings_name_the_field_its_owner_and_what_was_found",
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M1691",
       "why": "a breaks over its limit is told the limit of a tag - the author shortens to 300 what may hold 1000 (D174)",
-      "file": "crates/nkb-cli/src/lint_report.rs",
+      "file": "crates/nkb-adapters/src/lint_text.rs",
       "find": "    let limit = prose::limit_of(field).unwrap_or(prose::OTHER_TEXT_LIMIT);",
       "replace": "    let limit = prose::OTHER_TEXT_LIMIT;",
-      "test": "lint_report::tests::prose_findings_name_the_field_its_owner_and_what_was_found",
-      "runner": "rust:nkb-cli:bin=nkb"
+      "test": "lint_text::tests::prose_findings_name_the_field_its_owner_and_what_was_found",
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M1692",
@@ -13450,38 +13450,38 @@
     {
       "id": "M1714",
       "why": "the sentence about a wrong field kind names three kinds of twenty-two - a writer cannot pick the nearest",
-      "file": "crates/nkb-cli/src/lint_report.rs",
+      "file": "crates/nkb-adapters/src/lint_text.rs",
       "find": "            listed(&FIELD_KINDS)",
       "replace": "            listed(&FIELD_KINDS[..3])",
-      "test": "lint_report::tests::a_field_kind_outside_the_list_names_its_owner_and_every_kind_allowed",
-      "runner": "rust:nkb-cli:bin=nkb"
+      "test": "lint_text::tests::a_field_kind_outside_the_list_names_its_owner_and_every_kind_allowed",
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M1715",
       "why": "a wrong word in the pack table is reported as a value named pack",
-      "file": "crates/nkb-cli/src/lint_report.rs",
+      "file": "crates/nkb-adapters/src/lint_text.rs",
       "find": "        \"the pack\".to_owned()",
       "replace": "        \"value `pack`\".to_owned()",
-      "test": "lint_report::tests::a_field_kind_outside_the_list_names_its_owner_and_every_kind_allowed",
-      "runner": "rust:nkb-cli:bin=nkb"
+      "test": "lint_text::tests::a_field_kind_outside_the_list_names_its_owner_and_every_kind_allowed",
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M1716",
       "why": "a breaks of one character is counted as 1 characters",
-      "file": "crates/nkb-cli/src/lint_report.rs",
+      "file": "crates/nkb-adapters/src/lint_text.rs",
       "find": "                |n| plural(n, \"character\")",
       "replace": "                |n: usize| format!(\"{n} characters\")",
-      "test": "lint_report::tests::a_short_breaks_of_one_character_is_counted_in_the_singular",
-      "runner": "rust:nkb-cli:bin=nkb"
+      "test": "lint_text::tests::a_short_breaks_of_one_character_is_counted_in_the_singular",
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M1717",
       "why": "a closed list in a sentence loses its last and",
-      "file": "crates/nkb-cli/src/english.rs",
+      "file": "crates/nkb-adapters/src/english.rs",
       "find": "            format!(\"{} and {}\", head.join(\", \"), last.as_ref())",
       "replace": "            format!(\"{}, {}\", head.join(\", \"), last.as_ref())",
       "test": "english::tests::a_list_is_joined_with_commas_and_a_last_and",
-      "runner": "rust:nkb-cli:bin=nkb"
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M1718",

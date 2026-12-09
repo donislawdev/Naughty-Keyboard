@@ -48,8 +48,9 @@ use nkb_adapters::report_text::{
     InBrowser, PageElement, Put, report_text, report_text_in_browser, with_line_ends,
 };
 use nkb_adapters::typeface::SHIPPED;
-use nkb_adapters::{BUILT_IN_PACKS, BuiltInCatalogue, TomlPackFormat};
-use nkb_app::advance_sequence::{AdvanceSequence, Message, Ports, Sent};
+use nkb_adapters::{FolderCatalogue, TomlPackFormat};
+use nkb_app::PackCatalogue;
+use nkb_app::advance_sequence::{AdvanceSequence, ChooseError, Message, Ports, Sent};
 use nkb_app::ports::{
     Availability, Clipboard, ClipboardError, Clock, Delivered, DeliveryError, Following, History,
     KeystrokeError, KeystrokeSender, Progress, ReportText, TargetInspector, TargetRef,
@@ -66,6 +67,7 @@ use nkb_core::text::{SHOWN_NAME, shown_prose};
 use nkb_core::typeface::outside_guarantee;
 
 use crate::field::{Field, Typed, judged};
+use crate::imported::Packs;
 use crate::model::{KeptShown, Pill, Said, SentValue, Tone, pieces};
 use crate::state::{LastSent, Place, Session, Settings, Way};
 
@@ -84,36 +86,50 @@ pub struct Held {
     pub advance: AdvanceSequence,
     pub pack: String,
     pub version: String,
-    /// The pack the settings name, when this extension does not carry it and
-    /// the first pack stands in its place.
-    pub gone: Option<String>,
+    /// The pack the settings name, when it is not offered or does not load
+    /// and the first pack stands in its place - with whether it is there and
+    /// does not load.
+    pub gone: Option<(String, bool)>,
     /// The limit the values in use were made for, when no pack is in use.
     pub made: Option<Limit>,
 }
 
 /// Builds the sequence from what the extension keeps: the values of the limit
-/// the place was kept in, or else the pack the settings name, or the first
-/// built-in pack, at the place the session kept for that pack and version.
-/// `None` only for an extension with no pack at all.
-pub fn held(settings: &Settings, place: Option<&Place>, today: Day) -> Option<Held> {
+/// the place was kept in, or else the pack the settings name from `packs`, or
+/// the first built-in pack, at the place the session kept for that pack and
+/// version. `None` only for an extension with no pack at all.
+pub fn held(
+    settings: &Settings,
+    packs: &FolderCatalogue,
+    place: Option<&Place>,
+    today: Day,
+) -> Option<Held> {
     let mut advance = AdvanceSequence::new(Box::new(Today(today)));
-    let catalogue = BuiltInCatalogue::new();
     let made = place.and_then(|place| place.made);
     let mut gone = None;
     if let Some(limit) = made {
         advance.choose_limit(limit, &EnglishBoundary);
     } else if let Some(pack) = &settings.pack
-        && advance
-            .choose_pack(&catalogue, &TomlPackFormat, pack)
-            .is_err()
+        && let Err(why) = advance.choose_pack(packs, &TomlPackFormat, pack)
     {
-        gone = Some(pack.clone());
+        gone = Some((pack.clone(), why != ChooseError::NotFound));
     }
     if advance.pack_id().is_none() {
-        let (first, _) = BUILT_IN_PACKS.first()?;
-        advance
-            .choose_pack(&catalogue, &TomlPackFormat, first)
-            .ok()?;
+        // The first pack of the list that loads. A pack of the imported
+        // folder in the place of the first one is that first one, and when it
+        // does not load, the built-in pack behind it is not taken instead
+        // (`D173`): the next one is, and the panel says why.
+        for (at, listed) in packs.list().ok()?.into_iter().enumerate() {
+            if advance
+                .choose_pack(packs, &TomlPackFormat, &listed.id)
+                .is_ok()
+            {
+                break;
+            }
+            if at == 0 && gone.is_none() {
+                gone = Some((listed.id, true));
+            }
+        }
     }
     let pack = advance.pack_id()?.to_owned();
     let version = advance.pack_version()?.to_owned();
@@ -258,6 +274,8 @@ pub struct Pressed<'a> {
     pub page: &'a str,
     /// The browser and its major version, as the background read them.
     pub browser: &'a str,
+    /// The packs the press may type from.
+    pub packs: &'a Packs,
     pub today: Day,
 }
 
@@ -330,7 +348,12 @@ pub fn press(settings: &Settings, session: Session, pressed: &Pressed<'_>) -> Se
     if pressed.action == HotkeyAction::CopyReport {
         return report_said(session);
     }
-    let Some(mut held) = held(settings, session.place.as_ref(), pressed.today) else {
+    let Some(mut held) = held(
+        settings,
+        pressed.packs.catalogue(),
+        session.place.as_ref(),
+        pressed.today,
+    ) else {
         return said(session, vec![browser::said(&Message::NoPack)]);
     };
     let route = Route {
