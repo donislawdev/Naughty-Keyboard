@@ -55,6 +55,12 @@ def wasm_importing(*imports):
 BRIDGE_IMPORT = ("./nkb_web_bg.js", "__wbindgen_init_externref_table")
 
 
+def wasm_holding(text):
+    """A module that imports what the bridge does and carries `text` in a custom section."""
+    body = name("x") + text.encode("utf-8")
+    return wasm_importing(BRIDGE_IMPORT) + b"\x00" + leb(len(body)) + body
+
+
 class Folder:
     """A built folder of one browser, with a stand-in module and bridge."""
 
@@ -272,6 +278,38 @@ class TheCheck(unittest.TestCase):
         self.assertTrue(folder.problems())
         folder = self.folder(module=wasm_importing(("./nkb_web_bg.js", "fetch")))
         self.assertTrue(folder.problems())
+
+
+class TheMachine(unittest.TestCase):
+    """The module names no path of the machine that built it, so the review at
+    addons.mozilla.org can build the same bytes, and the shipped file carries
+    nobody's home folder."""
+
+    PANIC_AT = "called `Option::unwrap()` on a `None` value%sregistry/src/index.crates.io-1949cf8c6b5b557f/hashbrown-0.17.1/src/raw.rs"
+
+    def problems(self, text):
+        folder = Folder("chrome", module=wasm_holding(text))
+        self.addCleanup(folder.close)
+        return [p for p in folder.problems() if p.startswith("the module")]
+
+    def test_a_crate_named_from_the_remapped_folder_passes(self):
+        self.assertEqual(self.problems(self.PANIC_AT % (build.CARGO_HOME_IN_MODULE + "/")), [])
+
+    def test_a_crate_named_from_a_home_folder_is_refused(self):
+        for home in ("/home/someone/.cargo/", "C:\\Users\\someone\\.cargo\\", "/Users/someone/.cargo/",
+                     "/usr/local/cargo/"):
+            self.assertEqual(len(self.problems(self.PANIC_AT % home)), 1, home)
+
+    def test_the_folder_it_was_built_in_is_refused(self):
+        self.assertEqual(len(self.problems("src at %s/crates/nkb-web" % build.ROOT.as_posix())), 1)
+
+    def test_the_compiler_is_told_where_the_crates_stand_and_nothing_else(self):
+        with mock.patch.dict(build.os.environ, {"CARGO_HOME": "/opt/cargo", "RUSTFLAGS": "-C target-cpu=native"}):
+            env = build.module_environment()
+        self.assertNotIn("RUSTFLAGS", env)
+        flags = env["CARGO_ENCODED_RUSTFLAGS"].split("\x1f")
+        self.assertIn("--remap-path-prefix=%s=<cargo>" % Path("/opt/cargo"), flags)
+        self.assertTrue(all(flag.startswith("--remap-path-prefix=") for flag in flags), flags)
 
 
 class TheLook(unittest.TestCase):

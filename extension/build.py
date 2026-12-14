@@ -27,6 +27,7 @@ comments below.
 
 import argparse
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -302,6 +303,9 @@ NOT_FOR_PEOPLE = {
 # every language, as the browser's list of extensions does.
 PRODUCT = "Naughty Keyboard"
 CSS_CLASS = re.compile(r"\.([A-Za-z][\w-]*)")
+# Where Cargo keeps the source of a crate it downloaded, in a path a crate's
+# panic message names.
+CRATE_SOURCE = re.compile(rb"registry[\\/]src[\\/]")
 # A class or a selector that only hooks an element - `limit-list`, `.pick`,
 # `button` - rather than a word: a dot in front, a hyphen inside, or the name
 # of an element the panel draws.
@@ -331,6 +335,39 @@ def run(command):
     return done.stdout
 
 
+# Where the folder Cargo downloads crates into stands in the module. A crate
+# names its own source file in a message it may panic with, and that path
+# starts in the home folder of whoever built the module: it would be in the
+# file the stores ship, and it would differ on the machine of the review at
+# addons.mozilla.org, which builds the extension again and finds no difference
+# or refuses it. Our own crates are named from the workspace root, and the
+# standard library is named `/rustc/<commit>` by the toolchain itself. A name
+# no real folder has, so that a path left as it was - `/usr/local/cargo` in the
+# official Rust image - cannot pass for one put here.
+CARGO_HOME_IN_MODULE = "<cargo>"
+
+
+def cargo_home():
+    return Path(os.environ.get("CARGO_HOME") or Path.home() / ".cargo")
+
+
+def module_flags():
+    """The compiler's flags for the module: these and no others.
+
+    Set whole rather than added to what the environment holds, because a flag
+    of the builder's own - a processor's features, a level of debug
+    information - would make a module that differs from the one shipped.
+    """
+    homes = {str(cargo_home()), str(cargo_home().resolve())}
+    return ["--remap-path-prefix=%s=%s" % (home, CARGO_HOME_IN_MODULE) for home in sorted(homes)]
+
+
+def module_environment():
+    env = {k: v for k, v in os.environ.items() if k not in ("RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS")}
+    env["CARGO_ENCODED_RUSTFLAGS"] = "\x1f".join(module_flags())
+    return env
+
+
 def build_module(work):
     """Builds the module and its bridge into `work`, and returns `work`."""
     wanted = locked_version("wasm-bindgen")
@@ -348,7 +385,7 @@ def build_module(work):
     # a warning of the compiler here stops the build.
     done = subprocess.run(["cargo", "build", "-p", "nkb-web", "--target", "wasm32-unknown-unknown",
                            "--profile", "extension", "--locked"],
-                          cwd=ROOT, capture_output=True, text=True)
+                          cwd=ROOT, capture_output=True, text=True, env=module_environment())
     warnings = [line for line in done.stderr.splitlines() if line.startswith("warning")]
     if done.returncode != 0 or warnings:
         raise BuildError("the module did not build cleanly:\n" + done.stderr)
@@ -588,6 +625,25 @@ def module_imports(data):
     return found
 
 
+def machine_paths(data):
+    """The paths of the machine that built the module which the module carries:
+    the folder it was built in, and a crate's source anywhere but under
+    `CARGO_HOME_IN_MODULE` - a home folder, and a file a review cannot build
+    again byte for byte."""
+    problems = []
+    for root in sorted({ROOT.as_posix(), str(ROOT)}):
+        if root.encode("utf-8") in data:
+            problems.append("the module names the folder it was built in, %s" % root)
+    kept = {(CARGO_HOME_IN_MODULE + separator).encode("utf-8") for separator in "/\\"}
+    for match in CRATE_SOURCE.finditer(data):
+        if not any(data[max(0, match.start() - len(prefix)):match.start()] == prefix for prefix in kept):
+            around = data[max(0, match.start() - 60):match.end() + 30]
+            problems.append("the module names a crate's source from the machine that built it: %s"
+                            % around.decode("utf-8", "replace"))
+            break
+    return problems
+
+
 def script_parts(text):
     """A script without its comments and with every string emptied, how many of
     its template literals hold an expression, and what its strings hold, each
@@ -797,9 +853,11 @@ def verify(browser, folder):
 
     module = folder / MODULE
     if module.exists():
-        for where, what in module_imports(module.read_bytes()):
+        data = module.read_bytes()
+        for where, what in module_imports(data):
             if where != "./nkb_web_bg.js" or not MODULE_IMPORTS.fullmatch(what):
                 problems.append("the module imports %s from %s" % (what, where))
+        problems.extend(machine_paths(data))
     else:
         problems.append("%s is missing" % MODULE)
     problems.extend(page_script_problems(folder))

@@ -69,6 +69,14 @@ It writes `target/extension/chrome/` and `target/extension/firefox/`. Load one
 as an unpacked extension: in Chrome on the page `chrome://extensions` with the
 developer mode on, in Firefox on the page `about:debugging`, under This Firefox.
 
+The same sources give the same bytes on any Linux on x86-64 with the same Rust
+and `wasm-bindgen`, whatever the folder and the user: `build.py` tells the
+compiler to write the folder Cargo downloads crates into as `<cargo>`, and its
+check refuses a module that names a home folder or the folder it was built in.
+A build on another processor, or on Windows or macOS, gives a module that works
+the same and differs in its bytes, because Cargo names each crate with the
+system the compiler runs on, and Windows writes its paths with backslashes.
+
 `build.py` then checks both folders as they will ship, and stops on a script
 that names a way to the network, a page that loads anything from outside the
 extension, a manifest that asks for more than it needs, a module that imports
