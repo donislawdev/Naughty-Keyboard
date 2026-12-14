@@ -594,7 +594,7 @@ def png_size(data):
 def icons_of(data, sizes=ICON_SIZES):
     """size -> the PNG of an .icns file drawn at that size, the first entry
     of each. An .icns is a sequence of entries, each a four letter type and a
-    length that counts its own eight bytes; the ones Apple's iconutil writes
+    length that counts its own eight bytes. The ones Apple's iconutil writes
     from 16 px up are PNG files."""
     if data[:4] != b"icns" or int.from_bytes(data[4:8], "big") != len(data):
         raise BuildError("%s is not an .icns file" % ICON_SOURCE.relative_to(ROOT))

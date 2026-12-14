@@ -733,9 +733,11 @@ const start = Date.now();
 function find(accessible, depth) {
   if (!accessible || depth > 60) return null;
   if (roles.includes(accessible.role)) return accessible;
-  for (let child = accessible.firstChild; child; child = child.nextSibling) {
+  let child = accessible.firstChild;
+  while (child) {
     const found = find(child, depth + 1);
     if (found) return found;
+    child = child.nextSibling;
   }
   return null;
 }
