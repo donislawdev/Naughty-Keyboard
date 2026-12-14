@@ -10,7 +10,7 @@ defaultContentLanguage = "en"
 defaultContentLanguageInSubdir = false
 # English lives at the root, so the alias page Hugo would write at /en/ is an
 # address nobody needs.
-disableDefaultLanguageRedirect = true
+disableDefaultSiteRedirect = true
 disableKinds = ["taxonomy", "term", "rss"]
 enableRobotsTXT = true
 # Hugo publishes into public/ next to this file, and nothing there is kept.

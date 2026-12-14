@@ -49,10 +49,10 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  HUGO_VERSION: "0.169.0"
-  # The SHA-256 of hugo_0.169.0_linux-amd64.tar.gz, from the release's
-  # hugo_0.169.0_checksums.txt. A new version is a new digest, set by hand.
-  HUGO_SHA256: "2d2f0bfe357d8cb4cec02f6bb28a3bff34978c8dda44b618029c5eb9d66765a7"
+  HUGO_VERSION: "0.172.3"
+  # The SHA-256 of hugo_0.172.3_linux-amd64.tar.gz, from the release's
+  # hugo_0.172.3_checksums.txt. A new version is a new digest, set by hand.
+  HUGO_SHA256: "b05a8b1bb32e36b4e87e83b9f3ea26ccb1376c52385b9e9b919ddcf4832ad57f"
   # Whether this run puts the site up. Written once here and read by the step
   # that hands the pages over and by the job that publishes them.
   PUBLISH: ${{ github.event_name == 'workflow_run' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') }}
