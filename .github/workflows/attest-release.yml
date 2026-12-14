@@ -8,10 +8,11 @@
 #
 # The files are fetched FROM THE DRAFT and checked against that digest, so the
 # statement is about bytes this job holds and not about a number it was handed.
-# It is a statement of what the six archives hold, the bill of materials, and
-# never build provenance: a person made these bytes, on the machines that hold
-# the keys, and saying a workflow did would be false in the one document nobody
-# should have to doubt. Phase A's statement of how the unsigned build was made
+# It is a statement of what the archives of the programs and of the browser
+# extension hold, the bill of materials, and never build provenance: a person
+# made the bytes of the signed ones, on the machines that hold the keys, and
+# saying a workflow did would be false in the one document nobody should have
+# to doubt. Phase A's statement of how the unsigned build was made
 # still answers for every file nothing signed.
 #
 # Nothing here publishes. The release is still a draft when this ends, and

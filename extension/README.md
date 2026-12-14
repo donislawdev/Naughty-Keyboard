@@ -1,8 +1,9 @@
 # The browser extension
 
 Naughty Keyboard for Chrome and Firefox: the same catalogue and the same rules
-as the two programs, in the browser, with shortcuts of its own. It is being
-built and is not released yet.
+as the two programs, in the browser, with shortcuts of its own. Every release
+carries it, built from the source it publishes beside it, and what it reads
+and keeps is in the main [README](../README.md#the-browser-extension).
 
 ## What is here
 

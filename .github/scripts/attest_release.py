@@ -13,7 +13,7 @@ and the number and the files are the same thing only if nothing went wrong in
 between, which is what is being asked. The digest stays as a cross-check: if
 the list on the draft is not the list that was signed, the run stops.
 
-What is attested is the bill of materials, against the six archives as they
+What is attested is the bill of materials, against the archives it describes as they
 are on the draft. Never build provenance: that says a workflow made these
 bytes, and a person made them, on the machines that hold the keys. The
 statement of how the unsigned build was made is phase A's, and it still answers
