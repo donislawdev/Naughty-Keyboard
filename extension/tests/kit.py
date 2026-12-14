@@ -126,8 +126,11 @@ def bring_to_front(title):
 # ---- the browsers ---------------------------------------------------------------------
 
 def downloaded(options):
-    """Asks Selenium Manager for the browser itself, never one installed on the machine."""
-    options.browser_version = "stable"
+    """Asks Selenium Manager for the browser itself, never one installed on the
+    machine: the stable release, or the one Selenium Manager's own variable
+    `SE_BROWSER_VERSION` names (`150`, `153`), to try the oldest release the
+    manifest admits."""
+    options.browser_version = os.environ.get("SE_BROWSER_VERSION") or "stable"
     os.environ["SE_FORCE_BROWSER_DOWNLOAD"] = "true"
 
 
@@ -154,7 +157,19 @@ def chrome(folder, profile, arguments=()):
     from selenium import webdriver
     from selenium.webdriver.chrome.service import Service
 
-    options = webdriver.ChromeOptions()
+    return chromium(webdriver.ChromeOptions(), webdriver.Chrome, Service, folder, profile, arguments)
+
+
+def edge(folder, profile, arguments=()):
+    """Microsoft Edge in a window, with the Chrome folder of the extension
+    loaded unpacked - the file the Edge Add-ons store takes is Chrome's."""
+    from selenium import webdriver
+    from selenium.webdriver.edge.service import Service
+
+    return chromium(webdriver.EdgeOptions(), webdriver.Edge, Service, folder, profile, arguments)
+
+
+def chromium(options, driver, Service, folder, profile, arguments):
     downloaded(options)
     for argument in ("--load-extension=%s" % folder, "--disable-extensions-except=%s" % folder,
                      # Chrome for Testing ignores --load-extension without this, as the branded
@@ -165,9 +180,9 @@ def chrome(folder, profile, arguments=()):
                      "--window-size=1400,900", *arguments):
         options.add_argument(argument)
     options.add_experimental_option("excludeSwitches", ["disable-extensions"])
-    log = Path(profile) / "chromedriver.log"
+    log = Path(profile) / "driver.log"
     service = Service(log_output=str(log), service_args=["--verbose"])
-    return started(lambda: webdriver.Chrome(options=options, service=service), log)
+    return started(lambda: driver(options=options, service=service), log)
 
 
 def firefox(folder, work, preferences=None, system_access=False):

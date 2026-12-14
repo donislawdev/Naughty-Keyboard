@@ -56,16 +56,17 @@ BRIDGE = "nkb_web.js"
 MODULE = "nkb_web_bg.wasm"
 
 # Firefox keeps an extension by this identifier for good once it is published
-# on addons.mozilla.org. A candidate until the first release, when the owner of
-# the project confirms it.
+# on addons.mozilla.org, so it never changes.
 GECKO_ID = "naughty-keyboard@donislawdev.com"
 
-# The oldest browsers the manifest admits. Chrome 116 is the first with
-# `sidePanel.open`, which a shortcut opens the panel with. Firefox 140 is the
-# first that shows its own consent for data collection, which every new
-# extension now declares (`data_collection_permissions` below).
-MINIMUM_CHROME = "116"
-MINIMUM_FIREFOX = "140.0"
+# The oldest browsers the manifest admits: the oldest releases the whole of
+# tests/browser.py passed on, measured 2026-12-14. Chrome 150 also covers Edge,
+# which reads the same key. Firefox 153 is the oldest ESR Mozilla supports on
+# the systems the programs run on. Older releases have what the extension uses
+# (`sidePanel.open` from Chrome 116, the consent for data collection from
+# Firefox 140) and are not claimed, because nothing measured them end to end.
+MINIMUM_CHROME = "150"
+MINIMUM_FIREFOX = "153.0"
 
 # The extension's own pages - the background and the panel - may load scripts,
 # styles and images only from the extension, compile the module, and reach
