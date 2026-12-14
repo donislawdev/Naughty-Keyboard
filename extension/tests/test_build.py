@@ -326,6 +326,21 @@ def icns(*entries):
     return b"icns" + (len(body) + 8).to_bytes(4, "big") + body
 
 
+class TheRelease(unittest.TestCase):
+    """The release describes the extension from .github/release/archives.toml:
+    the browsers it packs, and the files of the repository the bill of
+    materials lists for them. Both are what this build does."""
+
+    def test_the_release_table_names_what_the_build_writes_and_carries(self):
+        import tomllib
+        with open(build.ROOT / ".github" / "release" / "archives.toml", "rb") as handle:
+            table = tomllib.load(handle)["extension"]
+        self.assertEqual(tuple(table["browsers"]), build.BROWSERS)
+        carried = [path.relative_to(build.ROOT).as_posix() for path in (build.FONTS / build.FONT_FILE,
+                                                                       build.ICON_SOURCE)]
+        self.assertEqual(sorted(table["carries"]), sorted(carried))
+
+
 class TheIcons(unittest.TestCase):
     """The icons come out of the programs' .icns, at the sizes the manifest
     names, and the check refuses a manifest whose icon is not the file it

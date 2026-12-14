@@ -323,7 +323,7 @@ class PhaseD(unittest.TestCase):
 
     def test_everything_is_read_out_of_the_tag_of_the_release(self):
         checkouts = [s for job in self.jobs.values() for s in steps(job) if "uses: actions/checkout@" in s]
-        self.assertEqual(len(checkouts), 3)
+        self.assertEqual(len(checkouts), 4)
         for step in checkouts:
             self.assertIn("ref: refs/tags/${{ ", step)
             self.assertIn("persist-credentials: false", step)
@@ -343,9 +343,21 @@ class PhaseD(unittest.TestCase):
         self.assertIn("verify_release.py page", self.jobs["page"])
         verdict = self.jobs["verdict"]
         self.assertEqual(re.findall(r"(?m)^    if: (.*)$", verdict), ["always()"])
-        self.assertEqual(re.findall(r"(?m)^    needs: (.*)$", verdict), ["[which, page, programs]"])
-        for job in ("which", "page", "programs"):
+        self.assertEqual(re.findall(r"(?m)^    needs: (.*)$", verdict), ["[which, page, programs, extension]"])
+        for job in ("which", "page", "programs", "extension"):
             self.assertIn("${{ needs.%s.result }}" % job, verdict)
+
+    def test_the_extension_is_built_again_from_the_published_source_where_the_release_built_it(self):
+        job = self.jobs["extension"]
+        self.assertIn("runs-on: ${{ needs.which.outputs.extension-runner }}", job)
+        self.assertIn("extension-runner: ${{ steps.plan.outputs.extension-runner }}", self.jobs["which"])
+        self.assertIn("PYTHON: /usr/bin/python3", job)
+        order = [job.index(marker) for marker in
+                 ("./.github/actions/setup-rust", "./.github/actions/setup-wasm-bindgen",
+                  "verify_release.py fetch-extension", "release.py extension-from-source")]
+        self.assertEqual(order, sorted(order))
+        compare = next(s for s in steps(job) if "release.py extension-from-source" in s)
+        self.assertIn('--dir "$RUNNER_TEMP/published" --compare', compare)
 
     def test_the_statements_are_held_to_the_workflows_that_make_them(self):
         self.assertTrue(os.path.isfile(os.path.join(WORKFLOWS, verify_release.BUILT_BY)))
@@ -387,7 +399,8 @@ class TheInstaller(unittest.TestCase):
             self.assertNotIn(forbidden, self.job)
 
     def test_nothing_is_attested_or_handed_over_before_the_installer_installed(self):
-        self.assertEqual(re.findall(r"(?m)^    needs: (.*)$", self.jobs["handover"]), ["[check, build, installer]"])
+        self.assertEqual(re.findall(r"(?m)^    needs: (.*)$", self.jobs["handover"]),
+                         ["[check, build, installer, extension]"])
 
     def test_a_change_to_the_installer_runs_the_release_on_its_pull_request(self):
         pull = block(block(self.text, "on:", 0), "pull_request:", 2)
@@ -395,6 +408,42 @@ class TheInstaller(unittest.TestCase):
             self.assertIn('"%s"' % path, pull)
         self.assertTrue(os.path.relpath(build_msi.TEMPLATE, release.ROOT).replace(os.sep, "/")
                         .startswith(".github/release/"))
+
+
+class TheExtension(unittest.TestCase):
+    """The job of phase A that builds the browser extension from the source
+    file it publishes, the way a store's review builds it again."""
+
+    def setUp(self):
+        self.text = read(RELEASE)
+        self.jobs = jobs(self.text)
+        self.job = self.jobs["extension"]
+
+    def test_it_runs_on_the_machine_archives_toml_names_with_the_python_of_the_system(self):
+        self.assertEqual(re.findall(r"(?m)^    needs: (.*)$", self.job), ["check"])
+        self.assertIn("runs-on: ${{ needs.check.outputs.extension-runner }}", self.job)
+        self.assertIn("extension-runner: ${{ steps.plan.outputs.extension-runner }}", self.jobs["check"])
+        self.assertNotIn("ubuntu-24.04-arm", self.text)
+        # The Python a review on the same Ubuntu has: another zlib packs other
+        # bytes, so a Python set up for the job would build archives a review
+        # could not build again.
+        self.assertIn("PYTHON: /usr/bin/python3", self.job)
+        self.assertNotIn("actions/setup-python@", self.job)
+        for script in runs(self.job):
+            if ".github/scripts/" in script:
+                self.assertIn('"$PYTHON" .github/scripts/', script)
+
+    def test_the_archives_come_from_the_source_and_are_built_twice(self):
+        order = [self.job.index(marker) for marker in
+                 ("release.py extension-source", "release.py extension-from-source --tag \"$TAG\" --dir dist'",
+                  "--dir dist --compare", "name: build-extension")]
+        self.assertEqual(order, sorted(order))
+        self.assertNotIn("release.py extension --tag", self.job)
+
+    def test_a_change_to_how_the_extension_is_built_runs_the_release_on_its_pull_request(self):
+        pull = block(block(self.text, "on:", 0), "pull_request:", 2)
+        for path in ("extension/build.py", ".github/actions/setup-wasm-bindgen/**"):
+            self.assertIn('"%s"' % path, pull)
 
 
 class RequiredWorkflows(unittest.TestCase):

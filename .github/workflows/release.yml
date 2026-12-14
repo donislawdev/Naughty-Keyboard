@@ -50,6 +50,8 @@ on:
       - ".github/release/**"
       - ".github/actions/setup-rust/**"
       - ".cargo/**"
+      - ".github/actions/setup-wasm-bindgen/**"
+      - "extension/build.py"
   workflow_dispatch:
 
 permissions:
@@ -81,6 +83,7 @@ jobs:
       platforms: ${{ steps.plan.outputs.platforms }}
       installer-os: ${{ steps.plan.outputs.installer-os }}
       installer-runner: ${{ steps.plan.outputs.installer-runner }}
+      extension-runner: ${{ steps.plan.outputs.extension-runner }}
     steps:
       - name: Check out the code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -329,9 +332,67 @@ jobs:
           TAG: ${{ needs.check.outputs.tag }}
         run: python .github/scripts/try_installer.py --tag "$env:TAG" --archives incoming --work "$env:RUNNER_TEMP/installer"
 
+  # The browser extension (D209): its source file, and the archive of each
+  # browser built FROM that source in a folder of its own, then built again in
+  # another and compared byte for byte. addons.mozilla.org builds the Firefox
+  # archive again from the source and refuses it when anything differs, so the
+  # job does here what that review does. On the machine that review builds on
+  # unless told otherwise, Ubuntu 24.04 on ARM64, with the Python of the system:
+  # a review on that Ubuntu has the same one, and another zlib packs other bytes.
+  extension:
+    name: build the browser extension from its source
+    needs: check
+    runs-on: ${{ needs.check.outputs.extension-runner }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHON: /usr/bin/python3
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Rust
+        uses: ./.github/actions/setup-rust
+        with:
+          targets: wasm32-unknown-unknown
+          system-libraries: "false"
+          cache: "false"
+
+      - name: Install wasm-bindgen
+        uses: ./.github/actions/setup-wasm-bindgen
+
+      - name: Write the source a store builds the extension from
+        env:
+          TAG: ${{ needs.check.outputs.tag }}
+        run: |
+          "$PYTHON" --version
+          "$PYTHON" .github/scripts/release.py extension-source --tag "$TAG" --out dist
+
+      - name: Build the extension from that source
+        env:
+          TAG: ${{ needs.check.outputs.tag }}
+        run: '"$PYTHON" .github/scripts/release.py extension-from-source --tag "$TAG" --dir dist'
+
+      - name: Build it again in another folder, and compare
+        env:
+          TAG: ${{ needs.check.outputs.tag }}
+        run: '"$PYTHON" .github/scripts/release.py extension-from-source --tag "$TAG" --dir dist --compare'
+
+      - name: Keep the extension
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: build-extension
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 14
+
   handover:
     name: attest the build and hand it over
-    needs: [check, build, installer]
+    needs: [check, build, installer, extension]
     # A pull request builds and stops here. A statement signed in the name of
     # this repository is made for a tag or for a run the owner started.
     if: github.event_name != 'pull_request'

@@ -4887,8 +4887,8 @@
       "id": "M740",
       "why": "a program that cannot be started breaks the trial with an exception instead of being a problem",
       "file": ".github/scripts/release.py",
-      "find": "    except OSError as error:",
-      "replace": "    except ValueError as error:",
+      "find": "    except OSError as error:\n        return subprocess.CompletedProcess(command, 127, \"\", str(error))",
+      "replace": "    except ValueError as error:\n        return subprocess.CompletedProcess(command, 127, \"\", str(error))",
       "test": "test_a_program_that_cannot_be_started_is_a_problem_and_not_a_crash",
       "runner": "pyunit:.github/scripts:test_release"
     },
@@ -5544,7 +5544,7 @@
       "id": "M813",
       "why": "the statement from the draft is not checked against the signed archives",
       "file": ".github/scripts/sign_release.py",
-      "find": "    for archive in contents.load_archives():\n        path = os.path.join(directory, archive.name(tag[1:]))",
+      "find": "    for archive in contents.described_archives():\n        path = os.path.join(directory, archive.name(tag[1:]))",
       "replace": "    for archive in []:\n        path = os.path.join(directory, archive.name(tag[1:]))",
       "test": "test_the_statement_on_the_draft_is_checked_against_every_signed_archive",
       "runner": "pyunit:.github/scripts:test_sign_release"
@@ -5598,9 +5598,9 @@
       "id": "M819",
       "why": "the attestation covers the verify- files too - its subjects are the list of checksums and the statement",
       "file": ".github/scripts/attest_release.py",
-      "find": "    names = sorted(a.name(version) for a in contents.load_archives())",
+      "find": "    names = sorted(a.name(version) for a in contents.described_archives())",
       "replace": "    names = sorted(os.listdir(directory))",
-      "test": "test_the_draft_is_fetched_and_the_subjects_are_the_six_archives",
+      "test": "test_the_draft_is_fetched_and_the_subjects_are_the_described_archives",
       "runner": "pyunit:.github/scripts:test_attest_release"
     },
     {
@@ -5722,9 +5722,9 @@
     },
     {
       "id": "M833",
-      "why": "a Linux archive the provenance does not describe passes",
+      "why": "a Linux archive, a file of the extension or the bill of materials the provenance does not describe passes",
       "file": ".github/scripts/verify_release.py",
-      "find": "        if archive.os == \"linux\" and not same:",
+      "find": "        if subjects.get(name) != contents.sha256_of(os.path.join(directory, name)):",
       "replace": "        if False:",
       "test": "test_a_linux_archive_or_a_bill_of_materials_it_does_not_describe_is_named",
       "runner": "pyunit:.github/scripts:test_verify_release"
@@ -5733,7 +5733,7 @@
       "id": "M834",
       "why": "an unsigned Windows or macOS archive on the page passes - the provenance still describes it",
       "file": ".github/scripts/verify_release.py",
-      "find": "        if archive.os != \"linux\" and same:",
+      "find": "        if name not in unsigned and subjects.get(name) == contents.sha256_of(os.path.join(directory, name)):",
       "replace": "        if False:",
       "test": "test_a_signed_archive_it_still_describes_was_never_signed",
       "runner": "pyunit:.github/scripts:test_verify_release"
@@ -5769,7 +5769,7 @@
       "id": "M839",
       "why": "the archive downloaded to check the programs is not the one on the list of checksums",
       "file": ".github/scripts/verify_release.py",
-      "find": "                if listed.get(n) != contents.sha256_of(os.path.join(args.dir, n))]",
+      "find": "                if listed.get(n) != contents.sha256_of(os.path.join(directory, n))]",
       "replace": "                if False]",
       "test": "test_an_archive_that_is_not_the_one_listed_is_refused",
       "runner": "pyunit:.github/scripts:test_verify_release"
@@ -7517,7 +7517,7 @@
       "file": ".github/scripts/release.py",
       "find": " + ([installer] if installer else []))",
       "replace": ")",
-      "test": "test_phase_b_uploads_ten_files_and_a_finished_release_holds_eleven",
+      "test": "test_phase_b_uploads_thirteen_files_and_a_finished_release_holds_fourteen",
       "runner": "pyunit:.github/scripts:test_release"
     },
     {
@@ -7623,8 +7623,8 @@
       "id": "M1061",
       "why": "the build is attested and handed over before the installer installed",
       "file": ".github/workflows/release.yml",
-      "find": "    needs: [check, build, installer]",
-      "replace": "    needs: [check, build]",
+      "find": "    needs: [check, build, installer, extension]",
+      "replace": "    needs: [check, build, extension]",
       "test": "test_nothing_is_attested_or_handed_over_before_the_installer_installed",
       "runner": "pyunit:.github/scripts:test_release_ritual"
     },

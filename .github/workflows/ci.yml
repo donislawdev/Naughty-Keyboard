@@ -299,17 +299,7 @@ jobs:
       # version of the crate in Cargo.lock, so the version is read from there
       # and a Dependabot bump of the crate brings the tool with it.
       - name: Install wasm-bindgen
-        shell: bash
-        run: |
-          version="$(python -c 'import tomllib
-          lock = tomllib.load(open("Cargo.lock", "rb"))
-          print(*{p["version"] for p in lock["package"] if p["name"] == "wasm-bindgen"})')"
-          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || {
-            echo "::error::Cargo.lock holds no single version of wasm-bindgen: '$version'."
-            exit 1
-          }
-          echo "wasm-bindgen $version"
-          cargo install wasm-bindgen-cli --version "$version" --locked
+        uses: ./.github/actions/setup-wasm-bindgen
 
       - name: Test the build script
         env:

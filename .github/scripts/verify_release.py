@@ -128,28 +128,31 @@ def immutable_problems(answer, directory, tag):
 
 def provenance_problems(directory, tag):
     """The statement of the unsigned build describes, byte for byte, the files
-    nothing signed - the Linux archives and the bill of materials - and none of
-    the signed ones. A Windows or macOS archive it still describes is an
-    unsigned build on the page."""
+    nothing signed - the Linux archives, the extension's files and the bill of
+    materials - and none of the signed ones. A Windows or macOS archive it
+    still describes is an unsigned build on the page."""
     version = tag[1:]
     subjects = {s.get("name"): s.get("digest", {}).get("sha256") for s in
                 statement_of(os.path.join(directory, release.provenance_bundle_name(version)))["subject"]}
     problems = []
+    unsigned = unsigned_files(tag)
+    for name in unsigned:
+        if subjects.get(name) != contents.sha256_of(os.path.join(directory, name)):
+            problems.append("%s is not the file the build made" % name)
     for archive in contents.load_archives():
         name = archive.name(version)
-        same = subjects.get(name) == contents.sha256_of(os.path.join(directory, name))
-        if archive.os == "linux" and not same:
-            problems.append("%s is not the file the build made" % name)
-        if archive.os != "linux" and same:
+        if name not in unsigned and subjects.get(name) == contents.sha256_of(os.path.join(directory, name)):
             problems.append("%s is the file the build made, so it was never signed" % name)
-    if subjects.get(release.sbom_name(version)) != contents.sha256_of(os.path.join(directory, release.sbom_name(version))):
-        problems.append("%s is not the bill of materials the build made" % release.sbom_name(version))
     return problems
 
 
 def unsigned_files(tag):
+    """What phase B publishes as the build made it: the Linux archives, the
+    extension's three files, which a store signs itself, and the bill of
+    materials."""
     version = tag[1:]
-    return sorted([a.name(version) for a in contents.load_archives() if a.os == "linux"] + [release.sbom_name(version)])
+    return sorted([a.name(version) for a in contents.load_archives() if a.os == "linux"]
+                  + contents.load_extension().file_names(version) + [release.sbom_name(version)])
 
 
 def statement_problems(directory, tag, promise, repository, run):
@@ -162,7 +165,7 @@ def statement_problems(directory, tag, promise, repository, run):
     sbom = release.sbom_bundle_name(version)
     provenance = release.provenance_bundle_name(version)
     checks = []
-    for archive in contents.load_archives():
+    for archive in contents.described_archives():
         name = archive.name(version)
         checks.append(release.attestation_check(name, repository, promise.predicate, sbom))
         checks.append(release.attestation_check(name, repository, promise.predicate, workflow=ATTESTED_BY, ref=ref))
@@ -226,22 +229,36 @@ def installer_of(tag, os_name):
     return name if name and contents.load_installer().os == os_name else None
 
 
+def download_listed(tag, names, directory, run):
+    """The files of a release by their exact names, and the checksums. A file
+    that is not the one the checksums list is refused."""
+    patterns = [word for name in names + [release.SUMS] for word in ("--pattern", name)]
+    done = release.gh(["release", "download", tag, "--dir", directory] + patterns, run)
+    if done.returncode != 0:
+        raise Refused(["gh could not download %s:\n%s" % (tag, done.stderr.strip())])
+    with open(os.path.join(directory, release.SUMS), encoding="utf-8") as handle:
+        listed = release.listed_digests(handle.read(), release.SUMS)
+    problems = ["%s is not the file %s lists" % (n, release.SUMS) for n in names
+                if listed.get(n) != contents.sha256_of(os.path.join(directory, n))]
+    if problems:
+        raise Refused(problems)
+    say("downloaded %s, each the file %s lists" % (", ".join(names), release.SUMS))
+
+
 def command_fetch(args, run=subprocess.run):
     """The archives of one system, its installer and the checksums, by their exact names."""
     version = contents.version_of_tag(args.tag, contents.load_workspace())
     installer = installer_of(args.tag, args.os)
     names = sorted([a.name(version) for a in release.archives_for(args.os)] + ([installer] if installer else []))
-    patterns = [word for name in names + [release.SUMS] for word in ("--pattern", name)]
-    done = release.gh(["release", "download", args.tag, "--dir", args.dir] + patterns, run)
-    if done.returncode != 0:
-        raise Refused(["gh could not download %s:\n%s" % (args.tag, done.stderr.strip())])
-    with open(os.path.join(args.dir, release.SUMS), encoding="utf-8") as handle:
-        listed = release.listed_digests(handle.read(), release.SUMS)
-    problems = ["%s is not the file %s lists" % (n, release.SUMS) for n in names
-                if listed.get(n) != contents.sha256_of(os.path.join(args.dir, n))]
-    if problems:
-        raise Refused(problems)
-    say("downloaded %s, each the file %s lists" % (", ".join(names), release.SUMS))
+    download_listed(args.tag, names, args.dir, run)
+    return 0
+
+
+def command_fetch_extension(args, run=subprocess.run):
+    """The extension's source and the archive of each browser built from it,
+    and the checksums, by their exact names: what a store's review gets."""
+    version = contents.version_of_tag(args.tag, contents.load_workspace())
+    download_listed(args.tag, contents.load_extension().file_names(version), args.dir, run)
     return 0
 
 
@@ -352,7 +369,8 @@ def command_plan(args):
     contents.version_of_tag(args.tag, contents.load_workspace())
     platforms = json.dumps(release.platforms_of(contents.load_archives()), separators=(",", ":"))
     if args.output:
-        release.write_outputs({"tag": args.tag, "platforms": platforms}, args.output)
+        release.write_outputs({"tag": args.tag, "platforms": platforms,
+                               "extension-runner": contents.load_extension().runner}, args.output)
     say("checking the published %s" % args.tag)
     return 0
 
@@ -375,10 +393,13 @@ def main(argv=None):
     programs.add_argument("--os", required=True)
     programs.add_argument("--unpacked", required=True)
     programs.add_argument("--published", help="the folder fetch downloaded into, which holds the installer")
+    extension = commands.add_parser("fetch-extension", help="download the extension's source and archives")
+    extension.add_argument("--tag", required=True)
+    extension.add_argument("--dir", required=True)
     args = parser.parse_args(argv)
     try:
         return {"plan": command_plan, "page": command_page, "fetch": command_fetch,
-                "programs": command_programs}[args.command](args)
+                "programs": command_programs, "fetch-extension": command_fetch_extension}[args.command](args)
     except Refused as refusal:
         print("verify_release: %s refused:" % args.command, file=sys.stderr)
         for problem in refusal.problems:

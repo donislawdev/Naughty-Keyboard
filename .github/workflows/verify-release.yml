@@ -47,6 +47,7 @@ jobs:
     outputs:
       tag: ${{ steps.plan.outputs.tag }}
       platforms: ${{ steps.plan.outputs.platforms }}
+      extension-runner: ${{ steps.plan.outputs.extension-runner }}
     steps:
       - name: Check out the tag
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -155,9 +156,51 @@ jobs:
           OS: ${{ matrix.os }}
         run: python .github/scripts/verify_release.py programs --tag "$TAG" --os "$OS" --unpacked "$RUNNER_TEMP/unpacked" --published "$RUNNER_TEMP/published"
 
+  # What a store's review does with the extension: its archives built again
+  # from the source file on the page, on the machine the release built them on,
+  # and compared byte for byte with the archives on the page.
+  extension:
+    name: build the extension again from its published source
+    needs: which
+    runs-on: ${{ needs.which.outputs.extension-runner }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHON: /usr/bin/python3
+    steps:
+      - name: Check out the tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ needs.which.outputs.tag }}
+          persist-credentials: false
+
+      - name: Set up Rust
+        uses: ./.github/actions/setup-rust
+        with:
+          targets: wasm32-unknown-unknown
+          system-libraries: "false"
+          cache: "false"
+
+      - name: Install wasm-bindgen
+        uses: ./.github/actions/setup-wasm-bindgen
+
+      - name: Download the extension's source and archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.which.outputs.tag }}
+        run: '"$PYTHON" .github/scripts/verify_release.py fetch-extension --tag "$TAG" --dir "$RUNNER_TEMP/published"'
+
+      - name: Build them again from the source, and compare
+        env:
+          TAG: ${{ needs.which.outputs.tag }}
+        run: '"$PYTHON" .github/scripts/release.py extension-from-source --tag "$TAG" --dir "$RUNNER_TEMP/published" --compare'
+
   verdict:
     name: one verdict
-    needs: [which, page, programs]
+    needs: [which, page, programs, extension]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -169,6 +212,7 @@ jobs:
           WHICH: ${{ needs.which.result }}
           PAGE: ${{ needs.page.result }}
           PROGRAMS: ${{ needs.programs.result }}
+          EXTENSION: ${{ needs.extension.result }}
         run: |
           failed=0
           {
@@ -177,8 +221,9 @@ jobs:
             echo "| which release, and on which systems | $WHICH |"
             echo "| the page and every statement on it | $PAGE |"
             echo "| the programs of every system, run and their signatures read | $PROGRAMS |"
+            echo "| the extension, built again from its published source | $EXTENSION |"
           } | tee -a "$GITHUB_STEP_SUMMARY"
-          for answer in "$WHICH" "$PAGE" "$PROGRAMS"
+          for answer in "$WHICH" "$PAGE" "$PROGRAMS" "$EXTENSION"
           do
             if [ "$answer" != "success" ]
             then

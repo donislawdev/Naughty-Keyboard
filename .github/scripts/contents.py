@@ -202,7 +202,14 @@ class Archive:
     packaged: tuple = ()
 
     def name(self, version):
+        if not self.arch:
+            return "%s_%s_%s.%s" % (self.program, version, self.os, self.format)
         return "%s_%s_%s_%s.%s" % (self.program, version, self.os, self.arch, self.format)
+
+    def place(self):
+        """Where the archive runs, as a person reads it: a system and a
+        processor, or a browser, which runs on any of them."""
+        return "%s, %s" % (self.os, self.arch) if self.arch else self.os
 
 
 def load_archives(path=os.path.join(RELEASE, "archives.toml"), root=ROOT):
@@ -253,6 +260,68 @@ def load_archives(path=os.path.join(RELEASE, "archives.toml"), root=ROOT):
         for name, program in sorted(programs.items())
         for platform in platforms
     ]
+
+
+@dataclasses.dataclass(frozen=True)
+class Extension:
+    """The browser extension: one archive for each kind of browser, and the
+    source a store builds it again from."""
+    name: str
+    package: str
+    summary: str
+    target: str
+    runner: str
+    browsers: tuple
+    carries: tuple
+
+    def archives(self):
+        """The browser archives as the bill of materials and the notices see
+        them: a program on a platform, with the browser in the place of the
+        system and no processor, because WebAssembly runs on all of them."""
+        return [Archive(self.name, self.package, self.summary, browser, "", self.target, "zip",
+                        runner=self.runner, packaged=self.carries)
+                for browser in self.browsers]
+
+    def source_name(self, version):
+        return "%s_%s_source.tar.gz" % (self.name, version)
+
+    def file_names(self, version):
+        return sorted([a.name(version) for a in self.archives()] + [self.source_name(version)])
+
+
+def load_extension(path=os.path.join(RELEASE, "archives.toml"), root=ROOT):
+    """The [extension] table of archives.toml, refused when a name would not
+    read as the others do or a file it carries is not there."""
+    data = read_toml(path)
+    table = data.get("extension") or {}
+    problems = []
+    for key in ("name", "package", "summary", "target", "runner"):
+        if not isinstance(table.get(key), str) or not table.get(key):
+            problems.append("%s: [extension] has no %s" % (relative(path), key))
+    browsers = table.get("browsers") or []
+    if not browsers or not all(isinstance(b, str) and re.fullmatch(r"[a-z]+", b) for b in browsers):
+        problems.append("%s: [extension] browsers %r is not a list of lower case words" % (relative(path), browsers))
+    elif len(set(browsers)) != len(browsers):
+        problems.append("%s: [extension] lists a browser twice" % relative(path))
+    if isinstance(table.get("name"), str) and not re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", table["name"]):
+        problems.append("%s: [extension] name %r is not lower case words joined by hyphens"
+                        % (relative(path), table["name"]))
+    if table.get("name") in (data.get("programs") or {}):
+        problems.append("%s: [extension] is named %r, like a program" % (relative(path), table["name"]))
+    carries = table.get("carries") or []
+    for where in carries:
+        if not isinstance(where, str) or not os.path.isfile(os.path.join(root, where)):
+            problems.append("%s: [extension] carries %r, which is not a file" % (relative(path), where))
+    if problems:
+        raise Refused(problems)
+    return Extension(table["name"], table["package"], table["summary"], table["target"], table["runner"],
+                     tuple(browsers), tuple(carries))
+
+
+def described_archives():
+    """Every archive the bill of materials and the notices describe: the
+    programs' archives, then the extension's, described the same way."""
+    return load_archives() + load_extension().archives()
 
 
 @dataclasses.dataclass(frozen=True)
@@ -911,8 +980,9 @@ def bill_of_materials(contents, workspace, tag, version, created, commit, licenc
             "copyrightText": "NOASSERTION",
             "supplier": SUPPLIER,
             "primaryPackagePurpose": "APPLICATION",
-            "comment": "%s, %s, for %s on %s, built from %s at %s (%s)" % (
-                archive.program, archive.summary, archive.os, archive.arch,
+            "comment": "%s, %s, for %s, built from %s at %s (%s)" % (
+                archive.program, archive.summary,
+                "%s on %s" % (archive.os, archive.arch) if archive.arch else archive.os,
                 workspace.repository, tag, commit or "commit unknown"),
         }
         relationships.append({"spdxElementId": "SPDXRef-DOCUMENT",
@@ -1039,7 +1109,7 @@ def notices(content, workspace, tag, version, licence_list):
     """The text that goes into an archive as THIRD-PARTY-NOTICES.txt."""
     archive = content.archive
     lines = [
-        "Third-party notices for %s %s (%s, %s)" % (archive.program, version, archive.os, archive.arch),
+        "Third-party notices for %s %s (%s)" % (archive.program, version, archive.place()),
         "",
         "%s is free software under %s. The full text of that licence is in" % (archive.program, workspace.licence),
         "LICENSE beside this file, and the source this build was made from is at",
@@ -1133,7 +1203,7 @@ def prepare(root=ROOT):
     """Everything every command needs, with every refusal collected."""
     problems = []
     workspace = load_workspace(root)
-    archives = load_archives()
+    archives = described_archives()
     # Read here so that a release that could not name its installer fails the
     # check every pull request runs, and not phase B.
     load_installer()

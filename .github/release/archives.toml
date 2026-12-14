@@ -98,3 +98,29 @@ os = "windows"
 arch = "amd64"
 product = "Naughty Keyboard"
 shortcut = "nkb-gui"
+
+# The browser extension (D209): one program for two kinds of browser, built from
+# the package nkb-web compiled to WebAssembly, so it is no platform of the
+# programs above. Its three files are public contracts like the names above:
+#
+#     <name>_<version>_<browser>.zip             nkb-extension_0.1.0_chrome.zip
+#     <name>_<version>_source.tar.gz             nkb-extension_0.1.0_source.tar.gz
+#
+# The Chrome file goes to the Chrome Web Store and to Microsoft Edge Add-ons,
+# the Firefox file to addons.mozilla.org, whose review builds the extension
+# again from the source file and compares what comes out with what it was sent.
+# So the extension is built on the runner that matches the machine that review
+# builds on unless told otherwise, Ubuntu 24.04 on ARM64: the same sources built
+# on another processor give a module that works the same and differs in bytes.
+#
+# `carries` are files of the repository the extension carries as they are, or
+# cuts its icons out of, so that the bill of materials lists them for the two
+# browser archives.
+[extension]
+name = "nkb-extension"
+package = "nkb-web"
+summary = "the browser extension, which types a value into the field of the page the caret is in"
+target = "wasm32-unknown-unknown"
+runner = "ubuntu-24.04-arm"
+browsers = ["chrome", "firefox"]
+carries = ["crates/nkb-gui/ui/fonts/DejaVuSansMono.ttf", "crates/nkb-gui/assets/edamame.icns"]

@@ -9,6 +9,7 @@ and the archives are packed from made-up programs. CI runs them on every pull
 request, so a step of the release that stopped refusing what it should refuses
 fails there and not on the day of a release.
 """
+import io
 import json
 import os
 import plistlib
@@ -18,6 +19,7 @@ import struct
 import subprocess
 import tarfile
 import tempfile
+import tomllib
 import unittest
 import unittest.mock
 import zipfile
@@ -591,11 +593,13 @@ class Glibc(unittest.TestCase):
 
 
 class Handover(Folder):
-    def test_the_build_is_the_six_archives_and_the_bill_of_materials(self):
+    def test_the_build_is_the_archives_the_extension_and_the_bill_of_materials(self):
         names = release.handover_names(f"v{VERSION}")
-        self.assertEqual(len(names), 7)
+        self.assertEqual(len(names), 10)
         self.assertIn(f"verify-naughty-keyboard_{VERSION}.spdx.json", names)
         self.assertIn(f"nkb-gui_{VERSION}_macos_arm64.tar.gz", names)
+        for name in ("chrome.zip", "firefox.zip", "source.tar.gz"):
+            self.assertIn(f"nkb-extension_{VERSION}_{name}", names)
 
     def test_a_missing_file_and_a_stray_one_are_refused(self):
         for name in release.handover_names(f"v{VERSION}"):
@@ -735,11 +739,136 @@ class Notes(unittest.TestCase):
         self.assertIn(f"gh release verify-asset v{VERSION} ", notes)
 
 
+class Extension(Folder):
+    """The browser extension's archives and the source they are built from."""
+
+    def write(self, relative, data=b"x"):
+        path = os.path.join(self.root, *relative.split("/"))
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "wb") as handle:
+            handle.write(data)
+        return path
+
+    def test_a_browsers_archive_is_its_folder_with_the_licence_and_the_notices(self):
+        self.write("chrome/manifest.json", b"{}")
+        self.write("chrome/icons/icon-16.png")
+        entries = release.extension_entries(os.path.join(self.root, "chrome"), b"notices")
+        self.assertEqual([e.name for e in entries],
+                         sorted(["LICENSE", contents.NOTICES_NAME, "icons/icon-16.png", "manifest.json"]))
+        self.assertEqual({(e.kind, e.mode) for e in entries}, {("file", 0o644)})
+        self.assertEqual(next(e for e in entries if e.name == contents.NOTICES_NAME).data, b"notices")
+
+    def test_a_folder_without_a_manifest_or_with_a_file_the_archive_adds_is_refused(self):
+        self.write("empty/icons/icon-16.png")
+        with self.assertRaises(contents.Refused):
+            release.extension_entries(os.path.join(self.root, "empty"), b"n")
+        self.write("taken/manifest.json", b"{}")
+        self.write("taken/LICENSE")
+        with self.assertRaises(contents.Refused) as refused:
+            release.extension_entries(os.path.join(self.root, "taken"), b"n")
+        self.assertIn("LICENSE", refused.exception.problems[0])
+
+    def test_only_a_stable_rust_is_named_in_the_source(self):
+        said = "rustc 1.99.1 (abc 2026-11-01)\nhost: aarch64-unknown-linux-gnu\nrelease: %s\n"
+        self.assertEqual(release.rust_release(answered((0, said % "1.99.1", ""))), "1.99.1")
+        for answer in ((0, said % "1.101.0-nightly", ""), (0, said % "1.100.0-beta.3", ""),
+                       (127, "", "no rustc"), (0, "rustc 1.99.1\n", "")):
+            with self.subTest(answer=answer):
+                with self.assertRaises(contents.Refused):
+                    release.rust_release(answered(answer))
+
+    def test_the_source_is_the_commit_in_one_folder_with_the_guide_and_the_toolchain(self):
+        tree = [release.Entry("Cargo.toml", "file", 0o644, b"[workspace]"),
+                release.Entry(".github/scripts/release.py", "file", 0o755, b"#!")]
+        entries = release.source_entries(tree, "nkb-extension-1.2.3", "guide", "toolchain")
+        self.assertEqual([e.name for e in entries], [
+            "nkb-extension-1.2.3/.github/scripts/release.py", "nkb-extension-1.2.3/Cargo.toml",
+            "nkb-extension-1.2.3/" + release.EXTENSION_GUIDE, "nkb-extension-1.2.3/" + release.TOOLCHAIN_FILE])
+        self.assertEqual(entries[0].mode, 0o755)
+        for written in (release.EXTENSION_GUIDE, release.TOOLCHAIN_FILE):
+            with self.subTest(written=written):
+                with self.assertRaises(contents.Refused):
+                    release.source_entries(tree + [release.Entry(written, "file", 0o644, b"")], "p", "g", "t")
+        # The commit this runs on writes neither, or no release could write its source.
+        for written in (release.EXTENSION_GUIDE, release.TOOLCHAIN_FILE, "rust-toolchain"):
+            self.assertFalse(os.path.exists(os.path.join(release.ROOT, written)), written)
+
+    def test_the_guide_says_the_rust_the_tool_the_time_and_the_one_command(self):
+        extension = contents.load_extension()
+        guide = release.extension_guide(extension, "v1.2.3", "1.2.3", "c0ffee", 1700000000, "1.99.1", "0.2.130")
+        for said in ("rustup toolchain install 1.99.1 --profile minimal --target wasm32-unknown-unknown",
+                     "cargo install wasm-bindgen-cli --version 0.2.130 --locked",
+                     "SOURCE_DATE_EPOCH=1700000000 python3 .github/scripts/release.py extension --tag v1.2.3 --out dist",
+                     "nkb-extension_1.2.3_firefox.zip", "nkb-extension_1.2.3_chrome.zip", "commit c0ffee",
+                     "Ubuntu 24.04 on ARM64"):
+            self.assertIn(said, guide)
+        self.assertTrue(guide.isascii())
+        self.assertNotIn(";", guide)
+        self.assertEqual(tomllib.loads(release.toolchain_text("1.99.1"))["toolchain"],
+                         {"channel": "1.99.1", "profile": "minimal", "targets": ["wasm32-unknown-unknown"]})
+
+    def test_the_tree_is_read_from_the_commit_and_holds_plain_files_alone(self):
+        def tar_of(*members):
+            raw = io.BytesIO()
+            with tarfile.open(fileobj=raw, mode="w", format=tarfile.PAX_FORMAT,
+                              pax_headers={"comment": "c0ffee"}) as packed:
+                for info, data in members:
+                    packed.addfile(info, io.BytesIO(data) if data is not None else None)
+            return raw.getvalue()
+
+        def member(name, kind=tarfile.REGTYPE, mode=0o664, data=b"", target=""):
+            info = tarfile.TarInfo(name)
+            info.type, info.mode, info.size, info.linkname = kind, mode, len(data), target
+            return info, (data if kind == tarfile.REGTYPE else None)
+
+        plain = tar_of(member("crates/", tarfile.DIRTYPE, 0o775), member("crates/a.rs", data=b"fn"),
+                       member("run.py", mode=0o775, data=b"#!"))
+        run = answered((0, plain, b""))
+        entries = release.tree_entries(run=run)
+        self.assertEqual(run.asked, [["git", "archive", "--format=tar", "HEAD"]])
+        self.assertEqual([(e.name, e.mode, e.data) for e in entries],
+                         [("crates/a.rs", 0o644, b"fn"), ("run.py", 0o755, b"#!")])
+        linked = tar_of(member("a.rs", data=b"fn"), member("b.rs", tarfile.SYMTYPE, target="a.rs"))
+        with self.assertRaises(contents.Refused):
+            release.tree_entries(run=answered((0, linked, b"")))
+        with self.assertRaises(contents.Refused):
+            release.tree_entries(run=answered((128, b"", b"not a git repository")))
+
+    def test_a_source_with_a_name_outside_its_one_folder_is_refused_before_anything_is_written(self):
+        into = os.path.join(self.root, "unpacked")
+        good = release.Entry("pfx/a/b.rs", "file", 0o644, b"fn")
+        for bad in ("other/x.rs", "pfx/../x.rs", "pfx//x.rs", "pfx"):
+            with self.subTest(bad=bad):
+                with self.assertRaises(contents.Refused):
+                    release.unpack_source([good, release.Entry(bad, "file", 0o644, b"")], "pfx", into)
+                self.assertFalse(os.path.exists(into))
+        self.assertEqual(release.unpack_source([good], "pfx", into), os.path.join(into, "pfx"))
+        with open(os.path.join(into, "pfx", "a", "b.rs"), "rb") as handle:
+            self.assertEqual(handle.read(), b"fn")
+
+    def test_two_archives_that_differ_are_told_apart_by_file(self):
+        one, two = os.path.join(self.root, "one.zip"), os.path.join(self.root, "two.zip")
+        release.write_archive(one, "zip", [release.Entry("a", "file", 0o644, b"1"),
+                                           release.Entry("b", "file", 0o644, b"2")], 1700000000)
+        release.write_archive(two, "zip", [release.Entry("a", "file", 0o644, b"1"),
+                                           release.Entry("c", "file", 0o644, b"3")], 1700000000)
+        self.assertEqual(release.archive_differences(one, two), ["only in one: b", "only in one: c"])
+        release.write_archive(two, "zip", [release.Entry("a", "file", 0o644, b"9"),
+                                           release.Entry("b", "file", 0o644, b"2")], 1700000000)
+        self.assertEqual(release.archive_differences(one, two), ["differs: a"])
+
+    def test_a_folder_without_the_source_is_refused_before_anything_is_built(self):
+        args = type("Args", (), {"tag": f"v{VERSION}", "dir": self.root, "compare": False})
+        with self.assertRaises(contents.Refused) as refused:
+            release.command_extension_from_source(args)
+        self.assertIn("_source.tar.gz", refused.exception.problems[0])
+
+
 class Pages(unittest.TestCase):
-    def test_phase_b_uploads_ten_files_and_a_finished_release_holds_eleven(self):
+    def test_phase_b_uploads_thirteen_files_and_a_finished_release_holds_fourteen(self):
         published = release.published_files(f"v{VERSION}")
         page = release.page_files(f"v{VERSION}")
-        self.assertEqual(len(published), 10)
+        self.assertEqual(len(published), 13)
         self.assertEqual(sorted(set(page) - set(published)), [f"verify-naughty-keyboard_{VERSION}.sbom.sigstore.json"])
         self.assertIn("verify-SHA256SUMS.txt", published)
         self.assertIn(f"verify-naughty-keyboard_{VERSION}.provenance.sigstore.json", published)
@@ -748,7 +877,7 @@ class Pages(unittest.TestCase):
         self.assertTrue(all(n.startswith("verify-") for n in page if not n.endswith((".zip", ".tar.gz", ".msi"))))
 
     def test_a_candidate_carries_no_installer_and_one_rule_says_which_tag_is_a_candidate(self):
-        self.assertEqual(len(release.published_files(f"v{VERSION}-rc.1")), 9)
+        self.assertEqual(len(release.published_files(f"v{VERSION}-rc.1")), 12)
         self.assertFalse([n for n in release.page_files(f"v{VERSION}-rc.1") if n.endswith(".msi")])
         self.assertIsNone(release.installer_name(f"v{VERSION}-rc.1"))
         self.assertEqual(release.installer_name(f"v{VERSION}"), f"nkb-setup_{VERSION}_windows_amd64.msi")

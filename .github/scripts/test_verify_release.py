@@ -73,10 +73,14 @@ class Page(unittest.TestCase):
         self.root = tempfile.mkdtemp(prefix="verify-test-")
         self.addCleanup(shutil.rmtree, self.root, ignore_errors=True)
         archives = [a.name(VERSION) for a in contents.load_archives()]
-        for name in archives + [release.sbom_name(VERSION), release.sbom_bundle_name(VERSION)]:
+        extension = contents.load_extension().file_names(VERSION)
+        for name in archives + extension + [release.sbom_name(VERSION), release.sbom_bundle_name(VERSION)]:
             self.put(name, name.encode())
-        self.build = {n: (contents.sha256_of(self.path(n)) if "_linux_" in n or n.endswith(".spdx.json")
-                          else "f" * 64) for n in archives + [release.sbom_name(VERSION)]}
+        # Nothing signs the Linux archives, the extension's files or the bill of
+        # materials, so the build's statement describes each as it is.
+        self.build = {n: (contents.sha256_of(self.path(n))
+                          if "_linux_" in n or n.endswith(".spdx.json") or n in extension
+                          else "f" * 64) for n in archives + extension + [release.sbom_name(VERSION)]}
         self.put(release.provenance_bundle_name(VERSION), statement(self.build).encode())
         self.put(release.installer_name(TAG), b"the installer")
         listed = [n for n in release.published_files(TAG) if n != release.SUMS]
@@ -154,7 +158,8 @@ class Provenance(Page):
                          ["%s is the file the build made, so it was never signed" % name])
 
     def test_a_linux_archive_or_a_bill_of_materials_it_does_not_describe_is_named(self):
-        for name in (f"nkb_{VERSION}_linux_amd64.tar.gz", release.sbom_name(VERSION)):
+        for name in (f"nkb_{VERSION}_linux_amd64.tar.gz", release.sbom_name(VERSION),
+                     f"nkb-extension_{VERSION}_firefox.zip", f"nkb-extension_{VERSION}_source.tar.gz"):
             with self.subTest(name=name):
                 self.put(release.provenance_bundle_name(VERSION), statement(dict(self.build, **{name: "0" * 64})).encode())
                 self.assertEqual(len(verify_release.provenance_problems(self.root, TAG)), 1)
@@ -166,7 +171,8 @@ class Statements(Page):
         promise = release.load_promise()
         self.assertEqual(verify_release.statement_problems(self.root, TAG, promise, REPOSITORY, run), [])
         commands = [c for c, _ in run.asked]
-        archives = [a.name(VERSION) for a in contents.load_archives()]
+        archives = [a.name(VERSION) for a in contents.described_archives()]
+        self.assertIn(f"nkb-extension_{VERSION}_chrome.zip", archives)
         for name in archives:
             mine = [c for c in commands if c[3] == name and "--predicate-type" in c]
             self.assertEqual(len(mine), 2, name)
@@ -184,7 +190,9 @@ class Statements(Page):
     def test_every_statement_that_does_not_answer_is_named_not_only_the_first(self):
         problems = verify_release.statement_problems(self.root, TAG, release.load_promise(), REPOSITORY,
                                                      answering(1, "", "no attestation found"))
-        self.assertEqual(len(problems), 12 + 3)
+        # Two statements for each of the eight archives the bill of materials
+        # describes, and one for each of the six files nothing signs.
+        self.assertEqual(len(problems), 8 * 2 + 6)
 
 
 class Commands(unittest.TestCase):
@@ -266,6 +274,19 @@ class Fetching(unittest.TestCase):
         args = types.SimpleNamespace(tag=TAG, os="windows", dir=os.path.join(self.root, "p"))
         with self.assertRaises(contents.Refused):
             verify_release.command_fetch(args, self.gh(f"nkb_{VERSION}_windows_amd64.zip"))
+
+    def test_the_extension_is_fetched_by_exact_name_and_a_file_not_the_one_listed_is_refused(self):
+        names = contents.load_extension().file_names(VERSION)
+        run = self.gh(names=names)
+        args = types.SimpleNamespace(tag=TAG, dir=os.path.join(self.root, "e"))
+        self.assertEqual(verify_release.command_fetch_extension(args, run), 0)
+        patterns = [w for i, w in enumerate(run.asked[0]) if i and run.asked[0][i - 1] == "--pattern"]
+        self.assertEqual(sorted(patterns), sorted(names + [release.SUMS]))
+        for name in names:
+            with self.subTest(changed=name):
+                args = types.SimpleNamespace(tag=TAG, dir=os.path.join(self.root, "e-" + name))
+                with self.assertRaises(contents.Refused):
+                    verify_release.command_fetch_extension(args, self.gh(name, names=names))
 
 
 class Signatures(unittest.TestCase):

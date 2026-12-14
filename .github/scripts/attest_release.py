@@ -77,10 +77,12 @@ def fetched_problems(directory, tag, digest):
 
 
 def subjects_of(directory, tag):
-    """The six archives as sha256sum writes them: what the statement is about.
-    Not the files whose names start with verify-, which are about the archives."""
+    """The archives the bill of materials describes, the programs' and the
+    extension's, as sha256sum writes them: what the statement is about. Not
+    the files whose names start with verify-, which are about the archives,
+    and not the extension's source, which it describes no part of."""
     version = tag[1:]
-    names = sorted(a.name(version) for a in contents.load_archives())
+    names = sorted(a.name(version) for a in contents.described_archives())
     return "".join("%s  %s\n" % (contents.sha256_of(os.path.join(directory, n)), n) for n in names)
 
 
