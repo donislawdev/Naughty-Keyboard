@@ -783,7 +783,7 @@ def confirm_draft(view, tag, directory, repository, run_=None):
     back = os.path.join(directory, "confirm")
     run(["gh", "release", "download", tag, "--repo", repository, "--pattern", name, "--dir", back, "--clobber"])
     promise = release.load_promise()
-    for archive in contents.load_archives():
+    for archive in contents.described_archives():
         path = os.path.join(directory, archive.name(tag[1:]))
         (run_ or run)(release.attestation_check(path, repository, promise.predicate, os.path.join(back, name)))
     shutil.rmtree(back, ignore_errors=True)

@@ -25,7 +25,7 @@ page = "/download"
 # page follows it too.
 [[sidebar]]
 key = "side_start"
-pages = ["/docs", "/docs/getting-started", "/download", "/docs/limits"]
+pages = ["/docs", "/docs/getting-started", "/download", "/docs/browser-extension", "/docs/limits"]
 
 [[sidebar]]
 key = "side_palette"
@@ -75,11 +75,11 @@ pages = [
 
 [[sidebar]]
 key = "side_trust"
-pages = ["/docs/verify-a-download", "/security", "/faq"]
+pages = ["/docs/verify-a-download", "/security", "/privacy", "/faq"]
 
 [[footer]]
 key = "footer_product"
-pages = ["/download", "/packs", "/security", "/faq"]
+pages = ["/download", "/docs/browser-extension", "/packs", "/security", "/privacy", "/faq"]
 
 [[footer]]
 key = "footer_docs"

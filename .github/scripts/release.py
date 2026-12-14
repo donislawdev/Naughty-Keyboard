@@ -50,6 +50,7 @@ import struct
 import subprocess
 import sys
 import tarfile
+import tempfile
 import time
 import zipfile
 
@@ -209,6 +210,7 @@ def command_plan(args):
         "platforms": json.dumps(platforms_of(archives), separators=(",", ":")),
         "installer-os": installer["os"],
         "installer-runner": installer["runner"],
+        "extension-runner": contents.load_extension().runner,
     }
     for key, value in outputs.items():
         say("%s = %s" % (key, value))
@@ -813,12 +815,306 @@ def command_try(args):
 
 
 # --------------------------------------------------------------------------- #
+# the browser extension
+# --------------------------------------------------------------------------- #
+#
+# The release builds the extension's archives FROM the source file it
+# publishes beside them, in a folder of its own, and then once more in another
+# folder, and refuses archives that differ. So the source is what a store's
+# review needs to build the same archives, and nothing of the repository the
+# release ran in slips into them unseen. addons.mozilla.org builds the Firefox
+# archive again from that source and refuses it when anything differs.
+
+EXTENSION_BUILD = os.path.join("extension", "build.py")
+EXTENSION_GUIDE = "EXTENSION-BUILD.md"
+TOOLCHAIN_FILE = "rust-toolchain.toml"
+EXTENSION_BESIDE = ("LICENSE", contents.NOTICES_NAME)
+
+
+def locked_version(crate, root=ROOT):
+    """The one version Cargo.lock holds of a crate."""
+    lock = contents.read_toml(os.path.join(root, "Cargo.lock"))
+    versions = {p["version"] for p in lock.get("package", []) if p.get("name") == crate}
+    if len(versions) != 1:
+        raise Refused(["Cargo.lock holds %d versions of %s, not one" % (len(versions), crate)])
+    return versions.pop()
+
+
+def rust_release(run=subprocess.run, cwd=None):
+    """The release of the Rust in use, which the source pins. Only a stable
+    release has a number a person can install again years later."""
+    done = capture(["rustc", "-vV"], run=run, cwd=cwd)
+    found = re.search(r"^release: (\S+)$", done.stdout, re.MULTILINE)
+    if done.returncode != 0 or not found:
+        raise Refused(["rustc -vV did not say its release:\n%s" % (done.stderr or done.stdout).strip()])
+    if not re.fullmatch(r"\d+\.\d+\.\d+", found.group(1)):
+        raise Refused(["the Rust in use is %s, and the extension is released from a stable Rust, "
+                       "whose number a store's review can install" % found.group(1)])
+    return found.group(1)
+
+
+def extension_entries(folder, notices, root=ROOT):
+    """Everything a browser's archive holds: the folder extension/build.py
+    wrote, with the program's licence and the notices beside it, as in the
+    programs' archives."""
+    entries = []
+    for directory, folders, files in os.walk(folder):
+        folders.sort()
+        for file in sorted(files):
+            path = os.path.join(directory, file)
+            name = os.path.relpath(path, folder).replace(os.sep, "/")
+            entries.append(Entry(name, "file", 0o644, read_bytes(path)))
+    names = {e.name for e in entries}
+    if "manifest.json" not in names:
+        raise Refused(["%s holds no manifest.json, so it is no extension" % folder])
+    taken = sorted(names & set(EXTENSION_BESIDE))
+    if taken:
+        raise Refused(["%s already holds %s, which the archive puts beside the extension"
+                       % (folder, ", ".join(taken))])
+    entries.append(Entry("LICENSE", "file", 0o644, read_bytes(os.path.join(root, "LICENSE"))))
+    entries.append(Entry(contents.NOTICES_NAME, "file", 0o644, notices))
+    return sorted(entries, key=lambda e: e.name)
+
+
+def command_extension(args):
+    """The two browsers' archives, built from the tree this script stands in:
+    a checkout, or the source file of a release unpacked."""
+    workspace = contents.load_workspace()
+    version = contents.version_of_tag(args.tag, workspace)
+    epoch = commit_epoch()
+    extension = contents.load_extension()
+    say("Rust %s, wasm-bindgen %s, every file dated %s"
+        % (rust_release(cwd=ROOT), locked_version("wasm-bindgen"),
+           time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime(epoch))))
+    os.makedirs(args.out, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="nkb-extension-build-") as work:
+        notices = {}
+        for archive in extension.archives():
+            path = notices_path(os.path.join(work, "notices"), archive, version)
+            if contents.main(["notices", "--tag", args.tag, "--program", archive.program,
+                              "--os", archive.os, "--out", path]) != 0:
+                return 1
+            notices[archive.os] = read_bytes(path)
+        built = os.path.join(work, "build")
+        sys.stdout.flush()   # what was said so far comes before what the build says
+        done = subprocess.run([sys.executable, os.path.join(ROOT, EXTENSION_BUILD), "--out", built], cwd=ROOT)
+        if done.returncode != 0:
+            raise Refused(["%s stopped with %d" % (EXTENSION_BUILD, done.returncode)])
+        for archive in extension.archives():
+            entries = extension_entries(os.path.join(built, archive.os), notices[archive.os])
+            write_archive(os.path.join(args.out, archive.name(version)), archive.format, entries, epoch)
+            say("packed %s: %d files" % (archive.name(version), len(entries)))
+    return 0
+
+
+def tree_entries(root=ROOT, run=subprocess.run):
+    """The files of the commit checked out, as git holds them: the bytes of
+    the commit, not of a working tree that may have moved on."""
+    try:
+        done = run(["git", "archive", "--format=tar", "HEAD"], cwd=root, capture_output=True)
+    except OSError as error:
+        raise Refused(["git could not be started: %s" % error]) from None
+    if done.returncode != 0:
+        raise Refused(["git archive failed:\n%s" % done.stderr.decode("utf-8", "replace").strip()])
+    entries = []
+    with tarfile.open(fileobj=io.BytesIO(done.stdout), mode="r:") as packed:
+        for member in packed.getmembers():
+            if member.isdir() or member.type == tarfile.XGLTYPE:
+                continue
+            if not member.isreg():
+                raise Refused(["the commit holds %s, which is not a plain file. The source of the "
+                               "extension holds files alone" % member.name])
+            mode = 0o755 if member.mode & 0o111 else 0o644
+            entries.append(Entry(member.name, "file", mode, packed.extractfile(member).read()))
+    return entries
+
+
+def toolchain_text(release):
+    return ('# Written into the source of the extension by release.py: the Rust the\n'
+            '# release built it with, which rustup then uses in this folder.\n'
+            '[toolchain]\n'
+            'channel = "%s"\n'
+            'profile = "minimal"\n'
+            'targets = ["wasm32-unknown-unknown"]\n' % release)
+
+
+def extension_guide(extension, tag, version, commit, epoch, release, bindgen):
+    """What a store's review reads first in the source: how to build the
+    extension from it and get the archives it was sent."""
+    firefox, chrome = ("%s_%s_%s.zip" % (extension.name, version, browser) for browser in ("firefox", "chrome"))
+    return "\n".join([
+        "# Building the browser extension from this source",
+        "",
+        "This is the source of the Naughty Keyboard browser extension %s: the files of" % version,
+        "the repository at %s, commit %s." % (tag, commit),
+        "The commands below build the two archives the release holds from it:",
+        "",
+        "- `%s`, the one addons.mozilla.org gets," % firefox,
+        "- `%s`, the one the Chrome Web Store and Microsoft Edge Add-ons get." % chrome,
+        "",
+        "## The machine",
+        "",
+        "The release builds them on Ubuntu 24.04 on ARM64, the machine addons.mozilla.org",
+        "builds on unless told otherwise. On another processor the same commands build",
+        "an extension that works the same and differs in its bytes, because the compiler",
+        "names the processor it ran on inside what it writes.",
+        "",
+        "## The tools",
+        "",
+        "Python 3, a linker for the build scripts of some crates, Rust %s with its" % release,
+        "WebAssembly target, and wasm-bindgen %s:" % bindgen,
+        "",
+        "    sudo apt-get install --yes build-essential curl python3",
+        "    curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none",
+        "    . \"$HOME/.cargo/env\"",
+        "    rustup toolchain install %s --profile minimal --target wasm32-unknown-unknown" % release,
+        "    cargo install wasm-bindgen-cli --version %s --locked" % bindgen,
+        "",
+        "`%s` in this folder makes Cargo use that Rust here." % TOOLCHAIN_FILE,
+        "",
+        "## The build",
+        "",
+        "In this folder:",
+        "",
+        "    SOURCE_DATE_EPOCH=%d python3 .github/scripts/release.py extension --tag %s --out dist" % (epoch, tag),
+        "",
+        "It downloads the crates `Cargo.lock` names from crates.io, builds the WebAssembly",
+        "module, writes the folder of each browser, checks both and packs them into `dist/`,",
+        "with the program's licence and the notices of what it contains beside them.",
+        "SOURCE_DATE_EPOCH is the time of the commit, which every file in an archive",
+        "carries. `extension/README.md` says what the extension is made of.",
+        "",
+    ])
+
+
+def source_entries(tree, prefix, guide, toolchain):
+    """The source file of the extension: the whole commit in one folder, and
+    the two files written for it."""
+    names = {e.name for e in tree}
+    taken = sorted(names & {EXTENSION_GUIDE, TOOLCHAIN_FILE})
+    if taken:
+        raise Refused(["the commit already holds %s, which the source of the extension writes itself"
+                       % ", ".join(taken)])
+    entries = [Entry("%s/%s" % (prefix, e.name), e.kind, e.mode, e.data) for e in tree]
+    entries.append(Entry("%s/%s" % (prefix, EXTENSION_GUIDE), "file", 0o644, guide.encode("utf-8")))
+    entries.append(Entry("%s/%s" % (prefix, TOOLCHAIN_FILE), "file", 0o644, toolchain.encode("utf-8")))
+    return sorted(entries, key=lambda e: e.name)
+
+
+def command_extension_source(args):
+    workspace = contents.load_workspace()
+    version = contents.version_of_tag(args.tag, workspace)
+    extension = contents.load_extension()
+    epoch = commit_epoch()
+    release = rust_release(cwd=ROOT)
+    guide = extension_guide(extension, args.tag, version, contents.commit_of(), epoch, release,
+                            locked_version("wasm-bindgen"))
+    entries = source_entries(tree_entries(), "%s-%s" % (extension.name, version), guide, toolchain_text(release))
+    os.makedirs(args.out, exist_ok=True)
+    path = os.path.join(args.out, extension.source_name(version))
+    write_archive(path, "tar.gz", entries, epoch)
+    say("packed %s: %d files, %d KB, with Rust %s" % (os.path.basename(path), len(entries),
+                                                      os.path.getsize(path) // 1024, release))
+    return 0
+
+
+def unpack_source(entries, prefix, into):
+    """Writes the source's files under `into` and returns the folder of the
+    tree. A name outside the one folder is refused before anything is written."""
+    problems = []
+    for entry in entries:
+        parts = entry.name.split("/")
+        if parts[0] != prefix or len(parts) < 2 or any(p in ("", ".", "..") for p in parts) or entry.kind != "file":
+            problems.append("the source holds %s %s, outside the one folder %s or not a file"
+                            % (entry.kind, entry.name, prefix))
+    if problems:
+        raise Refused(problems)
+    for entry in entries:
+        path = os.path.join(into, *entry.name.split("/"))
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "wb") as handle:
+            handle.write(entry.data)
+        os.chmod(path, entry.mode)
+    return os.path.join(into, prefix)
+
+
+def archive_differences(one, two):
+    """What two archives of the same name hold differently, by file."""
+    _, first, _ = read_archive(one)
+    _, second, _ = read_archive(two)
+    a = {e.name: e.data for e in first}
+    b = {e.name: e.data for e in second}
+    found = ["only in one: %s" % n for n in sorted(set(a) ^ set(b))]
+    found += ["differs: %s" % n for n in sorted(set(a) & set(b)) if a[n] != b[n]]
+    return found or ["the same files, packed into different bytes"]
+
+
+def command_extension_from_source(args):
+    """Builds the browsers' archives from the source file in --dir, in a
+    folder of their own, and puts them beside it, or with --compare holds them
+    to the archives already there."""
+    version = contents.version_of_tag(args.tag, contents.load_workspace())
+    extension = contents.load_extension()
+    prefix = "%s-%s" % (extension.name, version)
+    source = os.path.join(args.dir, extension.source_name(version))
+    if not os.path.isfile(source):
+        raise Refused(["%s holds no %s to build from" % (args.dir, extension.source_name(version))])
+    _, entries, epoch = read_archive(source)
+    with tempfile.TemporaryDirectory(prefix="nkb-extension-source-") as work:
+        tree = unpack_source(entries, prefix, os.path.join(work, "unpacked"))
+        toolchain = contents.read_toml(os.path.join(tree, TOOLCHAIN_FILE))["toolchain"]
+        installed = capture(["rustup", "toolchain", "install", toolchain["channel"], "--profile", "minimal",
+                             "--target", "wasm32-unknown-unknown"], cwd=tree)
+        if installed.returncode != 0:
+            raise Refused(["rustup could not install Rust %s:\n%s" % (toolchain["channel"], installed.stderr.strip())])
+        environment = {k: v for k, v in os.environ.items() if k not in ("CARGO_TARGET_DIR", "RUSTUP_TOOLCHAIN")}
+        environment["SOURCE_DATE_EPOCH"] = str(epoch)
+        built = os.path.join(work, "dist")
+        say("Rust %s installed. Building in %s" % (toolchain["channel"], tree))
+        done = subprocess.run([sys.executable, os.path.join(tree, ".github", "scripts", "release.py"), "extension",
+                               "--tag", args.tag, "--out", built], cwd=tree, env=environment)
+        if done.returncode != 0:
+            raise Refused(["the extension did not build from %s" % os.path.basename(source)])
+        names = [a.name(version) for a in extension.archives()]
+        if sorted(os.listdir(built)) != sorted(names):
+            raise Refused(["the build from the source wrote %s, and not %s" % (sorted(os.listdir(built)), names)])
+        problems = []
+        for name in names:
+            beside = os.path.join(args.dir, name)
+            if not args.compare:
+                if os.path.exists(beside):
+                    problems.append("%s already holds %s, and a build from the source does not replace it"
+                                    % (args.dir, name))
+                else:
+                    write_bytes_whole(beside, read_bytes(os.path.join(built, name)))
+            elif not os.path.isfile(beside):
+                problems.append("%s holds no %s to compare with" % (args.dir, name))
+            elif read_bytes(beside) != read_bytes(os.path.join(built, name)):
+                problems.append("%s built from %s is not the one in %s: %s" % (
+                    name, os.path.basename(source), args.dir,
+                    ", ".join(archive_differences(beside, os.path.join(built, name)))))
+        if problems:
+            raise Refused(problems)
+        say("built %s %sfrom %s" % (" and ".join(names), "again, byte for byte the same, " if args.compare else "",
+                                     os.path.basename(source)))
+    return 0
+
+
+def write_bytes_whole(path, data):
+    temporary = path + ".partial"
+    with open(temporary, "wb") as handle:
+        handle.write(data)
+    os.replace(temporary, path)
+
+
+# --------------------------------------------------------------------------- #
 # handing the build over, and the draft
 # --------------------------------------------------------------------------- #
 
 def handover_names(tag, archives=None):
     version = contents.version_of_tag(tag, contents.load_workspace())
-    return sorted([a.name(version) for a in (archives or contents.load_archives())] + [sbom_name(version)])
+    programs = [a.name(version) for a in (archives or contents.load_archives())]
+    return sorted(programs + contents.load_extension().file_names(version) + [sbom_name(version)])
 
 
 def command_handover(args):
@@ -1043,6 +1339,18 @@ def main(argv=None):
     tried.add_argument("--tag", required=True)
     tried.add_argument("--os", required=True)
     tried.add_argument("--unpacked", required=True)
+    extension = commands.add_parser("extension", help="the browsers' archives, built from this tree")
+    extension.add_argument("--tag", required=True)
+    extension.add_argument("--out", required=True)
+    source = commands.add_parser("extension-source", help="the source file a store builds the extension from")
+    source.add_argument("--tag", required=True)
+    source.add_argument("--out", required=True)
+    from_source = commands.add_parser("extension-from-source",
+                                      help="the browsers' archives, built from the source file in a folder of their own")
+    from_source.add_argument("--tag", required=True)
+    from_source.add_argument("--dir", required=True, help="the folder that holds the source file")
+    from_source.add_argument("--compare", action="store_true",
+                             help="hold the archives to the ones the folder holds, byte for byte")
     handover = commands.add_parser("handover", help="the build holds every file it should and no other")
     handover.add_argument("--tag", required=True)
     handover.add_argument("--dir", required=True)
@@ -1052,8 +1360,10 @@ def main(argv=None):
     args = parser.parse_args(argv)
     handlers = {"plan": command_plan, "released": command_released, "green": command_green,
                 "changelog": command_changelog, "contents": command_contents, "build": command_build,
-                "pack": command_pack, "try": command_try, "handover": command_handover,
-                "draft": command_draft}
+                "pack": command_pack, "try": command_try, "extension": command_extension,
+                "extension-source": command_extension_source,
+                "extension-from-source": command_extension_from_source,
+                "handover": command_handover, "draft": command_draft}
     try:
         return handlers[args.command](args)
     except Refused as refusal:

@@ -55,6 +55,12 @@ def wasm_importing(*imports):
 BRIDGE_IMPORT = ("./nkb_web_bg.js", "__wbindgen_init_externref_table")
 
 
+def wasm_holding(text):
+    """A module that imports what the bridge does and carries `text` in a custom section."""
+    body = name("x") + text.encode("utf-8")
+    return wasm_importing(BRIDGE_IMPORT) + b"\x00" + leb(len(body)) + body
+
+
 class Folder:
     """A built folder of one browser, with a stand-in module and bridge."""
 
@@ -274,6 +280,157 @@ class TheCheck(unittest.TestCase):
         self.assertTrue(folder.problems())
 
 
+class TheMachine(unittest.TestCase):
+    """The module names no path of the machine that built it, so the review at
+    addons.mozilla.org can build the same bytes, and the shipped file carries
+    nobody's home folder."""
+
+    PANIC_AT = "called `Option::unwrap()` on a `None` value%sregistry/src/index.crates.io-1949cf8c6b5b557f/hashbrown-0.17.1/src/raw.rs"
+
+    def problems(self, text):
+        folder = Folder("chrome", module=wasm_holding(text))
+        self.addCleanup(folder.close)
+        return [p for p in folder.problems() if p.startswith("the module")]
+
+    def test_a_crate_named_from_the_remapped_folder_passes(self):
+        self.assertEqual(self.problems(self.PANIC_AT % (build.CARGO_HOME_IN_MODULE + "/")), [])
+
+    def test_a_crate_named_from_a_home_folder_is_refused(self):
+        for home in ("/home/someone/.cargo/", "C:\\Users\\someone\\.cargo\\", "/Users/someone/.cargo/",
+                     "/usr/local/cargo/"):
+            self.assertEqual(len(self.problems(self.PANIC_AT % home)), 1, home)
+
+    def test_the_folder_it_was_built_in_is_refused(self):
+        self.assertEqual(len(self.problems("src at %s/crates/nkb-web" % build.ROOT.as_posix())), 1)
+
+    def test_the_compiler_is_told_where_the_crates_stand_and_nothing_else(self):
+        with mock.patch.dict(build.os.environ, {"CARGO_HOME": "/opt/cargo", "RUSTFLAGS": "-C target-cpu=native"}):
+            env = build.module_environment()
+        self.assertNotIn("RUSTFLAGS", env)
+        flags = env["CARGO_ENCODED_RUSTFLAGS"].split("\x1f")
+        self.assertIn("--remap-path-prefix=%s=<cargo>" % Path("/opt/cargo"), flags)
+        self.assertTrue(all(flag.startswith("--remap-path-prefix=") for flag in flags), flags)
+
+
+def png(size):
+    """The header of a PNG drawn at `size` px: all the build reads of one."""
+    return build.PNG_SIGNATURE + ihdr_chunk(size)
+
+
+def ihdr_chunk(size):
+    return (13).to_bytes(4, "big") + b"IHDR" + size.to_bytes(4, "big") + size.to_bytes(4, "big") + bytes(5)
+
+
+def icns(*entries):
+    body = b"".join(kind + (len(data) + 8).to_bytes(4, "big") + data for kind, data in entries)
+    return b"icns" + (len(body) + 8).to_bytes(4, "big") + body
+
+
+class TheRelease(unittest.TestCase):
+    """The release describes the extension from .github/release/archives.toml:
+    the browsers it packs, and the files of the repository the bill of
+    materials lists for them. Both are what this build does."""
+
+    def test_the_release_table_names_what_the_build_writes_and_carries(self):
+        import tomllib
+        with open(build.ROOT / ".github" / "release" / "archives.toml", "rb") as handle:
+            table = tomllib.load(handle)["extension"]
+        self.assertEqual(tuple(table["browsers"]), build.BROWSERS)
+        carried = [path.relative_to(build.ROOT).as_posix() for path in (build.FONTS / build.FONT_FILE,
+                                                                       build.ICON_SOURCE)]
+        self.assertEqual(sorted(table["carries"]), sorted(carried))
+
+
+class TheSiteFacts(unittest.TestCase):
+    """What the website says about the extension is what this build writes, and
+    the README names the same oldest browsers."""
+
+    def test_the_file_is_what_the_build_writes(self):
+        written = json.loads(build.SITE_FACTS.read_text(encoding="utf-8"))
+        self.assertEqual(written, build.site_facts(),
+                         "web/data/facts/extension.json is not what the build writes: "
+                         "run python extension/build.py --site-facts")
+
+    def test_the_keys_of_each_system_are_the_ones_its_browser_reads(self):
+        keys = {"default": "Alt+Shift+N", "mac": "Command+Alt+N"}
+        self.assertEqual(build.chord_on(keys, "windows"), "Alt+Shift+N")
+        self.assertEqual(build.chord_on(keys, "mac"), "Option+Command+N")
+        self.assertEqual(build.chord_on({"default": "Alt+Shift+N", "mac": "MacCtrl+Shift+N"}, "mac"),
+                         "Control+Shift+N")
+        self.assertEqual(build.chord_on({"default": "Alt+Shift+N", "windows": "Alt+Shift+L"}, "windows"),
+                         "Alt+Shift+L")
+        self.assertEqual(build.chord_on({"default": "Alt+Shift+N", "windows": "Alt+Shift+L"}, "linux"),
+                         "Alt+Shift+N")
+        self.assertIsNone(build.chord_on({"windows": "Alt+Shift+A", "linux": "Alt+Shift+A"}, "mac"))
+        self.assertIsNone(build.chord_on({}, "linux"))
+
+    def test_chrome_leaves_its_own_chords_to_the_tester(self):
+        facts = {action["id"]: action for action in build.site_facts()["actions"]}
+        for action in build.CHROME_SUGGESTED:
+            with self.subTest(action=action):
+                on = facts[action]["chrome"]
+                self.assertEqual([on[system]["assigned"] for system in build.SYSTEMS],
+                                 [system in build.CHROME_ASSIGNS_ON for system in build.SYSTEMS])
+                self.assertTrue(all(on[system]["keys"] for system in build.SYSTEMS))
+        unsuggested = [a for a in facts if a not in build.CHROME_SUGGESTED]
+        self.assertTrue(unsuggested)
+        for action in unsuggested:
+            self.assertFalse(any(facts[action]["chrome"][s]["keys"] for s in build.SYSTEMS), action)
+
+    def test_the_readme_names_the_same_oldest_browsers(self):
+        readme = (build.ROOT / "README.md").read_text(encoding="utf-8")
+        oldest = build.site_facts()["oldest"]
+        for name, words in (("chrome", "Chrome %d or newer"), ("firefox", "Firefox %d or newer")):
+            with self.subTest(browser=name):
+                self.assertIn(words % oldest[name], readme)
+
+
+class TheIcons(unittest.TestCase):
+    """The icons come out of the programs' .icns, at the sizes the manifest
+    names, and the check refuses a manifest whose icon is not the file it
+    claims to be."""
+
+    def folder(self, browser="chrome"):
+        folder = Folder(browser)
+        self.addCleanup(folder.close)
+        return folder
+
+    def test_the_real_icns_gives_every_size(self):
+        icons = build.icons_of(build.ICON_SOURCE.read_bytes())
+        self.assertEqual({size: build.png_size(data) for size, data in icons.items()},
+                         {size: (size, size) for size in build.ICON_SIZES})
+
+    def test_the_first_entry_of_a_size_is_taken_and_a_missing_size_is_refused(self):
+        found = build.icons_of(icns((b"icp4", png(16) + b"first"), (b"ic11", png(16) + b"second"),
+                                    (b"ic07", png(128))), sizes=(16, 128))
+        self.assertTrue(found[16].endswith(b"first"))
+        with self.assertRaises(build.BuildError):
+            build.icons_of(icns((b"icp4", png(16))), sizes=(16, 32))
+
+    def test_an_entry_longer_than_the_file_is_refused(self):
+        entry = b"icp4" + (len(png(16)) + 8 + 100).to_bytes(4, "big") + png(16)
+        with self.assertRaises(build.BuildError):
+            build.icons_of(b"icns" + (len(entry) + 8).to_bytes(4, "big") + entry, sizes=(16,))
+
+    def test_a_clean_folder_names_its_icons_in_both_browsers(self):
+        for browser in build.BROWSERS:
+            folder = self.folder(browser)
+            manifest = json.loads((folder.path / "manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(sorted(manifest["icons"], key=int), [str(s) for s in build.ICON_SIZES])
+            self.assertEqual(build.icon_problems(manifest, folder.path), [])
+
+    def test_an_icon_that_is_missing_or_another_size_is_refused(self):
+        folder = self.folder()
+        (folder.path / build.icon_path(32)).unlink()
+        self.assertEqual(len(folder.problems()), 2)   # the action's 32 px icon, and the manifest's
+        folder = self.folder("firefox")
+        (folder.path / build.icon_path(128)).write_bytes(png(64))
+        self.assertEqual(len(folder.problems()), 1)
+        folder = self.folder()
+        folder.edit_manifest(lambda m: m.pop("icons"))
+        self.assertEqual(folder.problems(), ["manifest.json names no %d px icon" % max(build.ICON_SIZES)])
+
+
 class TheLook(unittest.TestCase):
     """The panel draws with the program's tokens, and only with them."""
 
@@ -346,8 +503,55 @@ class TheLook(unittest.TestCase):
                 build.design_tokens()
 
 
+class TheWords(unittest.TestCase):
+    """A person reads the extension's words through translation keys only (`D209` pkt 17)."""
+
+    def folder(self, browser="chrome"):
+        folder = Folder(browser)
+        self.addCleanup(folder.close)
+        return folder
+
+    def test_the_real_scripts_and_pages_hold_no_words_for_people(self):
+        for browser in build.BROWSERS:
+            self.assertEqual(words_problems(self.folder(browser)), [], browser)
+
+    def test_words_written_into_a_script_are_refused(self):
+        for code in ('made.title = "Copy the value";', "made.title = 'Copied';",
+                     "made.textContent = `Sent ${count} values`;", 'line("name", "Not set");'):
+            folder = self.folder()
+            folder.append("panel-view.js", "\n%s\n" % code)
+            self.assertEqual(len(words_problems(folder)), 1, (code, words_problems(folder)))
+
+    def test_text_written_into_a_page_is_refused(self):
+        folder = self.folder()
+        folder.append("panel.html", "\n<p>Loading the panel</p>\n")
+        self.assertEqual(len(words_problems(folder)), 1, words_problems(folder))
+
+    def test_classes_names_and_comments_are_not_words(self):
+        folder = self.folder()
+        folder.append("panel-view.js", '\n// Copy the value, as the program does.\n'
+                      'element("div", "small muted grow");\nelement("div", "find-list some-hook");\n'
+                      'root.querySelector("button, .pick");\nconst id = `${name}-${place}`;\n'
+                      'ext.i18n.getMessage("panelNotSet");\n')
+        self.assertEqual(words_problems(folder), [])
+
+    def test_the_bridge_the_tools_write_is_not_read(self):
+        folder = self.folder()
+        folder.append(build.BRIDGE, '\nthrow new Error("Unexpected end of the module");\n')
+        self.assertEqual(words_problems(folder), [])
+
+    def test_a_listed_word_no_script_holds_is_refused(self):
+        folder = self.folder()
+        with mock.patch.dict(build.NOT_FOR_PEOPLE, {"Enter": "a key the panel does not compare"}):
+            self.assertEqual(len(words_problems(folder)), 1, words_problems(folder))
+
+
 def style_problems(folder):
     return build.style_problems(folder.path)
+
+
+def words_problems(folder):
+    return build.words_problems(folder.path)
 
 
 if __name__ == "__main__":

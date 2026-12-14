@@ -44,6 +44,10 @@ Ustawienia palety trafiają do `settings.toml` w Twoim folderze konfiguracji, za
 
 Tak. Obszar roboczy zakazuje `unsafe`, a `nkb-sys`, pakiet, który woła system operacyjny, jest jedynym, w którym taki kod się kompiluje. Test `unsafe_lives_here_only` nie przechodzi, jeśli inny pakiet dostanie to prawo.
 
+## A rozszerzenie przeglądarki?
+
+Wpisuje w pole, w którym jesteś, na stronie z przodu, po tym, jak naciśniesz tam jeden z jego skrótów, i czyta tylko to pole. Jego skrypty na stronie mogą sięgać wyłącznie po te elementy strony, które wymienia zamknięta lista w jego budowie, a budowa zatrzymuje się na każdym innym. Jego własne strony nie sięgają po nic poza plikami rozszerzenia, a budowa zatrzymuje się na skrypcie, który nazywa jakąkolwiek drogę do sieci. Przyjmuje wiadomości tylko od własnych stron, więc żadna strona WWW ani inne rozszerzenie nie może nim sterować. Nie prosi o dostęp do żadnej witryny na stałe. Każde uprawnienie, o które prosi, i powód wymienia strona [Rozszerzenie przeglądarki](/docs/browser-extension/), a co trzyma i jak długo, strona [Prywatność](/privacy/).
+
 ## Jak zgłosić problem z bezpieczeństwem?
 
 Prywatnie, przez [prywatne zgłaszanie podatności na GitHubie](https://github.com/donislawdev/Naughty-Keyboard/security/advisories/new), a nie w publicznym zgłoszeniu. [SECURITY.md](https://github.com/donislawdev/Naughty-Keyboard/blob/main/SECURITY.md) mówi po angielsku, co jest w zakresie i co dołączyć. Program, który pisze w oknie na wierzchu, to sam produkt, więc zgłoszenie musi pokazać, że pisze w oknie, którego nikt nie wybrał, wysyła klawisze, o których mówi, że ich nie wysyła, albo czyta więcej, niż mówi, że czyta.

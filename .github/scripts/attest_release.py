@@ -13,7 +13,7 @@ and the number and the files are the same thing only if nothing went wrong in
 between, which is what is being asked. The digest stays as a cross-check: if
 the list on the draft is not the list that was signed, the run stops.
 
-What is attested is the bill of materials, against the six archives as they
+What is attested is the bill of materials, against the archives it describes as they
 are on the draft. Never build provenance: that says a workflow made these
 bytes, and a person made them, on the machines that hold the keys. The
 statement of how the unsigned build was made is phase A's, and it still answers
@@ -77,10 +77,12 @@ def fetched_problems(directory, tag, digest):
 
 
 def subjects_of(directory, tag):
-    """The six archives as sha256sum writes them: what the statement is about.
-    Not the files whose names start with verify-, which are about the archives."""
+    """The archives the bill of materials describes, the programs' and the
+    extension's, as sha256sum writes them: what the statement is about. Not
+    the files whose names start with verify-, which are about the archives,
+    and not the extension's source, which it describes no part of."""
     version = tag[1:]
-    names = sorted(a.name(version) for a in contents.load_archives())
+    names = sorted(a.name(version) for a in contents.described_archives())
     return "".join("%s  %s\n" % (contents.sha256_of(os.path.join(directory, n)), n) for n in names)
 
 

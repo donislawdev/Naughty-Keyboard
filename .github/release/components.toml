@@ -42,7 +42,9 @@ version = "2.37"
 licence = "LicenseRef-DejaVu"
 licence-text = "crates/nkb-gui/ui/fonts/LICENSE-DejaVu.txt"
 source = "https://github.com/dejavu-fonts/dejavu-fonts"
-programs = ["nkb-gui"]
+# The extension carries the font file beside its panel, and the table below is
+# compiled into its module.
+programs = ["nkb-gui", "nkb-extension"]
 files = [
     { path = "crates/nkb-gui/ui/fonts/DejaVuSansMono.ttf", sha256 = "b4a6c3e4faab8773f4ff761d56451646409f29abedd68f05d38c2df667d3c582" },
 ]
@@ -57,7 +59,7 @@ version = "17.0.0"
 licence = "Unicode-3.0"
 licence-text = "crates/nkb-core/unicode/LICENSE-UNICODE.txt"
 source = "https://www.unicode.org/Public/17.0.0/ucd/"
-programs = ["nkb", "nkb-gui"]
+programs = ["nkb", "nkb-gui", "nkb-extension"]
 # The data files themselves are kept in crates/nkb-core/unicode/ and nothing
 # there is compiled in. These tables are, and the names of the characters,
 # packed into names.bin, and a test derives each of them again from those files
@@ -75,7 +77,7 @@ derived = [
 name = "Naughty Keyboard built-in packs"
 licence = "CC-BY-4.0"
 source = "https://github.com/donislawdev/Naughty-Keyboard/tree/main/packs"
-programs = ["nkb", "nkb-gui"]
+programs = ["nkb", "nkb-gui", "nkb-extension"]
 files = [{ path = "packs/" }]
 # Ours, and under another licence than the program, so the notices name it even
 # though nobody else wrote it.
@@ -87,8 +89,9 @@ licence = "GPL-3.0-only"
 source = "https://github.com/donislawdev/Naughty-Keyboard/tree/main/crates/nkb-gui/assets"
 programs = ["nkb-gui"]
 # The .icns is the same drawing at the sizes macOS asks for. It is not compiled
-# in: archives.toml packs it into the .app bundle of both programs on macOS, so
-# it is listed for those two archives and for no other.
+# in: archives.toml packs it into the .app bundle of both programs on macOS, and
+# the extension cuts its icons out of it, so it is listed for those archives and
+# for no other.
 files = [
     { path = "crates/nkb-gui/assets/edamame.svg" },
     { path = "crates/nkb-gui/assets/edamame.ico" },

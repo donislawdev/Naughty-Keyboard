@@ -1,8 +1,9 @@
 # The browser extension
 
 Naughty Keyboard for Chrome and Firefox: the same catalogue and the same rules
-as the two programs, in the browser, with shortcuts of its own. It is being
-built and is not released yet.
+as the two programs, in the browser, with shortcuts of its own. Every release
+carries it, built from the source it publishes beside it, and what it reads
+and keeps is in the main [README](../README.md#the-browser-extension).
 
 ## What is here
 
@@ -32,6 +33,10 @@ built and is not released yet.
   `NKB_WRITE_EXTENSION=1 cargo test -p nkb-web --test extension_facts`. Never
   edited by hand: the same test fails when the file and the program disagree.
 - `build.py` - builds the module and writes one folder for each browser.
+  `python extension/build.py --site-facts` writes only what the website says
+  about the extension, `web/data/facts/extension.json`: the oldest browsers,
+  the permissions and the chords each browser is asked for. `tests/` fails
+  when that file and the build disagree.
 - `tests/` - the tests of `build.py`, the field adapter on a page of every
   kind of field (`fields.py`), the gallery drawn in both browsers
   (`panel_render.py`), and the test that presses a shortcut in both browsers
@@ -40,7 +45,10 @@ built and is not released yet.
 The panel looks like the program's palette because it draws with the same
 design tokens: `build.py` writes `tokens.css` from
 `crates/nkb-gui/ui/tokens.slint`, and the panel carries the program's
-typeface for values, DejaVu Sans Mono, with its licence.
+typeface for values, DejaVu Sans Mono, with its licence. The extension's icons
+are the program's icon too: `build.py` takes them out of
+`crates/nkb-gui/assets/edamame.icns`, which holds the drawing at every size
+from 16 px up.
 
 The catalogue, the packs' format, the walk through a pack and everything that
 decides what a value is come from `crates/nkb-web`, compiled to WebAssembly -
@@ -69,6 +77,21 @@ It writes `target/extension/chrome/` and `target/extension/firefox/`. Load one
 as an unpacked extension: in Chrome on the page `chrome://extensions` with the
 developer mode on, in Firefox on the page `about:debugging`, under This Firefox.
 
+The same sources give the same bytes on any Linux on x86-64 with the same Rust
+and `wasm-bindgen`, whatever the folder and the user: `build.py` tells the
+compiler to write the folder Cargo downloads crates into as `<cargo>`, and its
+check refuses a module that names a home folder or the folder it was built in.
+A build on another processor, or on Windows or macOS, gives a module that works
+the same and differs in its bytes, because Cargo names each crate with the
+system the compiler runs on, and Windows writes its paths with backslashes.
+
+A release builds the extension on Ubuntu 24.04 on ARM64, the machine the review
+at addons.mozilla.org builds on, and from the source it publishes beside the two
+archives, `nkb-extension_<version>_source.tar.gz`. It builds them twice, in two
+folders, and stops when they differ. `EXTENSION-BUILD.md` in that source names
+the Rust, the `wasm-bindgen` and the one command that build them again
+(`python3 .github/scripts/release.py extension`).
+
 `build.py` then checks both folders as they will ship, and stops on a script
 that names a way to the network, a page that loads anything from outside the
 extension, a manifest that asks for more than it needs, a module that imports
@@ -77,7 +100,12 @@ page and reaches a member of an object its list does not hold (`PAGE_MEMBERS`):
 what the extension reads of a page is that list. It also stops on a style
 sheet that writes a colour or a length instead of naming a token, names a
 token there is not, or loads a file from outside the extension, and on a
-script or a page that sets a style on an element.
+script or a page that sets a style on an element. And it stops on words a
+person would read that a script or a page holds itself: every such word comes
+through a translation key, a sentence of the module's words in Rust or a
+message in `_locales`, so that a second language is a translation and not a
+search through the scripts (`NOT_FOR_PEOPLE` lists the few words that only
+the code compares, or only the browser's console shows).
 
 ## Shortcuts
 

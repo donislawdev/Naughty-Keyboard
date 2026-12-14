@@ -99,13 +99,14 @@ class Draft(unittest.TestCase):
 
 
 class Fetching(Draft):
-    def test_the_draft_is_fetched_and_the_subjects_are_the_six_archives(self):
+    def test_the_draft_is_fetched_and_the_subjects_are_the_described_archives(self):
         self.assertEqual(self.fetch(Gh(self.draft)), 0)
         with open(os.path.join(self.root, "subjects.sha256"), encoding="utf-8") as handle:
             subjects = release.listed_digests(handle.read(), "subjects")
-        archives = sorted(a.name(VERSION) for a in contents.load_archives())
+        archives = sorted(a.name(VERSION) for a in contents.described_archives())
         self.assertEqual(sorted(subjects), archives)
-        self.assertFalse(any(n.startswith("verify-") for n in subjects))
+        self.assertEqual(len(subjects), 8)
+        self.assertFalse(any(n.startswith("verify-") or n.endswith("_source.tar.gz") for n in subjects))
         with open(os.path.join(self.root, "output"), encoding="utf-8") as handle:
             self.assertEqual(handle.read().strip(), "sbom=" + os.path.join(self.root, "signed", release.sbom_name(VERSION)))
 
@@ -172,7 +173,7 @@ class Publishing(Draft):
         self.fetch(Gh(self.draft))
         self.signed = os.path.join(self.root, "signed")
         self.archives = {a.name(VERSION): contents.sha256_of(os.path.join(self.signed, a.name(VERSION)))
-                         for a in contents.load_archives()}
+                         for a in contents.described_archives()}
 
     def publish(self, gh, predicate=SPDX, subjects=None):
         made = os.path.join(self.root, "bundle.json")
@@ -217,7 +218,7 @@ class Publishing(Draft):
         gh = Gh(self.draft, verifies=False)
         with self.assertRaises(contents.Refused) as refusal:
             self.publish(gh)
-        self.assertEqual(len(refusal.exception.problems), 6)
+        self.assertEqual(len(refusal.exception.problems), 8)
         self.assertEqual(gh.uploads(), [])
 
     def test_a_release_published_meanwhile_gets_no_file(self):

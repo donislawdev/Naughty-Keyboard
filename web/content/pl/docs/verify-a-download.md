@@ -11,7 +11,7 @@ lead: "Każde wydanie wiezie wszystko, czego trzeba, żeby sprawdzić pobrany pl
 Cztery pliki, których nazwy zaczynają się od `verify-`, razem na końcu listy plików:
 
 - `verify-SHA256SUMS.txt`, SHA-256 każdego archiwum,
-- zestawienie składników obu programów w formacie SPDX, z końcówką `.spdx.json`,
+- zestawienie składników obu programów i rozszerzenia przeglądarki w formacie SPDX, z końcówką `.spdx.json`,
 - podpisane poświadczenie tego, jak zbudowano niepodpisany build, z końcówką `.provenance.sigstore.json`,
 - podpisane poświadczenie tego, co zawierają podpisane archiwa, z końcówką `.sbom.sigstore.json`.
 
@@ -24,8 +24,8 @@ Potrzebują [GitHub CLI](https://cli.github.com/). Wstaw wersję w miejsce `VERS
 {{< verify-commands >}}
 
 - **Pierwsze** pyta GitHuba, czy plik jest jednym z tych, które opublikowało wydanie. Działa dla każdego pliku wydania, bo opublikowane wydanie nie może się zmienić.
-- **Dwa następne** sprawdzają poświadczenie tego, co zawiera archiwum, czyli zestawienie składników. Działają dla wszystkich sześciu archiwów, pierwsze przez GitHuba, drugie bez sieci, z samym plikiem obok. Oba potrzebują `--predicate-type`: bez tego `gh` pyta o poświadczenie tego, jak plik zbudowano, podpisane archiwum takiego nie ma, a odpowiedź „no attestation found” wygląda jak zepsute wydanie.
-- **Dwa ostatnie** sprawdzają, jak zbudowano archiwum: którym workflow, z którego commitu, na którym runnerze. Działają dla dwóch archiwów linuksowych i dla zestawienia składników, czyli plików, których nic nie podpisało. Archiwum dla Windows albo macOS podpisano po budowaniu, na maszynie, która trzyma klucz, więc jego bajty to nie są bajty z budowania, a odpowiada za nie jego podpis.
+- **Dwa następne** sprawdzają poświadczenie tego, co zawiera archiwum, czyli zestawienie składników. Działają dla sześciu archiwów programów i dwóch archiwów rozszerzenia, pierwsze przez GitHuba, drugie bez sieci, z samym plikiem obok. Oba potrzebują `--predicate-type`: bez tego `gh` pyta o poświadczenie tego, jak plik zbudowano, podpisane archiwum takiego nie ma, a odpowiedź „no attestation found” wygląda jak zepsute wydanie.
+- **Dwa ostatnie** sprawdzają, jak zbudowano archiwum: którym workflow, z którego commitu, na którym runnerze. Działają dla plików, których nic nie podpisało: dwóch archiwów linuksowych, trzech plików rozszerzenia i zestawienia składników. Archiwum dla Windows albo macOS podpisano po budowaniu, na maszynie, która trzyma klucz, więc jego bajty to nie są bajty z budowania, a odpowiada za nie jego podpis.
 
 To te same polecenia, które niosą notatki wydania, i te same, które workflow uruchamia słowo w słowo przy każdym opublikowanym wydaniu.
 
@@ -34,6 +34,7 @@ To te same polecenia, które niosą notatki wydania, i te same, które workflow 
 - **Windows.** `nkb.exe` i `nkb-gui.exe` mają podpis Authenticode ze znacznikiem czasu RFC 3161, więc podpis zostaje ważny po wygaśnięciu certyfikatu. Certyfikat wydał Certum, a jego klucz jest na karcie kryptograficznej, która nie potrafi go oddać.
 - **macOS.** `nkb.app` i `nkb-gui.app` są podpisane certyfikatem Apple Developer ID Application, ze wzmocnionym środowiskiem uruchomieniowym i znacznikiem czasu, i poświadczone przez Apple w procesie notaryzacji. Bilet notaryzacji jest zszyty z pakietem, więc macOS sprawdza go bez pytania sieci.
 - **Linux.** Programy nie są podpisane. Odpowiada za nie poświadczenie tego, jak je zbudowano.
+- **Rozszerzenie przeglądarki.** Jego trzy pliki też nie są podpisane i odpowiada za nie to samo poświadczenie. Sklepy podpisują to, co publikują, a Firefox instaluje na stałe tylko rozszerzenie podpisane przez Mozillę.
 
 SHA-256 obu certyfikatów jest przypięte w repozytorium. Podpisywanie odrzuca plik podpisany jakimkolwiek innym certyfikatem, tak samo jak sprawdzenie każdego opublikowanego wydania:
 

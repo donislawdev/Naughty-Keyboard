@@ -496,3 +496,54 @@ other = "An emoji of four bytes"
 
 [fill_cluster]
 other = "A family emoji"
+
+[os_windows]
+other = "Windows"
+
+[os_linux]
+other = "Linux"
+
+[os_mac]
+other = "macOS"
+
+[extension_may_be_unset]
+other = "the browser may leave it unset"
+
+[extension_you_choose]
+other = "none, you set it"
+
+[permission]
+other = "Permission"
+
+[browser_chrome]
+other = "Chrome and Edge"
+
+[browser_firefox]
+other = "Firefox"
+
+[permission_for]
+other = "What it is for"
+
+[asked]
+other = "asks for it"
+
+[not_asked]
+other = "does not ask"
+
+[permission_activetab]
+other = "Lets it into the page in front, and only after you press one of its shortcuts there. It asks for no site of its own."
+
+[permission_scripting]
+other = "Runs its script in that page, which types the value into the field you are in and reads that one field."
+
+[permission_storage]
+other = "Keeps its settings, the packs you imported and the place in the pack, in the browser."
+
+[permission_sidepanel]
+other = "Shows the pack in Chrome's side panel. Firefox gives an extension its sidebar without a permission."
+
+[permission_offscreen]
+other = "Opens a page of the extension with no window, which writes to the clipboard when you ask for the report block or click Copy."
+
+[permission_clipboardwrite]
+other = "Lets that page write to the clipboard. The extension never reads the clipboard."

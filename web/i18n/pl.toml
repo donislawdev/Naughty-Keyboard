@@ -531,3 +531,54 @@ other = "Emoji czterobajtowe"
 
 [fill_cluster]
 other = "Emoji rodziny"
+
+[os_windows]
+other = "Windows"
+
+[os_linux]
+other = "Linux"
+
+[os_mac]
+other = "macOS"
+
+[extension_may_be_unset]
+other = "przeglądarka może go nie ustawić"
+
+[extension_you_choose]
+other = "brak, ustawiasz go"
+
+[permission]
+other = "Uprawnienie"
+
+[browser_chrome]
+other = "Chrome i Edge"
+
+[browser_firefox]
+other = "Firefox"
+
+[permission_for]
+other = "Do czego służy"
+
+[asked]
+other = "prosi o nie"
+
+[not_asked]
+other = "nie prosi"
+
+[permission_activetab]
+other = "Wpuszcza je do strony z przodu, i to dopiero wtedy, gdy naciśniesz tam jeden z jego skrótów. Nie prosi o dostęp do żadnej witryny na stałe."
+
+[permission_scripting]
+other = "Uruchamia w tej stronie jego skrypt, który wpisuje wartość w pole, w którym jesteś, i czyta to jedno pole."
+
+[permission_storage]
+other = "Trzyma w przeglądarce jego ustawienia, zaimportowane paczki i miejsce w paczce."
+
+[permission_sidepanel]
+other = "Pokazuje paczkę w panelu bocznym Chrome'a. Firefox daje rozszerzeniu pasek boczny bez osobnego uprawnienia."
+
+[permission_offscreen]
+other = "Otwiera stronę rozszerzenia bez okna, która zapisuje schowek, gdy poprosisz o blok do zgłoszenia albo klikniesz Copy."
+
+[permission_clipboardwrite]
+other = "Pozwala tej stronie zapisać schowek. Rozszerzenie nigdy schowka nie czyta."

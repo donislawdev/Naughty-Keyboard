@@ -27,6 +27,7 @@ comments below.
 
 import argparse
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -48,6 +49,16 @@ FONTS = ROOT / "crates" / "nkb-gui" / "ui" / "fonts"
 FONT_FILE = "DejaVuSansMono.ttf"
 FONT_LICENCE = "LICENSE-DejaVu.txt"
 
+# The extension's icons are the PNG entries of the programs' macOS icon, at the
+# sizes a browser asks for: one drawing for the programs and the extension, and
+# no image of the extension's own to fall behind it. The Chrome Web Store
+# requires the 128 px one in the package.
+ICON_SOURCE = ROOT / "crates" / "nkb-gui" / "assets" / "edamame.icns"
+ICON_SIZES = (16, 32, 64, 128)
+TOOLBAR_SIZES = (16, 32)
+ICON_FOLDER = "icons"
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+
 BROWSERS = ("chrome", "firefox")
 
 # What wasm-bindgen writes, and what the scripts load by these names.
@@ -55,16 +66,17 @@ BRIDGE = "nkb_web.js"
 MODULE = "nkb_web_bg.wasm"
 
 # Firefox keeps an extension by this identifier for good once it is published
-# on addons.mozilla.org. A candidate until the first release, when the owner of
-# the project confirms it.
+# on addons.mozilla.org, so it never changes.
 GECKO_ID = "naughty-keyboard@donislawdev.com"
 
-# The oldest browsers the manifest admits. Chrome 116 is the first with
-# `sidePanel.open`, which a shortcut opens the panel with. Firefox 140 is the
-# first that shows its own consent for data collection, which every new
-# extension now declares (`data_collection_permissions` below).
-MINIMUM_CHROME = "116"
-MINIMUM_FIREFOX = "140.0"
+# The oldest browsers the manifest admits: the oldest releases the whole of
+# tests/browser.py passed on, measured 2026-12-14. Chrome 150 also covers Edge,
+# which reads the same key. Firefox 153 is the oldest ESR Mozilla supports on
+# the systems the programs run on. Older releases have what the extension uses
+# (`sidePanel.open` from Chrome 116, the consent for data collection from
+# Firefox 140) and are not claimed, because nothing measured them end to end.
+MINIMUM_CHROME = "150"
+MINIMUM_FIREFOX = "153.0"
 
 # The extension's own pages - the background and the panel - may load scripts,
 # styles and images only from the extension, compile the module, and reach
@@ -104,13 +116,16 @@ ONLY_IN = {"offscreen.html": "chrome", "offscreen.js": "chrome"}
 
 # Chrome takes four suggested shortcuts at most, and a manifest with a fifth
 # does not load at all ("Too many shortcuts specified"). These four are the
-# actions a tester presses most. On Windows and Linux Chrome 158 and 159 do not
-# assign them, because `Alt+Shift+N`, `P`, `R` and `B` are Chrome's own
-# shortcuts there - the tester sets them once on the browser's shortcut page,
-# and Chrome will assign them the day they stop being its own. On macOS it
-# assigns all four. Measured on 2026-12-02.
+# actions a tester presses most. On Windows and Linux Chrome may leave them
+# unassigned, because `Alt+Shift+N`, `P`, `R` and `B` are Chrome's own
+# shortcuts there - the tester sets what is left once on the browser's shortcut
+# page. Chrome for Testing 158 and 159 assigned none of the four on 2026-12-02,
+# and on 2026-12-14 Chrome 158 on Windows and Edge 159 on Linux assigned only
+# `N`. On macOS Chrome assigns all four.
 CHROME_SUGGESTED = ("next-value", "previous-value", "repeat-last", "copy-report")
 CHROME_LIMIT = 4
+# The systems Chrome assigns all of those suggestions on, as measured above.
+CHROME_ASSIGNS_ON = ("mac",)
 
 # Firefox assigns every suggestion, but on Windows and Linux `Alt+Shift+B`, `H`
 # and `S` open its Bookmarks, Help and History menus and the command never
@@ -286,6 +301,32 @@ STYLE_URL = re.compile(r"""url\(\s*["']?([^"')\s]+)""")
 INLINE_STYLE = re.compile(r"\.style\b|\bstyle\s*=|\bcssText\b|\bsetProperty\b")
 STYLE_ATTRIBUTE = re.compile(r"""setAttribute(?:NS)?\(\s*(?:[^,]*,\s*)?["'`]style["'`]""")
 
+# The words a script of the extension may hold itself, each with why no person
+# reads it as the extension's own: a name the browser gives and the code
+# compares with what it hands over, or a line for the browser's console. Every
+# other word a person sees comes through a translation key (`D209` pkt 17).
+NOT_FOR_PEOPLE = {
+    "use strict": "the directive of a strict script",
+    "Escape": "the name the browser gives the key, compared with KeyboardEvent.key",
+    "Tab": "the name the browser gives the key, compared with KeyboardEvent.key",
+    "Chromium": "the brand every browser built on Chromium lists beside its own",
+    "Naughty Keyboard:": "the start of a line in the browser's console, for a developer",
+    "this browser has no side panel to open": "a reason only the browser's console shows",
+}
+# The product's name, which a page of the extension carries in its title in
+# every language, as the browser's list of extensions does.
+PRODUCT = "Naughty Keyboard"
+CSS_CLASS = re.compile(r"\.([A-Za-z][\w-]*)")
+# Where Cargo keeps the source of a crate it downloaded, in a path a crate's
+# panic message names.
+CRATE_SOURCE = re.compile(rb"registry[\\/]src[\\/]")
+# A class or a selector that only hooks an element - `limit-list`, `.pick`,
+# `button` - rather than a word: a dot in front, a hyphen inside, or the name
+# of an element the panel draws.
+CLASS_LIKE = re.compile(r"\.?[a-z][a-z0-9]*(?:-[a-z0-9]+)+|\.[a-z][a-z0-9]*|button|input|div|span")
+TEMPLATE_PART = re.compile(r"\$\{[^}]*\}")
+CAPITAL_WORD = re.compile(r"[A-Z][a-z]")
+
 
 class BuildError(Exception):
     """The build cannot go on, with the sentence that says why."""
@@ -308,6 +349,39 @@ def run(command):
     return done.stdout
 
 
+# Where the folder Cargo downloads crates into stands in the module. A crate
+# names its own source file in a message it may panic with, and that path
+# starts in the home folder of whoever built the module: it would be in the
+# file the stores ship, and it would differ on the machine of the review at
+# addons.mozilla.org, which builds the extension again and finds no difference
+# or refuses it. Our own crates are named from the workspace root, and the
+# standard library is named `/rustc/<commit>` by the toolchain itself. A name
+# no real folder has, so that a path left as it was - `/usr/local/cargo` in the
+# official Rust image - cannot pass for one put here.
+CARGO_HOME_IN_MODULE = "<cargo>"
+
+
+def cargo_home():
+    return Path(os.environ.get("CARGO_HOME") or Path.home() / ".cargo")
+
+
+def module_flags():
+    """The compiler's flags for the module: these and no others.
+
+    Set whole rather than added to what the environment holds, because a flag
+    of the builder's own - a processor's features, a level of debug
+    information - would make a module that differs from the one shipped.
+    """
+    homes = {str(cargo_home()), str(cargo_home().resolve())}
+    return ["--remap-path-prefix=%s=%s" % (home, CARGO_HOME_IN_MODULE) for home in sorted(homes)]
+
+
+def module_environment():
+    env = {k: v for k, v in os.environ.items() if k not in ("RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS")}
+    env["CARGO_ENCODED_RUSTFLAGS"] = "\x1f".join(module_flags())
+    return env
+
+
 def build_module(work):
     """Builds the module and its bridge into `work`, and returns `work`."""
     wanted = locked_version("wasm-bindgen")
@@ -325,7 +399,7 @@ def build_module(work):
     # a warning of the compiler here stops the build.
     done = subprocess.run(["cargo", "build", "-p", "nkb-web", "--target", "wasm32-unknown-unknown",
                            "--profile", "extension", "--locked"],
-                          cwd=ROOT, capture_output=True, text=True)
+                          cwd=ROOT, capture_output=True, text=True, env=module_environment())
     warnings = [line for line in done.stderr.splitlines() if line.startswith("warning")]
     if done.returncode != 0 or warnings:
         raise BuildError("the module did not build cleanly:\n" + done.stderr)
@@ -393,7 +467,8 @@ def manifest(browser, actions):
         "version": version,
         "permissions": PERMISSIONS[browser],
         "content_security_policy": {"extension_pages": CONTENT_SECURITY_POLICY},
-        "action": {"default_title": "__MSG_actionTitle__"},
+        "icons": icon_set(ICON_SIZES),
+        "action": {"default_title": "__MSG_actionTitle__", "default_icon": icon_set(TOOLBAR_SIZES)},
         "commands": commands(browser, actions),
     }
     # The module is read by the content script from inside the page's tab, so
@@ -414,6 +489,7 @@ def manifest(browser, actions):
         out["sidebar_action"] = {
             "default_panel": "panel.html",
             "default_title": "__MSG_extName__",
+            "default_icon": icon_set(TOOLBAR_SIZES),
             "open_at_install": False,
         }
         out["browser_specific_settings"] = {"gecko": {
@@ -444,6 +520,51 @@ def messages(actions):
             "message": action["name"],
             "description": "The name of a shortcut's action, the same words the program uses.",
         }
+    return out
+
+
+# What the website says about the extension, from what this build writes: the
+# oldest browsers, the permissions, and the keys each action gets in each
+# browser on each system. A test fails when the file and the build disagree.
+SITE_FACTS = ROOT / "web" / "data" / "facts" / "extension.json"
+SYSTEMS = ("windows", "linux", "mac")
+# A manifest's names of modifiers, as the website writes them on a Mac.
+MAC_WORDS = {"MacCtrl": "Control", "Alt": "Option"}
+
+
+def chord_on(keys, system):
+    """The keys a manifest suggests for one system, as the website writes them."""
+    chord = keys.get(system, keys.get("default"))
+    if chord is None or system != "mac":
+        return chord
+    words = [MAC_WORDS.get(word, word) for word in chord.split("+")]
+    # Option before Command, the order the program's own chords on a Mac have.
+    if words[:2] == ["Command", "Option"]:
+        words[:2] = ["Option", "Command"]
+    return "+".join(words)
+
+
+def site_facts():
+    actions = json.loads(FACTS.read_text(encoding="utf-8"))["actions"]
+    names = messages(actions)
+    out = {
+        "schema": 1,
+        "oldest": {"chrome": int(MINIMUM_CHROME), "firefox": int(MINIMUM_FIREFOX.split(".")[0])},
+        "permissions": PERMISSIONS,
+        "actions": [],
+    }
+    suggested = {browser: commands(browser, actions) for browser in BROWSERS}
+    for action in actions:
+        entry = {"id": action["id"], "name": names[message_name(action["id"])]["message"],
+                 "own_name": action["id"] in OWN_NAMES}
+        for browser in BROWSERS:
+            keys = suggested[browser][action["id"]].get("suggested_key", {})
+            entry[browser] = {}
+            for system in SYSTEMS:
+                chord = chord_on(keys, system)
+                assigned = chord is not None and (browser != "chrome" or system in CHROME_ASSIGNS_ON)
+                entry[browser][system] = {"keys": chord, "assigned": assigned}
+        out["actions"].append(entry)
     return out
 
 
@@ -503,6 +624,46 @@ def write_json(path, value):
         f.write("\n")
 
 
+def icon_path(size):
+    return "%s/icon-%d.png" % (ICON_FOLDER, size)
+
+
+def icon_set(sizes):
+    return {str(size): icon_path(size) for size in sizes}
+
+
+def png_size(data):
+    """Width and height of a PNG, from its header chunk, or None for anything else."""
+    if data[:8] != PNG_SIGNATURE or data[12:16] != b"IHDR" or len(data) < 24:
+        return None
+    return int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
+
+
+def icons_of(data, sizes=ICON_SIZES):
+    """size -> the PNG of an .icns file drawn at that size, the first entry
+    of each. An .icns is a sequence of entries, each a four letter type and a
+    length that counts its own eight bytes. The ones Apple's iconutil writes
+    from 16 px up are PNG files."""
+    if data[:4] != b"icns" or int.from_bytes(data[4:8], "big") != len(data):
+        raise BuildError("%s is not an .icns file" % ICON_SOURCE.relative_to(ROOT))
+    found = {}
+    at = 8
+    while at + 8 <= len(data):
+        length = int.from_bytes(data[at + 4:at + 8], "big")
+        if length < 8 or at + length > len(data):
+            raise BuildError("%s has an entry that runs past its end" % ICON_SOURCE.relative_to(ROOT))
+        body = data[at + 8:at + length]
+        measured = png_size(body)
+        if measured and measured[0] == measured[1]:
+            found.setdefault(measured[0], body)
+        at += length
+    missing = [size for size in sizes if size not in found]
+    if missing:
+        raise BuildError("%s has no PNG entry of %s px" % (ICON_SOURCE.relative_to(ROOT),
+                                                          ", ".join(map(str, missing))))
+    return {size: found[size] for size in sizes}
+
+
 def assemble(browser, bridge, out):
     actions = json.loads(FACTS.read_text(encoding="utf-8"))["actions"]
     if out.exists():
@@ -519,6 +680,10 @@ def assemble(browser, bridge, out):
     for name in (FONT_FILE, FONT_LICENCE):
         (out / "fonts").mkdir(exist_ok=True)
         shutil.copy2(FONTS / name, out / "fonts" / name)
+    for size, png in icons_of(ICON_SOURCE.read_bytes()).items():
+        target = out / icon_path(size)
+        target.parent.mkdir(exist_ok=True)
+        target.write_bytes(png)
 
 
 # ---- the check ------------------------------------------------------------------------
@@ -565,15 +730,36 @@ def module_imports(data):
     return found
 
 
-def script_code(text):
-    """A script without its comments and with every string emptied, and how many
-    of its template literals hold an expression.
+def machine_paths(data):
+    """The paths of the machine that built the module which the module carries:
+    the folder it was built in, and a crate's source anywhere but under
+    `CARGO_HOME_IN_MODULE` - a home folder, and a file a review cannot build
+    again byte for byte."""
+    problems = []
+    for root in sorted({ROOT.as_posix(), str(ROOT)}):
+        if root.encode("utf-8") in data:
+            problems.append("the module names the folder it was built in, %s" % root)
+    kept = {(CARGO_HOME_IN_MODULE + separator).encode("utf-8") for separator in "/\\"}
+    for match in CRATE_SOURCE.finditer(data):
+        if not any(data[max(0, match.start() - len(prefix)):match.start()] == prefix for prefix in kept):
+            around = data[max(0, match.start() - 60):match.end() + 30]
+            problems.append("the module names a crate's source from the machine that built it: %s"
+                            % around.decode("utf-8", "replace"))
+            break
+    return problems
+
+
+def script_parts(text):
+    """A script without its comments and with every string emptied, how many of
+    its template literals hold an expression, and what its strings hold, each
+    with the line it starts on.
 
     Reads a script that has no regular expression literal: a quote inside one
     would be taken for the start of a string.
     """
     code = []
     expressions = 0
+    strings = []
     at = 0
     while at < len(text):
         if text.startswith("//", at):
@@ -592,11 +778,19 @@ def script_code(text):
                     expressions += 1
                 end += 1
             code.append(quote * 2)
+            strings.append((text.count("\n", 0, at) + 1, text[at + 1:end]))
             at = end + 1
         else:
             code.append(text[at])
             at += 1
-    return "".join(code), expressions
+    return "".join(code), expressions, strings
+
+
+def script_code(text):
+    """A script without its comments and with every string emptied, and how many
+    of its template literals hold an expression."""
+    code, expressions, _ = script_parts(text)
+    return code, expressions
 
 
 def page_script_problems(folder):
@@ -665,6 +859,48 @@ def style_problems(folder):
     return problems
 
 
+def words_problems(folder):
+    """The words for a person that a script or a page of the extension holds itself.
+
+    Every word a person reads goes through a translation key (`D209` pkt 17): a
+    sentence of the module's words in Rust, or a message in `_locales` that a
+    script asks for with `getMessage`. So a script holds no sentence and no word
+    that starts with a capital letter, and a page holds no text but the
+    product's name in its title. A string of words that are all classes of the
+    style sheet, or hyphenated names, is a list of classes for an element, not
+    words. Blind, said plainly: a lone lower-case word ("copy") reads like a
+    name the code uses and passes, and so would a sentence made only of class
+    names.
+    """
+    problems = []
+    used = set()
+    style = folder / "panel.css"
+    classes = set(CSS_CLASS.findall(style.read_text(encoding="utf-8"))) if style.exists() else set()
+    for path in sorted(folder.rglob("*")):
+        name = path.relative_to(folder).as_posix()
+        if path.suffix == ".js" and name != BRIDGE:
+            for line, held in script_parts(path.read_text(encoding="utf-8"))[2]:
+                if held in NOT_FOR_PEOPLE:
+                    used.add(held)
+                    continue
+                words = TEMPLATE_PART.sub(" ", held).replace(",", " ").split()
+                if len(words) > 1 and all(w in classes or CLASS_LIKE.fullmatch(w) for w in words):
+                    continue
+                if len(words) > 1 or CAPITAL_WORD.match(held):
+                    problems.append("%s:%d holds the words %r - a person reads them through a key"
+                                    % (name, line, held))
+        elif path.suffix == ".html":
+            text = re.sub(r"<!--.*?-->", "", path.read_text(encoding="utf-8"), flags=re.S)
+            text = text.replace("<title>%s</title>" % PRODUCT, "")
+            for held in re.findall(r">([^<]*)<", text):
+                if held.strip():
+                    problems.append("%s holds the text %r - a person reads it through a key"
+                                    % (name, held.strip()))
+    for held in sorted(set(NOT_FOR_PEOPLE) - used):
+        problems.append("NOT_FOR_PEOPLE lists %r, which no script holds" % held)
+    return problems
+
+
 def verify(browser, folder):
     """What stops this folder from shipping, one sentence each. Empty when nothing does.
 
@@ -722,13 +958,34 @@ def verify(browser, folder):
 
     module = folder / MODULE
     if module.exists():
-        for where, what in module_imports(module.read_bytes()):
+        data = module.read_bytes()
+        for where, what in module_imports(data):
             if where != "./nkb_web_bg.js" or not MODULE_IMPORTS.fullmatch(what):
                 problems.append("the module imports %s from %s" % (what, where))
+        problems.extend(machine_paths(data))
     else:
         problems.append("%s is missing" % MODULE)
+    problems.extend(icon_problems(found, folder))
     problems.extend(page_script_problems(folder))
     problems.extend(style_problems(folder))
+    problems.extend(words_problems(folder))
+    return problems
+
+
+def icon_problems(found, folder):
+    """Every icon the manifest names is in the folder, a PNG of the size it is
+    named for - a store shows a missing one as a blank square."""
+    named = [found.get("icons") or {}]
+    for key in ("action", "sidebar_action"):
+        named.append((found.get(key) or {}).get("default_icon") or {})
+    problems = [] if str(max(ICON_SIZES)) in named[0] else ["manifest.json names no %d px icon" % max(ICON_SIZES)]
+    for icons in named:
+        for size, where in sorted(icons.items()):
+            path = folder / where
+            measured = png_size(path.read_bytes()) if path.is_file() else None
+            if measured != (int(size), int(size)):
+                problems.append("manifest.json names %s as the %s px icon, and it is %s"
+                                % (where, size, "missing" if not path.is_file() else "not a PNG of that size"))
     return problems
 
 
@@ -740,7 +997,14 @@ def main(argv=None):
                         help="where the two folders go (default: target/extension)")
     parser.add_argument("--module", type=Path,
                         help="a folder that already holds nkb_web.js and nkb_web_bg.wasm")
+    parser.add_argument("--site-facts", action="store_true",
+                        help="only write what the website says about the extension, %s"
+                        % SITE_FACTS.relative_to(ROOT).as_posix())
     args = parser.parse_args(argv)
+    if args.site_facts:
+        write_json(SITE_FACTS, site_facts())
+        print("wrote %s" % SITE_FACTS.relative_to(ROOT).as_posix())
+        return 0
     try:
         bridge = args.module or build_module(args.out / "module")
         failed = False

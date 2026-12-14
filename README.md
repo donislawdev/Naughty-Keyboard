@@ -29,7 +29,7 @@ the classic checks for escaping, marked `offensive` in the palette. A form you o
 
 Every value comes with what it usually breaks and what a correct application does instead. When one of
 them breaks something, one more shortcut copies a report block you can paste straight into a ticket.
-A window and a command line, over one engine.
+A window, a command line and a browser extension, over one engine.
 
 ⭐ **If it found the bug your users would have found, leave a star.** That is how the next tester who
 needs it finds out it exists.
@@ -61,6 +61,10 @@ needs it finds out it exists.
   at and over it, in letters, multi-byte characters and emoji, plus a counterstring that shows where the
   field cut the text. In the palette it is **Length limit** in the value window, on the command line
   `nkb boundary --max-length 50`.
+- **In the browser too** - an extension for Chrome, Edge and Firefox types the values into a field of a
+  web page, on shortcuts with the palette's letters, and shows the pack in the browser's side panel. It
+  reads that one field, so it fills in the field's own length limit and says what the field kept of a
+  value and what the page said about it. [More below](#the-browser-extension).
 - **Offline, free, no telemetry** - GPL-3.0, no account, and it opens no network connection.
 
 <p align="center">
@@ -114,6 +118,45 @@ removes all of that and leaves your settings, which the palette keeps in `%APPDA
 release candidate has no installer, because Windows Installer would take its version for the release
 itself.
 
+### The browser extension
+
+A release also carries the browser extension, in three files:
+
+| File | What it is |
+|---|---|
+| `nkb-extension_VERSION_chrome.zip` | the extension for Chrome 150 or newer and for Microsoft Edge |
+| `nkb-extension_VERSION_firefox.zip` | the extension for Firefox 153 or newer |
+| `nkb-extension_VERSION_source.tar.gz` | the source both are built from, with the commands that build them again |
+
+It needs nothing outside the browser: the catalogue and the rules come with it. The way to install it
+is the browser's own store, the Chrome Web Store, Microsoft Edge Add-ons or Firefox Add-ons, once the
+store has reviewed it. From the files of a release:
+
+- **Chrome and Edge.** Unpack the zip into a folder of its own, open `chrome://extensions` (in Edge
+  `edge://extensions`), switch on developer mode and choose **Load unpacked** with that folder.
+- **Firefox.** Firefox installs only extensions Mozilla has signed, so the file loads as a temporary
+  add-on, which Firefox removes when it closes: open `about:debugging`, choose **This Firefox**, then
+  **Load Temporary Add-on**, and pick the zip.
+
+Its shortcuts have the palette's letters, `Alt+Shift+N` for the next value on Windows and Linux and
+`Control+Shift+N` on macOS. Chrome and Edge on Windows and Linux may leave some of those keys unset,
+because they are the browser's own there. The list of shortcuts in the side panel then says
+**Not set** beside them, and **Set shortcuts** under it opens the browser's page where you set them
+once. In Firefox on macOS a text field acts on `Control+Shift` itself, so
+there the extension takes the palette's own keys, `Option+Command+N` and the rest.
+
+What it reads, in the words it is held to:
+
+> The extension reads only the field you are typing into, and only when you press one of its shortcuts
+> or click its panel: what the page declares about that field (its kind, its limits, its label), what
+> the field holds just before and after a value goes in, and what the page then says about it. It never
+> reads another field, the text of the page, cookies, or the address past its path, and it never reads
+> what a password field holds. Nothing it reads leaves your browser: it connects to no server, and it
+> writes to the clipboard only when you click Copy or ask for the report block.
+
+What it keeps, and where, is on the
+[privacy page](https://naughtykeyboard.donislawdev.com/privacy/).
+
 ### Checking a download
 
 The four files whose names start with `verify-` are for checking a download, and they sit together at the
@@ -134,12 +177,13 @@ gh attestation verify nkb_VERSION_linux_amd64.tar.gz -R donislawdev/Naughty-Keyb
 - **The first** asks GitHub whether the file is one this release published. It works for every file of a
   release, because a published release here cannot change.
 - **The next two** check the statement of what an archive holds, which is the bill of materials
-  `verify-naughty-keyboard_VERSION.spdx.json`. They work for all six archives, the first through GitHub
-  and the second offline, with nothing but the file next to it. Both need `--predicate-type`: without it
+  `verify-naughty-keyboard_VERSION.spdx.json`. They work for the six archives of the programs and the two
+  of the extension, the first through GitHub and the second offline, with nothing but the file next to it. Both need `--predicate-type`: without it
   `gh` asks for a statement of how the file was built, a signed archive has none, and the answer "no
   attestation found" looks like a broken release.
 - **The last two** check how an archive was built: by which workflow, from which commit, on which
-  runner. They work for the two Linux archives and the bill of materials, the files nothing signed. A
+  runner. They work for the files nothing signed: the two Linux archives, the three files of the
+  extension and the bill of materials. A
   Windows or macOS archive was signed after the build, on the machine that holds the key, so its bytes
   are not the bytes the build made, and its signature answers for it instead: `Get-AuthenticodeSignature`
   on Windows, and `spctl -a -vv` and `xcrun stapler validate` on the bundle on macOS.
@@ -473,9 +517,16 @@ says so.
   allow that, the window says the folder could not be read.
 - **The pack format is not frozen.** A later release may still change it, and its notes will say how.
   `nkb lint` checks 43 of its 49 rules today, and `nkb lint --explain` lists every one and why a few wait.
-- **It does not look at the result.** It types the value and does not read what the window shows, only
-  the name of its program and the kind of control that has the keyboard. Whether the application coped is
-  for you to judge. Marking a result on its own chord is not there yet, so the report block is the record.
+- **The programs do not look at the result.** They type the value and do not read what the window
+  shows, only the name of its program and the kind of control that has the keyboard. Whether the
+  application coped is for you to judge. Marking a result on its own chord is not there yet, so the
+  report block is the record. The browser extension does read the one field it typed into, so in a web
+  page it can say what the field kept.
+- **The extension reaches one page at a time, and not every page.** It works in the page in front, after
+  you press one of its shortcuts there, because that is what the browser lets it do without asking for
+  every site. A field in a frame from another site is out of its reach, and the panel names that site.
+  Browsers keep every extension out of their own pages and their stores. In a password field it types,
+  but never reads back what the field kept.
 - **It will not type into everything.** `nkb send` refuses a window running with higher privileges than
   itself, because Windows would drop the keystrokes without a word, and a control where keys would act on
   the control and not on text. Where it cannot tell which kind of control has the focus, it sends.
@@ -506,7 +557,8 @@ marker and counts the value four ways. It turns a finding into a report block fo
 
 ### Does it need the internet?
 
-No. It opens no network connection, has no account and sends nothing anywhere.
+No. Neither the programs nor the browser extension open a network connection, have an account or send
+anything anywhere.
 
 ### Is it free?
 
@@ -541,7 +593,8 @@ nkb-web ---'         |
 `nkb-core` depends on nothing. `nkb-sys` is the only package where `unsafe` compiles. The command line
 links no graphical toolkit at all, and the palette uses [Slint](https://slint.dev/) under its GPL-3.0
 option. Neither program is a reduced version of the other. `nkb-web` is the same layers compiled to
-WebAssembly for the browser extension in `extension/`, which is being built and is not released yet.
+WebAssembly for the browser extension in `extension/`, which every release builds from the source it
+publishes beside it.
 
 ---
 

@@ -252,7 +252,7 @@ class Publication(Folder):
         with open(os.path.join(self.root, sign_release.SUMS), "rb") as handle:
             listed = handle.read()
         self.assertNotIn(b"\r", listed)
-        self.assertEqual(len(listed.splitlines()), 8)
+        self.assertEqual(len(listed.splitlines()), 11)
         self.assertNotIn(release.BUILD_SUMS.encode("ascii"), listed)
 
     def test_the_checksums_refuse_a_file_that_is_not_for_the_page(self):
@@ -413,7 +413,7 @@ class Statement(Folder):
         self.assertEqual(download[download.index("--pattern") + 1], self.NAME)
         checks = asked[1:]
         self.assertEqual(sorted(os.path.basename(c[3]) for c in checks),
-                         sorted(a.name(VERSION) for a in contents.load_archives()))
+                         sorted(a.name(VERSION) for a in contents.described_archives()))
         for check in checks:
             self.assertEqual(check[check.index("--predicate-type") + 1], release.load_promise().predicate)
             self.assertTrue(check[check.index("--bundle") + 1].endswith(self.NAME))

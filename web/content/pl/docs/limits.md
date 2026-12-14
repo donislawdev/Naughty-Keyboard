@@ -42,7 +42,11 @@ Jeszcze nie. Kolejne wydanie może jeszcze zmienić pole, a jego notatki powiedz
 
 ## Czy mówi mi, czy moja aplikacja sobie poradziła?
 
-Nie. Wpisuje wartość i nie czyta tego, co pokazuje okno, tylko nazwę pliku jego programu i rodzaj kontrolki, która ma klawiaturę. Czy aplikacja sobie poradziła, oceniasz Ty. Oznaczania wyniku osobną kombinacją jeszcze nie ma, więc zapisem jest blok do zgłoszenia.
+Programy nie. Wpisują wartość i nie czytają tego, co pokazuje okno, tylko nazwę jego programu i rodzaj kontrolki, która ma klawiaturę. Czy aplikacja sobie poradziła, oceniasz Ty. Oznaczania wyniku osobną kombinacją jeszcze nie ma, więc zapisem jest blok do zgłoszenia. Na stronie WWW [rozszerzenie przeglądarki](/docs/browser-extension/) czyta jednak to jedno pole, w które wpisało wartość, więc mówi, co pole zatrzymało i co powiedziała strona.
+
+## Czy rozszerzenie przeglądarki sięga do każdej strony?
+
+Nie. Działa na stronie z przodu, po tym, jak naciśniesz tam jeden z jego skrótów, bo tyle przeglądarka pozwala mu bez pytania o każdą witrynę. Pole w ramce z innej witryny jest poza jego zasięgiem, a panel nazywa tę witrynę. Przeglądarki nie wpuszczają żadnego rozszerzenia na swoje własne strony ani do swoich sklepów. W polu hasła rozszerzenie wpisuje, ale nigdy nie odczytuje, co pole zatrzymało.
 
 ## Czy wpisze w cokolwiek?
 

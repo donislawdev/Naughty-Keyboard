@@ -621,8 +621,37 @@ class RealTree(unittest.TestCase):
         self.assertIn("nkb_0.1.0_windows_amd64.zip", names)
         self.assertIn("nkb-gui_0.1.0_macos_arm64.tar.gz", names)
 
+    def test_the_extension_is_two_browser_archives_and_the_source(self):
+        extension = contents.load_extension()
+        self.assertEqual(extension.file_names("0.1.0"), ["nkb-extension_0.1.0_chrome.zip",
+                                                         "nkb-extension_0.1.0_firefox.zip",
+                                                         "nkb-extension_0.1.0_source.tar.gz"])
+        self.assertEqual({(a.package, a.target, a.arch, a.format) for a in extension.archives()},
+                         {("nkb-web", "wasm32-unknown-unknown", "", "zip")})
+        self.assertEqual(extension.runner, "ubuntu-24.04-arm")
+        self.assertEqual([a.place() for a in extension.archives()], ["chrome", "firefox"])
+
+    def test_an_extension_table_that_would_not_read_as_the_others_is_refused(self):
+        with open(os.path.join(contents.RELEASE, "archives.toml"), encoding="utf-8") as handle:
+            text = handle.read()
+        for old, new in (('name = "nkb-extension"', 'name = "nkb-gui"'),
+                         ('name = "nkb-extension"', 'name = "Nkb Extension"'),
+                         ('browsers = ["chrome", "firefox"]', 'browsers = ["chrome", "chrome"]'),
+                         ('browsers = ["chrome", "firefox"]', 'browsers = []'),
+                         ('carries = ["crates/', 'carries = ["nothing/', ),
+                         ('runner = "ubuntu-24.04-arm"\n', '')):
+            with self.subTest(new=new):
+                self.assertEqual(text.count(old), 1)
+                with tempfile.TemporaryDirectory() as work:
+                    path = os.path.join(work, "archives.toml")
+                    with open(path, "w", encoding="utf-8", newline="\n") as handle:
+                        handle.write(text.replace(old, new))
+                    with self.assertRaises(contents.Refused) as refused:
+                        contents.load_extension(path)
+                    self.assertEqual(len(refused.exception.problems), 1, refused.exception.problems)
+
     def test_the_register_accounts_for_every_file_the_programs_compile_in(self):
-        archives = contents.load_archives()
+        archives = contents.described_archives()
         components, allowances = contents.load_register(programs={a.program for a in archives})
         packaged = [where for archive in archives for where in archive.packaged]
         self.assertEqual(contents.check_register_against_source(components, allowances,
@@ -640,18 +669,19 @@ class RealTree(unittest.TestCase):
                 self.assertTrue(archive.runner)
 
     def test_the_bundle_icon_is_in_every_palette_archive_and_in_the_command_line_on_macos_only(self):
-        archives = contents.load_archives()
+        archives = contents.described_archives()
         components, _ = contents.load_register(programs={a.program for a in archives})
         icon = next(c for c in components if c.name == "Naughty Keyboard application icon")
         holding = sorted(a.name("0.1.0") for a in archives if contents.in_archive(icon, a))
-        self.assertEqual(holding, ["nkb-gui_0.1.0_linux_amd64.tar.gz", "nkb-gui_0.1.0_macos_arm64.tar.gz",
+        self.assertEqual(holding, ["nkb-extension_0.1.0_chrome.zip", "nkb-extension_0.1.0_firefox.zip",
+                                   "nkb-gui_0.1.0_linux_amd64.tar.gz", "nkb-gui_0.1.0_macos_arm64.tar.gz",
                                    "nkb-gui_0.1.0_windows_amd64.zip", "nkb_0.1.0_macos_arm64.tar.gz"])
 
     def test_the_command_lines_compiled_icon_is_in_its_windows_archive_only(self):
         # nkb.exe wears the palette's icon through a resource script, which is
         # compiled on Windows alone. On macOS the bundle's .icns is the other
         # component, and on Linux the command line tool carries no icon.
-        archives = contents.load_archives()
+        archives = contents.described_archives()
         components, _ = contents.load_register(programs={a.program for a in archives},
                                                systems={a.os for a in archives})
         icon = next(c for c in components if c.name == "Naughty Keyboard application icon, in the command line tool")

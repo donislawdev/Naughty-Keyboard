@@ -1,0 +1,59 @@
+{{- /*
+  The keys every action of the browser extension gets in one browser, on each
+  system, from web/data/facts/extension.json, which extension/build.py writes
+  from the manifests it builds. "Today" is the palette's own column: the
+  extension carries an action out where the palette does.
+
+  Takes the browser: chrome or firefox.
+*/ -}}
+{{- $browser := .Get 0 }}
+{{- if not (in (slice "chrome" "firefox") $browser) }}
+  {{- errorf "extension-shortcuts takes chrome or firefox, not %q" $browser }}
+{{- end }}
+{{- $works := dict }}
+{{- range index hugo.Data.facts "shortcuts" }}{{ $works = merge $works (dict .id .works) }}{{ end }}
+{{- $program := false }}
+{{- $own := false }}
+{{- if ne site.Language.Lang "en" }}
+  {{- with index hugo.Data.translations site.Language.Lang }}
+    {{- $program = index . "shortcuts" }}
+    {{- $own = index . "extension" }}
+  {{- end }}
+{{- end }}
+<div class="table-wrap"><table>
+  <thead><tr>
+    <th>{{ T "action" }}</th>
+    <th>{{ T "os_windows" }}</th>
+    <th>{{ T "os_linux" }}</th>
+    <th>{{ T "os_mac" }}</th>
+    <th>{{ T "today" }}</th>
+  </tr></thead>
+  <tbody>
+    {{- range hugo.Data.facts.extension.actions }}
+    {{- $id := .id }}
+    {{- $name := .name }}
+    {{- if ne site.Language.Lang "en" }}
+      {{- if .own_name }}
+        {{- $name = partial "translated.html" (dict "english" .name "table" $own "key" .id "what" (printf "the extension's shortcut %s" .id)) }}
+      {{- else }}
+        {{- $name = partial "translated.html" (dict "english" .name "table" $program "key" .id "what" (printf "the shortcut %s" .id)) }}
+      {{- end }}
+    {{- end }}
+    {{- if not (isset $works $id) }}
+      {{- errorf "the extension's action %s is not one of the palette's" $id }}
+    {{- end }}
+    {{- $on := index . $browser }}
+    <tr>
+      <td>{{ $name }}</td>
+      {{- range slice "windows" "linux" "mac" }}
+      {{- $cell := index $on . }}
+      <td>
+        {{- with $cell.keys }}{{ partial "chord.html" . }}{{ if not $cell.assigned }}<br><small>{{ T "extension_may_be_unset" }}</small>{{ end }}
+        {{- else }}{{ T "extension_you_choose" }}{{ end -}}
+      </td>
+      {{- end }}
+      <td>{{ if index $works $id }}{{ T "works" }}{{ else }}{{ T "not_yet" }}{{ end }}</td>
+    </tr>
+    {{- end }}
+  </tbody>
+</table></div>

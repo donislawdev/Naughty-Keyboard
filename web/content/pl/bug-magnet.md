@@ -4,7 +4,7 @@ linkTitle: Bug Magnet
 url: /pl/porownania/bug-magnet/
 seoTitle: Bug Magnet i Naughty Keyboard - także poza przeglądarką
 description: Bug Magnet i Naughty Keyboard porównane - menu prawego przycisku z wartościami testowymi w przeglądarce i skrót, który wpisuje je w dowolne okno.
-lead: "Oba wstawiają w pole kłopotliwe wartości testowe, żeby nie wpisywać ich ręcznie. Jedno żyje w menu prawego przycisku przeglądarki, drugie w palecie sterowanej skrótami. Ta strona mówi, co robi każde z nich i kiedy rozszerzenie przeglądarki wystarczy."
+lead: "Oba wstawiają w pole kłopotliwe wartości testowe, żeby nie wpisywać ich ręcznie. Jedno żyje w menu prawego przycisku przeglądarki, drugie w palecie i w rozszerzeniu przeglądarki sterowanych skrótami. Ta strona mówi, co robi każde z nich i kiedy Bug Magnet wystarczy."
 ---
 
 ## Czym jest Bug Magnet?
@@ -16,6 +16,7 @@ Liczby pochodzą z [repozytorium](https://github.com/gojko/bugmagnet), policzone
 ## Co Naughty Keyboard robi inaczej?
 
 - **Wpisuje w dowolne okno.** W stronę internetową, aplikację na komputer, terminal, okno dialogowe systemu. Jeden skrót wpisuje następną wartość paczki w pole, które ma fokus klawiatury, na Windows, macOS i Linuksie, a paleta nigdy nie zabiera fokusu.
+- **Także w przeglądarce.** Jego własne rozszerzenie dla Chrome'a, Edge'a i Firefoksa wpisuje te same paczki w pole strony WWW, tymi samymi skrótami. Czyta to jedno pole, więc podsuwa jego własny limit długości i mówi, co pole zatrzymało z wartości i co strona o niej powiedziała.
 - **Bez myszy między wartościami.** Wartości paczki przychodzą w stałej kolejności, jeden skrót na każdą, więc przez paczkę przechodzi się bez otwierania menu za każdym razem. Okno wartości przeszukuje wszystkie paczki, gdy potrzebna jest jedna konkretna wartość.
 - **Każda wartość mówi, co psuje.** Dwa zdania na wartość: co zwykle psuje i dlaczego oraz co zamiast tego robi poprawna aplikacja. Pozycja menu ma etykietę.
 - **Pisze zgłoszenie błędu.** Jeszcze jeden skrót kopiuje blok do zgłoszenia z wartością zapisaną tak, że ktoś inny może ją wpisać z powrotem, z jej rozmiarem i informacją, czy doszła w całości.
@@ -25,14 +26,14 @@ Liczby pochodzą z [repozytorium](https://github.com/gojko/bugmagnet), policzone
 
 ## Kiedy Bug Magnet wystarczy?
 
-Gdy testujesz tylko formularze stron w Chrome albo Firefoksie, a menu prawego przycisku pasuje do Twojego sposobu pracy. Nie wymaga instalowania niczego poza przeglądarką. Ma też grupy, których Naughty Keyboard nie ma: testowe numery kart operatorów płatności, przykładowy tekst w kilku pismach, kody pocztowe i miasta kilku krajów.
+Gdy menu prawego przycisku pasuje do Twojego sposobu pracy bardziej niż skrót do następnej wartości. Oba nie wymagają instalowania niczego poza przeglądarką, rozszerzenie Naughty Keyboard też nie. Bug Magnet ma też grupy, których Naughty Keyboard nie ma: testowe numery kart operatorów płatności, przykładowy tekst w kilku pismach, kody pocztowe i miasta kilku krajów.
 
 ## Jak się porównują?
 
 | | Bug Magnet | Naughty Keyboard |
 |---|---|---|
-| Czym jest | rozszerzeniem do Chrome i Firefoksa | dwoma programami, paletą i wierszem poleceń `nkb`, nad katalogiem paczek |
-| Gdzie wpisuje | w pola stron internetowych | w pole z fokusem klawiatury, w dowolnej aplikacji |
+| Czym jest | rozszerzeniem do Chrome i Firefoksa | dwoma programami, paletą i wierszem poleceń `nkb`, oraz rozszerzeniem dla Chrome'a, Edge'a i Firefoksa, nad katalogiem paczek |
+| Gdzie wpisuje | w pola stron internetowych | w pole z fokusem klawiatury, w dowolnej aplikacji, a rozszerzeniem w pole strony WWW |
 | Jak wybrać wartość | menu prawego przycisku | jeden skrót na następną wartość albo okno wartości z wyszukiwaniem |
 | Wielkość | 324 wartości w 14 grupach, w tym 88 numerów kart | {{< count "value" >}} wartości w {{< count "pack" >}} paczkach |
 | Co mówi o wartości | jej etykietę w menu | co psuje i co robi poprawna aplikacja |

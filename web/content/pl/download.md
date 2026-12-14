@@ -22,6 +22,10 @@ Wpisywanie w inne okna działa na Windows, macOS i Linuksie, a każdy system ma 
 
 Tak, {{< installer >}}, z oboma programami w środku. Prosi o uprawnienia administratora, bo instaluje dla każdego konta na komputerze: paleta trafia do menu Start jako Naughty Keyboard, a `nkb` do systemowej zmiennej `PATH`, więc działa w każdym nowym terminalu. Nowsza wersja instaluje się na starszą, a odinstalowanie w Ustawieniach, w Aplikacjach, zostawia ustawienia tam, gdzie są.
 
+## Czy jest rozszerzenie przeglądarki?
+
+Tak, dla Chrome'a {{< oldest-browser "chrome" >}} lub nowszego, Microsoft Edge'a i Firefoksa {{< oldest-browser "firefox" >}} lub nowszego. Wpisuje wartości z tych samych paczek w pole strony WWW i nie wymaga instalowania niczego poza przeglądarką. Każde wydanie niesie je w trzech plikach: `nkb-extension_VERSION_chrome.zip` dla Chrome'a i Edge'a, `nkb-extension_VERSION_firefox.zip` dla Firefoksa i `nkb-extension_VERSION_source.tar.gz`, źródła, z których zbudowano oba. Jak je zainstalować i co czyta, mówi strona [Rozszerzenie przeglądarki](/docs/browser-extension/).
+
 ## Co jest w archiwum?
 
 Program, `LICENSE`, `README.md` i `THIRD-PARTY-NOTICES.txt` z licencją wszystkiego, co jest wkompilowane w program. Nie ma wokół nich folderu, więc każde archiwum rozpakuj do osobnego folderu.

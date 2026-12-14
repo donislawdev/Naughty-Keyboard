@@ -24,7 +24,8 @@ Please include:
 
 - the version (`nkb --version` prints it, and a report block from the palette has it on its
   `Tool:` line) and your operating system,
-- whether you used the palette (`nkb-gui`) or the command line (`nkb`),
+- whether you used the palette (`nkb-gui`), the command line (`nkb`) or the browser extension, and in
+  which browser,
 - a clear description and the smallest steps to reproduce, ideally one command line or one pack
   file,
 - the impact you believe it has.
@@ -138,6 +139,52 @@ program only after you click the button for it. The other button takes it away. 
 window writes or removes `team-folder` in `settings.toml` when you choose a team folder or stop using it,
 and creates your own `packs` folder when you click Create and open.
 
+### The browser extension
+
+The extension for Chrome, Edge and Firefox does the same inside a web page: it types a value into the
+field you are in, in the page in front, when you press one of its shortcuts there. Its promise, in the
+words the README and the website use:
+
+> The extension reads only the field you are typing into, and only when you press one of its shortcuts
+> or click its panel: what the page declares about that field (its kind, its limits, its label), what
+> the field holds just before and after a value goes in, and what the page then says about it. It never
+> reads another field, the text of the page, cookies, or the address past its path, and it never reads
+> what a password field holds. Nothing it reads leaves your browser: it connects to no server, and it
+> writes to the clipboard only when you click Copy or ask for the report block.
+
+In scope is the extension typing into a page or a field you did not press its shortcut in, reading more
+than that, reaching the network, or doing something because a page asked it to. What holds each part:
+
+- **What it reads of a page.** The scripts it runs in a page may touch only the members of the page
+  that `PAGE_MEMBERS` in `extension/build.py` lists, each group with its reason. The build reads those
+  scripts and stops on any other member, and on every way to reach one the list cannot see. The address
+  of the page goes into the report block cut to its origin and path, without a name, a password, a query
+  or a fragment.
+- **What it may do.** In Chrome and Edge it asks for `activeTab`, `scripting`, `storage`, `sidePanel`,
+  `offscreen` and `clipboardWrite`, and in Firefox for `activeTab`, `scripting` and `storage`, with no
+  access to any site of its own. The browser lets it into the page in front only after you press its
+  shortcut there, and never into a frame from another site. The build stops on a manifest that asks for
+  more, declares content scripts, lets other extensions or pages talk to it, or names an update address.
+  In Firefox it declares that it collects no data.
+- **No network.** Its own pages are under a content security policy that lets them load and reach only
+  the extension's own files. The build stops on a script that names a way to send something over the
+  network, or an address, and lets each script read files with `fetch` only as many times as it
+  registers, each for the extension's own module.
+- **Pages cannot steer it.** It takes messages only from its own pages: no page and no other extension
+  can send it one, and its script in a page sends none.
+- **The clipboard.** It writes the report block or one value when you ask, and never reads the
+  clipboard. In Chrome and Edge a page of its own with no window does the writing, which is what the
+  `offscreen` and `clipboardWrite` permissions are for.
+- **What it keeps.** Its settings, which are the pack, how a value meets the field and the values you
+  chose last in "Find a value", and the packs you imported stay in the browser's storage for this
+  extension until you remove it. The place in the pack and the value sent last, with its report block,
+  which names the page and the field it went into, are kept only until the browser closes. Importing a
+  pack folder reads the pack files of the folder you pick, each checked by the rules of `nkb lint`.
+
+The extension is built from the source each release publishes beside it, twice in two folders, and a
+release whose two builds differ is refused. The check of the published release builds it again from
+that source and compares the bytes.
+
 ### In scope
 
 - A way to make the tool type into a window the user did not select.
@@ -174,8 +221,8 @@ and creates your own `packs` folder when you click Create and open.
 ## Verifying a download
 
 A release is made in four steps, and nothing is published until a person reads the draft and publishes
-it. A workflow builds the programs from the tag on runners GitHub hosts, runs them, and signs a
-statement of how they were built. The programs are then signed on the machines that hold the keys: the
+it. A workflow builds the programs from the tag on runners GitHub hosts, runs them, builds the browser
+extension from the source it publishes, and signs a statement of how they were built. The programs are then signed on the machines that hold the keys: the
 Windows ones with a cryptographic card that cannot give its key away, and the macOS ones on a Mac,
 where Apple notarises them. A second workflow fetches the signed archives back from the draft and signs a
 statement of what they hold. When the release is published, a third downloads it the way a person
@@ -192,6 +239,9 @@ would and checks every one of the things below.
   with the hardened runtime and a timestamp, and notarised by Apple. The ticket is stapled into the
   bundle, so macOS checks it without asking the network.
 - **Linux.** The programs are not signed. The statement of how they were built answers for them.
+- **The browser extension.** Its three files are not signed here either, and the same statement answers
+  for them. The stores sign what they publish: Mozilla signs the Firefox one on Firefox Add-ons, and
+  Firefox installs nothing else for good.
 
 The SHA-256 fingerprints of both certificates are pinned in `.github/release/codesign.toml`. The signing
 script refuses a file signed by any other certificate, and so does the check of the published release.
@@ -208,8 +258,8 @@ bundles, so they can be checked offline.
 **How to check.** The commands are under
 [Checking a download](README.md#checking-a-download) in the README, each release page repeats them for
 its version, and the check of the published release runs them word for word. The statement of how a
-build was made describes only the files nothing signed, the Linux archives and the bill of materials,
-because signing changes the bytes of the others. That is why the commands for a signed archive ask for
+build was made describes only the files nothing signed, the Linux archives, the files of the browser
+extension and the bill of materials, because signing changes the bytes of the others. That is why the commands for a signed archive ask for
 the bill of materials with `--predicate-type`.
 
 **A release is never replaced.** Releases in this repository are immutable, so a published file cannot

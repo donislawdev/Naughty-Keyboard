@@ -1,0 +1,56 @@
+---
+title: Prywatność
+slug: prywatnosc
+seoTitle: Prywatność - co Naughty Keyboard czyta, zachowuje i wysyła
+description: Naughty Keyboard nie ma konta, serwera ani telemetrii. Co czytają programy, rozszerzenie przeglądarki i ta strona, co zachowują i jak długo.
+lead: "Naughty Keyboard nie zbiera o Tobie niczego. Nie ma konta, telemetrii ani serwera tego projektu. Ta strona mówi, co czytają programy, rozszerzenie przeglądarki i ta strona WWW oraz co zostaje na Twoim komputerze."
+---
+
+## Czy zbiera jakiekolwiek dane?
+
+Nie. Ani programy, ani rozszerzenie przeglądarki niczego nigdzie nie wysyłają: nie otwierają połączenia sieciowego, nie sprawdzają aktualizacji i nie mają konta. Ten projekt nie ma serwera, który mógłby cokolwiek odebrać. To, co czytają, zostaje na Twoim komputerze, a to niewiele, co zachowują, leży w plikach i w pamięci przeglądarki, które możesz obejrzeć i usunąć.
+
+## Co czytają programy?
+
+Paleta, `nkb-gui`, i wiersz poleceń, `nkb`, wpisują wartość w pole, w którym jest klawiatura. Zanim wartość pójdzie, czytają o tym polu tyle, żeby powiedzieć, dokąd trafiła: jakim rodzajem kontrolki jest, do jakiego programu należy i, na Windows, czy ten program działa z wyższymi uprawnieniami niż one. Nigdy nie czytają tytułu okna, tekstu kontrolki ani tego, co zawiera pole. Testy, które trzymają te odczyty na liście, wymienia strona [Bezpieczeństwo](/security/).
+
+## Co zachowują programy?
+
+- **Ustawienia.** Paleta trzyma plik `settings.toml` w Twoim folderze konfiguracji: paczkę, na której była, miejsce na ekranach, to, czy była zwinięta i czy zamknięto jej powitanie, sposób, w jaki wartość spotyka pole, Twoje skróty, folder zespołu i wartości wybrane ostatnio w Find a value, po ich nazwach w katalogu. Nigdy samej wartości, tytułu okna ani tego, co zawierało pole. Gdzie leży ten plik, mówi strona [palety](/docs/palette/).
+- **Pod Waylandem** mały plik w folderze stanu z odpowiedzią pulpitu na pytanie, czy paleta może naciskać klawisze, oraz plik pulpitu, którego pulpit wymaga, zanim zaproponuje programowi skróty, zapisywany dopiero po kliknięciu przycisku.
+- **Pliki, o które prosisz.** `nkb new-pack` zapisuje paczkę, którą nazwiesz, a `nkb fmt` plik, który mu podasz. Okno Pack folders tworzy Twój folder paczek, gdy klikniesz Create and open.
+
+Nie prowadzą historii tego, co wpisały ani gdzie.
+
+## Co czyta rozszerzenie przeglądarki?
+
+Słowami, których musi się trzymać (po angielsku, tak jak w README):
+
+> The extension reads only the field you are typing into, and only when you press one of its shortcuts or click its panel: what the page declares about that field (its kind, its limits, its label), what the field holds just before and after a value goes in, and what the page then says about it. It never reads another field, the text of the page, cookies, or the address past its path, and it never reads what a password field holds. Nothing it reads leaves your browser: it connects to no server, and it writes to the clipboard only when you click Copy or ask for the report block.
+
+Po polsku: rozszerzenie czyta tylko pole, w które wpisujesz, i tylko wtedy, gdy naciśniesz jeden z jego skrótów albo klikniesz jego panel. Czyta to, co strona deklaruje o tym polu (rodzaj, limity, etykietę), co pole zawiera tuż przed wpisaniem wartości i tuż po nim oraz co strona potem o niej mówi. Nigdy nie czyta innego pola, tekstu strony, ciasteczek ani adresu poza jego ścieżką i nigdy nie czyta zawartości pola hasła. Nic z tego, co przeczyta, nie opuszcza przeglądarki: nie łączy się z żadnym serwerem, a schowek zapisuje tylko wtedy, gdy klikniesz Copy albo poprosisz o blok do zgłoszenia.
+
+## Co zachowuje rozszerzenie przeglądarki?
+
+Wszystko, co zachowuje, leży w pamięci przeglądarki przeznaczonej dla tego rozszerzenia, której żadna strona WWW nie przeczyta:
+
+- **Do usunięcia rozszerzenia:** jego ustawienia, czyli paczka, sposób, w jaki wartość spotyka pole, i wartości wybrane ostatnio w Find a value, oraz kopia paczek zaimportowanych z folderu.
+- **Do zamknięcia przeglądarki:** miejsce w paczce i ostatnio wysłana wartość z jej blokiem do zgłoszenia. Blok nazywa stronę, na którą poszła wartość, adresem przyciętym do witryny i ścieżki, oraz pole, jego etykietą.
+
+Usunięcie rozszerzenia usuwa to wszystko. W Firefoksie rozszerzenie deklaruje też, w sposób, o który prosi Firefox, że nie zbiera żadnych danych. Sposób, w jaki używa tego, co czyta, jest zgodny z zasadami Chrome Web Store User Data Policy, w tym z wymaganiami Limited Use: dane służą wyłącznie jedynemu celowi rozszerzenia i nie trafiają do nikogo. Każde uprawnienie, o które prosi, i powód wymienia strona [Rozszerzenie przeglądarki](/docs/browser-extension/).
+
+## A schowek?
+
+Programy i rozszerzenie zapisują schowek tylko wtedy, gdy o to poprosisz: blok do zgłoszenia, tryb schowka palety i przyciski Copy. Jedyne miejsce, które go czyta, to pole okna Tools palety, gdy do niego wklejasz. Rozszerzenie nigdy schowka nie czyta.
+
+## Co zbiera ta strona WWW?
+
+Strona nie ustawia ciasteczek, nie uruchamia skryptów i nie ładuje niczego z innej witryny. Serwuje ją GitHub Pages, a GitHub zapisuje adres IP każdej wizyty ze względów bezpieczeństwa, jak mówi [jego dokumentacja GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages). Ten zapis należy do GitHuba i obejmuje go [GitHub Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement). Odnośniki do GitHuba i do strony wsparcia prowadzą na inne witryny, z ich własnymi zasadami.
+
+## Kogo zapytać?
+
+Otwórz [zgłoszenie](https://github.com/donislawdev/Naughty-Keyboard/issues) w repozytorium albo, jeśli wolisz nie pisać publicznie, wyślij [prywatne zgłoszenie](https://github.com/donislawdev/Naughty-Keyboard/security/advisories/new).
+
+## Kiedy ta strona się zmienia?
+
+Gdy program albo rozszerzenie zacznie czytać albo zachowywać coś, czego dziś nie czyta ani nie zachowuje, ta strona zmienia się w tej samej zmianie kodu. Strona jest plikiem w repozytorium, więc [jej historia](https://github.com/donislawdev/Naughty-Keyboard/commits/main/web/content/pl/privacy.md) pokazuje każdą zmianę z datą.

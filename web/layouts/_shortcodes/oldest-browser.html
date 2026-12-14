@@ -1,0 +1,7 @@
+{{- /*
+  The oldest release of a browser the extension is built for, from
+  web/data/facts/extension.json: oldest-browser "chrome" or "firefox".
+*/ -}}
+{{- $oldest := index hugo.Data.facts.extension.oldest (.Get 0) }}
+{{- if not $oldest }}{{ errorf "oldest-browser takes chrome or firefox, not %q" (.Get 0) }}{{ end }}
+{{- $oldest -}}

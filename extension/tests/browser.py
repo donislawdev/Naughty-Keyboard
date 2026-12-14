@@ -1,6 +1,13 @@
 """The extension in Chrome and in Firefox, pressed the way a tester presses it.
 
-    python extension/tests/browser.py [--browsers chrome,firefox] [--extension DIR]
+    python extension/tests/browser.py [--browsers chrome,firefox,edge] [--extension DIR]
+
+Edge, when asked for, runs everything Chrome runs, with Chrome's folder - the
+file the Edge Add-ons store takes. `SE_BROWSER_VERSION=150` (Selenium Manager's
+own variable) runs a release other than the stable one, such as the oldest the
+manifest admits. Below Chrome 150 the keys `xdotool` sends do not reach a field
+of the page under Xvfb (measured 2026-12-14 on 116 to 149), so the test cannot
+say anything about those releases.
 
 Loads the folders `extension/build.py` wrote, opens a page with a field, puts the
 caret in the field and presses the extension's shortcuts on a real keyboard as
@@ -48,8 +55,8 @@ What it requires:
   opens the side panel on the window, and a query typed and Enter choose there
   and leave the field alone: in Chrome straight after the shortcut that opens
   the panel, and after one click on the window where it shows in a panel open
-  already, in Firefox after one click on the window - where the keyboard stays
-  in the page,
+  already, in Firefox after a click on its query line, where the window says
+  to click - the keyboard stays in the page,
 - in Chrome, the same shortcut pressed in a field with `maxlength="5"` makes the
   window offer that limit - its row named by Python from the page, not by the
   extension - the row opens the length limit window on it, a key moves the
@@ -91,7 +98,7 @@ function of Firefox's own page of shortcuts.
 Needs Xvfb, openbox, xdotool and xclip on the path, and `pip install -r
 extension/tests/requirements.txt`. The browsers and their drivers come from
 Selenium Manager: Chrome for Testing, because the branded Chrome no longer loads
-an extension from the command line, and Firefox. Linux only.
+an extension from the command line, Firefox, and Edge. Linux only.
 """
 
 import argparse
@@ -108,7 +115,7 @@ import tomllib
 from pathlib import Path
 
 from kit import (ROOT, NotMeasured, Red, bring_to_front, chrome, chrome_extension, chrome_set_shortcut,
-                 firefox, start_screen, stop, until, wait_for, xdo)
+                 edge, firefox, start_screen, stop, until, wait_for, xdo)
 
 HERE = Path(__file__).resolve().parent
 
@@ -139,7 +146,7 @@ SETTLE = 0.8
 
 # The name each browser gives itself in the report block, by the name Selenium
 # gives it. Chrome for Testing lists no brand of its own beside Chromium.
-BRANDS = {"chrome": "Chromium", "firefox": "Firefox"}
+BRANDS = {"chrome": "Chromium", "firefox": "Firefox", "MicrosoftEdge": "Microsoft Edge"}
 
 
 # ---- the expected values --------------------------------------------------------------
@@ -518,9 +525,12 @@ def panel_answered_later(driver, keys, clipboard, panel, log):
         until(lambda: driver.execute_script(
             "const fold = document.querySelector('[data-does=\"fold-report\"]');"
             "if (!document.querySelector('[data-does=\"copy-report\"]')) fold?.click();"
-            "const copy = document.querySelector('[data-does=\"copy-report\"]');"
-            "copy?.click()\n"
-            "return Boolean(copy)"))
+            "return Boolean(document.querySelector('[data-does=\"copy-report\"]'))"))
+        # Clicked the way a person clicks, through the driver: a click by
+        # script in a tab whose window does not hold the focus is refused the
+        # clipboard ("Document is not focused", Chrome 150 and 158, measured
+        # 2026-12-14), and whether the window holds it here is chance.
+        driver.find_element("css selector", '[data-does="copy-report"]').click()
         wait_for(lambda: clipboard.read().startswith("Value:"), True)
         problems += block_problems(clipboard.read(),
                                    {"Page said:": page_said_line("Checked after a pause.")}, log)
@@ -590,12 +600,14 @@ def surface_colour():
     return "rgb(%d, %d, %d)" % tuple(int(hex_value[at:at + 2], 16) for at in (0, 2, 4))
 
 
-SHORTCUTS_PAGE = "chrome://extensions/shortcuts"
+# The page of shortcuts of a browser built on Chromium: Edge shows its own
+# pages under its own name.
+SHORTCUTS_PAGE = ("chrome://extensions/shortcuts", "edge://extensions/shortcuts")
 
 
 def opens_shortcuts_page(driver):
-    """The panel's button under the list opens Chrome's page of shortcuts in a tab
-    of its own, or the sentence that says what it did instead."""
+    """The panel's button under the list opens the browser's page of shortcuts in
+    a tab of its own, or the sentence that says what it did instead."""
     from selenium.webdriver.common.by import By
 
     panel = driver.current_window_handle
@@ -616,9 +628,9 @@ def opens_shortcuts_page(driver):
         driver.switch_to.window(panel)
 
 
-# A picture of Chrome's panel after the presses, beside the pictures of the
-# gallery (panel_render.py).
-LIVE_PANEL = ROOT / "target" / "tmp" / "extension-render" / "chrome-live-after-presses.png"
+# Where a picture of the panel after the presses goes, beside the pictures of
+# the gallery (panel_render.py): `chrome-live-after-presses.png`.
+LIVE_PANELS = ROOT / "target" / "tmp" / "extension-render"
 
 # The heading of the panel as the module's model draws it: the pack's name and
 # where the tester stands in it.
@@ -707,14 +719,53 @@ def firefox_sidebar(driver):
           });""")
 
 
-def firefox_sidebar_heading(driver):
-    """A point on the screen in the heading of the panel in Firefox's sidebar:
-    a little in from the top left corner of the page the sidebar shows."""
+# The middle of the query line of "Find a value" in Firefox's sidebar, on the
+# screen: found in the accessibility tree of the browser's own window, which
+# holds the extension's page, because geckodriver opens no page of an
+# extension. The line is the one element of the window with the role of a
+# combo box, and Firefox calls it an editable one.
+FIREFOX_QUERY_LINE = """
+const done = arguments[arguments.length - 1];
+const service = Cc['@mozilla.org/accessibilityService;1'].getService(Ci.nsIAccessibilityService);
+const roles = [Ci.nsIAccessibleRole.ROLE_EDITCOMBOBOX, Ci.nsIAccessibleRole.ROLE_COMBOBOX];
+const sidebar = document.getElementById('sidebar');
+const start = Date.now();
+function find(accessible, depth) {
+  if (!accessible || depth > 60) return null;
+  if (roles.includes(accessible.role)) return accessible;
+  let child = accessible.firstChild;
+  while (child) {
+    const found = find(child, depth + 1);
+    if (found) return found;
+    child = child.nextSibling;
+  }
+  return null;
+}
+(function look() {
+  const line = find(sidebar.contentDocument && service.getAccessibleFor(sidebar.contentDocument), 0);
+  if (line) {
+    const x = {}, y = {}, w = {}, h = {};
+    line.getBounds(x, y, w, h);
+    done([x.value + Math.floor(w.value / 2), y.value + Math.floor(h.value / 2)]);
+  } else if (Date.now() - start > 8000) {
+    done(null);
+  } else {
+    setTimeout(look, 200);
+  }
+})();
+"""
+
+
+def firefox_query_line(driver):
+    """A point on the screen in the middle of the query line of "Find a value"
+    in Firefox's sidebar: where the panel tells the tester to click. A click
+    elsewhere in the panel does not give it the keyboard in Firefox 153
+    (measured 2026-12-14), as it does in Firefox 161."""
     with driver.context(driver.CONTEXT_CHROME):
-        return driver.execute_script("""
-          const box = document.getElementById('sidebar').getBoundingClientRect();
-          return [Math.round(window.mozInnerScreenX + box.left + 40),
-                  Math.round(window.mozInnerScreenY + box.top + 16)];""")
+        point = driver.execute_async_script(FIREFOX_QUERY_LINE)
+    if point is None:
+        raise NotMeasured("the query line of Find a value is not in Firefox's accessibility tree")
+    return point
 
 
 def values_matching(names):
@@ -801,9 +852,9 @@ def found_by_shortcut(driver, page, keys, wanted, log, look=None, click=None):
 
     `click` gives a point of the screen in the window, clicked before typing,
     for a browser that shows the window and leaves the keyboard in the page -
-    Firefox 161 always, measured 2026-12-07, and Chrome 158 when its panel is
-    open already, measured 2026-12-08 - and `look` what the browser says of
-    its panel, logged after the shortcut and after the click."""
+    Firefox always (161 measured 2026-12-07, 153 2026-12-14), and Chrome 158
+    when its panel is open already, measured 2026-12-08 - and `look` what the
+    browser says of its panel, logged after the shortcut and after the click."""
     driver.get(page)
     bring_to_front(TITLE)
     driver.find_element("id", FIELD_ID).click()
@@ -1157,20 +1208,29 @@ def panel_toggles(driver, keys, log):
 # ---- the runs -------------------------------------------------------------------------
 
 def run_chrome(folder, pages, packs, clipboard, log):
+    run_chromium("Chrome", chrome, folder, pages, packs, clipboard, log)
+
+
+def run_edge(folder, pages, packs, clipboard, log):
+    run_chromium("Edge", edge, folder, pages, packs, clipboard, log)
+
+
+def run_chromium(name, start, folder, pages, packs, clipboard, log):
+    """The whole run in a browser built on Chromium, `name` started by `start`."""
     pack, second = packs
-    profile = tempfile.mkdtemp(prefix="nkb-ext-chrome-")
+    profile = tempfile.mkdtemp(prefix="nkb-ext-%s-" % name.lower())
     try:
-        driver = chrome(folder, profile, ["--host-resolver-rules=MAP %s 127.0.0.1" % INSECURE_HOST])
+        driver = start(folder, profile, ["--host-resolver-rules=MAP %s 127.0.0.1" % INSECURE_HOST])
     except NotMeasured:
         shutil.rmtree(profile, ignore_errors=True)
         raise
     try:
-        log("Chrome %s" % driver.capabilities.get("browserVersion", "?"))
+        log("%s %s" % (name, driver.capabilities.get("browserVersion", "?")))
         info = chrome_extension(driver)
         if info["errors"] or info["warnings"]:
-            raise Red("Chrome reports %r %r" % (info["errors"], info["warnings"]))
+            raise Red("%s reports %r %r" % (name, info["errors"], info["warnings"]))
         given = ["%s=%s" % (k, v) for k, v in sorted(info["commands"]) if v]
-        log("assigned by Chrome from the manifest: %s" % (", ".join(given) or "none"))
+        log("assigned by %s from the manifest: %s" % (name, ", ".join(given) or "none"))
         keys = chrome_keys(driver, info)
         panel = "chrome-extension://%s/panel.html" % info["id"]
         rows = panel_rows(driver, panel)
@@ -1201,9 +1261,10 @@ def run_chrome(folder, pages, packs, clipboard, log):
         # module, with the words of the browser.
         driver.execute_script("document.querySelector('[data-does=\"fold-report\"]')?.click()")
         until(lambda: driver.execute_script("return Boolean(document.querySelector('pre.report'))"))
-        LIVE_PANEL.parent.mkdir(parents=True, exist_ok=True)
-        driver.save_screenshot(str(LIVE_PANEL))
-        log("the panel after the presses: %s" % LIVE_PANEL)
+        picture = LIVE_PANELS / ("%s-live-after-presses.png" % name.lower())
+        picture.parent.mkdir(parents=True, exist_ok=True)
+        driver.save_screenshot(str(picture))
+        log("the panel after the presses: %s" % picture)
         problems, wanted = value_found(driver, panel, pages[1], keys, log)
         if wanted is not None:
             problems += found_by_shortcut(driver, pages[1], keys, [wanted], log)
@@ -1244,7 +1305,7 @@ def run_firefox(folder, pages, packs, clipboard, log):
             # of the pack in use.
             problems += found_by_shortcut(driver, pages[1], keys, values_matching(BOM_NAMES), log,
                                           lambda: firefox_sidebar(driver),
-                                          lambda: firefox_sidebar_heading(driver))
+                                          lambda: firefox_query_line(driver))
             problems += page_answered_later(driver, keys, clipboard, pages[0], log)
             if problems:
                 raise Red("\n  ".join(problems))
@@ -1254,7 +1315,10 @@ def run_firefox(folder, pages, packs, clipboard, log):
         shutil.rmtree(work, ignore_errors=True)
 
 
-RUNS = {"chrome": run_chrome, "firefox": run_firefox}
+RUNS = {"chrome": run_chrome, "firefox": run_firefox, "edge": run_edge}
+# The folder build.py wrote that each browser loads: Edge takes Chrome's, as
+# the Edge Add-ons store does.
+FOLDERS = {"edge": "chrome"}
 
 
 def main(argv=None):
@@ -1279,7 +1343,7 @@ def main(argv=None):
             def log(line, browser=browser):
                 print("%s: %s" % (browser, line), flush=True)
             try:
-                RUNS[browser](args.extension / browser, pages, packs, clipboard, log)
+                RUNS[browser](args.extension / FOLDERS.get(browser, browser), pages, packs, clipboard, log)
                 log("PASS")
             except Red as red:
                 log("FAIL: %s" % red)

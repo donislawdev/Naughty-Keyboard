@@ -10,6 +10,11 @@ Changes wait under Unreleased until a release, which then gets a dated section o
 
 ### Added
 
+- A browser extension for Chrome, Edge and Firefox. Its shortcuts, with the palette's letters, type
+  the next value of a pack into the field you are in on a web page, and its side panel shows the pack,
+  the value that comes next and what it breaks. It reads that one field, so it offers the field's own
+  length limit and says what the field kept and what the page said. A release carries it for Chrome
+  and Edge, for Firefox, and as its source. The README says what it reads and how to install it.
 - The Tools window, opened by **Tools** in the header of the palette. **Inspect a text** shows every
   character of a text you type or paste: its code point, Unicode name, category and bytes, with the
   four lengths of the text, what in it is hard to see and what Unicode normalization would do to it.
