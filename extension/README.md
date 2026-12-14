@@ -40,7 +40,10 @@ built and is not released yet.
 The panel looks like the program's palette because it draws with the same
 design tokens: `build.py` writes `tokens.css` from
 `crates/nkb-gui/ui/tokens.slint`, and the panel carries the program's
-typeface for values, DejaVu Sans Mono, with its licence.
+typeface for values, DejaVu Sans Mono, with its licence. The extension's icons
+are the program's icon too: `build.py` takes them out of
+`crates/nkb-gui/assets/edamame.icns`, which holds the drawing at every size
+from 16 px up.
 
 The catalogue, the packs' format, the walk through a pack and everything that
 decides what a value is come from `crates/nkb-web`, compiled to WebAssembly -

@@ -49,6 +49,16 @@ FONTS = ROOT / "crates" / "nkb-gui" / "ui" / "fonts"
 FONT_FILE = "DejaVuSansMono.ttf"
 FONT_LICENCE = "LICENSE-DejaVu.txt"
 
+# The extension's icons are the PNG entries of the programs' macOS icon, at the
+# sizes a browser asks for: one drawing for the programs and the extension, and
+# no image of the extension's own to fall behind it. The Chrome Web Store
+# requires the 128 px one in the package.
+ICON_SOURCE = ROOT / "crates" / "nkb-gui" / "assets" / "edamame.icns"
+ICON_SIZES = (16, 32, 64, 128)
+TOOLBAR_SIZES = (16, 32)
+ICON_FOLDER = "icons"
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+
 BROWSERS = ("chrome", "firefox")
 
 # What wasm-bindgen writes, and what the scripts load by these names.
@@ -454,7 +464,8 @@ def manifest(browser, actions):
         "version": version,
         "permissions": PERMISSIONS[browser],
         "content_security_policy": {"extension_pages": CONTENT_SECURITY_POLICY},
-        "action": {"default_title": "__MSG_actionTitle__"},
+        "icons": icon_set(ICON_SIZES),
+        "action": {"default_title": "__MSG_actionTitle__", "default_icon": icon_set(TOOLBAR_SIZES)},
         "commands": commands(browser, actions),
     }
     # The module is read by the content script from inside the page's tab, so
@@ -475,6 +486,7 @@ def manifest(browser, actions):
         out["sidebar_action"] = {
             "default_panel": "panel.html",
             "default_title": "__MSG_extName__",
+            "default_icon": icon_set(TOOLBAR_SIZES),
             "open_at_install": False,
         }
         out["browser_specific_settings"] = {"gecko": {
@@ -564,6 +576,46 @@ def write_json(path, value):
         f.write("\n")
 
 
+def icon_path(size):
+    return "%s/icon-%d.png" % (ICON_FOLDER, size)
+
+
+def icon_set(sizes):
+    return {str(size): icon_path(size) for size in sizes}
+
+
+def png_size(data):
+    """Width and height of a PNG, from its header chunk, or None for anything else."""
+    if data[:8] != PNG_SIGNATURE or data[12:16] != b"IHDR" or len(data) < 24:
+        return None
+    return int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
+
+
+def icons_of(data, sizes=ICON_SIZES):
+    """size -> the PNG of an .icns file drawn at that size, the first entry
+    of each. An .icns is a sequence of entries, each a four letter type and a
+    length that counts its own eight bytes; the ones Apple's iconutil writes
+    from 16 px up are PNG files."""
+    if data[:4] != b"icns" or int.from_bytes(data[4:8], "big") != len(data):
+        raise BuildError("%s is not an .icns file" % ICON_SOURCE.relative_to(ROOT))
+    found = {}
+    at = 8
+    while at + 8 <= len(data):
+        length = int.from_bytes(data[at + 4:at + 8], "big")
+        if length < 8 or at + length > len(data):
+            raise BuildError("%s has an entry that runs past its end" % ICON_SOURCE.relative_to(ROOT))
+        body = data[at + 8:at + length]
+        measured = png_size(body)
+        if measured and measured[0] == measured[1]:
+            found.setdefault(measured[0], body)
+        at += length
+    missing = [size for size in sizes if size not in found]
+    if missing:
+        raise BuildError("%s has no PNG entry of %s px" % (ICON_SOURCE.relative_to(ROOT),
+                                                          ", ".join(map(str, missing))))
+    return {size: found[size] for size in sizes}
+
+
 def assemble(browser, bridge, out):
     actions = json.loads(FACTS.read_text(encoding="utf-8"))["actions"]
     if out.exists():
@@ -580,6 +632,10 @@ def assemble(browser, bridge, out):
     for name in (FONT_FILE, FONT_LICENCE):
         (out / "fonts").mkdir(exist_ok=True)
         shutil.copy2(FONTS / name, out / "fonts" / name)
+    for size, png in icons_of(ICON_SOURCE.read_bytes()).items():
+        target = out / icon_path(size)
+        target.parent.mkdir(exist_ok=True)
+        target.write_bytes(png)
 
 
 # ---- the check ------------------------------------------------------------------------
@@ -861,9 +917,27 @@ def verify(browser, folder):
         problems.extend(machine_paths(data))
     else:
         problems.append("%s is missing" % MODULE)
+    problems.extend(icon_problems(found, folder))
     problems.extend(page_script_problems(folder))
     problems.extend(style_problems(folder))
     problems.extend(words_problems(folder))
+    return problems
+
+
+def icon_problems(found, folder):
+    """Every icon the manifest names is in the folder, a PNG of the size it is
+    named for - a store shows a missing one as a blank square."""
+    named = [found.get("icons") or {}]
+    for key in ("action", "sidebar_action"):
+        named.append((found.get(key) or {}).get("default_icon") or {})
+    problems = [] if str(max(ICON_SIZES)) in named[0] else ["manifest.json names no %d px icon" % max(ICON_SIZES)]
+    for icons in named:
+        for size, where in sorted(icons.items()):
+            path = folder / where
+            measured = png_size(path.read_bytes()) if path.is_file() else None
+            if measured != (int(size), int(size)):
+                problems.append("manifest.json names %s as the %s px icon, and it is %s"
+                                % (where, size, "missing" if not path.is_file() else "not a PNG of that size"))
     return problems
 
 

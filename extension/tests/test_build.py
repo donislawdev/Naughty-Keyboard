@@ -312,6 +312,66 @@ class TheMachine(unittest.TestCase):
         self.assertTrue(all(flag.startswith("--remap-path-prefix=") for flag in flags), flags)
 
 
+def png(size):
+    """The header of a PNG drawn at `size` px: all the build reads of one."""
+    return build.PNG_SIGNATURE + ihdr_chunk(size)
+
+
+def ihdr_chunk(size):
+    return (13).to_bytes(4, "big") + b"IHDR" + size.to_bytes(4, "big") + size.to_bytes(4, "big") + bytes(5)
+
+
+def icns(*entries):
+    body = b"".join(kind + (len(data) + 8).to_bytes(4, "big") + data for kind, data in entries)
+    return b"icns" + (len(body) + 8).to_bytes(4, "big") + body
+
+
+class TheIcons(unittest.TestCase):
+    """The icons come out of the programs' .icns, at the sizes the manifest
+    names, and the check refuses a manifest whose icon is not the file it
+    claims to be."""
+
+    def folder(self, browser="chrome"):
+        folder = Folder(browser)
+        self.addCleanup(folder.close)
+        return folder
+
+    def test_the_real_icns_gives_every_size(self):
+        icons = build.icons_of(build.ICON_SOURCE.read_bytes())
+        self.assertEqual({size: build.png_size(data) for size, data in icons.items()},
+                         {size: (size, size) for size in build.ICON_SIZES})
+
+    def test_the_first_entry_of_a_size_is_taken_and_a_missing_size_is_refused(self):
+        found = build.icons_of(icns((b"icp4", png(16) + b"first"), (b"ic11", png(16) + b"second"),
+                                    (b"ic07", png(128))), sizes=(16, 128))
+        self.assertTrue(found[16].endswith(b"first"))
+        with self.assertRaises(build.BuildError):
+            build.icons_of(icns((b"icp4", png(16))), sizes=(16, 32))
+
+    def test_an_entry_longer_than_the_file_is_refused(self):
+        entry = b"icp4" + (len(png(16)) + 8 + 100).to_bytes(4, "big") + png(16)
+        with self.assertRaises(build.BuildError):
+            build.icons_of(b"icns" + (len(entry) + 8).to_bytes(4, "big") + entry, sizes=(16,))
+
+    def test_a_clean_folder_names_its_icons_in_both_browsers(self):
+        for browser in build.BROWSERS:
+            folder = self.folder(browser)
+            manifest = json.loads((folder.path / "manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(sorted(manifest["icons"], key=int), [str(s) for s in build.ICON_SIZES])
+            self.assertEqual(build.icon_problems(manifest, folder.path), [])
+
+    def test_an_icon_that_is_missing_or_another_size_is_refused(self):
+        folder = self.folder()
+        (folder.path / build.icon_path(32)).unlink()
+        self.assertEqual(len(folder.problems()), 2)   # the action's 32 px icon, and the manifest's
+        folder = self.folder("firefox")
+        (folder.path / build.icon_path(128)).write_bytes(png(64))
+        self.assertEqual(len(folder.problems()), 1)
+        folder = self.folder()
+        folder.edit_manifest(lambda m: m.pop("icons"))
+        self.assertEqual(folder.problems(), ["manifest.json names no %d px icon" % max(build.ICON_SIZES)])
+
+
 class TheLook(unittest.TestCase):
     """The panel draws with the program's tokens, and only with them."""
 
