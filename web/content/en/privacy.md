@@ -34,7 +34,7 @@ Everything it keeps is in the browser's storage for this extension, which no web
 - **Until you remove the extension:** its settings, which are the pack, how a value meets the field and the values you chose last in Find a value, and a copy of the packs you imported from a folder.
 - **Until the browser closes:** the place in the pack and the value sent last, with its report block. The report block names the page the value went into, by its address cut to the site and the path, and the field, by its label.
 
-Removing the extension removes all of it. In Firefox the extension also declares, in the way Firefox asks for, that it collects no data. [The extension's page](/docs/browser-extension/) lists every permission it asks for and why.
+Removing the extension removes all of it. In Firefox the extension also declares, in the way Firefox asks for, that it collects no data. Its use of what it reads adheres to the Chrome Web Store User Data Policy, including the Limited Use requirements: the data serves only the extension's one purpose and goes to nobody. [The extension's page](/docs/browser-extension/) lists every permission it asks for and why.
 
 ## What about the clipboard?
 

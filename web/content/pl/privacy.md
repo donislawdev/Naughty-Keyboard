@@ -37,7 +37,7 @@ Wszystko, co zachowuje, leży w pamięci przeglądarki przeznaczonej dla tego ro
 - **Do usunięcia rozszerzenia:** jego ustawienia, czyli paczka, sposób, w jaki wartość spotyka pole, i wartości wybrane ostatnio w Find a value, oraz kopia paczek zaimportowanych z folderu.
 - **Do zamknięcia przeglądarki:** miejsce w paczce i ostatnio wysłana wartość z jej blokiem do zgłoszenia. Blok nazywa stronę, na którą poszła wartość, adresem przyciętym do witryny i ścieżki, oraz pole, jego etykietą.
 
-Usunięcie rozszerzenia usuwa to wszystko. W Firefoksie rozszerzenie deklaruje też, w sposób, o który prosi Firefox, że nie zbiera żadnych danych. Każde uprawnienie, o które prosi, i powód wymienia strona [Rozszerzenie przeglądarki](/docs/browser-extension/).
+Usunięcie rozszerzenia usuwa to wszystko. W Firefoksie rozszerzenie deklaruje też, w sposób, o który prosi Firefox, że nie zbiera żadnych danych. Sposób, w jaki używa tego, co czyta, jest zgodny z zasadami Chrome Web Store User Data Policy, w tym z wymaganiami Limited Use: dane służą wyłącznie jedynemu celowi rozszerzenia i nie trafiają do nikogo. Każde uprawnienie, o które prosi, i powód wymienia strona [Rozszerzenie przeglądarki](/docs/browser-extension/).
 
 ## A schowek?
 
