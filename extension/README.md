@@ -80,6 +80,13 @@ A build on another processor, or on Windows or macOS, gives a module that works
 the same and differs in its bytes, because Cargo names each crate with the
 system the compiler runs on, and Windows writes its paths with backslashes.
 
+A release builds the extension on Ubuntu 24.04 on ARM64, the machine the review
+at addons.mozilla.org builds on, and from the source it publishes beside the two
+archives, `nkb-extension_<version>_source.tar.gz`. It builds them twice, in two
+folders, and stops when they differ. `EXTENSION-BUILD.md` in that source names
+the Rust, the `wasm-bindgen` and the one command that build them again
+(`python3 .github/scripts/release.py extension`).
+
 `build.py` then checks both folders as they will ship, and stops on a script
 that names a way to the network, a page that loads anything from outside the
 extension, a manifest that asks for more than it needs, a module that imports
