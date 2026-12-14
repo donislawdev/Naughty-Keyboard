@@ -346,8 +346,55 @@ class TheLook(unittest.TestCase):
                 build.design_tokens()
 
 
+class TheWords(unittest.TestCase):
+    """A person reads the extension's words through translation keys only (`D209` pkt 17)."""
+
+    def folder(self, browser="chrome"):
+        folder = Folder(browser)
+        self.addCleanup(folder.close)
+        return folder
+
+    def test_the_real_scripts_and_pages_hold_no_words_for_people(self):
+        for browser in build.BROWSERS:
+            self.assertEqual(words_problems(self.folder(browser)), [], browser)
+
+    def test_words_written_into_a_script_are_refused(self):
+        for code in ('made.title = "Copy the value";', "made.title = 'Copied';",
+                     "made.textContent = `Sent ${count} values`;", 'line("name", "Not set");'):
+            folder = self.folder()
+            folder.append("panel-view.js", "\n%s\n" % code)
+            self.assertEqual(len(words_problems(folder)), 1, (code, words_problems(folder)))
+
+    def test_text_written_into_a_page_is_refused(self):
+        folder = self.folder()
+        folder.append("panel.html", "\n<p>Loading the panel</p>\n")
+        self.assertEqual(len(words_problems(folder)), 1, words_problems(folder))
+
+    def test_classes_names_and_comments_are_not_words(self):
+        folder = self.folder()
+        folder.append("panel-view.js", '\n// Copy the value, as the program does.\n'
+                      'element("div", "small muted grow");\nelement("div", "find-list some-hook");\n'
+                      'root.querySelector("button, .pick");\nconst id = `${name}-${place}`;\n'
+                      'ext.i18n.getMessage("panelNotSet");\n')
+        self.assertEqual(words_problems(folder), [])
+
+    def test_the_bridge_the_tools_write_is_not_read(self):
+        folder = self.folder()
+        folder.append(build.BRIDGE, '\nthrow new Error("Unexpected end of the module");\n')
+        self.assertEqual(words_problems(folder), [])
+
+    def test_a_listed_word_no_script_holds_is_refused(self):
+        folder = self.folder()
+        with mock.patch.dict(build.NOT_FOR_PEOPLE, {"Enter": "a key the panel does not compare"}):
+            self.assertEqual(len(words_problems(folder)), 1, words_problems(folder))
+
+
 def style_problems(folder):
     return build.style_problems(folder.path)
+
+
+def words_problems(folder):
+    return build.words_problems(folder.path)
 
 
 if __name__ == "__main__":

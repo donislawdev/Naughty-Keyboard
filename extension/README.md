@@ -77,7 +77,12 @@ page and reaches a member of an object its list does not hold (`PAGE_MEMBERS`):
 what the extension reads of a page is that list. It also stops on a style
 sheet that writes a colour or a length instead of naming a token, names a
 token there is not, or loads a file from outside the extension, and on a
-script or a page that sets a style on an element.
+script or a page that sets a style on an element. And it stops on words a
+person would read that a script or a page holds itself: every such word comes
+through a translation key, a sentence of the module's words in Rust or a
+message in `_locales`, so that a second language is a translation and not a
+search through the scripts (`NOT_FOR_PEOPLE` lists the few words that only
+the code compares, or only the browser's console shows).
 
 ## Shortcuts
 

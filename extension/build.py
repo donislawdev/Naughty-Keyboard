@@ -286,6 +286,29 @@ STYLE_URL = re.compile(r"""url\(\s*["']?([^"')\s]+)""")
 INLINE_STYLE = re.compile(r"\.style\b|\bstyle\s*=|\bcssText\b|\bsetProperty\b")
 STYLE_ATTRIBUTE = re.compile(r"""setAttribute(?:NS)?\(\s*(?:[^,]*,\s*)?["'`]style["'`]""")
 
+# The words a script of the extension may hold itself, each with why no person
+# reads it as the extension's own: a name the browser gives and the code
+# compares with what it hands over, or a line for the browser's console. Every
+# other word a person sees comes through a translation key (`D209` pkt 17).
+NOT_FOR_PEOPLE = {
+    "use strict": "the directive of a strict script",
+    "Escape": "the name the browser gives the key, compared with KeyboardEvent.key",
+    "Tab": "the name the browser gives the key, compared with KeyboardEvent.key",
+    "Chromium": "the brand every browser built on Chromium lists beside its own",
+    "Naughty Keyboard:": "the start of a line in the browser's console, for a developer",
+    "this browser has no side panel to open": "a reason only the browser's console shows",
+}
+# The product's name, which a page of the extension carries in its title in
+# every language, as the browser's list of extensions does.
+PRODUCT = "Naughty Keyboard"
+CSS_CLASS = re.compile(r"\.([A-Za-z][\w-]*)")
+# A class or a selector that only hooks an element - `limit-list`, `.pick`,
+# `button` - rather than a word: a dot in front, a hyphen inside, or the name
+# of an element the panel draws.
+CLASS_LIKE = re.compile(r"\.?[a-z][a-z0-9]*(?:-[a-z0-9]+)+|\.[a-z][a-z0-9]*|button|input|div|span")
+TEMPLATE_PART = re.compile(r"\$\{[^}]*\}")
+CAPITAL_WORD = re.compile(r"[A-Z][a-z]")
+
 
 class BuildError(Exception):
     """The build cannot go on, with the sentence that says why."""
@@ -565,15 +588,17 @@ def module_imports(data):
     return found
 
 
-def script_code(text):
-    """A script without its comments and with every string emptied, and how many
-    of its template literals hold an expression.
+def script_parts(text):
+    """A script without its comments and with every string emptied, how many of
+    its template literals hold an expression, and what its strings hold, each
+    with the line it starts on.
 
     Reads a script that has no regular expression literal: a quote inside one
     would be taken for the start of a string.
     """
     code = []
     expressions = 0
+    strings = []
     at = 0
     while at < len(text):
         if text.startswith("//", at):
@@ -592,11 +617,19 @@ def script_code(text):
                     expressions += 1
                 end += 1
             code.append(quote * 2)
+            strings.append((text.count("\n", 0, at) + 1, text[at + 1:end]))
             at = end + 1
         else:
             code.append(text[at])
             at += 1
-    return "".join(code), expressions
+    return "".join(code), expressions, strings
+
+
+def script_code(text):
+    """A script without its comments and with every string emptied, and how many
+    of its template literals hold an expression."""
+    code, expressions, _ = script_parts(text)
+    return code, expressions
 
 
 def page_script_problems(folder):
@@ -665,6 +698,48 @@ def style_problems(folder):
     return problems
 
 
+def words_problems(folder):
+    """The words for a person that a script or a page of the extension holds itself.
+
+    Every word a person reads goes through a translation key (`D209` pkt 17): a
+    sentence of the module's words in Rust, or a message in `_locales` that a
+    script asks for with `getMessage`. So a script holds no sentence and no word
+    that starts with a capital letter, and a page holds no text but the
+    product's name in its title. A string of words that are all classes of the
+    style sheet, or hyphenated names, is a list of classes for an element, not
+    words. Blind, said plainly: a lone lower-case word ("copy") reads like a
+    name the code uses and passes, and so would a sentence made only of class
+    names.
+    """
+    problems = []
+    used = set()
+    style = folder / "panel.css"
+    classes = set(CSS_CLASS.findall(style.read_text(encoding="utf-8"))) if style.exists() else set()
+    for path in sorted(folder.rglob("*")):
+        name = path.relative_to(folder).as_posix()
+        if path.suffix == ".js" and name != BRIDGE:
+            for line, held in script_parts(path.read_text(encoding="utf-8"))[2]:
+                if held in NOT_FOR_PEOPLE:
+                    used.add(held)
+                    continue
+                words = TEMPLATE_PART.sub(" ", held).replace(",", " ").split()
+                if len(words) > 1 and all(w in classes or CLASS_LIKE.fullmatch(w) for w in words):
+                    continue
+                if len(words) > 1 or CAPITAL_WORD.match(held):
+                    problems.append("%s:%d holds the words %r - a person reads them through a key"
+                                    % (name, line, held))
+        elif path.suffix == ".html":
+            text = re.sub(r"<!--.*?-->", "", path.read_text(encoding="utf-8"), flags=re.S)
+            text = text.replace("<title>%s</title>" % PRODUCT, "")
+            for held in re.findall(r">([^<]*)<", text):
+                if held.strip():
+                    problems.append("%s holds the text %r - a person reads it through a key"
+                                    % (name, held.strip()))
+    for held in sorted(set(NOT_FOR_PEOPLE) - used):
+        problems.append("NOT_FOR_PEOPLE lists %r, which no script holds" % held)
+    return problems
+
+
 def verify(browser, folder):
     """What stops this folder from shipping, one sentence each. Empty when nothing does.
 
@@ -729,6 +804,7 @@ def verify(browser, folder):
         problems.append("%s is missing" % MODULE)
     problems.extend(page_script_problems(folder))
     problems.extend(style_problems(folder))
+    problems.extend(words_problems(folder))
     return problems
 
 
