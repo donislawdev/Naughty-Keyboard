@@ -1,0 +1,486 @@
+{
+  "schema": 1,
+  "oldest": {
+    "chrome": 150,
+    "firefox": 153
+  },
+  "permissions": {
+    "chrome": [
+      "activeTab",
+      "scripting",
+      "storage",
+      "sidePanel",
+      "offscreen",
+      "clipboardWrite"
+    ],
+    "firefox": [
+      "activeTab",
+      "scripting",
+      "storage"
+    ]
+  },
+  "actions": [
+    {
+      "id": "next-value",
+      "name": "Type the value shown",
+      "own_name": false,
+      "chrome": {
+        "windows": {
+          "keys": "Alt+Shift+N",
+          "assigned": false
+        },
+        "linux": {
+          "keys": "Alt+Shift+N",
+          "assigned": false
+        },
+        "mac": {
+          "keys": "Control+Shift+N",
+          "assigned": true
+        }
+      },
+      "firefox": {
+        "windows": {
+          "keys": "Alt+Shift+N",
+          "assigned": true
+        },
+        "linux": {
+          "keys": "Alt+Shift+N",
+          "assigned": true
+        },
+        "mac": {
+          "keys": "Option+Command+N",
+          "assigned": true
+        }
+      }
+    },
+    {
+      "id": "previous-value",
+      "name": "Go back one value and type it",
+      "own_name": false,
+      "chrome": {
+        "windows": {
+          "keys": "Alt+Shift+P",
+          "assigned": false
+        },
+        "linux": {
+          "keys": "Alt+Shift+P",
+          "assigned": false
+        },
+        "mac": {
+          "keys": "Control+Shift+P",
+          "assigned": true
+        }
+      },
+      "firefox": {
+        "windows": {
+          "keys": "Alt+Shift+P",
+          "assigned": true
+        },
+        "linux": {
+          "keys": "Alt+Shift+P",
+          "assigned": true
+        },
+        "mac": {
+          "keys": "Option+Command+P",
+          "assigned": true
+        }
+      }
+    },
+    {
+      "id": "repeat-last",
+      "name": "Repeat last value",
+      "own_name": false,
+      "chrome": {
+        "windows": {
+          "keys": "Alt+Shift+R",
+          "assigned": false
+        },
+        "linux": {
+          "keys": "Alt+Shift+R",
+          "assigned": false
+        },
+        "mac": {
+          "keys": "Control+Shift+R",
+          "assigned": true
+        }
+      },
+      "firefox": {
+        "windows": {
+          "keys": "Alt+Shift+R",
+          "assigned": true
+        },
+        "linux": {
+          "keys": "Alt+Shift+R",
+          "assigned": true
+        },
+        "mac": {
+          "keys": "Option+Command+R",
+          "assigned": true
+        }
+      }
+    },
+    {
+      "id": "restart-pack",
+      "name": "Restart pack",
+      "own_name": false,
+      "chrome": {
+        "windows": {
+          "keys": null,
+          "assigned": false
+        },
+        "linux": {
+          "keys": null,
+          "assigned": false
+        },
+        "mac": {
+          "keys": null,
+          "assigned": false
+        }
+      },
+      "firefox": {
+        "windows": {
+          "keys": "Alt+Shift+0",
+          "assigned": true
+        },
+        "linux": {
+          "keys": "Alt+Shift+0",
+          "assigned": true
+        },
+        "mac": {
+          "keys": "Option+Command+0",
+          "assigned": true
+        }
+      }
+    },
+    {
+      "id": "copy-report",
+      "name": "Copy report block",
+      "own_name": false,
+      "chrome": {
+        "windows": {
+          "keys": "Alt+Shift+B",
+          "assigned": false
+        },
+        "linux": {
+          "keys": "Alt+Shift+B",
+          "assigned": false
+        },
+        "mac": {
+          "keys": "Control+Shift+B",
+          "assigned": true
+        }
+      },
+      "firefox": {
+        "windows": {
+          "keys": null,
+          "assigned": false
+        },
+        "linux": {
+          "keys": null,
+          "assigned": false
+        },
+        "mac": {
+          "keys": "Option+Command+B",
+          "assigned": true
+        }
+      }
+    },
+    {
+      "id": "mark-ok",
+      "name": "Mark as working",
+      "own_name": false,
+      "chrome": {
+        "windows": {
+          "keys": null,
+          "assigned": false
+        },
+        "linux": {
+          "keys": null,
+          "assigned": false
+        },
+        "mac": {
+          "keys": null,
+          "assigned": false
+        }
+      },
+      "firefox": {
+        "windows": {
+          "keys": "Alt+Shift+1",
+          "assigned": true
+        },
+        "linux": {
+          "keys": "Alt+Shift+1",
+          "assigned": true
+        },
+        "mac": {
+          "keys": "Option+Command+1",
+          "assigned": true
+        }
+      }
+    },
+    {
+      "id": "mark-problem",
+      "name": "Mark as a problem",
+      "own_name": false,
+      "chrome": {
+        "windows": {
+          "keys": null,
+          "assigned": false
+        },
+        "linux": {
+          "keys": null,
+          "assigned": false
+        },
+        "mac": {
+          "keys": null,
+          "assigned": false
+        }
+      },
+      "firefox": {
+        "windows": {
+          "keys": "Alt+Shift+2",
+          "assigned": true
+        },
+        "linux": {
+          "keys": "Alt+Shift+2",
+          "assigned": true
+        },
+        "mac": {
+          "keys": "Option+Command+2",
+          "assigned": true
+        }
+      }
+    },
+    {
+      "id": "mark-suspect",
+      "name": "Mark as suspect",
+      "own_name": false,
+      "chrome": {
+        "windows": {
+          "keys": null,
+          "assigned": false
+        },
+        "linux": {
+          "keys": null,
+          "assigned": false
+        },
+        "mac": {
+          "keys": null,
+          "assigned": false
+        }
+      },
+      "firefox": {
+        "windows": {
+          "keys": "Alt+Shift+3",
+          "assigned": true
+        },
+        "linux": {
+          "keys": "Alt+Shift+3",
+          "assigned": true
+        },
+        "mac": {
+          "keys": "Option+Command+3",
+          "assigned": true
+        }
+      }
+    },
+    {
+      "id": "open-packs",
+      "name": "Find a value",
+      "own_name": false,
+      "chrome": {
+        "windows": {
+          "keys": null,
+          "assigned": false
+        },
+        "linux": {
+          "keys": null,
+          "assigned": false
+        },
+        "mac": {
+          "keys": null,
+          "assigned": false
+        }
+      },
+      "firefox": {
+        "windows": {
+          "keys": "Alt+Shift+L",
+          "assigned": true
+        },
+        "linux": {
+          "keys": "Alt+Shift+Space",
+          "assigned": true
+        },
+        "mac": {
+          "keys": "Option+Command+L",
+          "assigned": true
+        }
+      }
+    },
+    {
+      "id": "toggle-visibility",
+      "name": "Show or hide the panel",
+      "own_name": true,
+      "chrome": {
+        "windows": {
+          "keys": null,
+          "assigned": false
+        },
+        "linux": {
+          "keys": null,
+          "assigned": false
+        },
+        "mac": {
+          "keys": null,
+          "assigned": false
+        }
+      },
+      "firefox": {
+        "windows": {
+          "keys": null,
+          "assigned": false
+        },
+        "linux": {
+          "keys": null,
+          "assigned": false
+        },
+        "mac": {
+          "keys": "Option+Command+H",
+          "assigned": true
+        }
+      }
+    },
+    {
+      "id": "skip-value",
+      "name": "Skip value",
+      "own_name": false,
+      "chrome": {
+        "windows": {
+          "keys": null,
+          "assigned": false
+        },
+        "linux": {
+          "keys": null,
+          "assigned": false
+        },
+        "mac": {
+          "keys": null,
+          "assigned": false
+        }
+      },
+      "firefox": {
+        "windows": {
+          "keys": null,
+          "assigned": false
+        },
+        "linux": {
+          "keys": null,
+          "assigned": false
+        },
+        "mac": {
+          "keys": "Option+Command+S",
+          "assigned": true
+        }
+      }
+    },
+    {
+      "id": "back-one-value",
+      "name": "Back one value",
+      "own_name": false,
+      "chrome": {
+        "windows": {
+          "keys": null,
+          "assigned": false
+        },
+        "linux": {
+          "keys": null,
+          "assigned": false
+        },
+        "mac": {
+          "keys": null,
+          "assigned": false
+        }
+      },
+      "firefox": {
+        "windows": {
+          "keys": "Alt+Shift+A",
+          "assigned": true
+        },
+        "linux": {
+          "keys": "Alt+Shift+A",
+          "assigned": true
+        },
+        "mac": {
+          "keys": "Option+Command+A",
+          "assigned": true
+        }
+      }
+    },
+    {
+      "id": "next-pack",
+      "name": "Next pack",
+      "own_name": false,
+      "chrome": {
+        "windows": {
+          "keys": null,
+          "assigned": false
+        },
+        "linux": {
+          "keys": null,
+          "assigned": false
+        },
+        "mac": {
+          "keys": null,
+          "assigned": false
+        }
+      },
+      "firefox": {
+        "windows": {
+          "keys": "Alt+Shift+X",
+          "assigned": true
+        },
+        "linux": {
+          "keys": "Alt+Shift+X",
+          "assigned": true
+        },
+        "mac": {
+          "keys": "Option+Command+X",
+          "assigned": true
+        }
+      }
+    },
+    {
+      "id": "previous-pack",
+      "name": "Previous pack",
+      "own_name": false,
+      "chrome": {
+        "windows": {
+          "keys": null,
+          "assigned": false
+        },
+        "linux": {
+          "keys": null,
+          "assigned": false
+        },
+        "mac": {
+          "keys": null,
+          "assigned": false
+        }
+      },
+      "firefox": {
+        "windows": {
+          "keys": "Alt+Shift+Z",
+          "assigned": true
+        },
+        "linux": {
+          "keys": "Alt+Shift+Z",
+          "assigned": true
+        },
+        "mac": {
+          "keys": null,
+          "assigned": false
+        }
+      }
+    }
+  ]
+}

@@ -116,13 +116,16 @@ ONLY_IN = {"offscreen.html": "chrome", "offscreen.js": "chrome"}
 
 # Chrome takes four suggested shortcuts at most, and a manifest with a fifth
 # does not load at all ("Too many shortcuts specified"). These four are the
-# actions a tester presses most. On Windows and Linux Chrome 158 and 159 do not
-# assign them, because `Alt+Shift+N`, `P`, `R` and `B` are Chrome's own
-# shortcuts there - the tester sets them once on the browser's shortcut page,
-# and Chrome will assign them the day they stop being its own. On macOS it
-# assigns all four. Measured on 2026-12-02.
+# actions a tester presses most. On Windows and Linux Chrome may leave them
+# unassigned, because `Alt+Shift+N`, `P`, `R` and `B` are Chrome's own
+# shortcuts there - the tester sets what is left once on the browser's shortcut
+# page. Chrome for Testing 158 and 159 assigned none of the four on 2026-12-02,
+# and on 2026-12-14 Chrome 158 on Windows and Edge 159 on Linux assigned only
+# `N`. On macOS Chrome assigns all four.
 CHROME_SUGGESTED = ("next-value", "previous-value", "repeat-last", "copy-report")
 CHROME_LIMIT = 4
+# The systems Chrome assigns all of those suggestions on, as measured above.
+CHROME_ASSIGNS_ON = ("mac",)
 
 # Firefox assigns every suggestion, but on Windows and Linux `Alt+Shift+B`, `H`
 # and `S` open its Bookmarks, Help and History menus and the command never
@@ -517,6 +520,51 @@ def messages(actions):
             "message": action["name"],
             "description": "The name of a shortcut's action, the same words the program uses.",
         }
+    return out
+
+
+# What the website says about the extension, from what this build writes: the
+# oldest browsers, the permissions, and the keys each action gets in each
+# browser on each system. A test fails when the file and the build disagree.
+SITE_FACTS = ROOT / "web" / "data" / "facts" / "extension.json"
+SYSTEMS = ("windows", "linux", "mac")
+# A manifest's names of modifiers, as the website writes them on a Mac.
+MAC_WORDS = {"MacCtrl": "Control", "Alt": "Option"}
+
+
+def chord_on(keys, system):
+    """The keys a manifest suggests for one system, as the website writes them."""
+    chord = keys.get(system, keys.get("default"))
+    if chord is None or system != "mac":
+        return chord
+    words = [MAC_WORDS.get(word, word) for word in chord.split("+")]
+    # Option before Command, the order the program's own chords on a Mac have.
+    if words[:2] == ["Command", "Option"]:
+        words[:2] = ["Option", "Command"]
+    return "+".join(words)
+
+
+def site_facts():
+    actions = json.loads(FACTS.read_text(encoding="utf-8"))["actions"]
+    names = messages(actions)
+    out = {
+        "schema": 1,
+        "oldest": {"chrome": int(MINIMUM_CHROME), "firefox": int(MINIMUM_FIREFOX.split(".")[0])},
+        "permissions": PERMISSIONS,
+        "actions": [],
+    }
+    suggested = {browser: commands(browser, actions) for browser in BROWSERS}
+    for action in actions:
+        entry = {"id": action["id"], "name": names[message_name(action["id"])]["message"],
+                 "own_name": action["id"] in OWN_NAMES}
+        for browser in BROWSERS:
+            keys = suggested[browser][action["id"]].get("suggested_key", {})
+            entry[browser] = {}
+            for system in SYSTEMS:
+                chord = chord_on(keys, system)
+                assigned = chord is not None and (browser != "chrome" or system in CHROME_ASSIGNS_ON)
+                entry[browser][system] = {"keys": chord, "assigned": assigned}
+        out["actions"].append(entry)
     return out
 
 
@@ -949,7 +997,14 @@ def main(argv=None):
                         help="where the two folders go (default: target/extension)")
     parser.add_argument("--module", type=Path,
                         help="a folder that already holds nkb_web.js and nkb_web_bg.wasm")
+    parser.add_argument("--site-facts", action="store_true",
+                        help="only write what the website says about the extension, %s"
+                        % SITE_FACTS.relative_to(ROOT).as_posix())
     args = parser.parse_args(argv)
+    if args.site_facts:
+        write_json(SITE_FACTS, site_facts())
+        print("wrote %s" % SITE_FACTS.relative_to(ROOT).as_posix())
+        return 0
     try:
         bridge = args.module or build_module(args.out / "module")
         failed = False

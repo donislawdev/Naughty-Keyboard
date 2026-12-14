@@ -14,7 +14,8 @@ the program and never writes by hand:
 | every command, option, format and exit code its help names, and the help word for word | `data/facts/cli.json` | the same test |
 | every exit code | `data/facts/exit-codes.json` | `cargo test -p nkb-cli the_site_lists_every_exit_code` |
 | every shortcut, its default chord and whether it works | `data/facts/shortcuts.json` | `cargo test -p nkb-gui --test site_facts` |
-| the six archives of a release | `../.github/release/archives.toml`, mounted | the release reads the same file |
+| the browser extension's oldest browsers, its permissions and the chords it asks each browser for | `data/facts/extension.json` | `python -m unittest discover -s extension/tests -p test_build.py`, from the repository's root |
+| the six archives of the programs | `../.github/release/archives.toml`, mounted | the release reads the same file |
 | the fingerprints of the signing certificates | `../.github/release/codesign.toml`, mounted | the signing and the release check pin them there |
 | the commands that check a download | the `verify-commands` block of `../README.md` | the release notes and the release check run the same block |
 | the oldest Rust a build from source needs | `../Cargo.toml`, mounted | the workspace itself |
@@ -25,6 +26,7 @@ When the program changes, those tests fail until the facts are written again:
 NKB_WRITE_SITE=1 cargo test -p nkb-cli --test site_facts
 NKB_WRITE_SITE=1 cargo test -p nkb-cli the_site_lists_every_exit_code
 NKB_WRITE_SITE=1 cargo test -p nkb-gui --test site_facts
+python extension/build.py --site-facts
 ```
 
 Then look at the site's diff before committing it.

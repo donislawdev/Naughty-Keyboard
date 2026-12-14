@@ -33,6 +33,10 @@ and keeps is in the main [README](../README.md#the-browser-extension).
   `NKB_WRITE_EXTENSION=1 cargo test -p nkb-web --test extension_facts`. Never
   edited by hand: the same test fails when the file and the program disagree.
 - `build.py` - builds the module and writes one folder for each browser.
+  `python extension/build.py --site-facts` writes only what the website says
+  about the extension, `web/data/facts/extension.json`: the oldest browsers,
+  the permissions and the chords each browser is asked for. `tests/` fails
+  when that file and the build disagree.
 - `tests/` - the tests of `build.py`, the field adapter on a page of every
   kind of field (`fields.py`), the gallery drawn in both browsers
   (`panel_render.py`), and the test that presses a shortcut in both browsers

@@ -41,7 +41,11 @@ Not yet. A later release may still change a field, and its notes will say how. `
 
 ## Does it tell me whether my application coped?
 
-No. It types the value and does not read what the window shows, only the file name of its program and the kind of control that has the keyboard. Whether the application coped is for you to judge. Marking a result with its own chord is not there yet, so the report block is the record.
+Not the programs. They type the value and do not read what the window shows, only the name of its program and the kind of control that has the keyboard. Whether the application coped is for you to judge. Marking a result with its own chord is not there yet, so the report block is the record. In a web page [the browser extension](/docs/browser-extension/) does read the one field it typed into, so it says what the field kept and what the page said.
+
+## Does the browser extension reach every page?
+
+No. It works in the page in front, after you press one of its shortcuts there, because that is what the browser lets it do without asking for every site. A field in a frame from another site is out of its reach, and the panel names that site. Browsers keep every extension out of their own pages and their stores. In a password field it types, but never reads back what the field kept.
 
 ## Will it type into anything?
 

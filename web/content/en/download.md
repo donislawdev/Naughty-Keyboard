@@ -21,6 +21,10 @@ Typing into other windows works on Windows, macOS and Linux, and each system has
 
 Yes, {{< installer >}}, with both programs in it. It asks for administrator rights, because it installs for every account on the machine: the palette goes into the Start menu as Naughty Keyboard and `nkb` onto the system `PATH`, so it works in every new terminal. A newer version installs over an older one, and uninstalling it from Settings, Apps, leaves your settings where they are.
 
+## Is there a browser extension?
+
+Yes, for Chrome {{< oldest-browser "chrome" >}} or newer, Microsoft Edge and Firefox {{< oldest-browser "firefox" >}} or newer. It types the values of the same packs into a field of a web page, and needs nothing installed outside the browser. Every release carries it in three files: `nkb-extension_VERSION_chrome.zip` for Chrome and Edge, `nkb-extension_VERSION_firefox.zip` for Firefox, and `nkb-extension_VERSION_source.tar.gz`, the source both are built from. [The browser extension](/docs/browser-extension/) says how to install it and what it reads.
+
 ## What is in an archive?
 
 The program, `LICENSE`, `README.md` and `THIRD-PARTY-NOTICES.txt`, which carries the licence of everything compiled into the program. There is no folder around them, so unpack an archive into a folder of its own.

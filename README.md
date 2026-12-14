@@ -139,9 +139,10 @@ store has reviewed it. From the files of a release:
   **Load Temporary Add-on**, and pick the zip.
 
 Its shortcuts have the palette's letters, `Alt+Shift+N` for the next value on Windows and Linux and
-`Control+Shift+N` on macOS. Chrome on Windows and Linux does not give an extension those keys by
-itself, because they are Chrome's own there, so you set them once on `chrome://extensions/shortcuts`,
-which the side panel opens for you. In Firefox on macOS a text field acts on `Control+Shift` itself, so
+`Control+Shift+N` on macOS. Chrome and Edge on Windows and Linux may leave some of those keys unset,
+because they are the browser's own there. The list of shortcuts in the side panel then says
+**Not set** beside them, and **Set shortcuts** under it opens the browser's page where you set them
+once. In Firefox on macOS a text field acts on `Control+Shift` itself, so
 there the extension takes the palette's own keys, `Option+Command+N` and the rest.
 
 What it reads, in the words it is held to:

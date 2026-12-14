@@ -106,7 +106,7 @@ publishDir = "public"
   source = "../Cargo.toml"
   target = "data/workspace.toml"
 
-# The six archives of a release, from the one file the release reads them from.
+# The archives of the programs, from the one file the release reads them from.
 [[module.mounts]]
   source = "../.github/release/archives.toml"
   target = "data/release/archives.toml"

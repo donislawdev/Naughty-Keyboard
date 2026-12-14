@@ -1,0 +1,32 @@
+{{- /*
+  What the browser extension asks each browser for, from
+  web/data/facts/extension.json, which extension/build.py writes from the
+  manifests it builds. Every permission has a sentence of what it is for, and
+  a permission without one stops the build, so the page cannot list a
+  permission it does not explain.
+*/ -}}
+{{- $asked := hugo.Data.facts.extension.permissions }}
+{{- $all := $asked.chrome }}
+{{- range $asked.firefox }}{{ if not (in $all .) }}{{ $all = $all | append . }}{{ end }}{{ end }}
+<div class="table-wrap"><table>
+  <thead><tr>
+    <th>{{ T "permission" }}</th>
+    <th>{{ T "browser_chrome" }}</th>
+    <th>{{ T "browser_firefox" }}</th>
+    <th>{{ T "permission_for" }}</th>
+  </tr></thead>
+  <tbody>
+    {{- range $all }}
+    {{- $why := T (printf "permission_%s" (lower .)) }}
+    {{- if not $why }}
+      {{- errorf "the permission %s has no sentence of what it is for (permission_%s in web/i18n/%s.toml)" . (lower .) site.Language.Lang }}
+    {{- end }}
+    <tr>
+      <td><code>{{ . }}</code></td>
+      <td>{{ if in $asked.chrome . }}{{ T "asked" }}{{ else }}{{ T "not_asked" }}{{ end }}</td>
+      <td>{{ if in $asked.firefox . }}{{ T "asked" }}{{ else }}{{ T "not_asked" }}{{ end }}</td>
+      <td>{{ $why }}</td>
+    </tr>
+    {{- end }}
+  </tbody>
+</table></div>

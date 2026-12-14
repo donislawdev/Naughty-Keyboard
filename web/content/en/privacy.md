@@ -1,0 +1,53 @@
+---
+title: Privacy
+seoTitle: Privacy - what Naughty Keyboard reads, keeps and sends
+description: Naughty Keyboard has no account, no server and no telemetry. What the programs, the browser extension and this website read, what they keep, and for how long.
+lead: "Naughty Keyboard collects nothing about you. There is no account, no telemetry and no server of this project. This page says what the programs, the browser extension and this website read, and what they keep on your machine."
+---
+
+## Does it collect any data?
+
+No. Neither the programs nor the browser extension send anything anywhere: they open no network connection, check for no update and have no account. This project has no server that could receive anything. What they read stays on your machine, and the little they keep is in files and browser storage you can see and remove.
+
+## What do the programs read?
+
+The palette, `nkb-gui`, and the command line, `nkb`, type a value into the field that has the keyboard focus. Before a value goes out they read a little about that field, so they can say where the value went: the kind of control it is, the name of the program it belongs to, and on Windows whether that program runs with higher privileges than they do. They never read a window's title, the text of a control or what a field holds. [Security](/security/) names the tests that hold those reads to a list.
+
+## What do the programs keep?
+
+- **Settings.** The palette keeps `settings.toml` in your configuration folder: the pack it was on, where it stood on your screens, whether it was collapsed and whether you closed its welcome, how a value meets the field, your shortcuts, your team folder, and the values you chose last in Find a value, by their names in the catalogue. Never a value, a window title or what a field held. [The palette's page](/docs/palette/) says where the file is.
+- **Under Wayland**, a small file in your state folder with the desktop's answer to whether the palette may press keys, and the desktop entry a desktop wants before it offers shortcuts, written only when you click the button for it.
+- **Files you ask for.** `nkb new-pack` writes the pack you name and `nkb fmt` the file you give it, and the Pack folders window creates your own packs folder when you click Create and open.
+
+They keep no history of what they typed or where.
+
+## What does the browser extension read?
+
+In the words it is held to:
+
+> The extension reads only the field you are typing into, and only when you press one of its shortcuts or click its panel: what the page declares about that field (its kind, its limits, its label), what the field holds just before and after a value goes in, and what the page then says about it. It never reads another field, the text of the page, cookies, or the address past its path, and it never reads what a password field holds. Nothing it reads leaves your browser: it connects to no server, and it writes to the clipboard only when you click Copy or ask for the report block.
+
+## What does the browser extension keep?
+
+Everything it keeps is in the browser's storage for this extension, which no web page can read:
+
+- **Until you remove the extension:** its settings, which are the pack, how a value meets the field and the values you chose last in Find a value, and a copy of the packs you imported from a folder.
+- **Until the browser closes:** the place in the pack and the value sent last, with its report block. The report block names the page the value went into, by its address cut to the site and the path, and the field, by its label.
+
+Removing the extension removes all of it. In Firefox the extension also declares, in the way Firefox asks for, that it collects no data. [The extension's page](/docs/browser-extension/) lists every permission it asks for and why.
+
+## What about the clipboard?
+
+The programs and the extension write to the clipboard only when you ask: the report block, the palette's clipboard mode, and the Copy buttons. The one place that reads it is a box of the palette's Tools window, when you paste into that box. The extension never reads the clipboard.
+
+## What does this website collect?
+
+The website sets no cookie, runs no script and loads nothing from another site. It is served by GitHub Pages, and GitHub logs the IP address of every visit for security purposes, as [its documentation of GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages) says. That log is GitHub's, and [the GitHub Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) covers it. Links to GitHub and to the donation page take you to other sites, with policies of their own.
+
+## Who do I ask?
+
+Open [an issue](https://github.com/donislawdev/Naughty-Keyboard/issues) in the repository, or, for something you would rather not post in public, send [a private report](https://github.com/donislawdev/Naughty-Keyboard/security/advisories/new).
+
+## When does this page change?
+
+When a program or the extension starts to read or keep something it does not today, this page changes in the same change of the code. The page is a file in the repository, so [its history](https://github.com/donislawdev/Naughty-Keyboard/commits/main/web/content/en/privacy.md) shows every change and its date.

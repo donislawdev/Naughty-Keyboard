@@ -8,6 +8,7 @@ cards:
   - /docs/palette
   - /docs/shortcuts
   - /docs/clipboard-mode
+  - /docs/browser-extension
   - /docs/write-a-pack
   - /docs/cli
   - /packs
@@ -15,4 +16,4 @@ cards:
   - /docs/limits
 ---
 
-Naughty Keyboard is two programs over one engine. `nkb-gui` is the palette, a small window that types a value into whatever field has the keyboard, driven by shortcuts. `nkb` is the command line, which lists, prints and checks packs and runs in a script or a pipeline. Neither is a reduced version of the other.
+Naughty Keyboard is two programs over one engine. `nkb-gui` is the palette, a small window that types a value into whatever field has the keyboard, driven by shortcuts. `nkb` is the command line, which lists, prints and checks packs and runs in a script or a pipeline. Neither is a reduced version of the other. [The browser extension](/docs/browser-extension/) brings the same packs and shortcuts into a web page in Chrome, Edge and Firefox.
