@@ -1,0 +1,290 @@
+# Polish translations of the pack range-pairs, made from the program's English.
+#
+# source is the first twelve characters of the SHA-256 of the English each
+# text was made from. When the program says something else, the site build
+# stops and names the new digest, to be written here once the text below has
+# been checked against the new English.
+
+[pack.name]
+source = "4d14e3b6be29"
+text = "Pola od i do"
+
+[pack.description]
+source = "90bfa462a07c"
+text = "Wartości od i do, które sprawdzenie zakresu czyta w złej kolejności, w złym formacie albo jako równe."
+
+[nine-from.name]
+source = "191a3a52f4e8"
+text = "Krok 1: od 9"
+
+[nine-from.breaks]
+source = "7d5579506cd7"
+text = "Wartość od z pary Od 9 do 10. Wpisz ją w pole od, a potem wartość do z tej samej pary w pole do. Para mówi, co psuje zakres."
+
+[nine-from.expect]
+source = "0b5813d5ea99"
+text = "Przyjęta w polu od, a zakres sprawdzony, gdy oba pola są wypełnione."
+
+[ten-to.name]
+source = "e04e64e52ccb"
+text = "Krok 2: do 10"
+
+[ten-to.breaks]
+source = "c41877d48c87"
+text = "Wartość do z pary Od 9 do 10. Wpisz ją w pole do po wartości od z tej samej pary. Para mówi, co psuje zakres."
+
+[ten-to.expect]
+source = "e2860f9ab1aa"
+text = "Przyjęta w polu do, a zakres sprawdzony, gdy oba pola są wypełnione."
+
+[thirty-from.name]
+source = "dc9dde3ad906"
+text = "Krok 1: od 30"
+
+[thirty-from.breaks]
+source = "3664c4d10473"
+text = "Wartość od z pary Od 30 do 20. Wpisz ją w pole od, a potem wartość do z tej samej pary w pole do. Para mówi, co psuje zakres."
+
+[thirty-from.expect]
+source = "0b5813d5ea99"
+text = "Przyjęta w polu od, a zakres sprawdzony, gdy oba pola są wypełnione."
+
+[twenty-to.name]
+source = "305ceef7104c"
+text = "Krok 2: do 20"
+
+[twenty-to.breaks]
+source = "0f11d75b336b"
+text = "Wartość do z pary Od 30 do 20. Wpisz ją w pole do po wartości od z tej samej pary. Para mówi, co psuje zakres."
+
+[twenty-to.expect]
+source = "e2860f9ab1aa"
+text = "Przyjęta w polu do, a zakres sprawdzony, gdy oba pola są wypełnione."
+
+[comma-from.name]
+source = "33575cda8ab0"
+text = "Krok 1: od 1,5"
+
+[comma-from.breaks]
+source = "fae201347646"
+text = "Wartość od z pary Od 1,5 do 1,25. Wpisz ją w pole od, a potem wartość do z tej samej pary w pole do. Para mówi, co psuje zakres."
+
+[comma-from.expect]
+source = "0b5813d5ea99"
+text = "Przyjęta w polu od, a zakres sprawdzony, gdy oba pola są wypełnione."
+
+[comma-to.name]
+source = "524bdc28398b"
+text = "Krok 2: do 1,25"
+
+[comma-to.breaks]
+source = "c2f6dd2f3e96"
+text = "Wartość do z pary Od 1,5 do 1,25. Wpisz ją w pole do po wartości od z tej samej pary. Para mówi, co psuje zakres."
+
+[comma-to.expect]
+source = "e2860f9ab1aa"
+text = "Przyjęta w polu do, a zakres sprawdzony, gdy oba pola są wypełnione."
+
+[big-from.name]
+source = "2d3b23c54bca"
+text = "Krok 1: od 2 do potęgi 53 plus jeden"
+
+[big-from.breaks]
+source = "8cf3b96651f5"
+text = "Wartość od z pary powyżej 2 do potęgi 53. Wpisz ją w pole od, a potem wartość do z tej samej pary w pole do. Para mówi, co psuje zakres."
+
+[big-from.expect]
+source = "0b5813d5ea99"
+text = "Przyjęta w polu od, a zakres sprawdzony, gdy oba pola są wypełnione."
+
+[big-to.name]
+source = "931d984adef0"
+text = "Krok 2: do 2 do potęgi 53"
+
+[big-to.breaks]
+source = "377fa2a5dad2"
+text = "Wartość do z pary powyżej 2 do potęgi 53. Wpisz ją w pole do po wartości od z tej samej pary. Para mówi, co psuje zakres."
+
+[big-to.expect]
+source = "e2860f9ab1aa"
+text = "Przyjęta w polu do, a zakres sprawdzony, gdy oba pola są wypełnione."
+
+[iso-from.name]
+source = "d04841d512d7"
+text = "Krok 1: od 2026-03-10"
+
+[iso-from.breaks]
+source = "259d32d1cc02"
+text = "Wartość od z pary Od 2026-03-10 do 2026-03-02. Wpisz ją w pole od, a potem wartość do z tej samej pary w pole do. Para mówi, co psuje zakres."
+
+[iso-from.expect]
+source = "0b5813d5ea99"
+text = "Przyjęta w polu od, a zakres sprawdzony, gdy oba pola są wypełnione."
+
+[iso-to.name]
+source = "59c28adc539a"
+text = "Krok 2: do 2026-03-02"
+
+[iso-to.breaks]
+source = "a4ff2f963b80"
+text = "Wartość do z pary Od 2026-03-10 do 2026-03-02. Wpisz ją w pole do po wartości od z tej samej pary. Para mówi, co psuje zakres."
+
+[iso-to.expect]
+source = "e2860f9ab1aa"
+text = "Przyjęta w polu do, a zakres sprawdzony, gdy oba pola są wypełnione."
+
+[dotted-from.name]
+source = "84b1ee4d39c3"
+text = "Krok 1: od 09.03.2026"
+
+[dotted-from.breaks]
+source = "16087ffc4e61"
+text = "Wartość od z pary Od 09.03.2026 do 10.02.2026. Wpisz ją w pole od, a potem wartość do z tej samej pary w pole do. Para mówi, co psuje zakres."
+
+[dotted-from.expect]
+source = "0b5813d5ea99"
+text = "Przyjęta w polu od, a zakres sprawdzony, gdy oba pola są wypełnione."
+
+[dotted-to.name]
+source = "979e3dd590de"
+text = "Krok 2: do 10.02.2026"
+
+[dotted-to.breaks]
+source = "7a0c522c6685"
+text = "Wartość do z pary Od 09.03.2026 do 10.02.2026. Wpisz ją w pole do po wartości od z tej samej pary. Para mówi, co psuje zakres."
+
+[dotted-to.expect]
+source = "e2860f9ab1aa"
+text = "Przyjęta w polu do, a zakres sprawdzony, gdy oba pola są wypełnione."
+
+[us-from.name]
+source = "5c6e96f47266"
+text = "Krok 1: od 12/31/2026"
+
+[us-from.breaks]
+source = "83f6b9e1f0d2"
+text = "Wartość od z pary Od 12/31/2026 do 01/01/2027. Wpisz ją w pole od, a potem wartość do z tej samej pary w pole do. Para mówi, co psuje zakres."
+
+[us-from.expect]
+source = "0b5813d5ea99"
+text = "Przyjęta w polu od, a zakres sprawdzony, gdy oba pola są wypełnione."
+
+[us-to.name]
+source = "d2b45f03a258"
+text = "Krok 2: do 01/01/2027"
+
+[us-to.breaks]
+source = "a95de2c19228"
+text = "Wartość do z pary Od 12/31/2026 do 01/01/2027. Wpisz ją w pole do po wartości od z tej samej pary. Para mówi, co psuje zakres."
+
+[us-to.expect]
+source = "e2860f9ab1aa"
+text = "Przyjęta w polu do, a zakres sprawdzony, gdy oba pola są wypełnione."
+
+[same-number.name]
+source = "8dbc94bdb2b4"
+text = "Ta sama liczba w obu polach"
+
+[same-number.breaks]
+source = "00c09071e8ef"
+text = "Wpisz ją w pole od i w pole do. Sprawdzenie, które chce, żeby od było ściśle mniejsze niż do, odrzuca zakres jednej wartości, a szukanie dokładnie 5 to zwykłe wyszukiwanie."
+
+[same-number.expect]
+source = "c9e5f31130ed"
+text = "Przyjęty jako zakres, który obejmuje tylko 5."
+
+[same-day.name]
+source = "7f1eccaea31f"
+text = "Ten sam dzień w obu polach"
+
+[same-day.breaks]
+source = "32bb290179c3"
+text = "Wpisz go w oba pola. Gdy obie granice stają się północą, rekord zapisany o 10:00 tego dnia wypada poza zakres: BETWEEN w PostgreSQL na kolumnie timestamp i Date.parse w Node go pomijają, a porównanie samej daty go zostawia."
+
+[same-day.expect]
+source = "e7dc021a3018"
+text = "Rekordy z całego dnia uwzględnione."
+
+[text-compared-numbers.name]
+source = "c0241d698d89"
+text = "Od 9 do 10"
+
+[text-compared-numbers.breaks]
+source = "15fb4d98c7c0"
+text = "Porównane jako tekst 9 wypada po 10, bo znak 9 jest większy niż 1. Porównanie napisów w Pythonie i JavaScripcie oraz PostgreSQL z kolacją C uznają ten zakres za odwrócony, a te same wartości porównane jako liczby są w kolejności."
+
+[text-compared-numbers.expect]
+source = "31f2e713943d"
+text = "Przyjęty jako zakres od 9 do 10, z wynikami pomiędzy."
+
+[reversed-numbers.name]
+source = "75ea057057a6"
+text = "Od 30 do 20"
+
+[reversed-numbers.breaks]
+source = "5b39df3b500c"
+text = "Wartość od jest większa niż wartość do. Każdy zmierzony parser widzi 30 powyżej 20, więc łapie to tylko sprawdzenie, które porównuje oba pola, a bez niego wyszukiwanie nic nie zwraca i nic nie mówi."
+
+[reversed-numbers.expect]
+source = "6f16cf548a95"
+text = "Odrzucony z komunikatem, że od nie może być większe niż do, albo obie wartości zamienione z informacją o tym."
+
+[decimal-comma.name]
+source = "5d523f4e52cc"
+text = "Od 1,5 do 1,25"
+
+[decimal-comma.breaks]
+source = "5dcf563a5817"
+text = "Z przecinkiem jako znakiem dziesiętnym, jak po polsku, ten zakres biegnie od 1,5 w dół do 1,25. .NET decimal.Parse z en-US czyta przecinek jako separator tysięcy, 15 i 125, i uznaje zakres za poprawny, parseFloat w JavaScripcie czyta obie wartości jako 1 i uznaje je za równe, a float w Pythonie i numeric w PostgreSQL odrzucają tekst."
+
+[decimal-comma.expect]
+source = "1075d0af95cd"
+text = "Odczytany ze znakiem dziesiętnym języka formularza i odrzucony jako odwrócony albo odrzucony z komunikatem o formacie."
+
+[beyond-2-53.name]
+source = "acfa39521019"
+text = "Od 2 do potęgi 53 plus jeden do 2 do potęgi 53"
+
+[beyond-2-53.breaks]
+source = "c231507fab9b"
+text = "Powyżej 2 do potęgi 53 liczba zmiennoprzecinkowa 64-bitowa nie odróżnia sąsiednich liczb całkowitych. float w Pythonie, Number i parseFloat w JavaScripcie, double w .NET i float8 w PostgreSQL uznają te dwie za równe, więc odwrócony zakres przechodzi jako zakres jednej wartości, a Decimal w Pythonie, decimal w .NET i numeric w PostgreSQL widzą go odwróconym."
+
+[beyond-2-53.expect]
+source = "6f16cf548a95"
+text = "Odrzucony z komunikatem, że od nie może być większe niż do, albo obie wartości zamienione z informacją o tym."
+
+[reversed-dates.name]
+source = "ff8b99273808"
+text = "Od 2026-03-10 do 2026-03-02"
+
+[reversed-dates.breaks]
+source = "9b27f746cd8b"
+text = "Dzień od jest po dniu do. Daty w formie ISO sortują się tak samo jak tekst, więc każdy zmierzony parser dat widzi zakres odwrócony i tylko sprawdzenie, które porównuje oba pola, zatrzymuje wyszukiwanie, które nic nie zwraca. parseFloat w JavaScripcie czyta obie daty jako 2026 i uznaje je za równe."
+
+[reversed-dates.expect]
+source = "6f16cf548a95"
+text = "Odrzucony z komunikatem, że od nie może być większe niż do, albo obie wartości zamienione z informacją o tym."
+
+[dotted-dates.name]
+source = "6b5f21b703cf"
+text = "Od 09.03.2026 do 10.02.2026"
+
+[dotted-dates.breaks]
+source = "58fbee70317f"
+text = "Czytany dzień najpierw, jak po polsku, ten zakres biegnie od 9 marca wstecz do 10 lutego. Czytany miesiąc najpierw, biegnie od 3 września do 2 października i wygląda na poprawny: .NET DateTime.Parse z en-US, PostgreSQL z DateStyle MDY, Date.parse w Node i porównanie jako tekst uznają go za uporządkowany, a pl-PL i DMY widzą go odwróconym."
+
+[dotted-dates.expect]
+source = "a0d1dd6c6a90"
+text = "Odczytany w kolejności daty, którą pokazuje formularz, i odrzucony jako odwrócony."
+
+[us-dates.name]
+source = "59adaf5b69a9"
+text = "Od 12/31/2026 do 01/01/2027"
+
+[us-dates.breaks]
+source = "13265113fb05"
+text = "Poprawny zakres w amerykańskiej kolejności daty, od ostatniego dnia 2026 do pierwszego dnia 2027. Porównane jako tekst 12 wypada po 01, więc zakres wygląda na odwrócony, a .NET DateTime.Parse z pl-PL i PostgreSQL z DateStyle DMY odrzucają 12/31/2026, bo nie ma miesiąca 31."
+
+[us-dates.expect]
+source = "04896ad73f78"
+text = "Przyjęty tam, gdzie formularz używa amerykańskiej kolejności daty, albo odrzucony z komunikatem, który podaje oczekiwany format."

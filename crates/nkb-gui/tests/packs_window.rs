@@ -201,7 +201,7 @@ fn the_pack_window_chooses_closes_and_always_hands_the_keyboard_back() {
     );
     assert_eq!(
         titles(window).len(),
-        3 + 26,
+        3 + 29,
         "the limit's row under its heading, then every shipped pack under one heading, no value spread out: {:?}",
         titles(window)
     );
@@ -231,7 +231,7 @@ fn the_pack_window_chooses_closes_and_always_hands_the_keyboard_back() {
     // table in effect at its end, choosable.
     let whitespace = window.get_selected();
     tap(window, RIGHT);
-    assert_eq!(titles(window).len(), 3 + 26 + 1 + 12);
+    assert_eq!(titles(window).len(), 3 + 29 + 1 + 12);
     assert_eq!(window.get_selected(), whitespace, "the pack stays selected");
     tap(window, RIGHT);
     let restart = window
@@ -258,7 +258,7 @@ fn the_pack_window_chooses_closes_and_always_hands_the_keyboard_back() {
     tap(window, LEFT);
     assert_eq!(window.get_selected(), whitespace);
     tap(window, LEFT);
-    assert_eq!(titles(window).len(), 3 + 26);
+    assert_eq!(titles(window).len(), 3 + 29);
     // A click on a fold mark opens and closes it, and selects the pack.
     let unicode = titles(window)
         .iter()
@@ -268,12 +268,12 @@ fn the_pack_window_chooses_closes_and_always_hands_the_keyboard_back() {
     window.invoke_toggled(unicode);
     assert_eq!(
         titles(window).len(),
-        3 + 26 + 12,
+        3 + 29 + 12,
         "no restart row under another pack"
     );
     assert_eq!(window.get_selected(), unicode);
     window.invoke_toggled(unicode);
-    assert_eq!(titles(window).len(), 3 + 26);
+    assert_eq!(titles(window).len(), 3 + 29);
     assert!(
         packs.is_open(),
         "folding chooses nothing and closes nothing"
@@ -825,6 +825,6 @@ fn a_list_read_late_comes_with_what_was_typed_meanwhile() {
     packs.set_list_wait(Duration::from_secs(60));
     packs.open();
     assert!(!packs.is_reading());
-    assert_eq!(titles(window).len(), 3 + 26);
+    assert_eq!(titles(window).len(), 3 + 29);
     assert_eq!(window.get_query(), "", "a new opening starts with no query");
 }

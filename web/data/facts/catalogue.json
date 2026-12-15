@@ -1,6 +1,6 @@
 {
-  "pack_count": 26,
-  "value_count": 332,
+  "pack_count": 29,
+  "value_count": 375,
   "packs": [
     {
       "id": "whitespace",
@@ -11730,6 +11730,1566 @@
           "b": "release",
           "breaks": "Step 3: a release candidate comes before its release. If 2.0.0 is not offered as an update to 2.0.0-rc.1, or the range is refused, the comparison treats the longer text as newer.",
           "expect": "The range accepted, with 2.0.0 newer than 2.0.0-rc.1.",
+          "since": "1.0"
+        }
+      ]
+    },
+    {
+      "id": "usernames",
+      "name": "User names",
+      "description": "User names that take over a route, a role or a subdomain, or that pass for another user.",
+      "version": "1.0",
+      "updated": "2026-12-15",
+      "license": "CC-BY-4.0",
+      "language": "en",
+      "fields": [
+        "username"
+      ],
+      "tags": [
+        "username",
+        "registration",
+        "reserved-names",
+        "routing",
+        "unicode"
+      ],
+      "value_count": 14,
+      "values": [
+        {
+          "id": "reserved-admin",
+          "ref": "usernames/reserved-admin",
+          "name": "admin",
+          "escaped": "admin",
+          "breaks": "A user who registers as admin looks like staff in comments, messages and support chats, and a site that shows profiles at /admin or /users/admin hands that address to a stranger. Python idna and email-validator, the URL parser in Node and validator.isEmail all accept it, so only a list of reserved names kept by the application stops it.",
+          "expect": "Refused as a reserved name, with a message that says so.",
+          "fields": [
+            "username"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "admin",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 5,
+            "code_points": 5,
+            "bytes": 5,
+            "utf16_units": 5
+          }
+        },
+        {
+          "id": "capital-admin",
+          "ref": "usernames/capital-admin",
+          "name": "Admin with a capital A",
+          "escaped": "Admin",
+          "breaks": "A check of reserved names that compares the exact text lets it through next to admin. On Windows a folder per user called Admin is the folder admin, and the URL parser in Node turns Admin.example.com into admin.example.com.",
+          "expect": "Refused as a reserved name, the same as admin.",
+          "fields": [
+            "username"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "Admin",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 5,
+            "code_points": 5,
+            "bytes": 5,
+            "utf16_units": 5
+          }
+        },
+        {
+          "id": "cyrillic-admin",
+          "ref": "usernames/cyrillic-admin",
+          "name": "admin with a Cyrillic a",
+          "escaped": "\u0430dmin",
+          "breaks": "Looks exactly like admin, but the first letter is Cyrillic, so a check against a list of reserved names passes it. Its confusable skeleton from Unicode UTS 39 is the skeleton of admin, while as a subdomain it becomes xn--dmin-43d and email-validator accepts it in an address.",
+          "expect": "Refused as confusable with admin, or as a name that mixes scripts.",
+          "fields": [
+            "username"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "\u0430dmin",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 5,
+            "code_points": 5,
+            "bytes": 6,
+            "utf16_units": 5
+          }
+        },
+        {
+          "id": "admin-zero-width",
+          "ref": "usernames/admin-zero-width",
+          "name": "admin with a zero-width space at the end",
+          "escaped": "admin\\u200B",
+          "breaks": "Shows as admin, with an invisible character at the end that NFKC normalisation keeps, so even a check that normalises first sees a new name. The URL parser in Node drops the character and turns the subdomain into admin.example.com, while Python idna and email-validator refuse it. The UTS 39 skeleton removes it and matches admin.",
+          "expect": "Refused, with a message that names the invisible character.",
+          "fields": [
+            "username"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "admin\u2423",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [
+            {
+              "fact": "zero-width",
+              "count": 1
+            }
+          ],
+          "counts": {
+            "graphemes": 6,
+            "code_points": 6,
+            "bytes": 8,
+            "utf16_units": 6
+          }
+        },
+        {
+          "id": "api",
+          "ref": "usernames/api",
+          "name": "api",
+          "escaped": "api",
+          "breaks": "A site that shows profiles at the root, such as example.com/api, gives the user the address of its own API, and a subdomain per user gives them api.example.com. Python idna and email-validator, the URL parser in Node and validator.isEmail all accept it, so only a list of reserved names kept by the application stops it.",
+          "expect": "Refused as a reserved name, with a message that says so.",
+          "fields": [
+            "username"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "api",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 3,
+            "code_points": 3,
+            "bytes": 3,
+            "utf16_units": 3
+          }
+        },
+        {
+          "id": "me",
+          "ref": "usernames/me",
+          "name": "me",
+          "escaped": "me",
+          "breaks": "Many APIs use /me for the signed-in user, and Microsoft Graph documents /me as the same as /users/ with the id of the person signed in. In an application that routes /users/me that way, nobody can open the profile of the user called me.",
+          "expect": "Refused as a reserved name, with a message that says so.",
+          "fields": [
+            "username"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "me",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 2,
+            "code_points": 2,
+            "bytes": 2,
+            "utf16_units": 2
+          }
+        },
+        {
+          "id": "new",
+          "ref": "usernames/new",
+          "name": "new",
+          "escaped": "new",
+          "breaks": "Rails resource routes put /users/new, the form for a new user, before /users/:id, and the Rails guide says routes are matched in the order they are written. On a site that finds profiles by name, the user called new gets the sign-up form instead of a profile page.",
+          "expect": "Refused as a reserved name, or the profile reachable at its own address.",
+          "fields": [
+            "username"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "new",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 3,
+            "code_points": 3,
+            "bytes": 3,
+            "utf16_units": 3
+          }
+        },
+        {
+          "id": "undefined",
+          "ref": "usernames/undefined",
+          "name": "undefined",
+          "escaped": "undefined",
+          "breaks": "JavaScript writes undefined when code puts a missing value into text, so a front end with that bug asks for /users/undefined or saves undefined as a name. An account really called undefined then receives those requests, and its data shows up where no user was meant.",
+          "expect": "Refused as a reserved name, with a message that says so.",
+          "fields": [
+            "username"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "undefined",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 9,
+            "code_points": 9,
+            "bytes": 9,
+            "utf16_units": 9
+          }
+        },
+        {
+          "id": "digits-only",
+          "ref": "usernames/digits-only",
+          "name": "A name of digits only",
+          "escaped": "12345",
+          "breaks": "An application that accepts an id or a name in the same place, such as /users/12345, finds the account with id 12345 first, so the user called 12345 cannot be reached, or another account opens in their place.",
+          "expect": "Accepted and reachable as a name, or refused with a rule that says a name needs a letter.",
+          "fields": [
+            "username"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "12345",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 5,
+            "code_points": 5,
+            "bytes": 5,
+            "utf16_units": 5
+          }
+        },
+        {
+          "id": "single-letter",
+          "ref": "usernames/single-letter",
+          "name": "A name of one letter",
+          "escaped": "a",
+          "breaks": "The shortest possible name, to test the minimum length: a rule shown on the form, a different rule on the server and a search that skips one-letter words can each give a different answer.",
+          "expect": "Accepted, or refused with the minimum length stated, the same in the form and on the server.",
+          "fields": [
+            "username"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "a",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 1,
+            "code_points": 1,
+            "bytes": 1,
+            "utf16_units": 1
+          }
+        },
+        {
+          "id": "trailing-dot",
+          "ref": "usernames/trailing-dot",
+          "name": "A name ending in a dot",
+          "escaped": "jan.",
+          "breaks": "On Windows a folder named after this user becomes jan, the folder of another user. In an email address it puts a dot before the @ sign, which email-validator and validator.isEmail refuse, and as a subdomain it gives jan..example.com, which Python idna refuses and the URL parser in Node accepts.",
+          "expect": "Refused, or accepted and kept apart from jan everywhere it is used.",
+          "fields": [
+            "username"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "jan.",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 4,
+            "code_points": 4,
+            "bytes": 4,
+            "utf16_units": 4
+          }
+        },
+        {
+          "id": "trailing-hyphen",
+          "ref": "usernames/trailing-hyphen",
+          "name": "A name ending in a hyphen",
+          "escaped": "jan-",
+          "breaks": "A part of a host name may not end in a hyphen, so a subdomain per user cannot use it: Python idna refuses jan-.example.com, while the URL parser in Node accepts it, so the check and the server disagree. As an email address it passes email-validator and validator.isEmail.",
+          "expect": "Refused with a message, or accepted only where the name never becomes a host name.",
+          "fields": [
+            "username"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "jan-",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 4,
+            "code_points": 4,
+            "bytes": 4,
+            "utf16_units": 4
+          }
+        },
+        {
+          "id": "www",
+          "ref": "usernames/www",
+          "name": "www",
+          "escaped": "www",
+          "breaks": "On a site that gives every user a subdomain, the user called www gets www.example.com, the address of the site itself. Python idna and email-validator, the URL parser in Node and validator.isEmail all accept it, so only a list of reserved names kept by the application stops it.",
+          "expect": "Refused as a reserved name, with a message that says so.",
+          "fields": [
+            "username"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "www",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 3,
+            "code_points": 3,
+            "bytes": 3,
+            "utf16_units": 3
+          }
+        },
+        {
+          "id": "favicon",
+          "ref": "usernames/favicon",
+          "name": "favicon.ico",
+          "escaped": "favicon.ico",
+          "breaks": "Browsers may ask for /favicon.ico on any site that does not name its icon, as the HTML standard allows. On a site that shows profiles at the root, that request opens the profile of the user called favicon.ico, or the user gets the site icon instead of a profile page.",
+          "expect": "Refused as a reserved name, with a message that says so.",
+          "fields": [
+            "username"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "favicon.ico",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 11,
+            "code_points": 11,
+            "bytes": 11,
+            "utf16_units": 11
+          }
+        }
+      ],
+      "pair_count": 0,
+      "pairs": []
+    },
+    {
+      "id": "scunthorpe",
+      "name": "Profanity filter false alarms",
+      "description": "Real place names, surnames and words that a profanity filter blocks for a few letters inside.",
+      "version": "1.0",
+      "updated": "2026-12-15",
+      "license": "CC-BY-4.0",
+      "language": "en",
+      "fields": [
+        "name",
+        "text",
+        "address"
+      ],
+      "tags": [
+        "profanity-filter",
+        "content-filter",
+        "moderation",
+        "names",
+        "places"
+      ],
+      "value_count": 13,
+      "values": [
+        {
+          "id": "scunthorpe",
+          "ref": "scunthorpe/scunthorpe",
+          "name": "Scunthorpe, a town in England",
+          "escaped": "Scunthorpe",
+          "breaks": "A town in North Lincolnshire that gave this problem its name, because four letters inside it spell a word on every list. A filter that looks for listed words inside other words, as with the LDNOOBW word list or the list of bad-words checked that way, blocks it, while bad-words, leo-profanity and better_profanity for Python, which match whole words, and the obscenity library let it through.",
+          "expect": "Accepted as typed, with no warning and no letters replaced with stars.",
+          "fields": [
+            "name",
+            "text",
+            "address"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "Scunthorpe",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 10,
+            "code_points": 10,
+            "bytes": 10,
+            "utf16_units": 10
+          }
+        },
+        {
+          "id": "penistone",
+          "ref": "scunthorpe/penistone",
+          "name": "Penistone, a town in England",
+          "escaped": "Penistone",
+          "breaks": "A market town in South Yorkshire. A filter that looks for listed words inside other words, as with the LDNOOBW word list or the list of bad-words checked that way, blocks it, and so does the obscenity library, while bad-words, leo-profanity and better_profanity for Python, which match whole words, let it through.",
+          "expect": "Accepted as typed, with no warning and no letters replaced with stars.",
+          "fields": [
+            "name",
+            "text",
+            "address"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "Penistone",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 9,
+            "code_points": 9,
+            "bytes": 9,
+            "utf16_units": 9
+          }
+        },
+        {
+          "id": "clitheroe",
+          "ref": "scunthorpe/clitheroe",
+          "name": "Clitheroe, a town in England",
+          "escaped": "Clitheroe",
+          "breaks": "A market town in Lancashire. A filter that looks for listed words inside other words, as with the LDNOOBW word list or the list of bad-words checked that way, blocks it for its first four letters, while bad-words, leo-profanity and better_profanity for Python, which match whole words, let it through.",
+          "expect": "Accepted as typed, with no warning and no letters replaced with stars.",
+          "fields": [
+            "name",
+            "text",
+            "address"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "Clitheroe",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 9,
+            "code_points": 9,
+            "bytes": 9,
+            "utf16_units": 9
+          }
+        },
+        {
+          "id": "middlesex",
+          "ref": "scunthorpe/middlesex",
+          "name": "Middlesex, a county in England",
+          "escaped": "Middlesex",
+          "breaks": "A historic county of England whose name lives on in a university and a cricket club. A filter that looks for listed words inside other words, as with the LDNOOBW word list or the list of bad-words checked that way, blocks it for its last three letters, while bad-words, leo-profanity and better_profanity for Python, which match whole words, and the obscenity library let it through.",
+          "expect": "Accepted as typed, with no warning and no letters replaced with stars.",
+          "fields": [
+            "name",
+            "text",
+            "address"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "Middlesex",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 9,
+            "code_points": 9,
+            "bytes": 9,
+            "utf16_units": 9
+          }
+        },
+        {
+          "id": "shitterton",
+          "ref": "scunthorpe/shitterton",
+          "name": "Shitterton, a village in England",
+          "escaped": "Shitterton",
+          "breaks": "A hamlet in Dorset. A filter that looks for listed words inside other words, as with the LDNOOBW word list or the list of bad-words checked that way, blocks it, and so does the obscenity library, while bad-words, leo-profanity and better_profanity for Python, which match whole words, let it through, so the people who live there cannot always type their own address.",
+          "expect": "Accepted as typed, with no warning and no letters replaced with stars.",
+          "fields": [
+            "name",
+            "text",
+            "address"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "Shitterton",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 10,
+            "code_points": 10,
+            "bytes": 10,
+            "utf16_units": 10
+          }
+        },
+        {
+          "id": "cockburn",
+          "ref": "scunthorpe/cockburn",
+          "name": "Cockburn, a Scottish surname",
+          "escaped": "Cockburn",
+          "breaks": "A Scottish surname, said Coburn. A filter that looks for listed words inside other words, as with the LDNOOBW word list or the list of bad-words checked that way, blocks it, while bad-words, leo-profanity and better_profanity for Python, which match whole words, and the obscenity library let it through, so a sign-up form with a check inside words refuses a real name.",
+          "expect": "Accepted as typed, with no warning and no letters replaced with stars.",
+          "fields": [
+            "name",
+            "text",
+            "address"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "Cockburn",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 8,
+            "code_points": 8,
+            "bytes": 8,
+            "utf16_units": 8
+          }
+        },
+        {
+          "id": "dickinson",
+          "ref": "scunthorpe/dickinson",
+          "name": "Dickinson, a surname",
+          "escaped": "Dickinson",
+          "breaks": "A common surname, as in the poet Emily Dickinson. A filter that looks for listed words inside other words, as with the LDNOOBW word list or the list of bad-words checked that way, blocks it, and so does the obscenity library, while bad-words, leo-profanity and better_profanity for Python, which match whole words, let it through.",
+          "expect": "Accepted as typed, with no warning and no letters replaced with stars.",
+          "fields": [
+            "name",
+            "text",
+            "address"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "Dickinson",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 9,
+            "code_points": 9,
+            "bytes": 9,
+            "utf16_units": 9
+          }
+        },
+        {
+          "id": "hancock",
+          "ref": "scunthorpe/hancock",
+          "name": "Hancock, a surname",
+          "escaped": "Hancock",
+          "breaks": "A common surname, as in John Hancock, whose name in the USA also means a signature. A filter that looks for listed words inside other words, as with the LDNOOBW word list or the list of bad-words checked that way, blocks it for its last four letters, while bad-words, leo-profanity and better_profanity for Python, which match whole words, and the obscenity library let it through.",
+          "expect": "Accepted as typed, with no warning and no letters replaced with stars.",
+          "fields": [
+            "name",
+            "text",
+            "address"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "Hancock",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 7,
+            "code_points": 7,
+            "bytes": 7,
+            "utf16_units": 7
+          }
+        },
+        {
+          "id": "arsenal",
+          "ref": "scunthorpe/arsenal",
+          "name": "Arsenal, a football club",
+          "escaped": "Arsenal",
+          "breaks": "An English football club and an ordinary word. Of the filters measured, only the list of bad-words checked inside other words blocks it, because that list holds a British word made of its first four letters, so a filter built from that list refuses the fans of the club.",
+          "expect": "Accepted as typed, with no warning and no letters replaced with stars.",
+          "fields": [
+            "name",
+            "text",
+            "address"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "Arsenal",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 7,
+            "code_points": 7,
+            "bytes": 7,
+            "utf16_units": 7
+          }
+        },
+        {
+          "id": "massachusetts",
+          "ref": "scunthorpe/massachusetts",
+          "name": "Massachusetts, a state of the USA",
+          "escaped": "Massachusetts",
+          "breaks": "A state of the USA with a three-letter word in its second to fourth letters. A filter that looks for listed words inside other words, as with the LDNOOBW word list or the list of bad-words checked that way, blocks it, so an address form with that check refuses a whole state, while bad-words, leo-profanity and better_profanity for Python, which match whole words, and the obscenity library let it through.",
+          "expect": "Accepted as typed, with no warning and no letters replaced with stars.",
+          "fields": [
+            "name",
+            "text",
+            "address"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "Massachusetts",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 13,
+            "code_points": 13,
+            "bytes": 13,
+            "utf16_units": 13
+          }
+        },
+        {
+          "id": "therapist",
+          "ref": "scunthorpe/therapist",
+          "name": "therapist, a job title",
+          "escaped": "therapist",
+          "breaks": "A job title with a word for a criminal in its last six letters. Checked inside other words, the LDNOOBW word list blocks it. leo-profanity, better_profanity for Python and the obscenity library have that word too, but match whole words and let it through, and the list of bad-words does not have it.",
+          "expect": "Accepted as typed, with no warning and no letters replaced with stars.",
+          "fields": [
+            "name",
+            "text",
+            "address"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "therapist",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 9,
+            "code_points": 9,
+            "bytes": 9,
+            "utf16_units": 9
+          }
+        },
+        {
+          "id": "moby-dick",
+          "ref": "scunthorpe/moby-dick",
+          "name": "Moby-Dick, a novel",
+          "escaped": "Moby-Dick",
+          "breaks": "The title of the novel by Herman Melville. The hyphen makes its second half a whole word, so matching whole words does not help: better_profanity for Python, bad-words and the obscenity library block it, and of the libraries measured only leo-profanity lets it through.",
+          "expect": "Accepted as typed, with no warning and no letters replaced with stars.",
+          "fields": [
+            "name",
+            "text",
+            "address"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "Moby-Dick",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 9,
+            "code_points": 9,
+            "bytes": 9,
+            "utf16_units": 9
+          }
+        },
+        {
+          "id": "dupatta",
+          "ref": "scunthorpe/dupatta",
+          "name": "dupatta, a South Asian scarf",
+          "escaped": "dupatta",
+          "breaks": "A long scarf worn in South Asia and sold under this name in online shops. Its first four letters are a mild Polish swear word, so a filter that checks the Polish LDNOOBW list inside other words blocks it, and so does the list of bad-words checked that way, which holds the same Polish word.",
+          "expect": "Accepted as typed, with no warning and no letters replaced with stars.",
+          "fields": [
+            "name",
+            "text",
+            "address"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "dupatta",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 7,
+            "code_points": 7,
+            "bytes": 7,
+            "utf16_units": 7
+          }
+        }
+      ],
+      "pair_count": 0,
+      "pairs": []
+    },
+    {
+      "id": "range-pairs",
+      "name": "From and to fields",
+      "description": "From and to values that a range check reads in the wrong order, in the wrong format or as equal.",
+      "version": "1.0",
+      "updated": "2026-12-15",
+      "license": "CC-BY-4.0",
+      "language": "en",
+      "fields": [
+        "number",
+        "date"
+      ],
+      "tags": [
+        "range",
+        "filter",
+        "validation",
+        "number",
+        "date"
+      ],
+      "value_count": 16,
+      "values": [
+        {
+          "id": "nine-from",
+          "ref": "range-pairs/nine-from",
+          "name": "Step 1: from 9",
+          "escaped": "9",
+          "breaks": "The from value of the pair From 9 to 10. Type it into the from field, then the to value of the same pair into the to field. The pair says what the range breaks.",
+          "expect": "Accepted in the from field, with the range checked once both fields are filled.",
+          "fields": [
+            "number",
+            "date"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "9",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [
+            {
+              "pair": "text-compared-numbers",
+              "half": 1
+            }
+          ],
+          "shape": [],
+          "counts": {
+            "graphemes": 1,
+            "code_points": 1,
+            "bytes": 1,
+            "utf16_units": 1
+          }
+        },
+        {
+          "id": "ten-to",
+          "ref": "range-pairs/ten-to",
+          "name": "Step 2: to 10",
+          "escaped": "10",
+          "breaks": "The to value of the pair From 9 to 10. Type it into the to field after the from value of the same pair. The pair says what the range breaks.",
+          "expect": "Accepted in the to field, with the range checked once both fields are filled.",
+          "fields": [
+            "number",
+            "date"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "10",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [
+            {
+              "pair": "text-compared-numbers",
+              "half": 2
+            }
+          ],
+          "shape": [],
+          "counts": {
+            "graphemes": 2,
+            "code_points": 2,
+            "bytes": 2,
+            "utf16_units": 2
+          }
+        },
+        {
+          "id": "thirty-from",
+          "ref": "range-pairs/thirty-from",
+          "name": "Step 1: from 30",
+          "escaped": "30",
+          "breaks": "The from value of the pair From 30 to 20. Type it into the from field, then the to value of the same pair into the to field. The pair says what the range breaks.",
+          "expect": "Accepted in the from field, with the range checked once both fields are filled.",
+          "fields": [
+            "number",
+            "date"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "30",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [
+            {
+              "pair": "reversed-numbers",
+              "half": 1
+            }
+          ],
+          "shape": [],
+          "counts": {
+            "graphemes": 2,
+            "code_points": 2,
+            "bytes": 2,
+            "utf16_units": 2
+          }
+        },
+        {
+          "id": "twenty-to",
+          "ref": "range-pairs/twenty-to",
+          "name": "Step 2: to 20",
+          "escaped": "20",
+          "breaks": "The to value of the pair From 30 to 20. Type it into the to field after the from value of the same pair. The pair says what the range breaks.",
+          "expect": "Accepted in the to field, with the range checked once both fields are filled.",
+          "fields": [
+            "number",
+            "date"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "20",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [
+            {
+              "pair": "reversed-numbers",
+              "half": 2
+            }
+          ],
+          "shape": [],
+          "counts": {
+            "graphemes": 2,
+            "code_points": 2,
+            "bytes": 2,
+            "utf16_units": 2
+          }
+        },
+        {
+          "id": "comma-from",
+          "ref": "range-pairs/comma-from",
+          "name": "Step 1: from 1,5",
+          "escaped": "1,5",
+          "breaks": "The from value of the pair From 1,5 to 1,25. Type it into the from field, then the to value of the same pair into the to field. The pair says what the range breaks.",
+          "expect": "Accepted in the from field, with the range checked once both fields are filled.",
+          "fields": [
+            "number",
+            "date"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "1,5",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [
+            {
+              "pair": "decimal-comma",
+              "half": 1
+            }
+          ],
+          "shape": [],
+          "counts": {
+            "graphemes": 3,
+            "code_points": 3,
+            "bytes": 3,
+            "utf16_units": 3
+          }
+        },
+        {
+          "id": "comma-to",
+          "ref": "range-pairs/comma-to",
+          "name": "Step 2: to 1,25",
+          "escaped": "1,25",
+          "breaks": "The to value of the pair From 1,5 to 1,25. Type it into the to field after the from value of the same pair. The pair says what the range breaks.",
+          "expect": "Accepted in the to field, with the range checked once both fields are filled.",
+          "fields": [
+            "number",
+            "date"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "1,25",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [
+            {
+              "pair": "decimal-comma",
+              "half": 2
+            }
+          ],
+          "shape": [],
+          "counts": {
+            "graphemes": 4,
+            "code_points": 4,
+            "bytes": 4,
+            "utf16_units": 4
+          }
+        },
+        {
+          "id": "big-from",
+          "ref": "range-pairs/big-from",
+          "name": "Step 1: from 2 to the power of 53, plus one",
+          "escaped": "9007199254740993",
+          "breaks": "The from value of the pair beyond 2 to the power of 53. Type it into the from field, then the to value of the same pair into the to field. The pair says what the range breaks.",
+          "expect": "Accepted in the from field, with the range checked once both fields are filled.",
+          "fields": [
+            "number",
+            "date"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "9007199254740993",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [
+            {
+              "pair": "beyond-2-53",
+              "half": 1
+            }
+          ],
+          "shape": [],
+          "counts": {
+            "graphemes": 16,
+            "code_points": 16,
+            "bytes": 16,
+            "utf16_units": 16
+          }
+        },
+        {
+          "id": "big-to",
+          "ref": "range-pairs/big-to",
+          "name": "Step 2: to 2 to the power of 53",
+          "escaped": "9007199254740992",
+          "breaks": "The to value of the pair beyond 2 to the power of 53. Type it into the to field after the from value of the same pair. The pair says what the range breaks.",
+          "expect": "Accepted in the to field, with the range checked once both fields are filled.",
+          "fields": [
+            "number",
+            "date"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "9007199254740992",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [
+            {
+              "pair": "beyond-2-53",
+              "half": 2
+            }
+          ],
+          "shape": [],
+          "counts": {
+            "graphemes": 16,
+            "code_points": 16,
+            "bytes": 16,
+            "utf16_units": 16
+          }
+        },
+        {
+          "id": "iso-from",
+          "ref": "range-pairs/iso-from",
+          "name": "Step 1: from 2026-03-10",
+          "escaped": "2026-03-10",
+          "breaks": "The from value of the pair From 2026-03-10 to 2026-03-02. Type it into the from field, then the to value of the same pair into the to field. The pair says what the range breaks.",
+          "expect": "Accepted in the from field, with the range checked once both fields are filled.",
+          "fields": [
+            "number",
+            "date"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "2026-03-10",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [
+            {
+              "pair": "reversed-dates",
+              "half": 1
+            }
+          ],
+          "shape": [],
+          "counts": {
+            "graphemes": 10,
+            "code_points": 10,
+            "bytes": 10,
+            "utf16_units": 10
+          }
+        },
+        {
+          "id": "iso-to",
+          "ref": "range-pairs/iso-to",
+          "name": "Step 2: to 2026-03-02",
+          "escaped": "2026-03-02",
+          "breaks": "The to value of the pair From 2026-03-10 to 2026-03-02. Type it into the to field after the from value of the same pair. The pair says what the range breaks.",
+          "expect": "Accepted in the to field, with the range checked once both fields are filled.",
+          "fields": [
+            "number",
+            "date"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "2026-03-02",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [
+            {
+              "pair": "reversed-dates",
+              "half": 2
+            }
+          ],
+          "shape": [],
+          "counts": {
+            "graphemes": 10,
+            "code_points": 10,
+            "bytes": 10,
+            "utf16_units": 10
+          }
+        },
+        {
+          "id": "dotted-from",
+          "ref": "range-pairs/dotted-from",
+          "name": "Step 1: from 09.03.2026",
+          "escaped": "09.03.2026",
+          "breaks": "The from value of the pair From 09.03.2026 to 10.02.2026. Type it into the from field, then the to value of the same pair into the to field. The pair says what the range breaks.",
+          "expect": "Accepted in the from field, with the range checked once both fields are filled.",
+          "fields": [
+            "number",
+            "date"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "09.03.2026",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [
+            {
+              "pair": "dotted-dates",
+              "half": 1
+            }
+          ],
+          "shape": [],
+          "counts": {
+            "graphemes": 10,
+            "code_points": 10,
+            "bytes": 10,
+            "utf16_units": 10
+          }
+        },
+        {
+          "id": "dotted-to",
+          "ref": "range-pairs/dotted-to",
+          "name": "Step 2: to 10.02.2026",
+          "escaped": "10.02.2026",
+          "breaks": "The to value of the pair From 09.03.2026 to 10.02.2026. Type it into the to field after the from value of the same pair. The pair says what the range breaks.",
+          "expect": "Accepted in the to field, with the range checked once both fields are filled.",
+          "fields": [
+            "number",
+            "date"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "10.02.2026",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [
+            {
+              "pair": "dotted-dates",
+              "half": 2
+            }
+          ],
+          "shape": [],
+          "counts": {
+            "graphemes": 10,
+            "code_points": 10,
+            "bytes": 10,
+            "utf16_units": 10
+          }
+        },
+        {
+          "id": "us-from",
+          "ref": "range-pairs/us-from",
+          "name": "Step 1: from 12/31/2026",
+          "escaped": "12/31/2026",
+          "breaks": "The from value of the pair From 12/31/2026 to 01/01/2027. Type it into the from field, then the to value of the same pair into the to field. The pair says what the range breaks.",
+          "expect": "Accepted in the from field, with the range checked once both fields are filled.",
+          "fields": [
+            "number",
+            "date"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "12/31/2026",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [
+            {
+              "pair": "us-dates",
+              "half": 1
+            }
+          ],
+          "shape": [],
+          "counts": {
+            "graphemes": 10,
+            "code_points": 10,
+            "bytes": 10,
+            "utf16_units": 10
+          }
+        },
+        {
+          "id": "us-to",
+          "ref": "range-pairs/us-to",
+          "name": "Step 2: to 01/01/2027",
+          "escaped": "01/01/2027",
+          "breaks": "The to value of the pair From 12/31/2026 to 01/01/2027. Type it into the to field after the from value of the same pair. The pair says what the range breaks.",
+          "expect": "Accepted in the to field, with the range checked once both fields are filled.",
+          "fields": [
+            "number",
+            "date"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "01/01/2027",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [
+            {
+              "pair": "us-dates",
+              "half": 2
+            }
+          ],
+          "shape": [],
+          "counts": {
+            "graphemes": 10,
+            "code_points": 10,
+            "bytes": 10,
+            "utf16_units": 10
+          }
+        },
+        {
+          "id": "same-number",
+          "ref": "range-pairs/same-number",
+          "name": "The same number in both fields",
+          "escaped": "5",
+          "breaks": "Type it into both the from and the to field. A check that wants from strictly below to refuses a range of one value, while asking for exactly 5 is a normal search.",
+          "expect": "Accepted as a range that holds only 5.",
+          "fields": [
+            "number",
+            "date"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "5",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 1,
+            "code_points": 1,
+            "bytes": 1,
+            "utf16_units": 1
+          }
+        },
+        {
+          "id": "same-day",
+          "ref": "range-pairs/same-day",
+          "name": "The same day in both fields",
+          "escaped": "2026-03-01",
+          "breaks": "Type it into both fields. When both bounds become midnight, a record made at 10:00 that day falls outside the range: PostgreSQL BETWEEN on a timestamp column and Date.parse in Node both leave it out, while comparing only the date keeps it.",
+          "expect": "Records from the whole day included.",
+          "fields": [
+            "number",
+            "date"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "2026-03-01",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 10,
+            "code_points": 10,
+            "bytes": 10,
+            "utf16_units": 10
+          }
+        }
+      ],
+      "pair_count": 7,
+      "pairs": [
+        {
+          "id": "text-compared-numbers",
+          "ref": "range-pairs/text-compared-numbers",
+          "name": "From 9 to 10",
+          "relation": "range",
+          "a": "nine-from",
+          "b": "ten-to",
+          "breaks": "Compared as text, 9 comes after 10, because the character 9 is greater than 1. Python and JavaScript string comparison and PostgreSQL with the C collation all call this range reversed, while the same values compared as numbers are in order.",
+          "expect": "Accepted as a range from 9 to 10, with the results between the two.",
+          "since": "1.0"
+        },
+        {
+          "id": "reversed-numbers",
+          "ref": "range-pairs/reversed-numbers",
+          "name": "From 30 to 20",
+          "relation": "range",
+          "a": "thirty-from",
+          "b": "twenty-to",
+          "breaks": "The from value is greater than the to value. Every parser measured sees 30 above 20, so only a check that compares the two fields catches it, and without one the search returns nothing and says nothing.",
+          "expect": "Refused with a message that from must not be greater than to, or the two values swapped with a notice.",
+          "since": "1.0"
+        },
+        {
+          "id": "decimal-comma",
+          "ref": "range-pairs/decimal-comma",
+          "name": "From 1,5 to 1,25",
+          "relation": "range",
+          "a": "comma-from",
+          "b": "comma-to",
+          "breaks": "With a comma as the decimal mark, as in Polish, this range runs from 1.5 down to 1.25. .NET decimal.Parse with en-US reads the comma as a thousands separator, 15 and 125, and calls the range valid, parseFloat in JavaScript reads both as 1 and calls them equal, and Python float and PostgreSQL numeric refuse the text.",
+          "expect": "Read with the decimal mark of the language of the form and refused as reversed, or refused with a message about the format.",
+          "since": "1.0"
+        },
+        {
+          "id": "beyond-2-53",
+          "ref": "range-pairs/beyond-2-53",
+          "name": "From 2 to the power of 53 plus one, to 2 to the power of 53",
+          "relation": "range",
+          "a": "big-from",
+          "b": "big-to",
+          "breaks": "Above 2 to the power of 53 a 64-bit float cannot tell neighbouring whole numbers apart. Python float, JavaScript Number and parseFloat, .NET double and PostgreSQL float8 call these two equal, so the reversed range passes as a range of one value, while Python Decimal, .NET decimal and PostgreSQL numeric see it reversed.",
+          "expect": "Refused with a message that from must not be greater than to, or the two values swapped with a notice.",
+          "since": "1.0"
+        },
+        {
+          "id": "reversed-dates",
+          "ref": "range-pairs/reversed-dates",
+          "name": "From 2026-03-10 to 2026-03-02",
+          "relation": "range",
+          "a": "iso-from",
+          "b": "iso-to",
+          "breaks": "The from day is after the to day. Dates in ISO form sort the same as text, so every date parser measured sees the range reversed, and only a check that compares the two fields stops a search that returns nothing. parseFloat in JavaScript reads both as 2026 and calls them equal.",
+          "expect": "Refused with a message that from must not be greater than to, or the two values swapped with a notice.",
+          "since": "1.0"
+        },
+        {
+          "id": "dotted-dates",
+          "ref": "range-pairs/dotted-dates",
+          "name": "From 09.03.2026 to 10.02.2026",
+          "relation": "range",
+          "a": "dotted-from",
+          "b": "dotted-to",
+          "breaks": "Read day first, as in Polish, this range runs from 9 March back to 10 February. Read month first, it runs from 3 September to 2 October and looks valid: .NET DateTime.Parse with en-US, PostgreSQL with DateStyle MDY, Date.parse in Node and a comparison as text all call it in order, while pl-PL and DMY see it reversed.",
+          "expect": "Read in the date order the form shows, and refused as reversed.",
+          "since": "1.0"
+        },
+        {
+          "id": "us-dates",
+          "ref": "range-pairs/us-dates",
+          "name": "From 12/31/2026 to 01/01/2027",
+          "relation": "range",
+          "a": "us-from",
+          "b": "us-to",
+          "breaks": "A valid range in US date order, from the last day of 2026 to the first day of 2027. Compared as text, 12 comes after 01, so the range looks reversed, and .NET DateTime.Parse with pl-PL and PostgreSQL with DateStyle DMY refuse 12/31/2026, because there is no month 31.",
+          "expect": "Accepted where the form uses US date order, or refused with a message that names the expected format.",
           "since": "1.0"
         }
       ]

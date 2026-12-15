@@ -1,0 +1,212 @@
+format = 1
+
+[pack]
+id          = "range-pairs"
+name        = "From and to fields"
+description = "From and to values that a range check reads in the wrong order, in the wrong format or as equal."
+version     = "1.0"
+updated     = 2026-12-15
+license     = "CC-BY-4.0"
+authors     = ["Naughty Keyboard"]
+language    = "en"
+tags        = ["range", "filter", "validation", "number", "date"]
+fields      = ["number", "date"]
+risk        = "normal"
+
+[[values]]
+id     = "nine-from"
+name   = "Step 1: from 9"
+value  = "9"
+breaks = "The from value of the pair From 9 to 10. Type it into the from field, then the to value of the same pair into the to field. The pair says what the range breaks."
+expect = "Accepted in the from field, with the range checked once both fields are filled."
+since  = "1.0"
+
+[[values]]
+id     = "ten-to"
+name   = "Step 2: to 10"
+value  = "10"
+breaks = "The to value of the pair From 9 to 10. Type it into the to field after the from value of the same pair. The pair says what the range breaks."
+expect = "Accepted in the to field, with the range checked once both fields are filled."
+since  = "1.0"
+
+[[values]]
+id     = "thirty-from"
+name   = "Step 1: from 30"
+value  = "30"
+breaks = "The from value of the pair From 30 to 20. Type it into the from field, then the to value of the same pair into the to field. The pair says what the range breaks."
+expect = "Accepted in the from field, with the range checked once both fields are filled."
+since  = "1.0"
+
+[[values]]
+id     = "twenty-to"
+name   = "Step 2: to 20"
+value  = "20"
+breaks = "The to value of the pair From 30 to 20. Type it into the to field after the from value of the same pair. The pair says what the range breaks."
+expect = "Accepted in the to field, with the range checked once both fields are filled."
+since  = "1.0"
+
+[[values]]
+id     = "comma-from"
+name   = "Step 1: from 1,5"
+value  = "1,5"
+breaks = "The from value of the pair From 1,5 to 1,25. Type it into the from field, then the to value of the same pair into the to field. The pair says what the range breaks."
+expect = "Accepted in the from field, with the range checked once both fields are filled."
+since  = "1.0"
+
+[[values]]
+id     = "comma-to"
+name   = "Step 2: to 1,25"
+value  = "1,25"
+breaks = "The to value of the pair From 1,5 to 1,25. Type it into the to field after the from value of the same pair. The pair says what the range breaks."
+expect = "Accepted in the to field, with the range checked once both fields are filled."
+since  = "1.0"
+
+[[values]]
+id     = "big-from"
+name   = "Step 1: from 2 to the power of 53, plus one"
+value  = "9007199254740993"
+breaks = "The from value of the pair beyond 2 to the power of 53. Type it into the from field, then the to value of the same pair into the to field. The pair says what the range breaks."
+expect = "Accepted in the from field, with the range checked once both fields are filled."
+since  = "1.0"
+
+[[values]]
+id     = "big-to"
+name   = "Step 2: to 2 to the power of 53"
+value  = "9007199254740992"
+breaks = "The to value of the pair beyond 2 to the power of 53. Type it into the to field after the from value of the same pair. The pair says what the range breaks."
+expect = "Accepted in the to field, with the range checked once both fields are filled."
+since  = "1.0"
+
+[[values]]
+id     = "iso-from"
+name   = "Step 1: from 2026-03-10"
+value  = "2026-03-10"
+breaks = "The from value of the pair From 2026-03-10 to 2026-03-02. Type it into the from field, then the to value of the same pair into the to field. The pair says what the range breaks."
+expect = "Accepted in the from field, with the range checked once both fields are filled."
+since  = "1.0"
+
+[[values]]
+id     = "iso-to"
+name   = "Step 2: to 2026-03-02"
+value  = "2026-03-02"
+breaks = "The to value of the pair From 2026-03-10 to 2026-03-02. Type it into the to field after the from value of the same pair. The pair says what the range breaks."
+expect = "Accepted in the to field, with the range checked once both fields are filled."
+since  = "1.0"
+
+[[values]]
+id     = "dotted-from"
+name   = "Step 1: from 09.03.2026"
+value  = "09.03.2026"
+breaks = "The from value of the pair From 09.03.2026 to 10.02.2026. Type it into the from field, then the to value of the same pair into the to field. The pair says what the range breaks."
+expect = "Accepted in the from field, with the range checked once both fields are filled."
+since  = "1.0"
+
+[[values]]
+id     = "dotted-to"
+name   = "Step 2: to 10.02.2026"
+value  = "10.02.2026"
+breaks = "The to value of the pair From 09.03.2026 to 10.02.2026. Type it into the to field after the from value of the same pair. The pair says what the range breaks."
+expect = "Accepted in the to field, with the range checked once both fields are filled."
+since  = "1.0"
+
+[[values]]
+id     = "us-from"
+name   = "Step 1: from 12/31/2026"
+value  = "12/31/2026"
+breaks = "The from value of the pair From 12/31/2026 to 01/01/2027. Type it into the from field, then the to value of the same pair into the to field. The pair says what the range breaks."
+expect = "Accepted in the from field, with the range checked once both fields are filled."
+since  = "1.0"
+
+[[values]]
+id     = "us-to"
+name   = "Step 2: to 01/01/2027"
+value  = "01/01/2027"
+breaks = "The to value of the pair From 12/31/2026 to 01/01/2027. Type it into the to field after the from value of the same pair. The pair says what the range breaks."
+expect = "Accepted in the to field, with the range checked once both fields are filled."
+since  = "1.0"
+
+[[values]]
+id     = "same-number"
+name   = "The same number in both fields"
+value  = "5"
+breaks = "Type it into both the from and the to field. A check that wants from strictly below to refuses a range of one value, while asking for exactly 5 is a normal search."
+expect = "Accepted as a range that holds only 5."
+since  = "1.0"
+
+[[values]]
+id     = "same-day"
+name   = "The same day in both fields"
+value  = "2026-03-01"
+breaks = "Type it into both fields. When both bounds become midnight, a record made at 10:00 that day falls outside the range: PostgreSQL BETWEEN on a timestamp column and Date.parse in Node both leave it out, while comparing only the date keeps it."
+expect = "Records from the whole day included."
+since  = "1.0"
+
+[[pairs]]
+id       = "text-compared-numbers"
+name     = "From 9 to 10"
+relation = "range"
+a        = "nine-from"
+b        = "ten-to"
+breaks   = "Compared as text, 9 comes after 10, because the character 9 is greater than 1. Python and JavaScript string comparison and PostgreSQL with the C collation all call this range reversed, while the same values compared as numbers are in order."
+expect   = "Accepted as a range from 9 to 10, with the results between the two."
+since    = "1.0"
+
+[[pairs]]
+id       = "reversed-numbers"
+name     = "From 30 to 20"
+relation = "range"
+a        = "thirty-from"
+b        = "twenty-to"
+breaks   = "The from value is greater than the to value. Every parser measured sees 30 above 20, so only a check that compares the two fields catches it, and without one the search returns nothing and says nothing."
+expect   = "Refused with a message that from must not be greater than to, or the two values swapped with a notice."
+since    = "1.0"
+
+[[pairs]]
+id       = "decimal-comma"
+name     = "From 1,5 to 1,25"
+relation = "range"
+a        = "comma-from"
+b        = "comma-to"
+breaks   = "With a comma as the decimal mark, as in Polish, this range runs from 1.5 down to 1.25. .NET decimal.Parse with en-US reads the comma as a thousands separator, 15 and 125, and calls the range valid, parseFloat in JavaScript reads both as 1 and calls them equal, and Python float and PostgreSQL numeric refuse the text."
+expect   = "Read with the decimal mark of the language of the form and refused as reversed, or refused with a message about the format."
+since    = "1.0"
+
+[[pairs]]
+id       = "beyond-2-53"
+name     = "From 2 to the power of 53 plus one, to 2 to the power of 53"
+relation = "range"
+a        = "big-from"
+b        = "big-to"
+breaks   = "Above 2 to the power of 53 a 64-bit float cannot tell neighbouring whole numbers apart. Python float, JavaScript Number and parseFloat, .NET double and PostgreSQL float8 call these two equal, so the reversed range passes as a range of one value, while Python Decimal, .NET decimal and PostgreSQL numeric see it reversed."
+expect   = "Refused with a message that from must not be greater than to, or the two values swapped with a notice."
+since    = "1.0"
+
+[[pairs]]
+id       = "reversed-dates"
+name     = "From 2026-03-10 to 2026-03-02"
+relation = "range"
+a        = "iso-from"
+b        = "iso-to"
+breaks   = "The from day is after the to day. Dates in ISO form sort the same as text, so every date parser measured sees the range reversed, and only a check that compares the two fields stops a search that returns nothing. parseFloat in JavaScript reads both as 2026 and calls them equal."
+expect   = "Refused with a message that from must not be greater than to, or the two values swapped with a notice."
+since    = "1.0"
+
+[[pairs]]
+id       = "dotted-dates"
+name     = "From 09.03.2026 to 10.02.2026"
+relation = "range"
+a        = "dotted-from"
+b        = "dotted-to"
+breaks   = "Read day first, as in Polish, this range runs from 9 March back to 10 February. Read month first, it runs from 3 September to 2 October and looks valid: .NET DateTime.Parse with en-US, PostgreSQL with DateStyle MDY, Date.parse in Node and a comparison as text all call it in order, while pl-PL and DMY see it reversed."
+expect   = "Read in the date order the form shows, and refused as reversed."
+since    = "1.0"
+
+[[pairs]]
+id       = "us-dates"
+name     = "From 12/31/2026 to 01/01/2027"
+relation = "range"
+a        = "us-from"
+b        = "us-to"
+breaks   = "A valid range in US date order, from the last day of 2026 to the first day of 2027. Compared as text, 12 comes after 01, so the range looks reversed, and .NET DateTime.Parse with pl-PL and PostgreSQL with DateStyle DMY refuse 12/31/2026, because there is no month 31."
+expect   = "Accepted where the form uses US date order, or refused with a message that names the expected format."
+since    = "1.0"

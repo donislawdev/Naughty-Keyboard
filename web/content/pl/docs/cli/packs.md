@@ -39,8 +39,11 @@ digits-non-latin          11 values  Digits from other scripts
 case-folding              14 values  Letter case beyond ASCII
 sorting-order             13 values  Sort order
 versions                  14 values  Version numbers
+usernames                 14 values  User names
+scunthorpe                13 values  Profanity filter false alarms
+range-pairs               16 values  From and to fields
 
-26 of 26 packs loaded, 332 values.
+29 of 29 packs loaded, 375 values.
 Read these pack sources: built-in.
 Not read: team - the settings file has no key for this folder yet, so it cannot be named.
 Not read: own - the settings file has no key for this folder yet, so it cannot be named.

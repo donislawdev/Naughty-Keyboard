@@ -1,0 +1,126 @@
+format = 1
+
+[pack]
+id          = "usernames"
+name        = "User names"
+description = "User names that take over a route, a role or a subdomain, or that pass for another user."
+version     = "1.0"
+updated     = 2026-12-15
+license     = "CC-BY-4.0"
+authors     = ["Naughty Keyboard"]
+language    = "en"
+tags        = ["username", "registration", "reserved-names", "routing", "unicode"]
+fields      = ["username"]
+risk        = "normal"
+
+[[values]]
+id     = "reserved-admin"
+name   = "admin"
+value  = "admin"
+breaks = "A user who registers as admin looks like staff in comments, messages and support chats, and a site that shows profiles at /admin or /users/admin hands that address to a stranger. Python idna and email-validator, the URL parser in Node and validator.isEmail all accept it, so only a list of reserved names kept by the application stops it."
+expect = "Refused as a reserved name, with a message that says so."
+since  = "1.0"
+
+[[values]]
+id     = "capital-admin"
+name   = "Admin with a capital A"
+value  = "Admin"
+breaks = "A check of reserved names that compares the exact text lets it through next to admin. On Windows a folder per user called Admin is the folder admin, and the URL parser in Node turns Admin.example.com into admin.example.com."
+expect = "Refused as a reserved name, the same as admin."
+since  = "1.0"
+
+[[values]]
+id     = "cyrillic-admin"
+name   = "admin with a Cyrillic a"
+value  = "\u0430dmin"
+breaks = "Looks exactly like admin, but the first letter is Cyrillic, so a check against a list of reserved names passes it. Its confusable skeleton from Unicode UTS 39 is the skeleton of admin, while as a subdomain it becomes xn--dmin-43d and email-validator accepts it in an address."
+expect = "Refused as confusable with admin, or as a name that mixes scripts."
+since  = "1.0"
+
+[[values]]
+id     = "admin-zero-width"
+name   = "admin with a zero-width space at the end"
+value  = "admin\u200B"
+breaks = "Shows as admin, with an invisible character at the end that NFKC normalisation keeps, so even a check that normalises first sees a new name. The URL parser in Node drops the character and turns the subdomain into admin.example.com, while Python idna and email-validator refuse it. The UTS 39 skeleton removes it and matches admin."
+expect = "Refused, with a message that names the invisible character."
+since  = "1.0"
+
+[[values]]
+id     = "api"
+name   = "api"
+value  = "api"
+breaks = "A site that shows profiles at the root, such as example.com/api, gives the user the address of its own API, and a subdomain per user gives them api.example.com. Python idna and email-validator, the URL parser in Node and validator.isEmail all accept it, so only a list of reserved names kept by the application stops it."
+expect = "Refused as a reserved name, with a message that says so."
+since  = "1.0"
+
+[[values]]
+id     = "me"
+name   = "me"
+value  = "me"
+breaks = "Many APIs use /me for the signed-in user, and Microsoft Graph documents /me as the same as /users/ with the id of the person signed in. In an application that routes /users/me that way, nobody can open the profile of the user called me."
+expect = "Refused as a reserved name, with a message that says so."
+since  = "1.0"
+
+[[values]]
+id     = "new"
+name   = "new"
+value  = "new"
+breaks = "Rails resource routes put /users/new, the form for a new user, before /users/:id, and the Rails guide says routes are matched in the order they are written. On a site that finds profiles by name, the user called new gets the sign-up form instead of a profile page."
+expect = "Refused as a reserved name, or the profile reachable at its own address."
+since  = "1.0"
+
+[[values]]
+id     = "undefined"
+name   = "undefined"
+value  = "undefined"
+breaks = "JavaScript writes undefined when code puts a missing value into text, so a front end with that bug asks for /users/undefined or saves undefined as a name. An account really called undefined then receives those requests, and its data shows up where no user was meant."
+expect = "Refused as a reserved name, with a message that says so."
+since  = "1.0"
+
+[[values]]
+id     = "digits-only"
+name   = "A name of digits only"
+value  = "12345"
+breaks = "An application that accepts an id or a name in the same place, such as /users/12345, finds the account with id 12345 first, so the user called 12345 cannot be reached, or another account opens in their place."
+expect = "Accepted and reachable as a name, or refused with a rule that says a name needs a letter."
+since  = "1.0"
+
+[[values]]
+id     = "single-letter"
+name   = "A name of one letter"
+value  = "a"
+breaks = "The shortest possible name, to test the minimum length: a rule shown on the form, a different rule on the server and a search that skips one-letter words can each give a different answer."
+expect = "Accepted, or refused with the minimum length stated, the same in the form and on the server."
+since  = "1.0"
+
+[[values]]
+id     = "trailing-dot"
+name   = "A name ending in a dot"
+value  = "jan."
+breaks = "On Windows a folder named after this user becomes jan, the folder of another user. In an email address it puts a dot before the @ sign, which email-validator and validator.isEmail refuse, and as a subdomain it gives jan..example.com, which Python idna refuses and the URL parser in Node accepts."
+expect = "Refused, or accepted and kept apart from jan everywhere it is used."
+since  = "1.0"
+
+[[values]]
+id     = "trailing-hyphen"
+name   = "A name ending in a hyphen"
+value  = "jan-"
+breaks = "A part of a host name may not end in a hyphen, so a subdomain per user cannot use it: Python idna refuses jan-.example.com, while the URL parser in Node accepts it, so the check and the server disagree. As an email address it passes email-validator and validator.isEmail."
+expect = "Refused with a message, or accepted only where the name never becomes a host name."
+since  = "1.0"
+
+[[values]]
+id     = "www"
+name   = "www"
+value  = "www"
+breaks = "On a site that gives every user a subdomain, the user called www gets www.example.com, the address of the site itself. Python idna and email-validator, the URL parser in Node and validator.isEmail all accept it, so only a list of reserved names kept by the application stops it."
+expect = "Refused as a reserved name, with a message that says so."
+since  = "1.0"
+
+[[values]]
+id     = "favicon"
+name   = "favicon.ico"
+value  = "favicon.ico"
+breaks = "Browsers may ask for /favicon.ico on any site that does not name its icon, as the HTML standard allows. On a site that shows profiles at the root, that request opens the profile of the user called favicon.ico, or the user gets the site icon instead of a profile page."
+expect = "Refused as a reserved name, with a message that says so."
+since  = "1.0"

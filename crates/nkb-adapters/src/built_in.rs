@@ -125,6 +125,12 @@ pub const BUILT_IN_PACKS: &[(&str, &str)] = &[
         include_str!("../../../packs/sorting-order.toml"),
     ),
     ("versions", include_str!("../../../packs/versions.toml")),
+    ("usernames", include_str!("../../../packs/usernames.toml")),
+    ("scunthorpe", include_str!("../../../packs/scunthorpe.toml")),
+    (
+        "range-pairs",
+        include_str!("../../../packs/range-pairs.toml"),
+    ),
 ];
 
 #[cfg(test)]
