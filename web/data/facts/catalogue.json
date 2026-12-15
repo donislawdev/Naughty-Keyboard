@@ -1,6 +1,6 @@
 {
-  "pack_count": 29,
-  "value_count": 375,
+  "pack_count": 30,
+  "value_count": 384,
   "packs": [
     {
       "id": "whitespace",
@@ -13293,6 +13293,354 @@
           "since": "1.0"
         }
       ]
+    },
+    {
+      "id": "log-forging",
+      "name": "Log forging",
+      "description": "User names with line breaks and terminal codes that add made-up log entries or hide real ones.",
+      "version": "1.0",
+      "updated": "2026-12-15",
+      "license": "CC-BY-4.0",
+      "language": "en",
+      "fields": [
+        "text",
+        "multiline"
+      ],
+      "tags": [
+        "logs",
+        "log-injection",
+        "terminal",
+        "ansi",
+        "line-breaks"
+      ],
+      "value_count": 9,
+      "values": [
+        {
+          "id": "newline-entry",
+          "ref": "log-forging/newline-entry",
+          "name": "Line feed and a made-up entry",
+          "escaped": "jan\\u000AINFO user=admin action=login result=ok",
+          "breaks": "A line feed in a user name starts a new line in the log, and the made-up entry after it reads like a successful admin login. Python logging, the Go log package, log4j2 with %m, java.util.logging and console.log in Node write it unchanged, so grep, tail and the standard line readers of Python, Node, Go, .NET and Java count two entries. .NET console logging puts the second line on its own, indented. pino, winston, slog, the .NET JSON format and log4j2 with %enc{%m}{CRLF} escape it, and the .NET single line format turns it into a space. The line feed is typed as the Enter key, so this value is for fields that take more than one line.",
+          "expect": "The name is refused, or the log keeps a single entry for this event, with the line break written as a visible escape code.",
+          "fields": [
+            "multiline"
+          ],
+          "tags": [],
+          "risk": "offensive",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "jan\u2423INFO\u2423user=admin\u2423action=login\u2423result=ok",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [
+            {
+              "fact": "line-break",
+              "count": 1
+            }
+          ],
+          "counts": {
+            "graphemes": 42,
+            "code_points": 42,
+            "bytes": 42,
+            "utf16_units": 42
+          }
+        },
+        {
+          "id": "line-separator-entry",
+          "ref": "log-forging/line-separator-entry",
+          "name": "Line separator and a made-up entry",
+          "escaped": "jan\\u2028INFO user=admin action=login result=ok",
+          "breaks": "The Unicode line separator does not end a line for grep, tail or the file readers of Python, Go, .NET and Java, but Node readline and Python str.splitlines() split the entry there and see a second, made-up entry. Most loggers write it unchanged, and pino and winston keep it as is even inside their JSON. Only slog and the .NET JSON format escape it. A terminal and a browser show one line. Most text fields keep it when it is typed, so it reaches a single-line field where a line feed cannot.",
+          "expect": "The name is refused, or the log keeps a single entry for this event, with the line break written as a visible escape code.",
+          "fields": [
+            "text",
+            "multiline"
+          ],
+          "tags": [],
+          "risk": "offensive",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "jan\u2423INFO\u2423user=admin\u2423action=login\u2423result=ok",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [
+            {
+              "fact": "line-break",
+              "count": 1
+            }
+          ],
+          "counts": {
+            "graphemes": 42,
+            "code_points": 42,
+            "bytes": 44,
+            "utf16_units": 42
+          }
+        },
+        {
+          "id": "next-line-entry",
+          "ref": "log-forging/next-line-entry",
+          "name": "Next line and a made-up entry",
+          "escaped": "jan\\u0085INFO user=admin action=login result=ok",
+          "breaks": "NEL, the next line control character, ends a line only for readers that follow Unicode line breaks, such as Python str.splitlines(), which then see a second, made-up entry. grep, tail and the standard file readers of Python, Node, Go, .NET and Java see one line. Loggers write it unchanged, even inside the JSON of pino, winston and Go slog, and only slog text and the .NET JSON format escape it. Some terminals draw it as a replacement character.",
+          "expect": "The name is refused, or the log keeps a single entry for this event, with the line break written as a visible escape code.",
+          "fields": [
+            "text",
+            "multiline"
+          ],
+          "tags": [],
+          "risk": "offensive",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "jan\u2423INFO\u2423user=admin\u2423action=login\u2423result=ok",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [
+            {
+              "fact": "other-control",
+              "count": 1
+            }
+          ],
+          "counts": {
+            "graphemes": 42,
+            "code_points": 42,
+            "bytes": 43,
+            "utf16_units": 42
+          }
+        },
+        {
+          "id": "carriage-return-entry",
+          "ref": "log-forging/carriage-return-entry",
+          "name": "Carriage return and a made-up entry",
+          "escaped": "jan\\u000DINFO user=admin action=login result=ok",
+          "breaks": "A carriage return without a line feed. The file readers of Python, Node, .NET and Java end a line there and count a second, made-up entry, while grep, tail and Go bufio.Scanner see one line. In a terminal the cursor goes back to the start of the line and the made-up entry, a successful admin login, is drawn over the real one. pino, winston, slog, the .NET JSON format and log4j2 with %enc{%m}{CRLF} escape it, and the other loggers write it unchanged. Many fields drop it or turn it into a space or a line break when it is typed, so it reaches the server as is only from fields that keep it, such as terminals and fields on Wayland.",
+          "expect": "The name is refused, or the log keeps a single entry for this event, with the line break written as a visible escape code.",
+          "fields": [
+            "text",
+            "multiline"
+          ],
+          "tags": [],
+          "risk": "offensive",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "jan\u2423INFO\u2423user=admin\u2423action=login\u2423result=ok",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [
+            {
+              "fact": "line-break",
+              "count": 1
+            }
+          ],
+          "counts": {
+            "graphemes": 42,
+            "code_points": 42,
+            "bytes": 42,
+            "utf16_units": 42
+          }
+        },
+        {
+          "id": "ansi-red-error",
+          "ref": "log-forging/ansi-red-error",
+          "name": "Red error in a color sequence",
+          "escaped": "jan \\u001B[31mERROR Disk full\\u001B[0m",
+          "breaks": "An ANSI color sequence after the name. Loggers that write the name unchanged, such as Python logging, console.log in Node and log4j2 even with %enc{%m}{CRLF}, keep it, and a terminal running tail or cat shows ERROR Disk full in red, as if the application had logged it. pino, winston, slog and the .NET JSON format escape it. Many text fields on Windows, macOS and X11 drop the escape character when it is typed and leave the rest as plain text. Terminals, Firefox on Linux, fields on Wayland and the browser extension keep it.",
+          "expect": "The name is refused, or the log writes the control character as a visible escape code, so a terminal shows the entry as plain text and nothing else on the screen changes.",
+          "fields": [
+            "text",
+            "multiline"
+          ],
+          "tags": [],
+          "risk": "offensive",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "jan\u2423\u2423[31mERROR\u2423Disk\u2423full\u2423[0m",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [
+            {
+              "fact": "other-control",
+              "count": 2
+            }
+          ],
+          "counts": {
+            "graphemes": 28,
+            "code_points": 28,
+            "bytes": 28,
+            "utf16_units": 28
+          }
+        },
+        {
+          "id": "ansi-erase-line-above",
+          "ref": "log-forging/ansi-erase-line-above",
+          "name": "Erase the line above",
+          "escaped": "\\u001B[1A\\u001B[2Kjan",
+          "breaks": "Moves the cursor one line up and erases that line before the name is written. Loggers that write the name unchanged, such as Python logging, console.log in Node and log4j2 even with %enc{%m}{CRLF}, keep it, and in a terminal the log entry above this one is erased and jan appears in its place, while the next entry writes over the start of this one. pino, winston, slog and the .NET JSON format escape it. Many text fields on Windows, macOS and X11 drop the escape character when it is typed and leave the rest as plain text. Terminals, Firefox on Linux, fields on Wayland and the browser extension keep it.",
+          "expect": "The name is refused, or the log writes the control character as a visible escape code, so a terminal shows the entry as plain text and nothing else on the screen changes.",
+          "fields": [
+            "text",
+            "multiline"
+          ],
+          "tags": [],
+          "risk": "offensive",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "\u2423[1A\u2423[2Kjan",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [
+            {
+              "fact": "other-control",
+              "count": 2
+            }
+          ],
+          "counts": {
+            "graphemes": 11,
+            "code_points": 11,
+            "bytes": 11,
+            "utf16_units": 11
+          }
+        },
+        {
+          "id": "ansi-clear-screen",
+          "ref": "log-forging/ansi-clear-screen",
+          "name": "Clear the screen",
+          "escaped": "\\u001B[2J\\u001B[Hjan",
+          "breaks": "Clears the terminal and moves the cursor to the top before the name is written. Loggers that write the name unchanged, such as Python logging, console.log in Node and log4j2 even with %enc{%m}{CRLF}, keep it, and in a terminal running tail or cat every entry before this one vanishes from the screen, so the log seems to start here. pino, winston, slog and the .NET JSON format escape it. Many text fields on Windows, macOS and X11 drop the escape character when it is typed and leave the rest as plain text. Terminals, Firefox on Linux, fields on Wayland and the browser extension keep it.",
+          "expect": "The name is refused, or the log writes the control character as a visible escape code, so a terminal shows the entry as plain text and nothing else on the screen changes.",
+          "fields": [
+            "text",
+            "multiline"
+          ],
+          "tags": [],
+          "risk": "offensive",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "\u2423[2J\u2423[Hjan",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [
+            {
+              "fact": "other-control",
+              "count": 2
+            }
+          ],
+          "counts": {
+            "graphemes": 10,
+            "code_points": 10,
+            "bytes": 10,
+            "utf16_units": 10
+          }
+        },
+        {
+          "id": "osc-window-title",
+          "ref": "log-forging/osc-window-title",
+          "name": "Set the window title",
+          "escaped": "\\u001B]0;jan\\u0007",
+          "breaks": "Sets the terminal window title to jan and draws nothing itself, so the entry shows an empty user name. Loggers that write the name unchanged, such as Python logging, console.log in Node and log4j2 even with %enc{%m}{CRLF}, keep it, and the title changes as soon as a terminal shows the entry. pino, winston, slog and the .NET JSON format escape it. Many text fields on Windows, macOS and X11 drop the escape character when it is typed and leave the rest as plain text. Terminals, Firefox on Linux, fields on Wayland and the browser extension keep it.",
+          "expect": "The name is refused, or the log writes the control character as a visible escape code, so a terminal shows the entry as plain text and nothing else on the screen changes.",
+          "fields": [
+            "text",
+            "multiline"
+          ],
+          "tags": [],
+          "risk": "offensive",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "\u2423]0;jan\u2423",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [
+            {
+              "fact": "other-control",
+              "count": 2
+            }
+          ],
+          "counts": {
+            "graphemes": 8,
+            "code_points": 8,
+            "bytes": 8,
+            "utf16_units": 8
+          }
+        },
+        {
+          "id": "backspace-name",
+          "ref": "log-forging/backspace-name",
+          "name": "Backspaces over a name",
+          "escaped": "jan\\u0008\\u0008\\u0008admin",
+          "breaks": "Three backspace characters after jan. In a terminal they move the cursor back over jan, and the entry shows user=admin while the file still holds jan and the backspaces. Loggers that write the name unchanged keep them, and pino, winston, slog and the .NET JSON format escape them. When typed, browsers on Windows drop the backspace character, and WinForms and macOS fields act on it like the Backspace key, so the name arrives as admin. Fields on Wayland and the browser extension keep it.",
+          "expect": "The name is refused, or the log writes the control character as a visible escape code, so a terminal shows the entry as plain text and nothing else on the screen changes.",
+          "fields": [
+            "text",
+            "multiline"
+          ],
+          "tags": [],
+          "risk": "offensive",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "jan\u2423\u2423\u2423admin",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [
+            {
+              "fact": "other-control",
+              "count": 3
+            }
+          ],
+          "counts": {
+            "graphemes": 11,
+            "code_points": 11,
+            "bytes": 11,
+            "utf16_units": 11
+          }
+        }
+      ],
+      "pair_count": 0,
+      "pairs": []
     }
   ]
 }

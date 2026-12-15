@@ -42,8 +42,9 @@ versions                  14 values  Version numbers
 usernames                 14 values  User names
 scunthorpe                13 values  Profanity filter false alarms
 range-pairs               16 values  From and to fields
+log-forging                9 values  Log forging  (offensive)
 
-29 of 29 packs loaded, 375 values.
+30 of 30 packs loaded, 384 values.
 Read these pack sources: built-in.
 Not read: team - the settings file has no key for this folder yet, so it cannot be named.
 Not read: own - the settings file has no key for this folder yet, so it cannot be named.

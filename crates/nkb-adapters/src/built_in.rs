@@ -131,6 +131,10 @@ pub const BUILT_IN_PACKS: &[(&str, &str)] = &[
         "range-pairs",
         include_str!("../../../packs/range-pairs.toml"),
     ),
+    (
+        "log-forging",
+        include_str!("../../../packs/log-forging.toml"),
+    ),
 ];
 
 #[cfg(test)]
