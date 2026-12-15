@@ -1,0 +1,170 @@
+# Polish translations of the pack sorting-order, made from the program's English.
+#
+# source is the first twelve characters of the SHA-256 of the English each
+# text was made from. When the program says something else, the site build
+# stops and names the new digest, to be written here once the text below has
+# been checked against the new English.
+
+[pack.name]
+source = "3c9b30285f90"
+text = "Kolejność sortowania"
+
+[pack.description]
+source = "56fc00b82ca8"
+text = "Nazwy, które trafiają w różne miejsca, gdy listę sortuje się według kodów znaków, języka albo liczb."
+
+[item-2.name]
+source = "0a937478f9bd"
+text = "Item 2"
+
+[item-2.breaks]
+source = "e317f4132214"
+text = "Item 2 na liście, na której są też Item 10 i Item 100. Każde sortowanie, które porównuje tekst, stawia go za oboma, tak samo w Pythonie, JavaScripcie, Go, .NET, Javie, Ruście i PostgreSQL. Tylko sortowanie, które czyta liczby, takie jak Intl.Collator z numeric, .NET NumericOrdering albo kolacja ICU z kn, stawia go na początku."
+
+[item-2.expect]
+source = "3e2c338f62c8"
+text = "Przed Item 10, jeśli lista obiecuje porządek naturalny. W przeciwnym razie w tym samym miejscu w każdym widoku."
+
+[item-10.name]
+source = "3c08cb20e97f"
+text = "Item 10"
+
+[item-10.breaks]
+source = "b4fb1911468b"
+text = "Item 10, który sortowanie tekstu stawia przed Item 2, bo porównanie kończy się na pierwszym różnym znaku: 1 wobec 2."
+
+[item-10.expect]
+source = "5cbee6b5af1d"
+text = "Za Item 2, jeśli lista obiecuje porządek naturalny. W przeciwnym razie w tym samym miejscu w każdym widoku."
+
+[item-100.name]
+source = "87324c77ba2e"
+text = "Item 100"
+
+[item-100.breaks]
+source = "171e125abe77"
+text = "Item 100, który sortowanie tekstu stawia między Item 10 a Item 2. Lista posortowana przez bazę z kolacją C i posortowana ponownie na stronie przez Intl.Collator z numeric pokazuje te trzy pozycje w dwóch różnych kolejnościach."
+
+[item-100.expect]
+source = "321e10e8b2f1"
+text = "W tym samym miejscu w każdym widoku, na każdej stronie i w każdym eksporcie listy."
+
+[zero-padded.name]
+source = "678c9f853042"
+text = "Kod z zerami na początku"
+
+[zero-padded.breaks]
+source = "0e5ec1c5b51e"
+text = "Kod z zerami na początku, taki jak numer zamówienia. Każde zmierzone sortowanie stawia cyfry przed literami, więc kod trafia blisko początku listy nazw."
+
+[zero-padded.expect]
+source = "356a9ba46874"
+text = "Pokazany jako 007, z zerami, w tym samym miejscu w każdym widoku."
+
+[capital-z.name]
+source = "f0f91503240f"
+text = "Zebra z wielkim Z"
+
+[capital-z.breaks]
+source = "02b147e04eea"
+text = "Sortowanie według kodów znaków, domyślne w Pythonie, JavaScripcie, Go, Javie i Ruście, w .NET z Ordinal i w PostgreSQL z kolacją C, stawia każdą wielką literę przed każdą małą, więc Zebra trafia nad apple."
+
+[capital-z.expect]
+source = "ada584b4d49f"
+text = "Za apple, jeśli lista jest sortowana do czytania przez ludzi."
+
+[lowercase-a.name]
+source = "20718ec6a3d2"
+text = "apple małymi literami"
+
+[lowercase-a.breaks]
+source = "3c626f550778"
+text = "Sortowanie według kodów znaków, domyślne w Pythonie, JavaScripcie, Go, Javie i Ruście, w .NET z Ordinal i w PostgreSQL z kolacją C, stawia to słowo za Zebrą i za podkreśleniem, blisko końca listy, a każda zmierzona kolacja językowa stawia je wśród słów na A, obok Äpfel."
+
+[lowercase-a.expect]
+source = "eeaa974c3f7d"
+text = "Wśród nazw na A, jeśli lista jest sortowana do czytania przez ludzi."
+
+[l-with-stroke.name]
+source = "8083824d1439"
+text = "Łukasz z polską literą Ł"
+
+[l-with-stroke.breaks]
+source = "2d872a7936b0"
+text = "Polskie imię, które zaczyna się literą Ł. Sortowanie według kodów znaków, domyślne w Pythonie, JavaScripcie, Go, Javie i Ruście, w .NET z Ordinal i w PostgreSQL z kolacją C, stawia je na końcu, za każdą literą łacińską. Kolacje językowe stawiają je wśród słów na L, przed Zebrą, a czeski Collator w Javie stawia je za Zebrą."
+
+[l-with-stroke.expect]
+source = "c02db30393c9"
+text = "Za nazwami na L, jeśli lista jest sortowana według reguł polskich."
+
+[a-umlaut.name]
+source = "758768816eaf"
+text = "Äpfel z niemieckim Ä"
+
+[a-umlaut.breaks]
+source = "ea4c3e2eda52"
+text = "Niemieckie słowo, które zaczyna się literą Ä. Sortowanie według kodów znaków, domyślne w Pythonie, JavaScripcie, Go, Javie i Ruście, w .NET z Ordinal i w PostgreSQL z kolacją C, stawia je za z, na końcu listy, a każda zmierzona kolacja językowa stawia je wśród słów na A."
+
+[a-umlaut.expect]
+source = "643288068e73"
+text = "Wśród słów na A, jeśli lista jest sortowana do czytania przez ludzi."
+
+[e-acute.name]
+source = "0c1785dc4f89"
+text = "Émile z francuskim É"
+
+[e-acute.breaks]
+source = "6a506f948e02"
+text = "Francuskie imię, które zaczyna się literą É. Sortowanie według kodów znaków stawia je za z, a zamiana na małe litery przed sortowaniem nie pomaga, bo litera z akcentem dalej ma wysoki kod. Kolacje językowe stawiają je wśród imion na E."
+
+[e-acute.expect]
+source = "7e9edf9880c8"
+text = "Wśród imion na E, jeśli lista jest sortowana do czytania przez ludzi."
+
+[leading-space.name]
+source = "a658c9b948f5"
+text = "Aaron wpisany ze spacją na początku"
+
+[leading-space.breaks]
+source = "c21263ab9b1b"
+text = "Imię wpisane ze spacją na początku. Prawie każde sortowanie stawia je na samej górze, a Collator w Javie pomija spację i odkłada je pod A, więc lista posortowana w Javie i ta sama lista posortowana przez bazę się różnią."
+
+[leading-space.expect]
+source = "6438c475a2dc"
+text = "Zapisane bez spacji albo w tym samym miejscu w każdym widoku."
+
+[leading-underscore.name]
+source = "9d2e5fcc40bb"
+text = "Draft z podkreśleniem na początku"
+
+[leading-underscore.breaks]
+source = "c525bb829aac"
+text = "Nazwa zaczynająca się podkreśleniem, którym oznacza się szkice i pliki prywatne. Sortowanie według kodów znaków, domyślne w Pythonie, JavaScripcie, Go, Javie i Ruście, w .NET z Ordinal i w PostgreSQL z kolacją C, stawia ją między wielkimi a małymi literami, za Zebrą, a kolacje językowe blisko początku."
+
+[leading-underscore.expect]
+source = "321e10e8b2f1"
+text = "W tym samym miejscu w każdym widoku, na każdej stronie i w każdym eksporcie listy."
+
+[leading-exclamation.name]
+source = "28f34408b738"
+text = "Urgent z wykrzyknikiem na początku"
+
+[leading-exclamation.breaks]
+source = "2489404437fc"
+text = "Nazwa zaczynająca się wykrzyknikiem, żeby wypchnąć ją na górę. Sortowanie według kodów znaków stawia ją na drugim miejscu, za spacją na początku, a kolacje ICU i Javy za podkreśleniem."
+
+[leading-exclamation.expect]
+source = "321e10e8b2f1"
+text = "W tym samym miejscu w każdym widoku, na każdej stronie i w każdym eksporcie listy."
+
+[czech-ch.name]
+source = "1bef6f030bed"
+text = "Chrudim, czeskie miasto"
+
+[czech-ch.breaks]
+source = "ecf99eb95fa6"
+text = "Nazwa czeskiego miasta. Czeski sortuje ch jako jedną literę, która przychodzi po h, więc czeska kolacja stawia ją za Émile, a przed Item, a każde inne zmierzone sortowanie wśród słów na C."
+
+[czech-ch.expect]
+source = "d7cdb906f53f"
+text = "Wśród słów na C albo za słowami na H, jeśli lista jest sortowana według reguł czeskich."

@@ -35,8 +35,12 @@ json-payloads             12 values  JSON request bodies
 injections                11 values  Injections  (offensive)
 passwords                 17 values  Passwords
 search-queries            17 values  Search queries
+digits-non-latin          11 values  Digits from other scripts
+case-folding              14 values  Letter case beyond ASCII
+sorting-order             13 values  Sort order
+versions                  14 values  Version numbers
 
-22 of 22 packs loaded, 280 values.
+26 of 26 packs loaded, 332 values.
 Read these pack sources: built-in.
 Not read: team - the settings file has no key for this folder yet, so it cannot be named.
 Not read: own - the settings file has no key for this folder yet, so it cannot be named.

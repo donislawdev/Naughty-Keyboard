@@ -1,0 +1,218 @@
+# Polish translations of the pack versions, made from the program's English.
+#
+# source is the first twelve characters of the SHA-256 of the English each
+# text was made from. When the program says something else, the site build
+# stops and names the new digest, to be written here once the text below has
+# been checked against the new English.
+
+[pack.name]
+source = "76ef6d47a5f9"
+text = "Numery wersji"
+
+[pack.description]
+source = "2a319208d726"
+text = "Numery wersji w złej kolejności, odrzucane albo po cichu zmieniane przez biblioteki i bazy danych."
+
+[minor-nine.name]
+source = "3e4caccdc5af"
+text = "Krok 1: starsza wersja 1.9.0"
+
+[minor-nine.breaks]
+source = "adb7f85f5980"
+text = "Krok 1 testu numeru minor: wpisz tę wersję w pole „od” zakresu albo jako wersję zainstalowaną teraz."
+
+[minor-nine.expect]
+source = "7c37f8fc6a76"
+text = "Przyjęta."
+
+[minor-ten.name]
+source = "1a13d425bb49"
+text = "Krok 2: nowsza wersja 1.10.0"
+
+[minor-ten.breaks]
+source = "3f2be755654f"
+text = "Krok 2: wpisz tę wersję w pole „do” albo jako nową wersję. Porównanie tekstu, tak samo w Pythonie, JavaScripcie, Go, .NET, Javie, Ruście i PostgreSQL, mówi, że jest starsza niż 1.9.0, bo 1 jest mniejsze niż 9."
+
+[minor-ten.expect]
+source = "b53501bee755"
+text = "Przyjęta jako nowsza niż 1.9.0."
+
+[rc-two.name]
+source = "6a4de70f7d52"
+text = "Krok 1: starszy kandydat do wydania 2.0.0-rc.2"
+
+[rc-two.breaks]
+source = "c09fda953a9f"
+text = "Krok 1 testu kandydata do wydania: wpisz tę wersję w pole „od” albo jako wersję zainstalowaną teraz. .NET System.Version i podział na liczby całkowite w PostgreSQL ją odrzucają z powodu części po łączniku."
+
+[rc-two.expect]
+source = "7c37f8fc6a76"
+text = "Przyjęta."
+
+[rc-ten.name]
+source = "30deb23483ae"
+text = "Krok 2: nowszy kandydat do wydania 2.0.0-rc.10"
+
+[rc-ten.breaks]
+source = "760c6f4cd06e"
+text = "Krok 2: wpisz tę wersję w pole „do” albo jako nową wersję. Semantic Versioning porównuje liczby po rc jako liczby i tak samo robią biblioteki wersji, które ją przyjmują, a porównanie tekstu mówi, że rc.10 jest starsza niż rc.2."
+
+[rc-ten.expect]
+source = "0c146304d8db"
+text = "Przyjęta jako nowsza niż 2.0.0-rc.2."
+
+[rc-one.name]
+source = "d58c2f51ee77"
+text = "Krok 1: kandydat do wydania 2.0.0-rc.1"
+
+[rc-one.breaks]
+source = "d793babbc268"
+text = "Krok 1 testu wydania: wpisz tego kandydata do wydania jako wersję zainstalowaną teraz."
+
+[rc-one.expect]
+source = "7c37f8fc6a76"
+text = "Przyjęta."
+
+[release.name]
+source = "f968b18bc268"
+text = "Krok 2: ostateczne wydanie 2.0.0"
+
+[release.breaks]
+source = "2006528ac5a0"
+text = "Krok 2: wpisz ostateczne wydanie jako nową wersję. Porównanie tekstu, tak samo w Pythonie, JavaScripcie, Go, .NET, Javie, Ruście i PostgreSQL, mówi, że jest starsze niż 2.0.0-rc.1, bo krótszy tekst sortuje się pierwszy, więc sprawdzenie aktualizacji nigdy nie proponuje ostatecznego wydania komuś, kto ma kandydata do wydania."
+
+[release.expect]
+source = "2153d8f4e6ea"
+text = "Przyjęta jako nowsza niż 2.0.0-rc.1."
+
+[build-metadata.name]
+source = "cbb8b1b4d1af"
+text = "Wersja z metadanymi budowania"
+
+[build-metadata.breaks]
+source = "bfc2b1726778"
+text = "Wersja z metadanymi budowania po znaku plus, które Semantic Versioning każe pomijać przy porównaniu. node-semver zwraca ją jako 1.0.0 bez metadanych, a .NET System.Version i podział na liczby całkowite ją odrzucają."
+
+[build-metadata.expect]
+source = "9677bf469145"
+text = "Przyjęta i pokazana z metadanymi budowania."
+
+[leading-v.name]
+source = "e6407e726308"
+text = "Wersja z v na początku"
+
+[leading-v.breaks]
+source = "e610f5bdc4c9"
+text = "Postać, której używa wiele tagów gita. Python packaging i node-semver przyjmują ją i ucinają v, biblioteki semver dla Pythona i Rusta ją odrzucają, podobnie jak .NET, a golang.org/x/mod/semver w Go przyjmuje tylko wersje, które zaczynają się od v."
+
+[leading-v.expect]
+source = "5badf4d4f967"
+text = "Przyjęta jako 1.2.3 albo odrzucona z komunikatem, który pokazuje oczekiwaną postać."
+
+[leading-zero.name]
+source = "b39a522b2b86"
+text = "Wersja z zerem na początku"
+
+[leading-zero.breaks]
+source = "858139cc4fc3"
+text = "Semantic Versioning zabrania zer na początku i jego biblioteki dla Pythona, JavaScriptu i Rusta odrzucają tę wersję. Python packaging, .NET System.Version i NuGetVersion przyjmują ją jako 1.2.3, więc 01.2.3 i 1.2.3 mogą zostać zapisane jako dwie wersje, które są jedną."
+
+[leading-zero.expect]
+source = "dd7136146439"
+text = "Odrzucona albo zapisana jako 1.2.3 i potraktowana jako jej duplikat."
+
+[two-parts.name]
+source = "1b7b00c772ed"
+text = "Wersja z dwiema częściami"
+
+[two-parts.breaks]
+source = "a8d031d5e9b9"
+text = "Wersja bez numeru poprawki. Python packaging i .NET System.Version przyjmują ją jako 1.2, NuGetVersion uzupełnia ją do 1.2.0, a biblioteki semver dla Pythona, JavaScriptu i Rusta ją odrzucają."
+
+[two-parts.expect]
+source = "aee1c97539e7"
+text = "Przyjęta jako 1.2.0 albo odrzucona z komunikatem, który pokazuje oczekiwaną postać."
+
+[four-parts.name]
+source = "dae52537db2c"
+text = "Wersja z czterema częściami"
+
+[four-parts.breaks]
+source = "d655bdedfa23"
+text = "Czteroczęściowa postać wersji plików Windows. Python packaging, .NET System.Version i NuGetVersion ją przyjmują, a biblioteki semver dla Pythona, JavaScriptu i Rusta ją odrzucają."
+
+[four-parts.expect]
+source = "63917faf5974"
+text = "Przyjęta ze wszystkimi czterema częściami albo odrzucona z komunikatem, który pokazuje oczekiwaną postać."
+
+[over-64-bits.name]
+source = "7ab722e89405"
+text = "Wersja z numerem poprawki ponad 64 bity"
+
+[over-64-bits.breaks]
+source = "4d9d380623eb"
+text = "Numer poprawki jest o jeden większy niż największa 64-bitowa liczba bez znaku. Python packaging i semver go przyjmują, a node-semver, .NET, Rust semver i liczby całkowite PostgreSQL go odrzucają, więc wersja zapisana przez usługę w Pythonie psuje usługę, która czyta ją następna."
+
+[over-64-bits.expect]
+source = "27a4b07e4852"
+text = "Odrzucona z komunikatem o wielkości liczby."
+
+[caret-range.name]
+source = "81b0a03d1ba0"
+text = "Zakres wersji z daszkiem"
+
+[caret-range.breaks]
+source = "86be9e49513b"
+text = "Zakres wersji w postaci, której używają npm i Cargo, wpisany tam, gdzie oczekiwana jest jedna wersja. Każda zmierzona biblioteka go odrzuca, więc ta wartość sprawdza, czy pole to mówi, zamiast zawieść później."
+
+[caret-range.expect]
+source = "75a70ded7ef8"
+text = "Odrzucony z komunikatem, który prosi o jedną wersję."
+
+[hyphens.name]
+source = "e3718c00d665"
+text = "Wersja przedpremierowa z samych łączników"
+
+[hyphens.breaks]
+source = "12e9a2573097"
+text = "Poprawna wersja wzięta z przykładów w Semantic Versioning 2.0.0. Biblioteki semver i NuGet ją przyjmują, a Python packaging i .NET System.Version ją odrzucają, podobnie jak ręcznie napisany wzorzec, który po łączniku oczekuje liter i cyfr."
+
+[hyphens.expect]
+source = "7c37f8fc6a76"
+text = "Przyjęta."
+
+[minor-number.name]
+source = "a97f5f6a7f94"
+text = "Od 1.9.0 do 1.10.0"
+
+[minor-number.breaks]
+source = "15b89ae6c114"
+text = "Krok 3: zakres od 1.9.0 do 1.10.0 rośnie. Jeśli formularz odrzuca go jako odwrócony albo sprawdzenie aktualizacji nie proponuje 1.10.0, wersje są porównywane jak tekst."
+
+[minor-number.expect]
+source = "9394ef087b6a"
+text = "Zakres przyjęty, a wersja 1.10.0 nowsza niż 1.9.0."
+
+[pre-release-number.name]
+source = "c6b01f8155b5"
+text = "Od 2.0.0-rc.2 do 2.0.0-rc.10"
+
+[pre-release-number.breaks]
+source = "6d24f639f984"
+text = "Krok 3: zakres od rc.2 do rc.10 rośnie. Jeśli formularz odrzuca go jako odwrócony, część po łączniku jest porównywana jak tekst. Jeśli odrzuca każdą z wersji osobno, w ogóle nie przyjmuje wersji przedpremierowych, jak .NET System.Version."
+
+[pre-release-number.expect]
+source = "39e9cdfb96cd"
+text = "Zakres przyjęty, a wersja 2.0.0-rc.10 nowsza niż 2.0.0-rc.2."
+
+[pre-release-first.name]
+source = "706588409112"
+text = "Od 2.0.0-rc.1 do 2.0.0"
+
+[pre-release-first.breaks]
+source = "25a4510ee861"
+text = "Krok 3: kandydat do wydania przychodzi przed swoim wydaniem. Jeśli 2.0.0 nie jest proponowane jako aktualizacja 2.0.0-rc.1 albo zakres zostaje odrzucony, porównanie uznaje dłuższy tekst za nowszy."
+
+[pre-release-first.expect]
+source = "50541dd32b23"
+text = "Zakres przyjęty, a wersja 2.0.0 nowsza niż 2.0.0-rc.1."

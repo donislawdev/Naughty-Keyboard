@@ -1,0 +1,196 @@
+format = 1
+
+[pack]
+id          = "case-folding"
+name        = "Letter case beyond ASCII"
+description = "Pairs of names that one case-insensitive comparison calls equal and another calls different."
+version     = "1.0"
+updated     = 2026-12-15
+license     = "CC-BY-4.0"
+authors     = ["Naughty Keyboard"]
+language    = "en"
+tags        = ["case", "unicode", "search", "login", "uniqueness"]
+fields      = ["text", "username", "email", "search"]
+risk        = "normal"
+
+[[values]]
+id     = "sharp-s-saved"
+name   = "Step 1: save Strasse with the German sharp s"
+value  = "Stra\u00DFe"
+breaks = "Step 1 of the sharp s test: save a record or register a user with this name. Upper case in Python, JavaScript, Java and Rust turns it into STRASSE, one letter longer, because the sharp s becomes two letters. Go strings.ToUpper and .NET ToUpperInvariant keep the sharp s."
+expect = "Saved or registered."
+since  = "1.0"
+
+[[values]]
+id     = "sharp-s-searched"
+name   = "Step 2: search for STRASSE"
+value  = "STRASSE"
+breaks = "Step 2: search for or log in with this name. Python casefold, JavaScript localeCompare and upper case in Python, JavaScript, Java and Rust match the name from step 1, while Go strings.EqualFold, every .NET comparison measured, Java equalsIgnoreCase and PostgreSQL lower and ILIKE do not."
+expect = "The same answer that the uniqueness check would give for this name."
+since  = "1.0"
+
+[[values]]
+id     = "dotted-i-saved"
+name   = "Step 1: save Izmir with a Turkish dotted capital I"
+value  = "\u0130zmir"
+breaks = "Step 1 of the Turkish dotted I test: save this city name, which starts with a capital I with a dot. Python lower and casefold turn it into an i followed by a combining dot, two characters, while Go strings.ToLower drops the dot."
+expect = "Saved or registered."
+since  = "1.0"
+
+[[values]]
+id     = "dotted-i-searched"
+name   = "Step 2: search for izmir"
+value  = "izmir"
+breaks = "Step 2: search for this name in lower case. Java equalsIgnoreCase, Go strings.ToLower and any comparison with a Turkish locale match the name from step 1, while Python, .NET without the Turkish culture, Rust, Go strings.EqualFold and PostgreSQL do not."
+expect = "The record from step 1 found, or not found, the same way in every search of the application."
+since  = "1.0"
+
+[[values]]
+id     = "dotless-i-saved"
+name   = "Step 1: register admin with a Turkish dotless i"
+value  = "adm\u0131n"
+breaks = "Step 1 of the dotless i test: register this user name, admin spelled with the Turkish dotless i. In upper case it becomes ADMIN in Python, JavaScript, Go, Java and Rust, while in lower case it stays different from admin."
+expect = "Registered as a new name, or refused because it looks like admin."
+since  = "1.0"
+
+[[values]]
+id     = "dotless-i-searched"
+name   = "Step 2: search for ADMIN"
+value  = "ADMIN"
+breaks = "Step 2: search for or log in with this name. Java equalsIgnoreCase and upper case in Python, JavaScript, Go, Java and Rust treat it as the name from step 1, while lower case, casefold, Go strings.EqualFold, .NET OrdinalIgnoreCase and PostgreSQL ILIKE do not."
+expect = "Only the account that is really named ADMIN or admin found."
+since  = "1.0"
+
+[[values]]
+id     = "kelvin-sign-saved"
+name   = "Step 1: register Kate with the Kelvin sign"
+value  = "\u212Aate"
+breaks = "Step 1 of the Kelvin sign test: register this name, which starts with the Kelvin sign, a separate character that looks like a capital K. Lower case turns it into a plain k, upper case leaves it as it is."
+expect = "Saved or registered."
+since  = "1.0"
+
+[[values]]
+id     = "kelvin-sign-searched"
+name   = "Step 2: search for kate"
+value  = "kate"
+breaks = "Step 2: search for or log in with this name. Every lower-case comparison and Go strings.EqualFold match the name from step 1, while .NET OrdinalIgnoreCase, every upper-case comparison and PostgreSQL with the C collation do not."
+expect = "The same answer that the uniqueness check would give for this name."
+since  = "1.0"
+
+[[values]]
+id     = "long-s-saved"
+name   = "Step 1: save sam with a long s"
+value  = "\u017Fam"
+breaks = "Step 1 of the long s test: save this name, which starts with the long s of old German and English print. Upper case turns it into a plain S, lower case leaves it as it is."
+expect = "Saved or registered."
+since  = "1.0"
+
+[[values]]
+id     = "long-s-searched"
+name   = "Step 2: search for SAM"
+value  = "SAM"
+breaks = "Step 2: search for this name. Upper case, casefold, Go strings.EqualFold and Java equalsIgnoreCase match the name from step 1, while lower case, .NET OrdinalIgnoreCase, PostgreSQL ILIKE and an ICU collation that ignores case do not."
+expect = "The same answer that the uniqueness check would give for this name."
+since  = "1.0"
+
+[[values]]
+id     = "fi-ligature-saved"
+name   = "Step 1: save fiona with the fi ligature"
+value  = "\uFB01ona"
+breaks = "Step 1 of the ligature test: save this name, which starts with the fi ligature, one character that text copied from a PDF often carries in place of f and i. Upper case turns it into FI, so the name gets one letter longer."
+expect = "Saved or registered."
+since  = "1.0"
+
+[[values]]
+id     = "fi-ligature-searched"
+name   = "Step 2: search for FIONA"
+value  = "FIONA"
+breaks = "Step 2: search for this name. Upper case in Python, JavaScript, Java and Rust, casefold, JavaScript localeCompare and a PostgreSQL ICU collation that ignores case match the name from step 1, while lower case, Go strings.EqualFold, .NET OrdinalIgnoreCase, Java equalsIgnoreCase and ILIKE do not."
+expect = "The same answer that the uniqueness check would give for this name."
+since  = "1.0"
+
+[[values]]
+id     = "final-sigma-saved"
+name   = "Step 1: save the Greek word for road in capitals"
+value  = "\u039F\u0394\u039F\u03A3"
+breaks = "Step 1 of the Greek sigma test: save this word in capitals. Greek has two small sigmas and a word ends with the final one. Lower case in Python, JavaScript, Java and Rust picks the final sigma, while Go strings.ToLower and .NET ToLowerInvariant put the ordinary one."
+expect = "Saved or registered."
+since  = "1.0"
+
+[[values]]
+id     = "final-sigma-searched"
+name   = "Step 2: search for the same word in small letters"
+value  = "\u03BF\u03B4\u03BF\u03C2"
+breaks = "Step 2: search for the word from step 1 in small letters, ending with the final sigma. A search that compares names lowered by Go strings.ToLower or .NET ToLowerInvariant does not find it, and neither does PostgreSQL with the C collation."
+expect = "The record from step 1 found."
+since  = "1.0"
+
+[[pairs]]
+id       = "sharp-s"
+name     = "Strasse with a sharp s and STRASSE"
+relation = "identity"
+a        = "sharp-s-saved"
+b        = "sharp-s-searched"
+breaks   = "Step 3: compare the answers. If search finds the record from step 1 but a new registration with STRASSE is still accepted, or the other way round, two parts of the application compare names differently and two accounts can share one name."
+expect   = "Registration, login and search agree on whether the two names are the same."
+since    = "1.0"
+
+[[pairs]]
+id       = "dotted-i"
+name     = "Izmir with a dotted capital I and izmir"
+relation = "identity"
+a        = "dotted-i-saved"
+b        = "dotted-i-searched"
+breaks   = "Step 3: compare the answers. Turkish users type the dotted capital I on their own keyboard, so a search that misses the record here misses real Turkish names, and a login that matches here while registration does not lets two accounts share one name."
+expect   = "Registration, login and search agree on whether the two names are the same."
+since    = "1.0"
+
+[[pairs]]
+id       = "dotless-i"
+name     = "admin with a dotless i and ADMIN"
+relation = "identity"
+a        = "dotless-i-saved"
+b        = "dotless-i-searched"
+breaks   = "Step 3: compare the answers. A check for reserved or taken names that uses lower case lets the name from step 1 through as new, and a later comparison in upper case, such as Java equalsIgnoreCase, treats it as admin."
+expect   = "Registration, login and search agree on whether the two names are the same."
+since    = "1.0"
+
+[[pairs]]
+id       = "kelvin-sign"
+name     = "Kate with the Kelvin sign and kate"
+relation = "identity"
+a        = "kelvin-sign-saved"
+b        = "kelvin-sign-searched"
+breaks   = "Step 3: compare the answers. .NET OrdinalIgnoreCase calls the two different, while a database or a service that lowers names before comparing them calls them the same, so a C# front end and its database can disagree about one account."
+expect   = "Registration, login and search agree on whether the two names are the same."
+since    = "1.0"
+
+[[pairs]]
+id       = "long-s"
+name     = "sam with a long s and SAM"
+relation = "identity"
+a        = "long-s-saved"
+b        = "long-s-searched"
+breaks   = "Step 3: compare the answers. In .NET ToUpperInvariant calls the two the same and OrdinalIgnoreCase calls them different, so two checks in one C# application can already disagree."
+expect   = "Registration, login and search agree on whether the two names are the same."
+since    = "1.0"
+
+[[pairs]]
+id       = "fi-ligature"
+name     = "fiona with the fi ligature and FIONA"
+relation = "identity"
+a        = "fi-ligature-saved"
+b        = "fi-ligature-searched"
+breaks   = "Step 3: compare the answers. A name pasted from a PDF with a ligature in it is found by some searches and missed by others, and a field limited by length can refuse it in upper case only."
+expect   = "Registration, login and search agree on whether the two names are the same."
+since    = "1.0"
+
+[[pairs]]
+id       = "final-sigma"
+name     = "The Greek word for road in capitals and in small letters"
+relation = "identity"
+a        = "final-sigma-saved"
+b        = "final-sigma-searched"
+breaks   = "Step 3: compare the answers. A name saved in lower case by one service and searched in lower case by another is not found when one of them is written in Go or .NET and the other in Python, JavaScript, Java or Rust."
+expect   = "Registration, login and search agree on whether the two names are the same."
+since    = "1.0"

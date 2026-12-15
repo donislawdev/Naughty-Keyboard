@@ -1,0 +1,156 @@
+format = 1
+
+[pack]
+id          = "versions"
+name        = "Version numbers"
+description = "Version numbers put in the wrong order, refused or quietly changed by text sorts, libraries and databases."
+version     = "1.0"
+updated     = 2026-12-15
+license     = "CC-BY-4.0"
+authors     = ["Naughty Keyboard"]
+language    = "en"
+tags        = ["version", "semver", "sorting", "release"]
+fields      = ["text"]
+risk        = "normal"
+
+[[values]]
+id     = "minor-nine"
+name   = "Step 1: older version 1.9.0"
+value  = "1.9.0"
+breaks = "Step 1 of the minor number test: type this version into the from field of a range, or as the version installed now."
+expect = "Accepted."
+since  = "1.0"
+
+[[values]]
+id     = "minor-ten"
+name   = "Step 2: newer version 1.10.0"
+value  = "1.10.0"
+breaks = "Step 2: type this version into the to field, or as the new version. A comparison as text, in Python, JavaScript, Go, .NET, Java, Rust and PostgreSQL alike, says it is older than 1.9.0, because 1 is less than 9."
+expect = "Accepted as newer than 1.9.0."
+since  = "1.0"
+
+[[values]]
+id     = "rc-two"
+name   = "Step 1: older release candidate 2.0.0-rc.2"
+value  = "2.0.0-rc.2"
+breaks = "Step 1 of the release candidate test: type this version into the from field, or as the version installed now. .NET System.Version and a split into whole numbers in PostgreSQL refuse it, because of the part after the hyphen."
+expect = "Accepted."
+since  = "1.0"
+
+[[values]]
+id     = "rc-ten"
+name   = "Step 2: newer release candidate 2.0.0-rc.10"
+value  = "2.0.0-rc.10"
+breaks = "Step 2: type this version into the to field, or as the new version. Semantic Versioning compares the numbers after rc as numbers, and so do the version libraries that accept it, while a comparison as text says rc.10 is older than rc.2."
+expect = "Accepted as newer than 2.0.0-rc.2."
+since  = "1.0"
+
+[[values]]
+id     = "rc-one"
+name   = "Step 1: release candidate 2.0.0-rc.1"
+value  = "2.0.0-rc.1"
+breaks = "Step 1 of the release test: type this release candidate as the version installed now."
+expect = "Accepted."
+since  = "1.0"
+
+[[values]]
+id     = "release"
+name   = "Step 2: final release 2.0.0"
+value  = "2.0.0"
+breaks = "Step 2: type the final release as the new version. A comparison as text, in Python, JavaScript, Go, .NET, Java, Rust and PostgreSQL alike, says it is older than 2.0.0-rc.1, because the shorter text sorts first, so an update check never offers the final release to someone on the release candidate."
+expect = "Accepted as newer than 2.0.0-rc.1."
+since  = "1.0"
+
+[[values]]
+id     = "build-metadata"
+name   = "Version with build metadata"
+value  = "1.0.0+20261215"
+breaks = "A version with build metadata after the plus sign, which Semantic Versioning says to ignore when comparing. node-semver returns it as 1.0.0 without the metadata, while .NET System.Version and a split into whole numbers refuse it."
+expect = "Accepted and shown with the build metadata."
+since  = "1.0"
+
+[[values]]
+id     = "leading-v"
+name   = "Version with a v in front"
+value  = "v1.2.3"
+breaks = "The form many git tags use. Python packaging and node-semver accept it and drop the v, the semver libraries for Python and Rust refuse it and so does .NET, and golang.org/x/mod/semver in Go accepts only versions that start with v."
+expect = "Accepted as 1.2.3, or refused with a message that shows the expected form."
+since  = "1.0"
+
+[[values]]
+id     = "leading-zero"
+name   = "Version with a leading zero"
+value  = "01.2.3"
+breaks = "Semantic Versioning forbids leading zeros, and its libraries for Python, JavaScript and Rust refuse this. Python packaging, .NET System.Version and NuGetVersion accept it as 1.2.3, so 01.2.3 and 1.2.3 can be stored as two versions that are the same."
+expect = "Refused, or stored as 1.2.3 and treated as a duplicate of it."
+since  = "1.0"
+
+[[values]]
+id     = "two-parts"
+name   = "Version with two parts"
+value  = "1.2"
+breaks = "A version without the patch number. Python packaging and .NET System.Version accept it as 1.2, NuGetVersion fills it in as 1.2.0, and the semver libraries for Python, JavaScript and Rust refuse it."
+expect = "Accepted as 1.2.0, or refused with a message that shows the expected form."
+since  = "1.0"
+
+[[values]]
+id     = "four-parts"
+name   = "Version with four parts"
+value  = "1.2.3.4"
+breaks = "The four-part form of Windows file versions. Python packaging, .NET System.Version and NuGetVersion accept it, and the semver libraries for Python, JavaScript and Rust refuse it."
+expect = "Accepted with all four parts, or refused with a message that shows the expected form."
+since  = "1.0"
+
+[[values]]
+id     = "over-64-bits"
+name   = "Version with a patch number past 64 bits"
+value  = "1.2.18446744073709551616"
+breaks = "The patch number is one more than the largest unsigned 64-bit number. Python packaging and semver accept it, while node-semver, .NET, Rust semver and PostgreSQL integers refuse it, so a version that a Python service stored breaks the service that reads it next."
+expect = "Refused with a message about the size of the number."
+since  = "1.0"
+
+[[values]]
+id     = "caret-range"
+name   = "Version range with a caret"
+value  = "^1.2.3"
+breaks = "A version range in the form npm and Cargo use, typed where one version is expected. Every library measured refuses it, so this tests that the field says so instead of failing later."
+expect = "Refused with a message that asks for a single version."
+since  = "1.0"
+
+[[values]]
+id     = "hyphens"
+name   = "Pre-release made of hyphens"
+value  = "1.0.0-x-y-z.--"
+breaks = "A valid version, taken from the examples in Semantic Versioning 2.0.0. The semver libraries and NuGet accept it, while Python packaging and .NET System.Version refuse it, as does a hand-written pattern that expects letters and digits after the hyphen."
+expect = "Accepted."
+since  = "1.0"
+
+[[pairs]]
+id       = "minor-number"
+name     = "1.9.0 to 1.10.0"
+relation = "range"
+a        = "minor-nine"
+b        = "minor-ten"
+breaks   = "Step 3: the range from 1.9.0 to 1.10.0 goes up. If the form refuses it as backwards, or an update check does not offer 1.10.0, versions are compared as text."
+expect   = "The range accepted, with 1.10.0 newer than 1.9.0."
+since    = "1.0"
+
+[[pairs]]
+id       = "pre-release-number"
+name     = "2.0.0-rc.2 to 2.0.0-rc.10"
+relation = "range"
+a        = "rc-two"
+b        = "rc-ten"
+breaks   = "Step 3: the range from rc.2 to rc.10 goes up. If the form refuses it as backwards, the part after the hyphen is compared as text. If it refuses each version on its own, it does not accept pre-releases at all, like .NET System.Version."
+expect   = "The range accepted, with 2.0.0-rc.10 newer than 2.0.0-rc.2."
+since    = "1.0"
+
+[[pairs]]
+id       = "pre-release-first"
+name     = "2.0.0-rc.1 to 2.0.0"
+relation = "range"
+a        = "rc-one"
+b        = "release"
+breaks   = "Step 3: a release candidate comes before its release. If 2.0.0 is not offered as an update to 2.0.0-rc.1, or the range is refused, the comparison treats the longer text as newer."
+expect   = "The range accepted, with 2.0.0 newer than 2.0.0-rc.1."
+since    = "1.0"

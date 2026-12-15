@@ -1,0 +1,102 @@
+format = 1
+
+[pack]
+id          = "digits-non-latin"
+name        = "Digits from other scripts"
+description = "Digits from other scripts that pass a check for digits and then break the code that reads the number."
+version     = "1.0"
+updated     = 2026-12-15
+license     = "CC-BY-4.0"
+authors     = ["Naughty Keyboard"]
+language    = "en"
+tags        = ["number", "digits", "unicode", "parsing", "validation"]
+fields      = ["number", "integer", "text"]
+risk        = "normal"
+
+[[values]]
+id     = "arabic-indic"
+name   = "42 in Arabic-Indic digits"
+value  = "\u0664\u0662"
+breaks = "The digits of Arabic. A digit check by regular expression accepts them in Python, .NET and Rust, and in Java with Unicode classes. The code that reads the number then disagrees: Python int and Java Integer.parseInt read 42, while .NET int.TryParse, Go strconv.Atoi, JavaScript Number, Rust parse and a PostgreSQL cast refuse them."
+expect = "Read as 42, or refused with a message that asks for the digits 0 to 9."
+since  = "1.0"
+
+[[values]]
+id     = "persian"
+name   = "42 in Persian digits"
+value  = "\u06F4\u06F2"
+breaks = "Persian and Urdu have their own digits, separate characters from the Arabic ones. Every library measured treats them like the Arabic digits, so a form that converts only the Arabic digits still fails here."
+expect = "Read as 42, or refused with a message that asks for the digits 0 to 9."
+since  = "1.0"
+
+[[values]]
+id     = "devanagari"
+name   = "42 in Devanagari digits"
+value  = "\u096A\u0968"
+breaks = "The digits of Hindi, Marathi and Nepali. They pass the same digit checks as the Arabic digits and split the same parsers: Python and Java read 42, while .NET, Go, JavaScript, Rust and PostgreSQL refuse them."
+expect = "Read as 42, or refused with a message that asks for the digits 0 to 9."
+since  = "1.0"
+
+[[values]]
+id     = "thai"
+name   = "42 in Thai digits"
+value  = "\u0E54\u0E52"
+breaks = "Thai digits. A digit check by regular expression accepts them in Python, .NET and Rust, and of the parsers measured only Python int and Java Integer.parseInt turn them into 42."
+expect = "Read as 42, or refused with a message that asks for the digits 0 to 9."
+since  = "1.0"
+
+[[values]]
+id     = "full-width"
+name   = "42 in full-width digits"
+value  = "\uFF14\uFF12"
+breaks = "The digits a Japanese or Chinese input method types in full-width mode. The digit check accepts them in Python, .NET and Rust, Python int and Java Integer.parseInt read 42, and the parsers of .NET, Go, JavaScript, Rust and PostgreSQL refuse them."
+expect = "Read as 42, or refused with a message that asks for the digits 0 to 9."
+since  = "1.0"
+
+[[values]]
+id     = "math-bold"
+name   = "42 in mathematical bold digits"
+value  = "\U0001D7D2\U0001D7D0"
+breaks = "Bold digits from the mathematical alphabets, which text styling sites produce for social media profiles. Each one takes two UTF-16 units, so .NET sees no digit at all and Java Integer.parseInt refuses them, while Java with Unicode classes calls them digits and Python int reads 42."
+expect = "Read as 42, or refused with a message that asks for the digits 0 to 9."
+since  = "1.0"
+
+[[values]]
+id     = "mixed-latin-arabic"
+name   = "A Latin 4 and an Arabic-Indic 2"
+value  = "4\u0662"
+breaks = "One digit from each script, as when the keyboard layout changes in the middle of a number. JavaScript parseInt and parseFloat stop at the second digit and return 4 without an error, while Python int and Java Integer.parseInt read 42."
+expect = "Read as 42, or refused with a message. Never stored as 4."
+since  = "1.0"
+
+[[values]]
+id     = "superscript-two"
+name   = "4 with a superscript two"
+value  = "4\u00B2"
+breaks = "The superscript two, which has its own key on a French keyboard. Python str.isdigit says it is a digit and int then raises an error, so a check written with isdigit lets through a value that fails on the next line. Rust char::is_numeric accepts it too, and JavaScript parseInt returns 4."
+expect = "Refused with a message, not an error page."
+since  = "1.0"
+
+[[values]]
+id     = "arabic-decimal"
+name   = "4.5 with the Arabic decimal separator"
+value  = "\u0664\u066B\u0665"
+breaks = "Four and a half as written in Arabic, with the Arabic decimal separator in place of the dot. No parser measured reads it, not even Python and Java, which read Arabic digits in whole numbers, so a form that accepts Arabic digits still fails on the first fraction."
+expect = "Read as 4.5, or refused with a message that shows the expected format."
+since  = "1.0"
+
+[[values]]
+id     = "roman-twelve"
+name   = "Roman numeral twelve as one character"
+value  = "\u216B"
+breaks = "Twelve as one Roman numeral character. Rust char::is_numeric accepts it, because Unicode gives it a numeric value, and parse then refuses it. Every other check measured rejects it, so this tests that the refusal is a message and not an error page."
+expect = "Refused with a message, not an error page."
+since  = "1.0"
+
+[[values]]
+id     = "circled-four"
+name   = "Circled digit four"
+value  = "\u2463"
+breaks = "The circled four used in numbered lists. Python str.isdigit and Rust char::is_numeric call it a digit, and int and parse then fail on it, which turns a checked field into an error page."
+expect = "Refused with a message, not an error page."
+since  = "1.0"
