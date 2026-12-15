@@ -105,6 +105,8 @@ fn fill(palette: &Palette) {
     palette.set_window_title("Naughty Keyboard".into());
     palette.set_pack("unicode-text".into());
     palette.set_counter("7 / 34".into());
+    // What the counter counts (`UX-GUI-103`).
+    palette.set_counter_word("done".into());
     palette.set_sent_value(SentValue {
         name: "Three zero-width spaces".into(),
         // Where it was typed, read at the press (UX8, D104).
@@ -145,9 +147,14 @@ fn fill(palette: &Palette) {
     palette.set_next_heading("Alt+Shift+N types: value 8 of 34".into());
     // The arrows that walk the pack (D120), each with the value it steps to
     // (the owner's point 1), and Back able to move - value 8 is not the first.
-    nkb_gui::live::label_arrows(palette);
-    palette.set_back_label("7".into());
-    palette.set_skip_label("9".into());
+    palette.set_back(nkb_gui::ArrowWords {
+        text: "7".into(),
+        action: "Back to value 7, without typing it".into(),
+    });
+    palette.set_skip(nkb_gui::ArrowWords {
+        text: "9".into(),
+        action: "Skip to value 9, without typing it".into(),
+    });
     palette.set_can_go_back(true);
     // What the shortcut that steps back types (the owner's point 6).
     // And what the shortcut that repeats types (the owner's point 1,
@@ -1072,6 +1079,67 @@ fn a_text_cut_short_shows_its_whole_on_hover_and_one_that_fits_does_not() {
             path.display()
         );
     }
+}
+
+/// `UX-GUI-103`: the arrows beside the next value carry only the number of the
+/// value each steps to, so each shows what a click does in a tip while the
+/// pointer rests on it. Measured on the render through the toolkit's own
+/// pointer and timers, as the tip of a cut text is above: a tip written in the
+/// view and never drawn looks exactly like one that works (GUI rule 10). The
+/// arrow is found by what fading it changes, and the place beside it, where no
+/// element stands, is the control that shows none.
+#[test]
+fn an_arrow_shows_what_a_click_does_on_hover() {
+    let window = offscreen::start(WIDTH, HEIGHT);
+    let palette = Palette::new().expect("the palette must build");
+    fill(&palette);
+    palette.show().expect("the palette must show");
+    let away = slint::LogicalPosition::new(WIDTH as f32 - 2.0, HEIGHT as f32 - 2.0);
+    let rest_on = |at: slint::LogicalPosition| {
+        offscreen::point(palette.window(), away);
+        let before = render(&window);
+        offscreen::point(palette.window(), at);
+        // Slint's tip waits half a second after the pointer stops.
+        std::thread::sleep(std::time::Duration::from_millis(700));
+        slint::platform::update_timers_and_animations();
+        let after = render(&window);
+        offscreen::point(palette.window(), away);
+        (before, after)
+    };
+    // The arrow that steps back: what changes when it fades.
+    let able = render(&window);
+    palette.set_can_go_back(false);
+    let faded = render(&window);
+    palette.set_can_go_back(true);
+    let arrow = offscreen::added(&able, &faded, WIDTH, HEIGHT).expect("the arrow is not drawn");
+
+    let (before, after) = rest_on(arrow.centre());
+    let path = offscreen::save_cropped(&after, WIDTH, HEIGHT, "palette-tip-arrow.png");
+    let tip = offscreen::added(&after, &before, WIDTH, HEIGHT)
+        .unwrap_or_else(|| panic!("no tip over the arrow. Look at {}", path.display()));
+    assert!(
+        tip.bottom > arrow.bottom,
+        "the tip over the arrow does not stand under the pointer: {tip:?} against {arrow:?}. \
+         Look at {}",
+        path.display()
+    );
+    assert!(
+        tip.right - tip.left > 3 * (arrow.right - arrow.left),
+        "the tip is no wider than the arrow, so it cannot hold the sentence of what a click \
+         does: {tip:?} against {arrow:?}. Look at {}",
+        path.display()
+    );
+
+    // Left of the arrow, in the heading's empty stretch: nothing there to tip.
+    let beside = slint::LogicalPosition::new(
+        arrow.left.saturating_sub(60) as f32,
+        ((arrow.top + arrow.bottom) / 2) as f32,
+    );
+    let (before, after) = rest_on(beside);
+    assert!(
+        offscreen::added(&after, &before, WIDTH, HEIGHT).is_none(),
+        "a tip came where no element stands, so the one over the arrow proves nothing"
+    );
 }
 
 /// The room a small laptop leaves above its taskbar, give or take

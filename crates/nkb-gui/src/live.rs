@@ -152,8 +152,8 @@ use presses::{PaletteShortcuts, between_presses};
 use recent::{after_press, carry_out_noting, keep_recent};
 use view::*;
 pub use view::{
-    Legend, View, clearing_command, label_arrows, label_switches, legend, route_command,
-    set_compact, set_last_sent_open, show_clearing, show_legend, starts_clearing, wire_folds,
+    Legend, View, clearing_command, label_switches, legend, route_command, set_compact,
+    set_last_sent_open, show_clearing, show_legend, starts_clearing, wire_folds,
 };
 
 /// How long one wait for a press lasts before the stop flag is read again.
@@ -1190,6 +1190,8 @@ mod tests {
         );
         assert_eq!(palette.get_pack(), "Unicode & text");
         assert_eq!(palette.get_counter(), "7 / 34");
+        // With the word that says what it counts (`UX-GUI-103`).
+        assert_eq!(palette.get_counter_word(), "done");
         assert_eq!(palette.get_sent_value().name, "Three zero-width spaces");
         // Where it was typed, read at the press (UX8, `D104`).
         assert!(palette.get_sent_value().has_sent_to);
@@ -1478,7 +1480,6 @@ mod tests {
         // The switch's words, once, and the way in effect filled: the second
         // way is the cursor (the owner's point 2).
         super::label_switches(&palette);
-        super::label_arrows(&palette);
         let words = |model: slint::ModelRc<slint::SharedString>| {
             model
                 .iter()

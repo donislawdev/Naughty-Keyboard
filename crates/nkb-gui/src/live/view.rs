@@ -12,7 +12,7 @@ use nkb_core::sequence::{Sequence, arrow_targets};
 use nkb_core::text::{SHOWN_EXPLANATION, SHOWN_NAME, shown_prose};
 use slint::ComponentHandle;
 
-use crate::{KeyLines, SentValue};
+use crate::{ArrowWords, KeyLines, SentValue};
 
 /// The line a preview draws - one function for every window, and for the
 /// browser extension's panel.
@@ -124,15 +124,6 @@ pub fn label_switches(palette: &Palette) {
             .map(|&clearing| clearing_word(clearing))
             .collect(),
     ));
-}
-
-/// Puts what the two arrows beside the next value do on the palette (`D120`),
-/// for UI Automation - words that never change while it runs. On the MAIN
-/// thread, once, at start, beside the switches. The number each arrow carries
-/// changes with every view (`show_next`).
-pub fn label_arrows(palette: &Palette) {
-    palette.set_back_action(i18n::label(PaletteLabel::BackAction).into());
-    palette.set_skip_action(i18n::label(PaletteLabel::SkipAction).into());
 }
 
 /// Puts the way of clearing in effect on its switch. On the MAIN thread - at
@@ -623,6 +614,13 @@ pub(super) fn apply(palette: &Palette, view: View) {
     // over before its outcome, and the main thread takes them in order.
     palette.set_sending(false);
     palette.set_pack(view.pack.into());
+    // The word that says what the counter counts, with the counter and only
+    // with it: no pack, no counter, no word (`UX-GUI-103`).
+    palette.set_counter_word(if view.counter.is_empty() {
+        SharedString::default()
+    } else {
+        i18n::label(PaletteLabel::CounterWord).into()
+    });
     palette.set_counter(view.counter.into());
     // The legend first: the band of the next value names its shortcuts.
     if let Some(legend) = view.legend {
@@ -752,9 +750,18 @@ pub(super) fn show_next(palette: &Palette, next: Option<NextView>) {
             })
             .into(),
     });
+    // The number each arrow carries, and what a click on it does, which
+    // names the same value: the tip on hover and the name UI Automation
+    // reads (`UX-GUI-103`) - a number alone did not say back to where.
     let (back, skip) = arrow_targets(next.index, next.total, next.can_go_back);
-    palette.set_back_label(back.map_or_else(String::new, i18n::back_to).into());
-    palette.set_skip_label(skip.map_or_else(String::new, i18n::skip_to).into());
+    palette.set_back(ArrowWords {
+        text: back.map_or_else(String::new, i18n::back_to).into(),
+        action: i18n::back_action(back).into(),
+    });
+    palette.set_skip(ArrowWords {
+        text: skip.map_or_else(String::new, i18n::skip_to).into(),
+        action: i18n::skip_action(skip).into(),
+    });
     palette.set_can_go_back(next.can_go_back);
     match next.value {
         Some(value) => {
@@ -1212,12 +1219,28 @@ mod tests {
             palette.get_key_lines().repeat,
             format!("{} types value 3 again", i18n::chord(repeats))
         );
-        assert_eq!(palette.get_back_label(), "3");
-        assert_eq!(palette.get_skip_label(), "5");
+        assert_eq!(palette.get_back().text, "3");
+        assert_eq!(palette.get_skip().text, "5");
+        // And what a click does, naming the same values (`UX-GUI-103`).
+        assert_eq!(
+            palette.get_back().action,
+            "Back to value 3, without typing it"
+        );
+        assert_eq!(
+            palette.get_skip().action,
+            "Skip to value 5, without typing it"
+        );
+        // From the last value the forward arrow steps to the end of the pack.
+        show_next(&palette, Some(at(12, Some(10), Some(11))));
+        assert_eq!(palette.get_skip().text, "");
+        assert_eq!(
+            palette.get_skip().action,
+            "Skip to the end of the pack, without typing it"
+        );
         show_next(&palette, Some(at(1, None, None)));
         assert_eq!(palette.get_key_lines().previous, "", "nothing behind");
         assert_eq!(palette.get_key_lines().repeat, "", "nothing to repeat");
-        assert_eq!(palette.get_back_label(), "", "nothing before value 1");
+        assert_eq!(palette.get_back().text, "", "nothing before value 1");
     }
 
     /// A shortcut the desktop gave in words of its own is listed as it came, one

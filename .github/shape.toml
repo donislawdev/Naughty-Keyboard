@@ -168,8 +168,10 @@ near = 7
 # since the palette's status line went to a file of its own to make room for
 # the header's own frame (2026-10-23), and 272 since the twelve lines of the
 # value sent last became one struct, passed from Rust to the band in one
-# property, to make room for the scroll part of a short screen (2026-11-17).
-# The palette is still the largest.
+# property, to make room for the scroll part of a short screen (2026-11-17),
+# and 271 since each arrow's number and what a click on it does became one
+# struct, passed to the band in one property, to make room for the word that
+# says what the counter counts (2026-12-15). The palette is still the largest.
 [files.slint]
-ceiling = 272
+ceiling = 271
 near = 2

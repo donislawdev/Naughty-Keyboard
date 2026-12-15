@@ -142,6 +142,11 @@ dd {
   white-space: nowrap;
 }
 
+/* The word after the counter that says what it counts, kept whole beside it. */
+.counted {
+  white-space: nowrap;
+}
+
 /* What a value breaks: as many lines as the palette gives it, the whole of it
    in a tooltip. */
 .breaks {

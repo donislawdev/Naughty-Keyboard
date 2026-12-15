@@ -23,7 +23,7 @@ mod offscreen;
 use std::cell::Cell;
 use std::rc::Rc;
 
-use nkb_gui::{CopiedButton, Palette, SentValue};
+use nkb_gui::{ArrowWords, CopiedButton, Palette, SentValue};
 use offscreen::{Ink, added, click, point};
 use slint::platform::software_renderer::MinimalSoftwareWindow;
 use slint::{ComponentHandle, LogicalPosition};
@@ -44,6 +44,15 @@ fn accent_in(buffer: &[offscreen::Pixel], at: Ink) -> usize {
             p.b > p.r.saturating_add(BLUER_THAN_RED)
         })
         .count()
+}
+
+/// An arrow carrying `text` and no action: these tests find a button by the
+/// pixels its word adds, and its action shows only in a tip on hover.
+fn word(text: &str) -> ArrowWords {
+    ArrowWords {
+        text: text.into(),
+        ..ArrowWords::default()
+    }
 }
 
 fn away(palette: &Palette) {
@@ -108,8 +117,8 @@ fn each_copy_button_answers_the_pointer_and_asks_for_its_own_band() {
         ..SentValue::default()
     });
     // The arrows stand in the next band's row with their words, as on screen.
-    palette.set_back_label("Back".into());
-    palette.set_skip_label("Skip".into());
+    palette.set_back(word("Back"));
+    palette.set_skip(word("Skip"));
     palette.set_can_go_back(true);
     let steps = Rc::new(Cell::new(0));
     let count = Rc::clone(&steps);
@@ -252,7 +261,7 @@ fn each_arrow_asks_for_its_own_step_and_back_rests_on_the_first_value() {
     palette.set_next_heading("Next: value 4 of 12".into());
     palette.set_next_name("Leading space".into());
     palette.set_copy_label("Copy".into());
-    palette.set_skip_label("Skip".into());
+    palette.set_skip(word("Skip"));
     palette.set_has_next(true);
     palette.set_next_has_value(true);
     palette.set_can_go_back(true);
@@ -269,9 +278,9 @@ fn each_arrow_asks_for_its_own_step_and_back_rests_on_the_first_value() {
 
     // Back is found by its word: it stands first after the gap, so its width
     // moves nothing beside it.
-    palette.set_back_label("".into());
+    palette.set_back(ArrowWords::default());
     let without = offscreen::draw(&surface, WIDTH, HEIGHT);
-    palette.set_back_label("Back".into());
+    palette.set_back(word("Back"));
     let with = offscreen::draw(&surface, WIDTH, HEIGHT);
     let back_box = added(&without, &with, WIDTH, HEIGHT).expect("the word Back is drawn");
     assert!(
@@ -287,9 +296,9 @@ fn each_arrow_asks_for_its_own_step_and_back_rests_on_the_first_value() {
 
     // Skip moves Back when its word changes, so its box reaches over Back - and
     // its right edge, beside Copy, is its own.
-    palette.set_skip_label("".into());
+    palette.set_skip(ArrowWords::default());
     let without = offscreen::draw(&surface, WIDTH, HEIGHT);
-    palette.set_skip_label("Skip".into());
+    palette.set_skip(word("Skip"));
     let with = offscreen::draw(&surface, WIDTH, HEIGHT);
     let reach = added(&without, &with, WIDTH, HEIGHT).expect("the word Skip is drawn");
     let on_skip = LogicalPosition::new(
@@ -348,8 +357,8 @@ fn copied_changes_the_word_and_moves_nothing_beside_it() {
     palette.set_last_sent_label("Last sent".into());
     palette.set_next_heading("Next: value 4 of 12".into());
     palette.set_next_name("Leading space".into());
-    palette.set_back_label("Back".into());
-    palette.set_skip_label("Skip".into());
+    palette.set_back(word("Back"));
+    palette.set_skip(word("Skip"));
     palette.set_copy_label("Copy".into());
     palette.set_copied_label("Copied".into());
     palette.set_has_next(true);

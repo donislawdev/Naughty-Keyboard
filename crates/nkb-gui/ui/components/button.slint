@@ -49,6 +49,12 @@
 // because the interface's typeface is the system's and `◀` is not promised in
 // it - and in the word's own colour, so the two answer the pointer as one.
 //
+// ⊕ `tip` - for a button whose word alone does not say what a click does: an
+// arrow's number (`UX-GUI-103`). `action` then stands in a tip while the
+// pointer rests on the button, as a cut text shows its whole, and is the
+// button's name to UI Automation - its description does not reach UIA's
+// help text on Windows (measured 2026-11-28, `tools/sondy/dwie-palety.ps1`).
+//
 // ⊕ `cross` - a drawn cross in place of the word, for the button that closes a
 // window the system gave no frame (`D145` point 38). `text` is then not drawn
 // and is what UI Automation reads, and the cross takes the ink of the word, so
@@ -62,7 +68,7 @@
 // as the layout measures them. Rust decides when it is done and for how
 // long, and the button only draws it.
 import { Tokens } from "../tokens.slint";
-import { TextSmall } from "typography.slint";
+import { TextSmall, TipBox } from "typography.slint";
 import { Chevron } from "chevron.slint";
 import { Cross } from "cross.slint";
 
@@ -81,6 +87,8 @@ export component SmallButton inherits Rectangle {
     in property <ButtonArrow> arrow: ButtonArrow.none;
     // A cross in place of the word - see the header.
     in property <bool> cross;
+    // What a click does, shown on hover and read as the name - see the header.
+    in property <bool> tip;
     // What the button says while `done` - see the header. Empty for a
     // button with no such moment, which is then as wide as its word.
     in property <string> done-text;
@@ -111,7 +119,7 @@ export component SmallButton inherits Rectangle {
     opacity: root.enabled ? 1 : Tokens.alpha-disabled;
 
     accessible-role: button;
-    accessible-label: root.done ? root.done-text : root.text;
+    accessible-label: root.done ? root.done-text : root.tip ? root.action : root.text;
     accessible-description: root.action;
     accessible-enabled: root.enabled;
     accessible-action-default => {
@@ -181,6 +189,21 @@ export component SmallButton inherits Rectangle {
             Chevron {
                 open: false;
                 ink: root.ink;
+            }
+        }
+    }
+
+    // Last, so it stands above the touch area: the pointer reaches the
+    // topmost child first, and a touch area under it takes the event before a
+    // tip below it could watch it (measured 2026-12-15 on the render - placed
+    // first, the tip never came). The tip only watches, so a click still
+    // reaches the touch area. The box is the one `CutText` uses, kept to the
+    // tip's width the same way.
+    if root.tip: Tooltip {
+        HorizontalLayout {
+            TipBox {
+                text: root.action;
+                max-width: Tokens.tip-width;
             }
         }
     }

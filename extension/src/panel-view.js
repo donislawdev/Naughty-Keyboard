@@ -35,8 +35,10 @@
  *   lines: string[], pills: Pill[], kept: Kept | null}} SentValue
  * @typedef {{label: string, open: boolean, does: string, action: string}} Fold
  * @typedef {{fold: Fold, copy: Button, text: string}} Report
- * @typedef {{fold: Fold, empty: string, copy: Button | null, value: SentValue | null,
- *   report: Report | null}} Last
+ * @typedef {{fold: Fold, empty: string, asks: boolean, copy: Button | null,
+ *   value: SentValue | null, report: Report | null}} Last
+ *   `asks` is set where `empty` asks for the shortcut that types a value,
+ *   which the browser can start unset, and the way to set it stands under it.
  * @typedef {{label: string, options: Button[], chosen: number}} Choice
  * @typedef {{chord: string, name: string, unset?: boolean}} KeyRow
  * @typedef {{fold: Fold, rows: KeyRow[], change: Button}} Keys
@@ -75,7 +77,8 @@
  *   problems: string, packs: FolderPack[], news?: Said | null}} Folder
  *   `forget` is there only while a folder is imported, and `news` is what
  *   came of the last click: the controller's, not the module's model.
- * @typedef {{title: string, opens: Button | null, counter: string, next: Next | null,
+ * @typedef {{title: string, opens: Button | null, counter: string, counted: string,
+ *   next: Next | null,
  *   last: Last | null, choices: Choice[], keys: Keys | null, said: Said[],
  *   find?: Find | null, limit?: Limit | null, folder?: Folder | null}} Model
  *   `find` is "Find a value", and `limit` the length limit window and
@@ -115,6 +118,11 @@
     made.dataset.value = spec.value ?? "";
     if (spec.action) {
       made.title = spec.action;
+    }
+    // An arrow's word is only the number of the value it steps to, so its
+    // name is what a click does (`UX-GUI-103`).
+    if (spec.arrow && spec.action) {
+      made.setAttribute("aria-label", spec.action);
     }
     if (spec.enabled === false) {
       made.disabled = true;
@@ -179,7 +187,12 @@
       band.append(line("title grow", model.title));
     }
     if (model.counter) {
+      // The counter, and the word that says what it counts: beside "value 5
+      // of 12" a bare "4 / 12" read as a third place in the pack.
       band.append(element("span", "counter", model.counter));
+      if (model.counted) {
+        band.append(element("span", "small counted", model.counted));
+      }
     }
     return band;
   }
@@ -220,12 +233,21 @@
     return band;
   }
 
-  function lastBand(last, on) {
+  function lastBand(last, keys, on) {
     const band = element("section", "band");
     band.append(fold(last.fold, on, ...(last.copy && last.value ? [button(last.copy, on)] : [])));
     const value = last.value;
     if (!value) {
-      band.append(element("div", "small muted", last.empty));
+      // Where the sentence asks for a shortcut, it is the next step and not
+      // context, so it is not dimmed, and the way to the browser's page of
+      // shortcuts stands right under it - the same button as the one at the
+      // foot of the panel (`UX-GUI-107`).
+      band.append(element("div", last.asks ? "small" : "small muted", last.empty));
+      if (last.asks && keys) {
+        const ask = element("div", "row");
+        ask.append(button(keys.change, on));
+        band.append(ask);
+      }
       return band;
     }
     band.append(line("name", value.name));
@@ -814,7 +836,7 @@
     }
     const bands = [top];
     if (model.last) {
-      bands.push(lastBand(model.last, on));
+      bands.push(lastBand(model.last, model.keys, on));
     }
     if (model.choices.length) {
       bands.push(choicesBand(model.choices, on));

@@ -37,6 +37,10 @@ Changes wait under Unreleased until a release, which then gets a dated section o
   report that cites the old id no longer finds the value.
 - The palette is 540 pixels wide instead of 480, so more of the pack's name shows beside the four
   links in its header. A name too long for the room left still ends in an ellipsis.
+- The counter in the palette's header now says what it counts: `4 / 12 done` means four values of
+  twelve were sent or skipped. The two arrows beside the next value show what a click does when the
+  pointer rests on them, such as "Skip to value 6, without typing it", and screen readers read the
+  same words instead of a bare number.
 
 ### Fixed
 
