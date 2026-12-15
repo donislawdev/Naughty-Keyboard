@@ -1,0 +1,170 @@
+# Polish translations of the pack scunthorpe, made from the program's English.
+#
+# source is the first twelve characters of the SHA-256 of the English each
+# text was made from. When the program says something else, the site build
+# stops and names the new digest, to be written here once the text below has
+# been checked against the new English.
+
+[pack.name]
+source = "6fb8e1a88c1b"
+text = "Fałszywe alarmy filtra wulgaryzmów"
+
+[pack.description]
+source = "179a612c4cda"
+text = "Prawdziwe nazwy miejsc, nazwiska i słowa, które filtr wulgaryzmów blokuje przez kilka liter w środku."
+
+[scunthorpe.name]
+source = "1138e542e849"
+text = "Scunthorpe, miasto w Anglii"
+
+[scunthorpe.breaks]
+source = "cfd7a59c5422"
+text = "Miasto w North Lincolnshire, od którego ten problem wziął nazwę, bo cztery litery w jego środku tworzą słowo z każdej listy. Filtr, który szuka słów z listy wewnątrz innych słów, jak przy liście LDNOOBW albo liście bad-words sprawdzanej w ten sposób, blokuje je, a bad-words, leo-profanity i better_profanity dla Pythona, które dopasowują całe słowa, oraz biblioteka obscenity je przepuszczają."
+
+[scunthorpe.expect]
+source = "e944a142681d"
+text = "Przyjęte tak, jak wpisane, bez ostrzeżenia i bez liter zamienionych na gwiazdki."
+
+[penistone.name]
+source = "c3464486875c"
+text = "Penistone, miasto w Anglii"
+
+[penistone.breaks]
+source = "090ad28519be"
+text = "Miasteczko targowe w South Yorkshire. Filtr, który szuka słów z listy wewnątrz innych słów, jak przy liście LDNOOBW albo liście bad-words sprawdzanej w ten sposób, blokuje je, podobnie jak biblioteka obscenity, a bad-words, leo-profanity i better_profanity dla Pythona, które dopasowują całe słowa, je przepuszczają."
+
+[penistone.expect]
+source = "e944a142681d"
+text = "Przyjęte tak, jak wpisane, bez ostrzeżenia i bez liter zamienionych na gwiazdki."
+
+[clitheroe.name]
+source = "7ea4bd20c602"
+text = "Clitheroe, miasto w Anglii"
+
+[clitheroe.breaks]
+source = "7fe68c32bc1d"
+text = "Miasteczko targowe w Lancashire. Filtr, który szuka słów z listy wewnątrz innych słów, jak przy liście LDNOOBW albo liście bad-words sprawdzanej w ten sposób, blokuje je przez pierwsze cztery litery, a bad-words, leo-profanity i better_profanity dla Pythona, które dopasowują całe słowa, je przepuszczają."
+
+[clitheroe.expect]
+source = "e944a142681d"
+text = "Przyjęte tak, jak wpisane, bez ostrzeżenia i bez liter zamienionych na gwiazdki."
+
+[middlesex.name]
+source = "3b1e6764dab4"
+text = "Middlesex, hrabstwo w Anglii"
+
+[middlesex.breaks]
+source = "4d4a70c142d7"
+text = "Historyczne hrabstwo Anglii, którego nazwa żyje w nazwie uniwersytetu i klubu krykietowego. Filtr, który szuka słów z listy wewnątrz innych słów, jak przy liście LDNOOBW albo liście bad-words sprawdzanej w ten sposób, blokuje je przez ostatnie trzy litery, a bad-words, leo-profanity i better_profanity dla Pythona, które dopasowują całe słowa, oraz biblioteka obscenity je przepuszczają."
+
+[middlesex.expect]
+source = "e944a142681d"
+text = "Przyjęte tak, jak wpisane, bez ostrzeżenia i bez liter zamienionych na gwiazdki."
+
+[shitterton.name]
+source = "6718aa132337"
+text = "Shitterton, wieś w Anglii"
+
+[shitterton.breaks]
+source = "b35287c69471"
+text = "Przysiółek w Dorset. Filtr, który szuka słów z listy wewnątrz innych słów, jak przy liście LDNOOBW albo liście bad-words sprawdzanej w ten sposób, blokuje go, podobnie jak biblioteka obscenity, a bad-words, leo-profanity i better_profanity dla Pythona, które dopasowują całe słowa, go przepuszczają, więc jego mieszkańcy nie zawsze mogą wpisać własny adres."
+
+[shitterton.expect]
+source = "e944a142681d"
+text = "Przyjęte tak, jak wpisane, bez ostrzeżenia i bez liter zamienionych na gwiazdki."
+
+[cockburn.name]
+source = "2748e0e77b89"
+text = "Cockburn, szkockie nazwisko"
+
+[cockburn.breaks]
+source = "f109bbbfed79"
+text = "Szkockie nazwisko, wymawiane Coburn. Filtr, który szuka słów z listy wewnątrz innych słów, jak przy liście LDNOOBW albo liście bad-words sprawdzanej w ten sposób, blokuje je, a bad-words, leo-profanity i better_profanity dla Pythona, które dopasowują całe słowa, oraz biblioteka obscenity je przepuszczają, więc formularz rejestracji ze sprawdzeniem wewnątrz słów odrzuca prawdziwe nazwisko."
+
+[cockburn.expect]
+source = "e944a142681d"
+text = "Przyjęte tak, jak wpisane, bez ostrzeżenia i bez liter zamienionych na gwiazdki."
+
+[dickinson.name]
+source = "71bdc93f68f8"
+text = "Dickinson, nazwisko"
+
+[dickinson.breaks]
+source = "6cb31cbb0361"
+text = "Częste nazwisko, jak u poetki Emily Dickinson. Filtr, który szuka słów z listy wewnątrz innych słów, jak przy liście LDNOOBW albo liście bad-words sprawdzanej w ten sposób, blokuje je, podobnie jak biblioteka obscenity, a bad-words, leo-profanity i better_profanity dla Pythona, które dopasowują całe słowa, je przepuszczają."
+
+[dickinson.expect]
+source = "e944a142681d"
+text = "Przyjęte tak, jak wpisane, bez ostrzeżenia i bez liter zamienionych na gwiazdki."
+
+[hancock.name]
+source = "0e47d603d608"
+text = "Hancock, nazwisko"
+
+[hancock.breaks]
+source = "121504b26354"
+text = "Częste nazwisko, jak u Johna Hancocka, którego nazwisko w USA znaczy też podpis. Filtr, który szuka słów z listy wewnątrz innych słów, jak przy liście LDNOOBW albo liście bad-words sprawdzanej w ten sposób, blokuje je przez ostatnie cztery litery, a bad-words, leo-profanity i better_profanity dla Pythona, które dopasowują całe słowa, oraz biblioteka obscenity je przepuszczają."
+
+[hancock.expect]
+source = "e944a142681d"
+text = "Przyjęte tak, jak wpisane, bez ostrzeżenia i bez liter zamienionych na gwiazdki."
+
+[arsenal.name]
+source = "329fc9b98f0c"
+text = "Arsenal, klub piłkarski"
+
+[arsenal.breaks]
+source = "187657e35b2f"
+text = "Angielski klub piłkarski i zwykłe słowo. Spośród zmierzonych filtrów blokuje je tylko lista bad-words sprawdzana wewnątrz innych słów, bo ta lista ma brytyjskie słowo z jego pierwszych czterech liter, więc filtr zbudowany na tej liście odrzuca kibiców klubu."
+
+[arsenal.expect]
+source = "e944a142681d"
+text = "Przyjęte tak, jak wpisane, bez ostrzeżenia i bez liter zamienionych na gwiazdki."
+
+[massachusetts.name]
+source = "90859f52d2e5"
+text = "Massachusetts, stan USA"
+
+[massachusetts.breaks]
+source = "05ca5c1e1b2a"
+text = "Stan USA z trzyliterowym słowem w literach od drugiej do czwartej. Filtr, który szuka słów z listy wewnątrz innych słów, jak przy liście LDNOOBW albo liście bad-words sprawdzanej w ten sposób, blokuje go, więc formularz adresu z takim sprawdzeniem odrzuca cały stan, a bad-words, leo-profanity i better_profanity dla Pythona, które dopasowują całe słowa, oraz biblioteka obscenity go przepuszczają."
+
+[massachusetts.expect]
+source = "e944a142681d"
+text = "Przyjęte tak, jak wpisane, bez ostrzeżenia i bez liter zamienionych na gwiazdki."
+
+[therapist.name]
+source = "f77e5b2fd7c6"
+text = "therapist, nazwa zawodu"
+
+[therapist.breaks]
+source = "25c7d1f10a2c"
+text = "Angielska nazwa zawodu terapeuty, ze słowem oznaczającym przestępcę w ostatnich sześciu literach. Sprawdzana wewnątrz innych słów lista LDNOOBW ją blokuje. leo-profanity, better_profanity dla Pythona i biblioteka obscenity też mają to słowo, ale dopasowują całe słowa i ją przepuszczają, a lista bad-words go nie ma."
+
+[therapist.expect]
+source = "e944a142681d"
+text = "Przyjęte tak, jak wpisane, bez ostrzeżenia i bez liter zamienionych na gwiazdki."
+
+[moby-dick.name]
+source = "e7be2c3134a1"
+text = "Moby-Dick, powieść"
+
+[moby-dick.breaks]
+source = "7575e08ab42a"
+text = "Tytuł powieści Hermana Melville'a. Łącznik robi z drugiej połowy całe słowo, więc dopasowanie całych słów nie pomaga: better_profanity dla Pythona, bad-words i biblioteka obscenity go blokują, a spośród zmierzonych bibliotek przepuszcza go tylko leo-profanity."
+
+[moby-dick.expect]
+source = "e944a142681d"
+text = "Przyjęte tak, jak wpisane, bez ostrzeżenia i bez liter zamienionych na gwiazdki."
+
+[dupatta.name]
+source = "8b091ce8b35d"
+text = "dupatta, szal z Azji Południowej"
+
+[dupatta.breaks]
+source = "a1c0f1717f2d"
+text = "Długi szal noszony w Azji Południowej i sprzedawany pod tą nazwą w sklepach internetowych. Jego pierwsze cztery litery to łagodne polskie przekleństwo, więc filtr, który sprawdza polską listę LDNOOBW wewnątrz innych słów, go blokuje, podobnie jak lista bad-words sprawdzana w ten sposób, która ma to samo polskie słowo."
+
+[dupatta.expect]
+source = "e944a142681d"
+text = "Przyjęte tak, jak wpisane, bez ostrzeżenia i bez liter zamienionych na gwiazdki."

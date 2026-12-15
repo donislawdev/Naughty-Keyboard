@@ -1054,7 +1054,7 @@ mod tests {
             "no value is spread out on opening"
         );
         let packs = of_kind(&picker, RowKind::Pack);
-        assert_eq!(packs.len(), 22);
+        assert_eq!(packs.len(), 30);
         assert!(
             packs
                 .iter()
@@ -1067,7 +1067,7 @@ mod tests {
         assert_eq!(picker.chosen(), Chosen::InUse);
         assert_eq!(
             picker.summary(),
-            "values: 280, packs: 22",
+            "values: 384, packs: 30",
             "the catalogue's numbers, not the rows' - the values are folded"
         );
         assert_eq!(picker.empty_text(), "");
@@ -1187,7 +1187,7 @@ mod tests {
             .flatten()
             .map(|value| preview_line(&preview_of(&value.definition.on(TODAY))).0)
             .collect();
-        assert_eq!(shown.len(), 280);
+        assert_eq!(shown.len(), 384);
         assert_eq!(shown, expected);
     }
 
@@ -1384,7 +1384,7 @@ mod tests {
         let narrowed = picker.rows().len();
         type_in(&mut picker, " zzz");
         assert!(picker.rows().is_empty(), "every word must match");
-        assert_eq!(picker.summary(), "values: 0 of 280, packs: 0 of 22");
+        assert_eq!(picker.summary(), "values: 0 of 384, packs: 0 of 30");
         assert_eq!(
             picker.empty_text(),
             "Nothing matches \"UNICODE zzz\". Press Backspace to widen the search."
@@ -1802,8 +1802,8 @@ mod tests {
 
     #[test]
     fn an_offensive_value_says_so_unless_it_is_the_next_one() {
-        // The shipped catalogue has no offensive value today (`injections`
-        // waits on OBS-130), so the test marks one pack offensive itself.
+        // The test marks one pack offensive itself, so it does not depend on
+        // which shipped packs are offensive.
         let offensive_whitespace = || {
             let mut catalogue = listing();
             for entry in &mut catalogue.entries {

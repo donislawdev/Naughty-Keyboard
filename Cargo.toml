@@ -62,7 +62,7 @@ toml_edit = "0.25.13"
 #
 # Licence sieve is in nkb-sys/Cargo.toml beside the dependency itself, because
 # that is where someone reading the FFI will look for it.
-windows-sys = "0.61.2"
+windows-sys = "0.101.0"
 
 # The graphical toolkit. Chosen in ADR-4 on 2026-09-07 after probes, not after
 # reading. Version checked against the registry on the same day.

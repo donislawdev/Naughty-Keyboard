@@ -1,0 +1,266 @@
+# Polish translations of the pack case-folding, made from the program's English.
+#
+# source is the first twelve characters of the SHA-256 of the English each
+# text was made from. When the program says something else, the site build
+# stops and names the new digest, to be written here once the text below has
+# been checked against the new English.
+
+[pack.name]
+source = "185f317bbf51"
+text = "Wielkość liter poza ASCII"
+
+[pack.description]
+source = "06523702cc2d"
+text = "Pary nazw, które jedno porównanie bez wielkości liter uznaje za równe, a inne za różne."
+
+[sharp-s-saved.name]
+source = "7359ad3d07f9"
+text = "Krok 1: zapisz Strasse z niemieckim ostrym s"
+
+[sharp-s-saved.breaks]
+source = "d3ac0ba3bd00"
+text = "Krok 1 testu ostrego s: zapisz rekord albo zarejestruj użytkownika z tą nazwą. Wielkie litery w Pythonie, JavaScripcie, Javie i Ruście zamieniają ją na STRASSE, o literę dłuższe, bo ostre s staje się dwiema literami. Go strings.ToUpper i .NET ToUpperInvariant zostawiają ostre s."
+
+[sharp-s-saved.expect]
+source = "e6469376cb8d"
+text = "Zapisane albo zarejestrowane."
+
+[sharp-s-searched.name]
+source = "eb5e491eb757"
+text = "Krok 2: wyszukaj STRASSE"
+
+[sharp-s-searched.breaks]
+source = "911ea2c7ca34"
+text = "Krok 2: wyszukaj tę nazwę albo zaloguj się nią. Python casefold, JavaScript localeCompare i wielkie litery w Pythonie, JavaScripcie, Javie i Ruście dopasowują nazwę z kroku 1, a Go strings.EqualFold, każde zmierzone porównanie w .NET, Java equalsIgnoreCase oraz lower i ILIKE w PostgreSQL nie."
+
+[sharp-s-searched.expect]
+source = "d45521207378"
+text = "Ta sama odpowiedź, którą dla tej nazwy dałoby sprawdzenie unikalności."
+
+[dotted-i-saved.name]
+source = "a7ceb6fe633c"
+text = "Krok 1: zapisz Izmir z tureckim wielkim I z kropką"
+
+[dotted-i-saved.breaks]
+source = "37197493bb96"
+text = "Krok 1 testu tureckiego I z kropką: zapisz tę nazwę miasta, która zaczyna się wielkim I z kropką. Python lower i casefold zamieniają je na i z łączącą kropką, czyli dwa znaki, a Go strings.ToLower gubi kropkę."
+
+[dotted-i-saved.expect]
+source = "e6469376cb8d"
+text = "Zapisane albo zarejestrowane."
+
+[dotted-i-searched.name]
+source = "39b6b12a877e"
+text = "Krok 2: wyszukaj izmir"
+
+[dotted-i-searched.breaks]
+source = "bf81fe188687"
+text = "Krok 2: wyszukaj tę nazwę małymi literami. Java equalsIgnoreCase, Go strings.ToLower i każde porównanie z turecką lokalizacją dopasowują nazwę z kroku 1, a Python, .NET bez tureckiej kultury, Rust, Go strings.EqualFold i PostgreSQL nie."
+
+[dotted-i-searched.expect]
+source = "b48d2f6ab570"
+text = "Rekord z kroku 1 znaleziony albo nie, tak samo w każdym wyszukiwaniu aplikacji."
+
+[dotless-i-saved.name]
+source = "8d92fbde071b"
+text = "Krok 1: zarejestruj admin z tureckim i bez kropki"
+
+[dotless-i-saved.breaks]
+source = "fc222da1465b"
+text = "Krok 1 testu i bez kropki: zarejestruj tę nazwę użytkownika, admin zapisane tureckim i bez kropki. Wielkimi literami staje się ADMIN w Pythonie, JavaScripcie, Go, Javie i Ruście, a małymi literami zostaje różna od admin."
+
+[dotless-i-saved.expect]
+source = "faf20a6bd990"
+text = "Zarejestrowane jako nowa nazwa albo odrzucone, bo wygląda jak admin."
+
+[dotless-i-searched.name]
+source = "077356e6d0c7"
+text = "Krok 2: wyszukaj ADMIN"
+
+[dotless-i-searched.breaks]
+source = "e0b76ab6cb4b"
+text = "Krok 2: wyszukaj tę nazwę albo zaloguj się nią. Java equalsIgnoreCase i wielkie litery w Pythonie, JavaScripcie, Go, Javie i Ruście traktują ją jak nazwę z kroku 1, a małe litery, casefold, Go strings.EqualFold, .NET OrdinalIgnoreCase i ILIKE w PostgreSQL nie."
+
+[dotless-i-searched.expect]
+source = "c23a5cf141af"
+text = "Znalezione tylko konto, które naprawdę nazywa się ADMIN albo admin."
+
+[kelvin-sign-saved.name]
+source = "bfc120a5ab00"
+text = "Krok 1: zarejestruj Kate ze znakiem kelwina"
+
+[kelvin-sign-saved.breaks]
+source = "847e961f9908"
+text = "Krok 1 testu znaku kelwina: zarejestruj tę nazwę, która zaczyna się znakiem kelwina, osobnym znakiem wyglądającym jak wielkie K. Małe litery zamieniają go na zwykłe k, a wielkie zostawiają bez zmian."
+
+[kelvin-sign-saved.expect]
+source = "e6469376cb8d"
+text = "Zapisane albo zarejestrowane."
+
+[kelvin-sign-searched.name]
+source = "ea24e85142a4"
+text = "Krok 2: wyszukaj kate"
+
+[kelvin-sign-searched.breaks]
+source = "fa26b4d4f2d5"
+text = "Krok 2: wyszukaj tę nazwę albo zaloguj się nią. Każde porównanie małymi literami i Go strings.EqualFold dopasowują nazwę z kroku 1, a .NET OrdinalIgnoreCase, każde porównanie wielkimi literami i PostgreSQL z kolacją C nie."
+
+[kelvin-sign-searched.expect]
+source = "d45521207378"
+text = "Ta sama odpowiedź, którą dla tej nazwy dałoby sprawdzenie unikalności."
+
+[long-s-saved.name]
+source = "b7643ccde2ee"
+text = "Krok 1: zapisz sam z długim s"
+
+[long-s-saved.breaks]
+source = "e87e24b4b57d"
+text = "Krok 1 testu długiego s: zapisz tę nazwę, która zaczyna się długim s z dawnego druku niemieckiego i angielskiego. Wielkie litery zamieniają je na zwykłe S, a małe zostawiają bez zmian."
+
+[long-s-saved.expect]
+source = "e6469376cb8d"
+text = "Zapisane albo zarejestrowane."
+
+[long-s-searched.name]
+source = "e082580e3b53"
+text = "Krok 2: wyszukaj SAM"
+
+[long-s-searched.breaks]
+source = "58c0f969f518"
+text = "Krok 2: wyszukaj tę nazwę. Wielkie litery, casefold, Go strings.EqualFold i Java equalsIgnoreCase dopasowują nazwę z kroku 1, a małe litery, .NET OrdinalIgnoreCase, ILIKE w PostgreSQL i kolacja ICU ignorująca wielkość liter nie."
+
+[long-s-searched.expect]
+source = "d45521207378"
+text = "Ta sama odpowiedź, którą dla tej nazwy dałoby sprawdzenie unikalności."
+
+[fi-ligature-saved.name]
+source = "42278a07b691"
+text = "Krok 1: zapisz fiona z ligaturą fi"
+
+[fi-ligature-saved.breaks]
+source = "f34bd7f46a68"
+text = "Krok 1 testu ligatury: zapisz tę nazwę, która zaczyna się ligaturą fi, jednym znakiem, który tekst skopiowany z PDF często niesie zamiast liter f oraz i. Wielkie litery zamieniają ją na FI, więc nazwa robi się o literę dłuższa."
+
+[fi-ligature-saved.expect]
+source = "e6469376cb8d"
+text = "Zapisane albo zarejestrowane."
+
+[fi-ligature-searched.name]
+source = "a73938ff9a6a"
+text = "Krok 2: wyszukaj FIONA"
+
+[fi-ligature-searched.breaks]
+source = "6bd5ba73902f"
+text = "Krok 2: wyszukaj tę nazwę. Wielkie litery w Pythonie, JavaScripcie, Javie i Ruście, casefold, JavaScript localeCompare i kolacja ICU w PostgreSQL ignorująca wielkość liter dopasowują nazwę z kroku 1, a małe litery, Go strings.EqualFold, .NET OrdinalIgnoreCase, Java equalsIgnoreCase i ILIKE nie."
+
+[fi-ligature-searched.expect]
+source = "d45521207378"
+text = "Ta sama odpowiedź, którą dla tej nazwy dałoby sprawdzenie unikalności."
+
+[final-sigma-saved.name]
+source = "882ab533a24d"
+text = "Krok 1: zapisz greckie słowo „droga” wielkimi literami"
+
+[final-sigma-saved.breaks]
+source = "26dc3ca3c818"
+text = "Krok 1 testu greckiej sigmy: zapisz to słowo wielkimi literami. Greka ma dwie małe sigmy, a słowo kończy się sigmą końcową. Małe litery w Pythonie, JavaScripcie, Javie i Ruście wybierają sigmę końcową, a Go strings.ToLower i .NET ToLowerInvariant wstawiają zwykłą."
+
+[final-sigma-saved.expect]
+source = "e6469376cb8d"
+text = "Zapisane albo zarejestrowane."
+
+[final-sigma-searched.name]
+source = "c4d87723c057"
+text = "Krok 2: wyszukaj to samo słowo małymi literami"
+
+[final-sigma-searched.breaks]
+source = "0839a1096394"
+text = "Krok 2: wyszukaj słowo z kroku 1 małymi literami, z sigmą końcową na końcu. Wyszukiwanie, które porównuje nazwy zamienione na małe litery przez Go strings.ToLower albo .NET ToLowerInvariant, go nie znajduje, podobnie jak PostgreSQL z kolacją C."
+
+[final-sigma-searched.expect]
+source = "491a1f17e927"
+text = "Rekord z kroku 1 znaleziony."
+
+[sharp-s.name]
+source = "d4ebbed49600"
+text = "Strasse z ostrym s i STRASSE"
+
+[sharp-s.breaks]
+source = "5bd7ed16c9af"
+text = "Krok 3: porównaj odpowiedzi. Jeśli wyszukiwanie znajduje rekord z kroku 1, a nowa rejestracja z nazwą STRASSE i tak przechodzi, albo odwrotnie, dwie części aplikacji porównują nazwy inaczej i dwa konta mogą mieć jedną nazwę."
+
+[sharp-s.expect]
+source = "b5cc85e66e6a"
+text = "Rejestracja, logowanie i wyszukiwanie zgadzają się co do tego, czy obie nazwy są tą samą nazwą."
+
+[dotted-i.name]
+source = "076128b156b1"
+text = "Izmir z wielkim I z kropką i izmir"
+
+[dotted-i.breaks]
+source = "7f3da0e376d7"
+text = "Krok 3: porównaj odpowiedzi. Turecka klawiatura ma wielkie I z kropką, więc wyszukiwanie, które tu nie znajduje rekordu, nie znajduje prawdziwych tureckich nazw, a logowanie, które tu dopasowuje, gdy rejestracja nie, pozwala dwóm kontom mieć jedną nazwę."
+
+[dotted-i.expect]
+source = "b5cc85e66e6a"
+text = "Rejestracja, logowanie i wyszukiwanie zgadzają się co do tego, czy obie nazwy są tą samą nazwą."
+
+[dotless-i.name]
+source = "8c09c008dbdd"
+text = "admin z i bez kropki i ADMIN"
+
+[dotless-i.breaks]
+source = "0354cd614d3f"
+text = "Krok 3: porównaj odpowiedzi. Sprawdzenie nazw zastrzeżonych albo zajętych, które używa małych liter, przepuszcza nazwę z kroku 1 jako nową, a późniejsze porównanie wielkimi literami, na przykład Java equalsIgnoreCase, traktuje ją jak admin."
+
+[dotless-i.expect]
+source = "b5cc85e66e6a"
+text = "Rejestracja, logowanie i wyszukiwanie zgadzają się co do tego, czy obie nazwy są tą samą nazwą."
+
+[kelvin-sign.name]
+source = "a0b3b1e9d4e5"
+text = "Kate ze znakiem kelwina i kate"
+
+[kelvin-sign.breaks]
+source = "e4fc4f135d95"
+text = "Krok 3: porównaj odpowiedzi. .NET OrdinalIgnoreCase uznaje obie nazwy za różne, a baza danych albo usługa, która przed porównaniem zamienia nazwy na małe litery, za takie same, więc interfejs w C# i jego baza mogą się nie zgadzać co do jednego konta."
+
+[kelvin-sign.expect]
+source = "b5cc85e66e6a"
+text = "Rejestracja, logowanie i wyszukiwanie zgadzają się co do tego, czy obie nazwy są tą samą nazwą."
+
+[long-s.name]
+source = "0a46280493c1"
+text = "sam z długim s i SAM"
+
+[long-s.breaks]
+source = "2f7950aacdcc"
+text = "Krok 3: porównaj odpowiedzi. W .NET ToUpperInvariant uznaje obie nazwy za takie same, a OrdinalIgnoreCase za różne, więc już dwa sprawdzenia w jednej aplikacji C# mogą się nie zgadzać."
+
+[long-s.expect]
+source = "b5cc85e66e6a"
+text = "Rejestracja, logowanie i wyszukiwanie zgadzają się co do tego, czy obie nazwy są tą samą nazwą."
+
+[fi-ligature.name]
+source = "6a9fce6e3850"
+text = "fiona z ligaturą fi i FIONA"
+
+[fi-ligature.breaks]
+source = "5d5123407b19"
+text = "Krok 3: porównaj odpowiedzi. Nazwę wklejoną z PDF z ligaturą jedne wyszukiwania znajdują, a inne nie, a pole z limitem długości może ją odrzucić tylko wielkimi literami."
+
+[fi-ligature.expect]
+source = "b5cc85e66e6a"
+text = "Rejestracja, logowanie i wyszukiwanie zgadzają się co do tego, czy obie nazwy są tą samą nazwą."
+
+[final-sigma.name]
+source = "fed088642a76"
+text = "Greckie słowo „droga” wielkimi i małymi literami"
+
+[final-sigma.breaks]
+source = "86849944de1b"
+text = "Krok 3: porównaj odpowiedzi. Nazwa zapisana małymi literami przez jedną usługę i wyszukiwana małymi literami przez drugą nie zostaje znaleziona, gdy jedna z nich jest napisana w Go albo .NET, a druga w Pythonie, JavaScripcie, Javie albo Ruście."
+
+[final-sigma.expect]
+source = "b5cc85e66e6a"
+text = "Rejestracja, logowanie i wyszukiwanie zgadzają się co do tego, czy obie nazwy są tą samą nazwą."

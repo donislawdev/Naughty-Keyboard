@@ -1,0 +1,182 @@
+# Polish translations of the pack usernames, made from the program's English.
+#
+# source is the first twelve characters of the SHA-256 of the English each
+# text was made from. When the program says something else, the site build
+# stops and names the new digest, to be written here once the text below has
+# been checked against the new English.
+
+[pack.name]
+source = "ffb0cb0e6c30"
+text = "Nazwy użytkowników"
+
+[pack.description]
+source = "104be8baf0fc"
+text = "Nazwy użytkowników, które zajmują trasę, rolę albo subdomenę albo udają innego użytkownika."
+
+[reserved-admin.name]
+source = "8c6976e5b541"
+text = "admin"
+
+[reserved-admin.breaks]
+source = "732854f9f447"
+text = "Użytkownik zarejestrowany jako admin wygląda na obsługę w komentarzach, wiadomościach i czatach pomocy, a serwis pokazujący profile pod /admin albo /users/admin oddaje ten adres obcemu. Python idna i email-validator, parser URL w Node i validator.isEmail przyjmują ją bez zastrzeżeń, więc zatrzyma ją tylko lista nazw zastrzeżonych prowadzona przez aplikację."
+
+[reserved-admin.expect]
+source = "73bae7f008a9"
+text = "Odrzucona jako nazwa zastrzeżona, z komunikatem, który to mówi."
+
+[capital-admin.name]
+source = "5026585a1727"
+text = "Admin wielką literą"
+
+[capital-admin.breaks]
+source = "79b9263ebaba"
+text = "Sprawdzenie nazw zastrzeżonych, które porównuje dokładny tekst, przepuszcza ją obok admin. Na Windows folder użytkownika o nazwie Admin jest folderem admin, a parser URL w Node zamienia Admin.example.com na admin.example.com."
+
+[capital-admin.expect]
+source = "8cd87815be72"
+text = "Odrzucona jako nazwa zastrzeżona, tak samo jak admin."
+
+[cyrillic-admin.name]
+source = "c8c1cd785f81"
+text = "admin z cyrylickim a"
+
+[cyrillic-admin.breaks]
+source = "38e3c464f541"
+text = "Wygląda dokładnie jak admin, ale pierwsza litera jest cyrylicka, więc sprawdzenie z listą nazw zastrzeżonych ją przepuszcza. Jej szkielet z Unicode UTS 39 to szkielet admin, jako subdomena staje się xn--dmin-43d, a email-validator przyjmuje ją w adresie."
+
+[cyrillic-admin.expect]
+source = "c3cbab391787"
+text = "Odrzucona jako myląco podobna do admin albo jako nazwa, która miesza pisma."
+
+[admin-zero-width.name]
+source = "db0ddcab238b"
+text = "admin ze spacją zerowej szerokości na końcu"
+
+[admin-zero-width.breaks]
+source = "0241443ce985"
+text = "Wyświetla się jako admin, z niewidocznym znakiem na końcu, który normalizacja NFKC zostawia, więc nawet sprawdzenie, które najpierw normalizuje, widzi nową nazwę. Parser URL w Node usuwa ten znak i zamienia subdomenę na admin.example.com, a Python idna i email-validator ją odrzucają. Szkielet UTS 39 usuwa znak i pasuje do admin."
+
+[admin-zero-width.expect]
+source = "b9be0d556d67"
+text = "Odrzucona, z komunikatem, który nazywa niewidoczny znak."
+
+[api.name]
+source = "14c2529eb449"
+text = "api"
+
+[api.breaks]
+source = "116711679a48"
+text = "Serwis pokazujący profile w korzeniu, jak example.com/api, daje użytkownikowi adres własnego API, a subdomena dla każdego użytkownika daje mu api.example.com. Python idna i email-validator, parser URL w Node i validator.isEmail przyjmują ją bez zastrzeżeń, więc zatrzyma ją tylko lista nazw zastrzeżonych prowadzona przez aplikację."
+
+[api.expect]
+source = "73bae7f008a9"
+text = "Odrzucona jako nazwa zastrzeżona, z komunikatem, który to mówi."
+
+[me.name]
+source = "2744ccd10c75"
+text = "me"
+
+[me.breaks]
+source = "bfe7185806ad"
+text = "Wiele API używa /me dla zalogowanego użytkownika, a Microsoft Graph opisuje /me jako to samo co /users/ z identyfikatorem osoby zalogowanej. W aplikacji, która tak kieruje /users/me, nikt nie otworzy profilu użytkownika o nazwie me."
+
+[me.expect]
+source = "73bae7f008a9"
+text = "Odrzucona jako nazwa zastrzeżona, z komunikatem, który to mówi."
+
+[new.name]
+source = "11507a0e2f5e"
+text = "new"
+
+[new.breaks]
+source = "8636686d2bed"
+text = "Trasy zasobów w Rails stawiają /users/new, formularz nowego użytkownika, przed /users/:id, a przewodnik Rails mówi, że trasy są dopasowywane w kolejności zapisu. W serwisie, który szuka profili po nazwie, użytkownik o nazwie new dostaje formularz rejestracji zamiast strony profilu."
+
+[new.expect]
+source = "538db74bccd9"
+text = "Odrzucona jako nazwa zastrzeżona albo profil dostępny pod własnym adresem."
+
+[undefined.name]
+source = "eb045d78d273"
+text = "undefined"
+
+[undefined.breaks]
+source = "73650a7f7840"
+text = "JavaScript pisze undefined, gdy kod wstawia brakującą wartość do tekstu, więc interfejs z takim błędem prosi o /users/undefined albo zapisuje undefined jako nazwę. Konto naprawdę nazwane undefined dostaje wtedy te żądania, a jego dane pokazują się tam, gdzie nie miało być żadnego użytkownika."
+
+[undefined.expect]
+source = "73bae7f008a9"
+text = "Odrzucona jako nazwa zastrzeżona, z komunikatem, który to mówi."
+
+[digits-only.name]
+source = "4787524822e3"
+text = "Nazwa z samych cyfr"
+
+[digits-only.breaks]
+source = "eaf1cfe26a8a"
+text = "Aplikacja, która w tym samym miejscu przyjmuje identyfikator albo nazwę, jak /users/12345, najpierw znajduje konto o identyfikatorze 12345, więc do użytkownika o nazwie 12345 nie da się dotrzeć albo w jego miejscu otwiera się inne konto."
+
+[digits-only.expect]
+source = "edb42490f794"
+text = "Przyjęta i dostępna jako nazwa albo odrzucona z regułą, że nazwa potrzebuje litery."
+
+[single-letter.name]
+source = "5949ce80c62c"
+text = "Nazwa z jednej litery"
+
+[single-letter.breaks]
+source = "00873ee2927b"
+text = "Najkrótsza możliwa nazwa, do sprawdzenia długości minimalnej: reguła pokazana w formularzu, inna reguła na serwerze i wyszukiwanie, które pomija słowa z jednej litery, mogą dać każde inną odpowiedź."
+
+[single-letter.expect]
+source = "f19c8673c904"
+text = "Przyjęta albo odrzucona z podaną długością minimalną, tak samo w formularzu i na serwerze."
+
+[trailing-dot.name]
+source = "9c7595425e66"
+text = "Nazwa zakończona kropką"
+
+[trailing-dot.breaks]
+source = "52a5076322a2"
+text = "Na Windows folder nazwany od tego użytkownika staje się folderem jan, folderem innego użytkownika. W adresie e-mail stawia kropkę przed znakiem @, co email-validator i validator.isEmail odrzucają, a jako subdomena daje jan..example.com, które Python idna odrzuca, a parser URL w Node przyjmuje."
+
+[trailing-dot.expect]
+source = "48c0f01da6a7"
+text = "Odrzucona albo przyjęta i trzymana osobno od jan wszędzie, gdzie jest używana."
+
+[trailing-hyphen.name]
+source = "8df139c6cfe1"
+text = "Nazwa zakończona łącznikiem"
+
+[trailing-hyphen.breaks]
+source = "b5f6497a61c2"
+text = "Część nazwy hosta nie może kończyć się łącznikiem, więc subdomena dla każdego użytkownika nie może jej użyć: Python idna odrzuca jan-.example.com, a parser URL w Node je przyjmuje, więc sprawdzenie i serwer się nie zgadzają. Jako adres e-mail przechodzi przez email-validator i validator.isEmail."
+
+[trailing-hyphen.expect]
+source = "5f601edf3f69"
+text = "Odrzucona z komunikatem albo przyjęta tylko tam, gdzie nazwa nigdy nie staje się nazwą hosta."
+
+[www.name]
+source = "7c2ecd07f155"
+text = "www"
+
+[www.breaks]
+source = "691b16acbea4"
+text = "W serwisie, który daje każdemu użytkownikowi subdomenę, użytkownik o nazwie www dostaje www.example.com, adres samego serwisu. Python idna i email-validator, parser URL w Node i validator.isEmail przyjmują ją bez zastrzeżeń, więc zatrzyma ją tylko lista nazw zastrzeżonych prowadzona przez aplikację."
+
+[www.expect]
+source = "73bae7f008a9"
+text = "Odrzucona jako nazwa zastrzeżona, z komunikatem, który to mówi."
+
+[favicon.name]
+source = "41447798d348"
+text = "favicon.ico"
+
+[favicon.breaks]
+source = "555e204d89d0"
+text = "Przeglądarki mogą prosić o /favicon.ico na każdej stronie, która nie wskazuje swojej ikony, bo standard HTML na to pozwala. W serwisie pokazującym profile w korzeniu to żądanie otwiera profil użytkownika o nazwie favicon.ico albo użytkownik dostaje ikonę serwisu zamiast strony profilu."
+
+[favicon.expect]
+source = "73bae7f008a9"
+text = "Odrzucona jako nazwa zastrzeżona, z komunikatem, który to mówi."

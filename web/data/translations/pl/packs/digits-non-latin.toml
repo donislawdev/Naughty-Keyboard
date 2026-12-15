@@ -1,0 +1,146 @@
+# Polish translations of the pack digits-non-latin, made from the program's English.
+#
+# source is the first twelve characters of the SHA-256 of the English each
+# text was made from. When the program says something else, the site build
+# stops and names the new digest, to be written here once the text below has
+# been checked against the new English.
+
+[pack.name]
+source = "62fd76473e5e"
+text = "Cyfry z innych pism"
+
+[pack.description]
+source = "4ba9bb85df89"
+text = "Cyfry z innych pism, które przechodzą sprawdzenie cyfr, a potem psują kod czytający liczbę."
+
+[arabic-indic.name]
+source = "8809c088de40"
+text = "42 cyframi arabsko-indyjskimi"
+
+[arabic-indic.breaks]
+source = "3ace04233cc7"
+text = "Cyfry pisma arabskiego. Sprawdzenie cyfr wyrażeniem regularnym przepuszcza je w Pythonie, .NET i Ruście oraz w Javie z klasami Unicode. Kod, który potem czyta liczbę, mówi co innego: Python int i Java Integer.parseInt odczytują 42, a .NET int.TryParse, Go strconv.Atoi, JavaScript Number, Rust parse i rzutowanie w PostgreSQL je odrzucają."
+
+[arabic-indic.expect]
+source = "ea991da20f97"
+text = "Odczytane jako 42 albo odrzucone z komunikatem, który prosi o cyfry od 0 do 9."
+
+[persian.name]
+source = "42c4fccc8504"
+text = "42 cyframi perskimi"
+
+[persian.breaks]
+source = "85b182cde7c4"
+text = "Perski i urdu mają własne cyfry, osobne znaki niż cyfry arabskie. Każda zmierzona biblioteka traktuje je jak cyfry arabskie, więc formularz, który zamienia tylko cyfry arabskie, i tak tu zawodzi."
+
+[persian.expect]
+source = "ea991da20f97"
+text = "Odczytane jako 42 albo odrzucone z komunikatem, który prosi o cyfry od 0 do 9."
+
+[devanagari.name]
+source = "0dd98037c9f1"
+text = "42 cyframi dewanagari"
+
+[devanagari.breaks]
+source = "5af8dc66f349"
+text = "Cyfry hindi, marathi i nepalskiego. Przechodzą te same sprawdzenia cyfr co cyfry arabskie i tak samo dzielą parsery: Python i Java odczytują 42, a .NET, Go, JavaScript, Rust i PostgreSQL je odrzucają."
+
+[devanagari.expect]
+source = "ea991da20f97"
+text = "Odczytane jako 42 albo odrzucone z komunikatem, który prosi o cyfry od 0 do 9."
+
+[thai.name]
+source = "e7258feee829"
+text = "42 cyframi tajskimi"
+
+[thai.breaks]
+source = "9d95a38c0e65"
+text = "Cyfry tajskie. Sprawdzenie cyfr wyrażeniem regularnym przepuszcza je w Pythonie, .NET i Ruście, a ze zmierzonych parserów tylko Python int i Java Integer.parseInt zamieniają je na 42."
+
+[thai.expect]
+source = "ea991da20f97"
+text = "Odczytane jako 42 albo odrzucone z komunikatem, który prosi o cyfry od 0 do 9."
+
+[full-width.name]
+source = "c06b2d244e8e"
+text = "42 cyframi pełnej szerokości"
+
+[full-width.breaks]
+source = "ca639fdd7fe6"
+text = "Cyfry, które japońska albo chińska metoda wprowadzania pisze w trybie pełnej szerokości. Sprawdzenie cyfr przepuszcza je w Pythonie, .NET i Ruście, Python int i Java Integer.parseInt odczytują 42, a parsery .NET, Go, JavaScriptu, Rusta i PostgreSQL je odrzucają."
+
+[full-width.expect]
+source = "ea991da20f97"
+text = "Odczytane jako 42 albo odrzucone z komunikatem, który prosi o cyfry od 0 do 9."
+
+[math-bold.name]
+source = "56e8fa74d06d"
+text = "42 pogrubionymi cyframi matematycznymi"
+
+[math-bold.breaks]
+source = "f6a8ce8f0bb3"
+text = "Pogrubione cyfry z alfabetów matematycznych, które strony do ozdabiania tekstu wstawiają do profili w mediach społecznościowych. Każda zajmuje dwie jednostki UTF-16, więc .NET nie widzi w nich cyfry wcale, a Java Integer.parseInt je odrzuca, choć Java z klasami Unicode uznaje je za cyfry, a Python int odczytuje 42."
+
+[math-bold.expect]
+source = "ea991da20f97"
+text = "Odczytane jako 42 albo odrzucone z komunikatem, który prosi o cyfry od 0 do 9."
+
+[mixed-latin-arabic.name]
+source = "ab4a7460a5eb"
+text = "Łacińska 4 i arabsko-indyjska 2"
+
+[mixed-latin-arabic.breaks]
+source = "6ea5badb770a"
+text = "Po jednej cyfrze z każdego pisma, jak przy zmianie układu klawiatury w środku liczby. JavaScript parseInt i parseFloat zatrzymują się na drugiej cyfrze i bez błędu zwracają 4, a Python int i Java Integer.parseInt odczytują 42."
+
+[mixed-latin-arabic.expect]
+source = "34edc1bbd22f"
+text = "Odczytane jako 42 albo odrzucone z komunikatem. Nigdy zapisane jako 4."
+
+[superscript-two.name]
+source = "51ae7ac9f31d"
+text = "4 z indeksem górnym dwa"
+
+[superscript-two.breaks]
+source = "4904f4d02542"
+text = "Indeks górny dwa, który ma własny klawisz na francuskiej klawiaturze. Python str.isdigit mówi, że to cyfra, a int rzuca potem błąd, więc sprawdzenie napisane przez isdigit przepuszcza wartość, która pada w następnym wierszu. Rust char::is_numeric też ją przyjmuje, a JavaScript parseInt zwraca 4."
+
+[superscript-two.expect]
+source = "e811ea43aee8"
+text = "Odrzucone z komunikatem, nie stroną błędu."
+
+[arabic-decimal.name]
+source = "d1c97a9cd661"
+text = "4,5 z arabskim separatorem dziesiętnym"
+
+[arabic-decimal.breaks]
+source = "3dcb57db3042"
+text = "Cztery i pół zapisane po arabsku, z arabskim separatorem dziesiętnym zamiast kropki. Żaden zmierzony parser tego nie odczytuje, nawet Python i Java, które czytają cyfry arabskie w liczbach całkowitych, więc formularz przyjmujący cyfry arabskie i tak zawodzi przy pierwszym ułamku."
+
+[arabic-decimal.expect]
+source = "a6d5d7908462"
+text = "Odczytane jako 4,5 albo odrzucone z komunikatem, który pokazuje oczekiwany zapis."
+
+[roman-twelve.name]
+source = "07d0fa2439ac"
+text = "Rzymska dwunastka jako jeden znak"
+
+[roman-twelve.breaks]
+source = "647b777e9d62"
+text = "Dwanaście jako jeden znak liczby rzymskiej. Rust char::is_numeric go przyjmuje, bo Unicode nadaje mu wartość liczbową, a parse potem go odrzuca. Każde inne zmierzone sprawdzenie go odrzuca, więc ta wartość sprawdza, czy odmowa jest komunikatem, a nie stroną błędu."
+
+[roman-twelve.expect]
+source = "e811ea43aee8"
+text = "Odrzucone z komunikatem, nie stroną błędu."
+
+[circled-four.name]
+source = "c393eb274175"
+text = "Czwórka w kółku"
+
+[circled-four.breaks]
+source = "0db9a5265344"
+text = "Czwórka w kółku z list numerowanych. Python str.isdigit i Rust char::is_numeric uznają ją za cyfrę, a int i parse potem na niej padają, co zamienia sprawdzone pole w stronę błędu."
+
+[circled-four.expect]
+source = "e811ea43aee8"
+text = "Odrzucone z komunikatem, nie stroną błędu."

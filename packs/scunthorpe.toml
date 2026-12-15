@@ -1,0 +1,118 @@
+format = 1
+
+[pack]
+id          = "scunthorpe"
+name        = "Profanity filter false alarms"
+description = "Real place names, surnames and words that a profanity filter blocks for a few letters inside."
+version     = "1.0"
+updated     = 2026-12-15
+license     = "CC-BY-4.0"
+authors     = ["Naughty Keyboard"]
+language    = "en"
+tags        = ["profanity-filter", "content-filter", "moderation", "names", "places"]
+fields      = ["name", "text", "address"]
+risk        = "normal"
+
+[[values]]
+id     = "scunthorpe"
+name   = "Scunthorpe, a town in England"
+value  = "Scunthorpe"
+breaks = "A town in North Lincolnshire that gave this problem its name, because four letters inside it spell a word on every list. A filter that looks for listed words inside other words, as with the LDNOOBW word list or the list of bad-words checked that way, blocks it, while bad-words, leo-profanity and better_profanity for Python, which match whole words, and the obscenity library let it through."
+expect = "Accepted as typed, with no warning and no letters replaced with stars."
+since  = "1.0"
+
+[[values]]
+id     = "penistone"
+name   = "Penistone, a town in England"
+value  = "Penistone"
+breaks = "A market town in South Yorkshire. A filter that looks for listed words inside other words, as with the LDNOOBW word list or the list of bad-words checked that way, blocks it, and so does the obscenity library, while bad-words, leo-profanity and better_profanity for Python, which match whole words, let it through."
+expect = "Accepted as typed, with no warning and no letters replaced with stars."
+since  = "1.0"
+
+[[values]]
+id     = "clitheroe"
+name   = "Clitheroe, a town in England"
+value  = "Clitheroe"
+breaks = "A market town in Lancashire. A filter that looks for listed words inside other words, as with the LDNOOBW word list or the list of bad-words checked that way, blocks it for its first four letters, while bad-words, leo-profanity and better_profanity for Python, which match whole words, let it through."
+expect = "Accepted as typed, with no warning and no letters replaced with stars."
+since  = "1.0"
+
+[[values]]
+id     = "middlesex"
+name   = "Middlesex, a county in England"
+value  = "Middlesex"
+breaks = "A historic county of England whose name lives on in a university and a cricket club. A filter that looks for listed words inside other words, as with the LDNOOBW word list or the list of bad-words checked that way, blocks it for its last three letters, while bad-words, leo-profanity and better_profanity for Python, which match whole words, and the obscenity library let it through."
+expect = "Accepted as typed, with no warning and no letters replaced with stars."
+since  = "1.0"
+
+[[values]]
+id     = "shitterton"
+name   = "Shitterton, a village in England"
+value  = "Shitterton"
+breaks = "A hamlet in Dorset. A filter that looks for listed words inside other words, as with the LDNOOBW word list or the list of bad-words checked that way, blocks it, and so does the obscenity library, while bad-words, leo-profanity and better_profanity for Python, which match whole words, let it through, so the people who live there cannot always type their own address."
+expect = "Accepted as typed, with no warning and no letters replaced with stars."
+since  = "1.0"
+
+[[values]]
+id     = "cockburn"
+name   = "Cockburn, a Scottish surname"
+value  = "Cockburn"
+breaks = "A Scottish surname, said Coburn. A filter that looks for listed words inside other words, as with the LDNOOBW word list or the list of bad-words checked that way, blocks it, while bad-words, leo-profanity and better_profanity for Python, which match whole words, and the obscenity library let it through, so a sign-up form with a check inside words refuses a real name."
+expect = "Accepted as typed, with no warning and no letters replaced with stars."
+since  = "1.0"
+
+[[values]]
+id     = "dickinson"
+name   = "Dickinson, a surname"
+value  = "Dickinson"
+breaks = "A common surname, as in the poet Emily Dickinson. A filter that looks for listed words inside other words, as with the LDNOOBW word list or the list of bad-words checked that way, blocks it, and so does the obscenity library, while bad-words, leo-profanity and better_profanity for Python, which match whole words, let it through."
+expect = "Accepted as typed, with no warning and no letters replaced with stars."
+since  = "1.0"
+
+[[values]]
+id     = "hancock"
+name   = "Hancock, a surname"
+value  = "Hancock"
+breaks = "A common surname, as in John Hancock, whose name in the USA also means a signature. A filter that looks for listed words inside other words, as with the LDNOOBW word list or the list of bad-words checked that way, blocks it for its last four letters, while bad-words, leo-profanity and better_profanity for Python, which match whole words, and the obscenity library let it through."
+expect = "Accepted as typed, with no warning and no letters replaced with stars."
+since  = "1.0"
+
+[[values]]
+id     = "arsenal"
+name   = "Arsenal, a football club"
+value  = "Arsenal"
+breaks = "An English football club and an ordinary word. Of the filters measured, only the list of bad-words checked inside other words blocks it, because that list holds a British word made of its first four letters, so a filter built from that list refuses the fans of the club."
+expect = "Accepted as typed, with no warning and no letters replaced with stars."
+since  = "1.0"
+
+[[values]]
+id     = "massachusetts"
+name   = "Massachusetts, a state of the USA"
+value  = "Massachusetts"
+breaks = "A state of the USA with a three-letter word in its second to fourth letters. A filter that looks for listed words inside other words, as with the LDNOOBW word list or the list of bad-words checked that way, blocks it, so an address form with that check refuses a whole state, while bad-words, leo-profanity and better_profanity for Python, which match whole words, and the obscenity library let it through."
+expect = "Accepted as typed, with no warning and no letters replaced with stars."
+since  = "1.0"
+
+[[values]]
+id     = "therapist"
+name   = "therapist, a job title"
+value  = "therapist"
+breaks = "A job title with a word for a criminal in its last six letters. Checked inside other words, the LDNOOBW word list blocks it. leo-profanity, better_profanity for Python and the obscenity library have that word too, but match whole words and let it through, and the list of bad-words does not have it."
+expect = "Accepted as typed, with no warning and no letters replaced with stars."
+since  = "1.0"
+
+[[values]]
+id     = "moby-dick"
+name   = "Moby-Dick, a novel"
+value  = "Moby-Dick"
+breaks = "The title of the novel by Herman Melville. The hyphen makes its second half a whole word, so matching whole words does not help: better_profanity for Python, bad-words and the obscenity library block it, and of the libraries measured only leo-profanity lets it through."
+expect = "Accepted as typed, with no warning and no letters replaced with stars."
+since  = "1.0"
+
+[[values]]
+id     = "dupatta"
+name   = "dupatta, a South Asian scarf"
+value  = "dupatta"
+breaks = "A long scarf worn in South Asia and sold under this name in online shops. Its first four letters are a mild Polish swear word, so a filter that checks the Polish LDNOOBW list inside other words blocks it, and so does the list of bad-words checked that way, which holds the same Polish word."
+expect = "Accepted as typed, with no warning and no letters replaced with stars."
+since  = "1.0"

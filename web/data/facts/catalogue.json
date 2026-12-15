@@ -1,6 +1,6 @@
 {
-  "pack_count": 22,
-  "value_count": 280,
+  "pack_count": 30,
+  "value_count": 384,
   "packs": [
     {
       "id": "whitespace",
@@ -9779,6 +9779,3868 @@
           "since": "1.0"
         }
       ]
+    },
+    {
+      "id": "digits-non-latin",
+      "name": "Digits from other scripts",
+      "description": "Digits from other scripts that pass a check for digits and then break the code that reads the number.",
+      "version": "1.0",
+      "updated": "2026-12-15",
+      "license": "CC-BY-4.0",
+      "language": "en",
+      "fields": [
+        "number",
+        "integer",
+        "text"
+      ],
+      "tags": [
+        "number",
+        "digits",
+        "unicode",
+        "parsing",
+        "validation"
+      ],
+      "value_count": 11,
+      "values": [
+        {
+          "id": "arabic-indic",
+          "ref": "digits-non-latin/arabic-indic",
+          "name": "42 in Arabic-Indic digits",
+          "escaped": "\u0664\u0662",
+          "breaks": "The digits of Arabic. A digit check by regular expression accepts them in Python, .NET and Rust, and in Java with Unicode classes. The code that reads the number then disagrees: Python int and Java Integer.parseInt read 42, while .NET int.TryParse, Go strconv.Atoi, JavaScript Number, Rust parse and a PostgreSQL cast refuse them.",
+          "expect": "Read as 42, or refused with a message that asks for the digits 0 to 9.",
+          "fields": [
+            "number",
+            "integer",
+            "text"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "\u0664\u0662",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 2,
+            "code_points": 2,
+            "bytes": 4,
+            "utf16_units": 2
+          }
+        },
+        {
+          "id": "persian",
+          "ref": "digits-non-latin/persian",
+          "name": "42 in Persian digits",
+          "escaped": "\u06f4\u06f2",
+          "breaks": "Persian and Urdu have their own digits, separate characters from the Arabic ones. Every library measured treats them like the Arabic digits, so a form that converts only the Arabic digits still fails here.",
+          "expect": "Read as 42, or refused with a message that asks for the digits 0 to 9.",
+          "fields": [
+            "number",
+            "integer",
+            "text"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "\u06f4\u06f2",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 2,
+            "code_points": 2,
+            "bytes": 4,
+            "utf16_units": 2
+          }
+        },
+        {
+          "id": "devanagari",
+          "ref": "digits-non-latin/devanagari",
+          "name": "42 in Devanagari digits",
+          "escaped": "\u096a\u0968",
+          "breaks": "The digits of Hindi, Marathi and Nepali. They pass the same digit checks as the Arabic digits and split the same parsers: Python and Java read 42, while .NET, Go, JavaScript, Rust and PostgreSQL refuse them.",
+          "expect": "Read as 42, or refused with a message that asks for the digits 0 to 9.",
+          "fields": [
+            "number",
+            "integer",
+            "text"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "\u096a\u0968",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 2,
+            "code_points": 2,
+            "bytes": 6,
+            "utf16_units": 2
+          }
+        },
+        {
+          "id": "thai",
+          "ref": "digits-non-latin/thai",
+          "name": "42 in Thai digits",
+          "escaped": "\u0e54\u0e52",
+          "breaks": "Thai digits. A digit check by regular expression accepts them in Python, .NET and Rust, and of the parsers measured only Python int and Java Integer.parseInt turn them into 42.",
+          "expect": "Read as 42, or refused with a message that asks for the digits 0 to 9.",
+          "fields": [
+            "number",
+            "integer",
+            "text"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "\u0e54\u0e52",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 2,
+            "code_points": 2,
+            "bytes": 6,
+            "utf16_units": 2
+          }
+        },
+        {
+          "id": "full-width",
+          "ref": "digits-non-latin/full-width",
+          "name": "42 in full-width digits",
+          "escaped": "\uff14\uff12",
+          "breaks": "The digits a Japanese or Chinese input method types in full-width mode. The digit check accepts them in Python, .NET and Rust, Python int and Java Integer.parseInt read 42, and the parsers of .NET, Go, JavaScript, Rust and PostgreSQL refuse them.",
+          "expect": "Read as 42, or refused with a message that asks for the digits 0 to 9.",
+          "fields": [
+            "number",
+            "integer",
+            "text"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "\uff14\uff12",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 2,
+            "code_points": 2,
+            "bytes": 6,
+            "utf16_units": 2
+          }
+        },
+        {
+          "id": "math-bold",
+          "ref": "digits-non-latin/math-bold",
+          "name": "42 in mathematical bold digits",
+          "escaped": "\ud835\udfd2\ud835\udfd0",
+          "breaks": "Bold digits from the mathematical alphabets, which text styling sites produce for social media profiles. Each one takes two UTF-16 units, so .NET sees no digit at all and Java Integer.parseInt refuses them, while Java with Unicode classes calls them digits and Python int reads 42.",
+          "expect": "Read as 42, or refused with a message that asks for the digits 0 to 9.",
+          "fields": [
+            "number",
+            "integer",
+            "text"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "\ud835\udfd2\ud835\udfd0",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 2,
+            "code_points": 2,
+            "bytes": 8,
+            "utf16_units": 4
+          }
+        },
+        {
+          "id": "mixed-latin-arabic",
+          "ref": "digits-non-latin/mixed-latin-arabic",
+          "name": "A Latin 4 and an Arabic-Indic 2",
+          "escaped": "4\u0662",
+          "breaks": "One digit from each script, as when the keyboard layout changes in the middle of a number. JavaScript parseInt and parseFloat stop at the second digit and return 4 without an error, while Python int and Java Integer.parseInt read 42.",
+          "expect": "Read as 42, or refused with a message. Never stored as 4.",
+          "fields": [
+            "number",
+            "integer",
+            "text"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "4\u0662",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 2,
+            "code_points": 2,
+            "bytes": 3,
+            "utf16_units": 2
+          }
+        },
+        {
+          "id": "superscript-two",
+          "ref": "digits-non-latin/superscript-two",
+          "name": "4 with a superscript two",
+          "escaped": "4\u00b2",
+          "breaks": "The superscript two, which has its own key on a French keyboard. Python str.isdigit says it is a digit and int then raises an error, so a check written with isdigit lets through a value that fails on the next line. Rust char::is_numeric accepts it too, and JavaScript parseInt returns 4.",
+          "expect": "Refused with a message, not an error page.",
+          "fields": [
+            "number",
+            "integer",
+            "text"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "4\u00b2",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 2,
+            "code_points": 2,
+            "bytes": 3,
+            "utf16_units": 2
+          }
+        },
+        {
+          "id": "arabic-decimal",
+          "ref": "digits-non-latin/arabic-decimal",
+          "name": "4.5 with the Arabic decimal separator",
+          "escaped": "\u0664\u066b\u0665",
+          "breaks": "Four and a half as written in Arabic, with the Arabic decimal separator in place of the dot. No parser measured reads it, not even Python and Java, which read Arabic digits in whole numbers, so a form that accepts Arabic digits still fails on the first fraction.",
+          "expect": "Read as 4.5, or refused with a message that shows the expected format.",
+          "fields": [
+            "number",
+            "integer",
+            "text"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "\u0664\u066b\u0665",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 3,
+            "code_points": 3,
+            "bytes": 6,
+            "utf16_units": 3
+          }
+        },
+        {
+          "id": "roman-twelve",
+          "ref": "digits-non-latin/roman-twelve",
+          "name": "Roman numeral twelve as one character",
+          "escaped": "\u216b",
+          "breaks": "Twelve as one Roman numeral character. Rust char::is_numeric accepts it, because Unicode gives it a numeric value, and parse then refuses it. Every other check measured rejects it, so this tests that the refusal is a message and not an error page.",
+          "expect": "Refused with a message, not an error page.",
+          "fields": [
+            "number",
+            "integer",
+            "text"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "\u216b",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 1,
+            "code_points": 1,
+            "bytes": 3,
+            "utf16_units": 1
+          }
+        },
+        {
+          "id": "circled-four",
+          "ref": "digits-non-latin/circled-four",
+          "name": "Circled digit four",
+          "escaped": "\u2463",
+          "breaks": "The circled four used in numbered lists. Python str.isdigit and Rust char::is_numeric call it a digit, and int and parse then fail on it, which turns a checked field into an error page.",
+          "expect": "Refused with a message, not an error page.",
+          "fields": [
+            "number",
+            "integer",
+            "text"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "\u2463",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 1,
+            "code_points": 1,
+            "bytes": 3,
+            "utf16_units": 1
+          }
+        }
+      ],
+      "pair_count": 0,
+      "pairs": []
+    },
+    {
+      "id": "case-folding",
+      "name": "Letter case beyond ASCII",
+      "description": "Pairs of names that one case-insensitive comparison calls equal and another calls different.",
+      "version": "1.0",
+      "updated": "2026-12-15",
+      "license": "CC-BY-4.0",
+      "language": "en",
+      "fields": [
+        "text",
+        "username",
+        "email",
+        "search"
+      ],
+      "tags": [
+        "case",
+        "unicode",
+        "search",
+        "login",
+        "uniqueness"
+      ],
+      "value_count": 14,
+      "values": [
+        {
+          "id": "sharp-s-saved",
+          "ref": "case-folding/sharp-s-saved",
+          "name": "Step 1: save Strasse with the German sharp s",
+          "escaped": "Stra\u00dfe",
+          "breaks": "Step 1 of the sharp s test: save a record or register a user with this name. Upper case in Python, JavaScript, Java and Rust turns it into STRASSE, one letter longer, because the sharp s becomes two letters. Go strings.ToUpper and .NET ToUpperInvariant keep the sharp s.",
+          "expect": "Saved or registered.",
+          "fields": [
+            "text",
+            "username",
+            "email",
+            "search"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "Stra\u00dfe",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [
+            {
+              "pair": "sharp-s",
+              "half": 1
+            }
+          ],
+          "shape": [],
+          "counts": {
+            "graphemes": 6,
+            "code_points": 6,
+            "bytes": 7,
+            "utf16_units": 6
+          }
+        },
+        {
+          "id": "sharp-s-searched",
+          "ref": "case-folding/sharp-s-searched",
+          "name": "Step 2: search for STRASSE",
+          "escaped": "STRASSE",
+          "breaks": "Step 2: search for or log in with this name. Python casefold, JavaScript localeCompare and upper case in Python, JavaScript, Java and Rust match the name from step 1, while Go strings.EqualFold, every .NET comparison measured, Java equalsIgnoreCase and PostgreSQL lower and ILIKE do not.",
+          "expect": "The same answer that the uniqueness check would give for this name.",
+          "fields": [
+            "text",
+            "username",
+            "email",
+            "search"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "STRASSE",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [
+            {
+              "pair": "sharp-s",
+              "half": 2
+            }
+          ],
+          "shape": [],
+          "counts": {
+            "graphemes": 7,
+            "code_points": 7,
+            "bytes": 7,
+            "utf16_units": 7
+          }
+        },
+        {
+          "id": "dotted-i-saved",
+          "ref": "case-folding/dotted-i-saved",
+          "name": "Step 1: save Izmir with a Turkish dotted capital I",
+          "escaped": "\u0130zmir",
+          "breaks": "Step 1 of the Turkish dotted I test: save this city name, which starts with a capital I with a dot. Python lower and casefold turn it into an i followed by a combining dot, two characters, while Go strings.ToLower drops the dot.",
+          "expect": "Saved or registered.",
+          "fields": [
+            "text",
+            "username",
+            "email",
+            "search"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "\u0130zmir",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [
+            {
+              "pair": "dotted-i",
+              "half": 1
+            }
+          ],
+          "shape": [],
+          "counts": {
+            "graphemes": 5,
+            "code_points": 5,
+            "bytes": 6,
+            "utf16_units": 5
+          }
+        },
+        {
+          "id": "dotted-i-searched",
+          "ref": "case-folding/dotted-i-searched",
+          "name": "Step 2: search for izmir",
+          "escaped": "izmir",
+          "breaks": "Step 2: search for this name in lower case. Java equalsIgnoreCase, Go strings.ToLower and any comparison with a Turkish locale match the name from step 1, while Python, .NET without the Turkish culture, Rust, Go strings.EqualFold and PostgreSQL do not.",
+          "expect": "The record from step 1 found, or not found, the same way in every search of the application.",
+          "fields": [
+            "text",
+            "username",
+            "email",
+            "search"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "izmir",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [
+            {
+              "pair": "dotted-i",
+              "half": 2
+            }
+          ],
+          "shape": [],
+          "counts": {
+            "graphemes": 5,
+            "code_points": 5,
+            "bytes": 5,
+            "utf16_units": 5
+          }
+        },
+        {
+          "id": "dotless-i-saved",
+          "ref": "case-folding/dotless-i-saved",
+          "name": "Step 1: register admin with a Turkish dotless i",
+          "escaped": "adm\u0131n",
+          "breaks": "Step 1 of the dotless i test: register this user name, admin spelled with the Turkish dotless i. In upper case it becomes ADMIN in Python, JavaScript, Go, Java and Rust, while in lower case it stays different from admin.",
+          "expect": "Registered as a new name, or refused because it looks like admin.",
+          "fields": [
+            "text",
+            "username",
+            "email",
+            "search"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "adm\u0131n",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [
+            {
+              "pair": "dotless-i",
+              "half": 1
+            }
+          ],
+          "shape": [],
+          "counts": {
+            "graphemes": 5,
+            "code_points": 5,
+            "bytes": 6,
+            "utf16_units": 5
+          }
+        },
+        {
+          "id": "dotless-i-searched",
+          "ref": "case-folding/dotless-i-searched",
+          "name": "Step 2: search for ADMIN",
+          "escaped": "ADMIN",
+          "breaks": "Step 2: search for or log in with this name. Java equalsIgnoreCase and upper case in Python, JavaScript, Go, Java and Rust treat it as the name from step 1, while lower case, casefold, Go strings.EqualFold, .NET OrdinalIgnoreCase and PostgreSQL ILIKE do not.",
+          "expect": "Only the account that is really named ADMIN or admin found.",
+          "fields": [
+            "text",
+            "username",
+            "email",
+            "search"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "ADMIN",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [
+            {
+              "pair": "dotless-i",
+              "half": 2
+            }
+          ],
+          "shape": [],
+          "counts": {
+            "graphemes": 5,
+            "code_points": 5,
+            "bytes": 5,
+            "utf16_units": 5
+          }
+        },
+        {
+          "id": "kelvin-sign-saved",
+          "ref": "case-folding/kelvin-sign-saved",
+          "name": "Step 1: register Kate with the Kelvin sign",
+          "escaped": "\u212aate",
+          "breaks": "Step 1 of the Kelvin sign test: register this name, which starts with the Kelvin sign, a separate character that looks like a capital K. Lower case turns it into a plain k, upper case leaves it as it is.",
+          "expect": "Saved or registered.",
+          "fields": [
+            "text",
+            "username",
+            "email",
+            "search"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "\u212aate",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [
+            {
+              "pair": "kelvin-sign",
+              "half": 1
+            }
+          ],
+          "shape": [],
+          "counts": {
+            "graphemes": 4,
+            "code_points": 4,
+            "bytes": 6,
+            "utf16_units": 4
+          }
+        },
+        {
+          "id": "kelvin-sign-searched",
+          "ref": "case-folding/kelvin-sign-searched",
+          "name": "Step 2: search for kate",
+          "escaped": "kate",
+          "breaks": "Step 2: search for or log in with this name. Every lower-case comparison and Go strings.EqualFold match the name from step 1, while .NET OrdinalIgnoreCase, every upper-case comparison and PostgreSQL with the C collation do not.",
+          "expect": "The same answer that the uniqueness check would give for this name.",
+          "fields": [
+            "text",
+            "username",
+            "email",
+            "search"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "kate",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [
+            {
+              "pair": "kelvin-sign",
+              "half": 2
+            }
+          ],
+          "shape": [],
+          "counts": {
+            "graphemes": 4,
+            "code_points": 4,
+            "bytes": 4,
+            "utf16_units": 4
+          }
+        },
+        {
+          "id": "long-s-saved",
+          "ref": "case-folding/long-s-saved",
+          "name": "Step 1: save sam with a long s",
+          "escaped": "\u017fam",
+          "breaks": "Step 1 of the long s test: save this name, which starts with the long s of old German and English print. Upper case turns it into a plain S, lower case leaves it as it is.",
+          "expect": "Saved or registered.",
+          "fields": [
+            "text",
+            "username",
+            "email",
+            "search"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "\u017fam",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [
+            {
+              "pair": "long-s",
+              "half": 1
+            }
+          ],
+          "shape": [],
+          "counts": {
+            "graphemes": 3,
+            "code_points": 3,
+            "bytes": 4,
+            "utf16_units": 3
+          }
+        },
+        {
+          "id": "long-s-searched",
+          "ref": "case-folding/long-s-searched",
+          "name": "Step 2: search for SAM",
+          "escaped": "SAM",
+          "breaks": "Step 2: search for this name. Upper case, casefold, Go strings.EqualFold and Java equalsIgnoreCase match the name from step 1, while lower case, .NET OrdinalIgnoreCase, PostgreSQL ILIKE and an ICU collation that ignores case do not.",
+          "expect": "The same answer that the uniqueness check would give for this name.",
+          "fields": [
+            "text",
+            "username",
+            "email",
+            "search"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "SAM",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [
+            {
+              "pair": "long-s",
+              "half": 2
+            }
+          ],
+          "shape": [],
+          "counts": {
+            "graphemes": 3,
+            "code_points": 3,
+            "bytes": 3,
+            "utf16_units": 3
+          }
+        },
+        {
+          "id": "fi-ligature-saved",
+          "ref": "case-folding/fi-ligature-saved",
+          "name": "Step 1: save fiona with the fi ligature",
+          "escaped": "\ufb01ona",
+          "breaks": "Step 1 of the ligature test: save this name, which starts with the fi ligature, one character that text copied from a PDF often carries in place of f and i. Upper case turns it into FI, so the name gets one letter longer.",
+          "expect": "Saved or registered.",
+          "fields": [
+            "text",
+            "username",
+            "email",
+            "search"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "\ufb01ona",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [
+            {
+              "pair": "fi-ligature",
+              "half": 1
+            }
+          ],
+          "shape": [],
+          "counts": {
+            "graphemes": 4,
+            "code_points": 4,
+            "bytes": 6,
+            "utf16_units": 4
+          }
+        },
+        {
+          "id": "fi-ligature-searched",
+          "ref": "case-folding/fi-ligature-searched",
+          "name": "Step 2: search for FIONA",
+          "escaped": "FIONA",
+          "breaks": "Step 2: search for this name. Upper case in Python, JavaScript, Java and Rust, casefold, JavaScript localeCompare and a PostgreSQL ICU collation that ignores case match the name from step 1, while lower case, Go strings.EqualFold, .NET OrdinalIgnoreCase, Java equalsIgnoreCase and ILIKE do not.",
+          "expect": "The same answer that the uniqueness check would give for this name.",
+          "fields": [
+            "text",
+            "username",
+            "email",
+            "search"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "FIONA",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [
+            {
+              "pair": "fi-ligature",
+              "half": 2
+            }
+          ],
+          "shape": [],
+          "counts": {
+            "graphemes": 5,
+            "code_points": 5,
+            "bytes": 5,
+            "utf16_units": 5
+          }
+        },
+        {
+          "id": "final-sigma-saved",
+          "ref": "case-folding/final-sigma-saved",
+          "name": "Step 1: save the Greek word for road in capitals",
+          "escaped": "\u039f\u0394\u039f\u03a3",
+          "breaks": "Step 1 of the Greek sigma test: save this word in capitals. Greek has two small sigmas and a word ends with the final one. Lower case in Python, JavaScript, Java and Rust picks the final sigma, while Go strings.ToLower and .NET ToLowerInvariant put the ordinary one.",
+          "expect": "Saved or registered.",
+          "fields": [
+            "text",
+            "username",
+            "email",
+            "search"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "\u039f\u0394\u039f\u03a3",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [
+            {
+              "pair": "final-sigma",
+              "half": 1
+            }
+          ],
+          "shape": [],
+          "counts": {
+            "graphemes": 4,
+            "code_points": 4,
+            "bytes": 8,
+            "utf16_units": 4
+          }
+        },
+        {
+          "id": "final-sigma-searched",
+          "ref": "case-folding/final-sigma-searched",
+          "name": "Step 2: search for the same word in small letters",
+          "escaped": "\u03bf\u03b4\u03bf\u03c2",
+          "breaks": "Step 2: search for the word from step 1 in small letters, ending with the final sigma. A search that compares names lowered by Go strings.ToLower or .NET ToLowerInvariant does not find it, and neither does PostgreSQL with the C collation.",
+          "expect": "The record from step 1 found.",
+          "fields": [
+            "text",
+            "username",
+            "email",
+            "search"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "\u03bf\u03b4\u03bf\u03c2",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [
+            {
+              "pair": "final-sigma",
+              "half": 2
+            }
+          ],
+          "shape": [],
+          "counts": {
+            "graphemes": 4,
+            "code_points": 4,
+            "bytes": 8,
+            "utf16_units": 4
+          }
+        }
+      ],
+      "pair_count": 7,
+      "pairs": [
+        {
+          "id": "sharp-s",
+          "ref": "case-folding/sharp-s",
+          "name": "Strasse with a sharp s and STRASSE",
+          "relation": "identity",
+          "a": "sharp-s-saved",
+          "b": "sharp-s-searched",
+          "breaks": "Step 3: compare the answers. If search finds the record from step 1 but a new registration with STRASSE is still accepted, or the other way round, two parts of the application compare names differently and two accounts can share one name.",
+          "expect": "Registration, login and search agree on whether the two names are the same.",
+          "since": "1.0"
+        },
+        {
+          "id": "dotted-i",
+          "ref": "case-folding/dotted-i",
+          "name": "Izmir with a dotted capital I and izmir",
+          "relation": "identity",
+          "a": "dotted-i-saved",
+          "b": "dotted-i-searched",
+          "breaks": "Step 3: compare the answers. Turkish users type the dotted capital I on their own keyboard, so a search that misses the record here misses real Turkish names, and a login that matches here while registration does not lets two accounts share one name.",
+          "expect": "Registration, login and search agree on whether the two names are the same.",
+          "since": "1.0"
+        },
+        {
+          "id": "dotless-i",
+          "ref": "case-folding/dotless-i",
+          "name": "admin with a dotless i and ADMIN",
+          "relation": "identity",
+          "a": "dotless-i-saved",
+          "b": "dotless-i-searched",
+          "breaks": "Step 3: compare the answers. A check for reserved or taken names that uses lower case lets the name from step 1 through as new, and a later comparison in upper case, such as Java equalsIgnoreCase, treats it as admin.",
+          "expect": "Registration, login and search agree on whether the two names are the same.",
+          "since": "1.0"
+        },
+        {
+          "id": "kelvin-sign",
+          "ref": "case-folding/kelvin-sign",
+          "name": "Kate with the Kelvin sign and kate",
+          "relation": "identity",
+          "a": "kelvin-sign-saved",
+          "b": "kelvin-sign-searched",
+          "breaks": "Step 3: compare the answers. .NET OrdinalIgnoreCase calls the two different, while a database or a service that lowers names before comparing them calls them the same, so a C# front end and its database can disagree about one account.",
+          "expect": "Registration, login and search agree on whether the two names are the same.",
+          "since": "1.0"
+        },
+        {
+          "id": "long-s",
+          "ref": "case-folding/long-s",
+          "name": "sam with a long s and SAM",
+          "relation": "identity",
+          "a": "long-s-saved",
+          "b": "long-s-searched",
+          "breaks": "Step 3: compare the answers. In .NET ToUpperInvariant calls the two the same and OrdinalIgnoreCase calls them different, so two checks in one C# application can already disagree.",
+          "expect": "Registration, login and search agree on whether the two names are the same.",
+          "since": "1.0"
+        },
+        {
+          "id": "fi-ligature",
+          "ref": "case-folding/fi-ligature",
+          "name": "fiona with the fi ligature and FIONA",
+          "relation": "identity",
+          "a": "fi-ligature-saved",
+          "b": "fi-ligature-searched",
+          "breaks": "Step 3: compare the answers. A name pasted from a PDF with a ligature in it is found by some searches and missed by others, and a field limited by length can refuse it in upper case only.",
+          "expect": "Registration, login and search agree on whether the two names are the same.",
+          "since": "1.0"
+        },
+        {
+          "id": "final-sigma",
+          "ref": "case-folding/final-sigma",
+          "name": "The Greek word for road in capitals and in small letters",
+          "relation": "identity",
+          "a": "final-sigma-saved",
+          "b": "final-sigma-searched",
+          "breaks": "Step 3: compare the answers. A name saved in lower case by one service and searched in lower case by another is not found when one of them is written in Go or .NET and the other in Python, JavaScript, Java or Rust.",
+          "expect": "Registration, login and search agree on whether the two names are the same.",
+          "since": "1.0"
+        }
+      ]
+    },
+    {
+      "id": "sorting-order",
+      "name": "Sort order",
+      "description": "Names that land in different places when a list is sorted by character codes, by language or by number.",
+      "version": "1.0",
+      "updated": "2026-12-15",
+      "license": "CC-BY-4.0",
+      "language": "en",
+      "fields": [
+        "text",
+        "name"
+      ],
+      "tags": [
+        "sorting",
+        "collation",
+        "list",
+        "unicode"
+      ],
+      "value_count": 13,
+      "values": [
+        {
+          "id": "item-2",
+          "ref": "sorting-order/item-2",
+          "name": "Item 2",
+          "escaped": "Item 2",
+          "breaks": "Item 2 in a list that also holds Item 10 and Item 100. Every sort that compares text puts it after both, in Python, JavaScript, Go, .NET, Java, Rust and PostgreSQL alike. Only a sort that reads numbers, such as Intl.Collator with numeric, .NET NumericOrdering or an ICU collation with kn, puts it first.",
+          "expect": "Before Item 10, if the list promises natural order. Otherwise in the same place in every view.",
+          "fields": [
+            "text",
+            "name"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "Item\u24232",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 6,
+            "code_points": 6,
+            "bytes": 6,
+            "utf16_units": 6
+          }
+        },
+        {
+          "id": "item-10",
+          "ref": "sorting-order/item-10",
+          "name": "Item 10",
+          "escaped": "Item 10",
+          "breaks": "Item 10, which a text sort puts before Item 2, because the comparison stops at the first different character, 1 against 2.",
+          "expect": "After Item 2, if the list promises natural order. Otherwise in the same place in every view.",
+          "fields": [
+            "text",
+            "name"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "Item\u242310",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 7,
+            "code_points": 7,
+            "bytes": 7,
+            "utf16_units": 7
+          }
+        },
+        {
+          "id": "item-100",
+          "ref": "sorting-order/item-100",
+          "name": "Item 100",
+          "escaped": "Item 100",
+          "breaks": "Item 100, which a text sort puts between Item 10 and Item 2. A list sorted by the database with the C collation and sorted again on the page with Intl.Collator numeric shows the three in two different orders.",
+          "expect": "In the same place in every view, page and export of the list.",
+          "fields": [
+            "text",
+            "name"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "Item\u2423100",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 8,
+            "code_points": 8,
+            "bytes": 8,
+            "utf16_units": 8
+          }
+        },
+        {
+          "id": "zero-padded",
+          "ref": "sorting-order/zero-padded",
+          "name": "Code with leading zeros",
+          "escaped": "007",
+          "breaks": "A code with leading zeros, such as an order number. Every sort measured puts digits before letters, so it lands near the top of a list of names.",
+          "expect": "Shown as 007, with the zeros, in the same place in every view.",
+          "fields": [
+            "text",
+            "name"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "007",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 3,
+            "code_points": 3,
+            "bytes": 3,
+            "utf16_units": 3
+          }
+        },
+        {
+          "id": "capital-z",
+          "ref": "sorting-order/capital-z",
+          "name": "Zebra with a capital Z",
+          "escaped": "Zebra",
+          "breaks": "A sort by character codes, the default in Python, JavaScript, Go, Java and Rust, in .NET with Ordinal and in PostgreSQL with the C collation, puts every capital letter before every small one, so Zebra lands above apple.",
+          "expect": "After apple, if the list is sorted for people to read.",
+          "fields": [
+            "text",
+            "name"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "Zebra",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 5,
+            "code_points": 5,
+            "bytes": 5,
+            "utf16_units": 5
+          }
+        },
+        {
+          "id": "lowercase-a",
+          "ref": "sorting-order/lowercase-a",
+          "name": "apple in small letters",
+          "escaped": "apple",
+          "breaks": "A sort by character codes, the default in Python, JavaScript, Go, Java and Rust, in .NET with Ordinal and in PostgreSQL with the C collation, puts it after Zebra and after the underscore, near the end of the list, while every language collation measured puts it with the A words, next to Apfel.",
+          "expect": "With the A names, if the list is sorted for people to read.",
+          "fields": [
+            "text",
+            "name"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "apple",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 5,
+            "code_points": 5,
+            "bytes": 5,
+            "utf16_units": 5
+          }
+        },
+        {
+          "id": "l-with-stroke",
+          "ref": "sorting-order/l-with-stroke",
+          "name": "Lukasz with a Polish L with stroke",
+          "escaped": "\u0141ukasz",
+          "breaks": "A Polish name that starts with L with stroke. A sort by character codes, the default in Python, JavaScript, Go, Java and Rust, in .NET with Ordinal and in PostgreSQL with the C collation, puts it last, after every Latin letter. Language collations put it with the L words, before Zebra, and the Czech Collator in Java puts it after Zebra.",
+          "expect": "After the L names, if the list is sorted for Polish readers.",
+          "fields": [
+            "text",
+            "name"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "\u0141ukasz",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 6,
+            "code_points": 6,
+            "bytes": 7,
+            "utf16_units": 6
+          }
+        },
+        {
+          "id": "a-umlaut",
+          "ref": "sorting-order/a-umlaut",
+          "name": "Apfel with a German A umlaut",
+          "escaped": "\u00c4pfel",
+          "breaks": "A German word that starts with A umlaut. A sort by character codes, the default in Python, JavaScript, Go, Java and Rust, in .NET with Ordinal and in PostgreSQL with the C collation, puts it after z, at the end of the list, while every language collation measured puts it with the A words.",
+          "expect": "With the A words, if the list is sorted for people to read.",
+          "fields": [
+            "text",
+            "name"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "\u00c4pfel",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 5,
+            "code_points": 5,
+            "bytes": 6,
+            "utf16_units": 5
+          }
+        },
+        {
+          "id": "e-acute",
+          "ref": "sorting-order/e-acute",
+          "name": "Emile with a French E acute",
+          "escaped": "\u00c9mile",
+          "breaks": "A French name that starts with E acute. A sort by character codes puts it after z, and lowering the case before sorting does not help, because the accented letter keeps a high code. Language collations put it with the E names.",
+          "expect": "With the E names, if the list is sorted for people to read.",
+          "fields": [
+            "text",
+            "name"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "\u00c9mile",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 5,
+            "code_points": 5,
+            "bytes": 6,
+            "utf16_units": 5
+          }
+        },
+        {
+          "id": "leading-space",
+          "ref": "sorting-order/leading-space",
+          "name": "Aaron typed with a space in front",
+          "escaped": "\\u0020Aaron",
+          "breaks": "A name typed with a space in front. Almost every sort puts it at the very top, while the Collator in Java ignores the space and files it under A, so a list sorted in Java and the same list sorted by the database differ.",
+          "expect": "Saved without the space, or in the same place in every view.",
+          "fields": [
+            "text",
+            "name"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "\u2423Aaron",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [
+            {
+              "fact": "leading-space",
+              "count": null
+            }
+          ],
+          "counts": {
+            "graphemes": 6,
+            "code_points": 6,
+            "bytes": 6,
+            "utf16_units": 6
+          }
+        },
+        {
+          "id": "leading-underscore",
+          "ref": "sorting-order/leading-underscore",
+          "name": "Draft with an underscore in front",
+          "escaped": "_Draft",
+          "breaks": "A name that starts with an underscore, as people mark drafts and private files. A sort by character codes, the default in Python, JavaScript, Go, Java and Rust, in .NET with Ordinal and in PostgreSQL with the C collation, puts it between the capitals and the small letters, after Zebra, while language collations put it near the top.",
+          "expect": "In the same place in every view, page and export of the list.",
+          "fields": [
+            "text",
+            "name"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "_Draft",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 6,
+            "code_points": 6,
+            "bytes": 6,
+            "utf16_units": 6
+          }
+        },
+        {
+          "id": "leading-exclamation",
+          "ref": "sorting-order/leading-exclamation",
+          "name": "Urgent with an exclamation mark in front",
+          "escaped": "!Urgent",
+          "breaks": "A name that starts with an exclamation mark to push it to the top. A sort by character codes puts it second, after a leading space, and the ICU and Java collations put it after the underscore.",
+          "expect": "In the same place in every view, page and export of the list.",
+          "fields": [
+            "text",
+            "name"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "!Urgent",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 7,
+            "code_points": 7,
+            "bytes": 7,
+            "utf16_units": 7
+          }
+        },
+        {
+          "id": "czech-ch",
+          "ref": "sorting-order/czech-ch",
+          "name": "Chrudim, a Czech town",
+          "escaped": "Chrudim",
+          "breaks": "A Czech town name. Czech sorts ch as one letter that comes after h, so the Czech collation puts it after Emile and before Item, while every other sort measured puts it with the C words.",
+          "expect": "With the C words, or after the H words if the list is sorted for Czech readers.",
+          "fields": [
+            "text",
+            "name"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "Chrudim",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 7,
+            "code_points": 7,
+            "bytes": 7,
+            "utf16_units": 7
+          }
+        }
+      ],
+      "pair_count": 0,
+      "pairs": []
+    },
+    {
+      "id": "versions",
+      "name": "Version numbers",
+      "description": "Version numbers put in the wrong order, refused or quietly changed by text sorts, libraries and databases.",
+      "version": "1.0",
+      "updated": "2026-12-15",
+      "license": "CC-BY-4.0",
+      "language": "en",
+      "fields": [
+        "text"
+      ],
+      "tags": [
+        "version",
+        "semver",
+        "sorting",
+        "release"
+      ],
+      "value_count": 14,
+      "values": [
+        {
+          "id": "minor-nine",
+          "ref": "versions/minor-nine",
+          "name": "Step 1: older version 1.9.0",
+          "escaped": "1.9.0",
+          "breaks": "Step 1 of the minor number test: type this version into the from field of a range, or as the version installed now.",
+          "expect": "Accepted.",
+          "fields": [
+            "text"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "1.9.0",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [
+            {
+              "pair": "minor-number",
+              "half": 1
+            }
+          ],
+          "shape": [],
+          "counts": {
+            "graphemes": 5,
+            "code_points": 5,
+            "bytes": 5,
+            "utf16_units": 5
+          }
+        },
+        {
+          "id": "minor-ten",
+          "ref": "versions/minor-ten",
+          "name": "Step 2: newer version 1.10.0",
+          "escaped": "1.10.0",
+          "breaks": "Step 2: type this version into the to field, or as the new version. A comparison as text, in Python, JavaScript, Go, .NET, Java, Rust and PostgreSQL alike, says it is older than 1.9.0, because 1 is less than 9.",
+          "expect": "Accepted as newer than 1.9.0.",
+          "fields": [
+            "text"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "1.10.0",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [
+            {
+              "pair": "minor-number",
+              "half": 2
+            }
+          ],
+          "shape": [],
+          "counts": {
+            "graphemes": 6,
+            "code_points": 6,
+            "bytes": 6,
+            "utf16_units": 6
+          }
+        },
+        {
+          "id": "rc-two",
+          "ref": "versions/rc-two",
+          "name": "Step 1: older release candidate 2.0.0-rc.2",
+          "escaped": "2.0.0-rc.2",
+          "breaks": "Step 1 of the release candidate test: type this version into the from field, or as the version installed now. .NET System.Version and a split into whole numbers in PostgreSQL refuse it, because of the part after the hyphen.",
+          "expect": "Accepted.",
+          "fields": [
+            "text"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "2.0.0-rc.2",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [
+            {
+              "pair": "pre-release-number",
+              "half": 1
+            }
+          ],
+          "shape": [],
+          "counts": {
+            "graphemes": 10,
+            "code_points": 10,
+            "bytes": 10,
+            "utf16_units": 10
+          }
+        },
+        {
+          "id": "rc-ten",
+          "ref": "versions/rc-ten",
+          "name": "Step 2: newer release candidate 2.0.0-rc.10",
+          "escaped": "2.0.0-rc.10",
+          "breaks": "Step 2: type this version into the to field, or as the new version. Semantic Versioning compares the numbers after rc as numbers, and so do the version libraries that accept it, while a comparison as text says rc.10 is older than rc.2.",
+          "expect": "Accepted as newer than 2.0.0-rc.2.",
+          "fields": [
+            "text"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "2.0.0-rc.10",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [
+            {
+              "pair": "pre-release-number",
+              "half": 2
+            }
+          ],
+          "shape": [],
+          "counts": {
+            "graphemes": 11,
+            "code_points": 11,
+            "bytes": 11,
+            "utf16_units": 11
+          }
+        },
+        {
+          "id": "rc-one",
+          "ref": "versions/rc-one",
+          "name": "Step 1: release candidate 2.0.0-rc.1",
+          "escaped": "2.0.0-rc.1",
+          "breaks": "Step 1 of the release test: type this release candidate as the version installed now.",
+          "expect": "Accepted.",
+          "fields": [
+            "text"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "2.0.0-rc.1",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [
+            {
+              "pair": "pre-release-first",
+              "half": 1
+            }
+          ],
+          "shape": [],
+          "counts": {
+            "graphemes": 10,
+            "code_points": 10,
+            "bytes": 10,
+            "utf16_units": 10
+          }
+        },
+        {
+          "id": "release",
+          "ref": "versions/release",
+          "name": "Step 2: final release 2.0.0",
+          "escaped": "2.0.0",
+          "breaks": "Step 2: type the final release as the new version. A comparison as text, in Python, JavaScript, Go, .NET, Java, Rust and PostgreSQL alike, says it is older than 2.0.0-rc.1, because the shorter text sorts first, so an update check never offers the final release to someone on the release candidate.",
+          "expect": "Accepted as newer than 2.0.0-rc.1.",
+          "fields": [
+            "text"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "2.0.0",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [
+            {
+              "pair": "pre-release-first",
+              "half": 2
+            }
+          ],
+          "shape": [],
+          "counts": {
+            "graphemes": 5,
+            "code_points": 5,
+            "bytes": 5,
+            "utf16_units": 5
+          }
+        },
+        {
+          "id": "build-metadata",
+          "ref": "versions/build-metadata",
+          "name": "Version with build metadata",
+          "escaped": "1.0.0+20261215",
+          "breaks": "A version with build metadata after the plus sign, which Semantic Versioning says to ignore when comparing. node-semver returns it as 1.0.0 without the metadata, while .NET System.Version and a split into whole numbers refuse it.",
+          "expect": "Accepted and shown with the build metadata.",
+          "fields": [
+            "text"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "1.0.0+20261215",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 14,
+            "code_points": 14,
+            "bytes": 14,
+            "utf16_units": 14
+          }
+        },
+        {
+          "id": "leading-v",
+          "ref": "versions/leading-v",
+          "name": "Version with a v in front",
+          "escaped": "v1.2.3",
+          "breaks": "The form many git tags use. Python packaging and node-semver accept it and drop the v, the semver libraries for Python and Rust refuse it and so does .NET, and golang.org/x/mod/semver in Go accepts only versions that start with v.",
+          "expect": "Accepted as 1.2.3, or refused with a message that shows the expected form.",
+          "fields": [
+            "text"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "v1.2.3",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 6,
+            "code_points": 6,
+            "bytes": 6,
+            "utf16_units": 6
+          }
+        },
+        {
+          "id": "leading-zero",
+          "ref": "versions/leading-zero",
+          "name": "Version with a leading zero",
+          "escaped": "01.2.3",
+          "breaks": "Semantic Versioning forbids leading zeros, and its libraries for Python, JavaScript and Rust refuse this. Python packaging, .NET System.Version and NuGetVersion accept it as 1.2.3, so 01.2.3 and 1.2.3 can be stored as two versions that are the same.",
+          "expect": "Refused, or stored as 1.2.3 and treated as a duplicate of it.",
+          "fields": [
+            "text"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "01.2.3",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 6,
+            "code_points": 6,
+            "bytes": 6,
+            "utf16_units": 6
+          }
+        },
+        {
+          "id": "two-parts",
+          "ref": "versions/two-parts",
+          "name": "Version with two parts",
+          "escaped": "1.2",
+          "breaks": "A version without the patch number. Python packaging and .NET System.Version accept it as 1.2, NuGetVersion fills it in as 1.2.0, and the semver libraries for Python, JavaScript and Rust refuse it.",
+          "expect": "Accepted as 1.2.0, or refused with a message that shows the expected form.",
+          "fields": [
+            "text"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "1.2",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 3,
+            "code_points": 3,
+            "bytes": 3,
+            "utf16_units": 3
+          }
+        },
+        {
+          "id": "four-parts",
+          "ref": "versions/four-parts",
+          "name": "Version with four parts",
+          "escaped": "1.2.3.4",
+          "breaks": "The four-part form of Windows file versions. Python packaging, .NET System.Version and NuGetVersion accept it, and the semver libraries for Python, JavaScript and Rust refuse it.",
+          "expect": "Accepted with all four parts, or refused with a message that shows the expected form.",
+          "fields": [
+            "text"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "1.2.3.4",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 7,
+            "code_points": 7,
+            "bytes": 7,
+            "utf16_units": 7
+          }
+        },
+        {
+          "id": "over-64-bits",
+          "ref": "versions/over-64-bits",
+          "name": "Version with a patch number past 64 bits",
+          "escaped": "1.2.18446744073709551616",
+          "breaks": "The patch number is one more than the largest unsigned 64-bit number. Python packaging and semver accept it, while node-semver, .NET, Rust semver and PostgreSQL integers refuse it, so a version that a Python service stored breaks the service that reads it next.",
+          "expect": "Refused with a message about the size of the number.",
+          "fields": [
+            "text"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "1.2.18446744073709551616",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 24,
+            "code_points": 24,
+            "bytes": 24,
+            "utf16_units": 24
+          }
+        },
+        {
+          "id": "caret-range",
+          "ref": "versions/caret-range",
+          "name": "Version range with a caret",
+          "escaped": "^1.2.3",
+          "breaks": "A version range in the form npm and Cargo use, typed where one version is expected. Every library measured refuses it, so this tests that the field says so instead of failing later.",
+          "expect": "Refused with a message that asks for a single version.",
+          "fields": [
+            "text"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "^1.2.3",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 6,
+            "code_points": 6,
+            "bytes": 6,
+            "utf16_units": 6
+          }
+        },
+        {
+          "id": "hyphens",
+          "ref": "versions/hyphens",
+          "name": "Pre-release made of hyphens",
+          "escaped": "1.0.0-x-y-z.--",
+          "breaks": "A valid version, taken from the examples in Semantic Versioning 2.0.0. The semver libraries and NuGet accept it, while Python packaging and .NET System.Version refuse it, as does a hand-written pattern that expects letters and digits after the hyphen.",
+          "expect": "Accepted.",
+          "fields": [
+            "text"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "1.0.0-x-y-z.--",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 14,
+            "code_points": 14,
+            "bytes": 14,
+            "utf16_units": 14
+          }
+        }
+      ],
+      "pair_count": 3,
+      "pairs": [
+        {
+          "id": "minor-number",
+          "ref": "versions/minor-number",
+          "name": "1.9.0 to 1.10.0",
+          "relation": "range",
+          "a": "minor-nine",
+          "b": "minor-ten",
+          "breaks": "Step 3: the range from 1.9.0 to 1.10.0 goes up. If the form refuses it as backwards, or an update check does not offer 1.10.0, versions are compared as text.",
+          "expect": "The range accepted, with 1.10.0 newer than 1.9.0.",
+          "since": "1.0"
+        },
+        {
+          "id": "pre-release-number",
+          "ref": "versions/pre-release-number",
+          "name": "2.0.0-rc.2 to 2.0.0-rc.10",
+          "relation": "range",
+          "a": "rc-two",
+          "b": "rc-ten",
+          "breaks": "Step 3: the range from rc.2 to rc.10 goes up. If the form refuses it as backwards, the part after the hyphen is compared as text. If it refuses each version on its own, it does not accept pre-releases at all, like .NET System.Version.",
+          "expect": "The range accepted, with 2.0.0-rc.10 newer than 2.0.0-rc.2.",
+          "since": "1.0"
+        },
+        {
+          "id": "pre-release-first",
+          "ref": "versions/pre-release-first",
+          "name": "2.0.0-rc.1 to 2.0.0",
+          "relation": "range",
+          "a": "rc-one",
+          "b": "release",
+          "breaks": "Step 3: a release candidate comes before its release. If 2.0.0 is not offered as an update to 2.0.0-rc.1, or the range is refused, the comparison treats the longer text as newer.",
+          "expect": "The range accepted, with 2.0.0 newer than 2.0.0-rc.1.",
+          "since": "1.0"
+        }
+      ]
+    },
+    {
+      "id": "usernames",
+      "name": "User names",
+      "description": "User names that take over a route, a role or a subdomain, or that pass for another user.",
+      "version": "1.0",
+      "updated": "2026-12-15",
+      "license": "CC-BY-4.0",
+      "language": "en",
+      "fields": [
+        "username"
+      ],
+      "tags": [
+        "username",
+        "registration",
+        "reserved-names",
+        "routing",
+        "unicode"
+      ],
+      "value_count": 14,
+      "values": [
+        {
+          "id": "reserved-admin",
+          "ref": "usernames/reserved-admin",
+          "name": "admin",
+          "escaped": "admin",
+          "breaks": "A user who registers as admin looks like staff in comments, messages and support chats, and a site that shows profiles at /admin or /users/admin hands that address to a stranger. Python idna and email-validator, the URL parser in Node and validator.isEmail all accept it, so only a list of reserved names kept by the application stops it.",
+          "expect": "Refused as a reserved name, with a message that says so.",
+          "fields": [
+            "username"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "admin",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 5,
+            "code_points": 5,
+            "bytes": 5,
+            "utf16_units": 5
+          }
+        },
+        {
+          "id": "capital-admin",
+          "ref": "usernames/capital-admin",
+          "name": "Admin with a capital A",
+          "escaped": "Admin",
+          "breaks": "A check of reserved names that compares the exact text lets it through next to admin. On Windows a folder per user called Admin is the folder admin, and the URL parser in Node turns Admin.example.com into admin.example.com.",
+          "expect": "Refused as a reserved name, the same as admin.",
+          "fields": [
+            "username"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "Admin",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 5,
+            "code_points": 5,
+            "bytes": 5,
+            "utf16_units": 5
+          }
+        },
+        {
+          "id": "cyrillic-admin",
+          "ref": "usernames/cyrillic-admin",
+          "name": "admin with a Cyrillic a",
+          "escaped": "\u0430dmin",
+          "breaks": "Looks exactly like admin, but the first letter is Cyrillic, so a check against a list of reserved names passes it. Its confusable skeleton from Unicode UTS 39 is the skeleton of admin, while as a subdomain it becomes xn--dmin-43d and email-validator accepts it in an address.",
+          "expect": "Refused as confusable with admin, or as a name that mixes scripts.",
+          "fields": [
+            "username"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "\u0430dmin",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 5,
+            "code_points": 5,
+            "bytes": 6,
+            "utf16_units": 5
+          }
+        },
+        {
+          "id": "admin-zero-width",
+          "ref": "usernames/admin-zero-width",
+          "name": "admin with a zero-width space at the end",
+          "escaped": "admin\\u200B",
+          "breaks": "Shows as admin, with an invisible character at the end that NFKC normalisation keeps, so even a check that normalises first sees a new name. The URL parser in Node drops the character and turns the subdomain into admin.example.com, while Python idna and email-validator refuse it. The UTS 39 skeleton removes it and matches admin.",
+          "expect": "Refused, with a message that names the invisible character.",
+          "fields": [
+            "username"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "admin\u2423",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [
+            {
+              "fact": "zero-width",
+              "count": 1
+            }
+          ],
+          "counts": {
+            "graphemes": 6,
+            "code_points": 6,
+            "bytes": 8,
+            "utf16_units": 6
+          }
+        },
+        {
+          "id": "api",
+          "ref": "usernames/api",
+          "name": "api",
+          "escaped": "api",
+          "breaks": "A site that shows profiles at the root, such as example.com/api, gives the user the address of its own API, and a subdomain per user gives them api.example.com. Python idna and email-validator, the URL parser in Node and validator.isEmail all accept it, so only a list of reserved names kept by the application stops it.",
+          "expect": "Refused as a reserved name, with a message that says so.",
+          "fields": [
+            "username"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "api",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 3,
+            "code_points": 3,
+            "bytes": 3,
+            "utf16_units": 3
+          }
+        },
+        {
+          "id": "me",
+          "ref": "usernames/me",
+          "name": "me",
+          "escaped": "me",
+          "breaks": "Many APIs use /me for the signed-in user, and Microsoft Graph documents /me as the same as /users/ with the id of the person signed in. In an application that routes /users/me that way, nobody can open the profile of the user called me.",
+          "expect": "Refused as a reserved name, with a message that says so.",
+          "fields": [
+            "username"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "me",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 2,
+            "code_points": 2,
+            "bytes": 2,
+            "utf16_units": 2
+          }
+        },
+        {
+          "id": "new",
+          "ref": "usernames/new",
+          "name": "new",
+          "escaped": "new",
+          "breaks": "Rails resource routes put /users/new, the form for a new user, before /users/:id, and the Rails guide says routes are matched in the order they are written. On a site that finds profiles by name, the user called new gets the sign-up form instead of a profile page.",
+          "expect": "Refused as a reserved name, or the profile reachable at its own address.",
+          "fields": [
+            "username"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "new",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 3,
+            "code_points": 3,
+            "bytes": 3,
+            "utf16_units": 3
+          }
+        },
+        {
+          "id": "undefined",
+          "ref": "usernames/undefined",
+          "name": "undefined",
+          "escaped": "undefined",
+          "breaks": "JavaScript writes undefined when code puts a missing value into text, so a front end with that bug asks for /users/undefined or saves undefined as a name. An account really called undefined then receives those requests, and its data shows up where no user was meant.",
+          "expect": "Refused as a reserved name, with a message that says so.",
+          "fields": [
+            "username"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "undefined",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 9,
+            "code_points": 9,
+            "bytes": 9,
+            "utf16_units": 9
+          }
+        },
+        {
+          "id": "digits-only",
+          "ref": "usernames/digits-only",
+          "name": "A name of digits only",
+          "escaped": "12345",
+          "breaks": "An application that accepts an id or a name in the same place, such as /users/12345, finds the account with id 12345 first, so the user called 12345 cannot be reached, or another account opens in their place.",
+          "expect": "Accepted and reachable as a name, or refused with a rule that says a name needs a letter.",
+          "fields": [
+            "username"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "12345",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 5,
+            "code_points": 5,
+            "bytes": 5,
+            "utf16_units": 5
+          }
+        },
+        {
+          "id": "single-letter",
+          "ref": "usernames/single-letter",
+          "name": "A name of one letter",
+          "escaped": "a",
+          "breaks": "The shortest possible name, to test the minimum length: a rule shown on the form, a different rule on the server and a search that skips one-letter words can each give a different answer.",
+          "expect": "Accepted, or refused with the minimum length stated, the same in the form and on the server.",
+          "fields": [
+            "username"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "a",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 1,
+            "code_points": 1,
+            "bytes": 1,
+            "utf16_units": 1
+          }
+        },
+        {
+          "id": "trailing-dot",
+          "ref": "usernames/trailing-dot",
+          "name": "A name ending in a dot",
+          "escaped": "jan.",
+          "breaks": "On Windows a folder named after this user becomes jan, the folder of another user. In an email address it puts a dot before the @ sign, which email-validator and validator.isEmail refuse, and as a subdomain it gives jan..example.com, which Python idna refuses and the URL parser in Node accepts.",
+          "expect": "Refused, or accepted and kept apart from jan everywhere it is used.",
+          "fields": [
+            "username"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "jan.",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 4,
+            "code_points": 4,
+            "bytes": 4,
+            "utf16_units": 4
+          }
+        },
+        {
+          "id": "trailing-hyphen",
+          "ref": "usernames/trailing-hyphen",
+          "name": "A name ending in a hyphen",
+          "escaped": "jan-",
+          "breaks": "A part of a host name may not end in a hyphen, so a subdomain per user cannot use it: Python idna refuses jan-.example.com, while the URL parser in Node accepts it, so the check and the server disagree. As an email address it passes email-validator and validator.isEmail.",
+          "expect": "Refused with a message, or accepted only where the name never becomes a host name.",
+          "fields": [
+            "username"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "jan-",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 4,
+            "code_points": 4,
+            "bytes": 4,
+            "utf16_units": 4
+          }
+        },
+        {
+          "id": "www",
+          "ref": "usernames/www",
+          "name": "www",
+          "escaped": "www",
+          "breaks": "On a site that gives every user a subdomain, the user called www gets www.example.com, the address of the site itself. Python idna and email-validator, the URL parser in Node and validator.isEmail all accept it, so only a list of reserved names kept by the application stops it.",
+          "expect": "Refused as a reserved name, with a message that says so.",
+          "fields": [
+            "username"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "www",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 3,
+            "code_points": 3,
+            "bytes": 3,
+            "utf16_units": 3
+          }
+        },
+        {
+          "id": "favicon",
+          "ref": "usernames/favicon",
+          "name": "favicon.ico",
+          "escaped": "favicon.ico",
+          "breaks": "Browsers may ask for /favicon.ico on any site that does not name its icon, as the HTML standard allows. On a site that shows profiles at the root, that request opens the profile of the user called favicon.ico, or the user gets the site icon instead of a profile page.",
+          "expect": "Refused as a reserved name, with a message that says so.",
+          "fields": [
+            "username"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "favicon.ico",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 11,
+            "code_points": 11,
+            "bytes": 11,
+            "utf16_units": 11
+          }
+        }
+      ],
+      "pair_count": 0,
+      "pairs": []
+    },
+    {
+      "id": "scunthorpe",
+      "name": "Profanity filter false alarms",
+      "description": "Real place names, surnames and words that a profanity filter blocks for a few letters inside.",
+      "version": "1.0",
+      "updated": "2026-12-15",
+      "license": "CC-BY-4.0",
+      "language": "en",
+      "fields": [
+        "name",
+        "text",
+        "address"
+      ],
+      "tags": [
+        "profanity-filter",
+        "content-filter",
+        "moderation",
+        "names",
+        "places"
+      ],
+      "value_count": 13,
+      "values": [
+        {
+          "id": "scunthorpe",
+          "ref": "scunthorpe/scunthorpe",
+          "name": "Scunthorpe, a town in England",
+          "escaped": "Scunthorpe",
+          "breaks": "A town in North Lincolnshire that gave this problem its name, because four letters inside it spell a word on every list. A filter that looks for listed words inside other words, as with the LDNOOBW word list or the list of bad-words checked that way, blocks it, while bad-words, leo-profanity and better_profanity for Python, which match whole words, and the obscenity library let it through.",
+          "expect": "Accepted as typed, with no warning and no letters replaced with stars.",
+          "fields": [
+            "name",
+            "text",
+            "address"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "Scunthorpe",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 10,
+            "code_points": 10,
+            "bytes": 10,
+            "utf16_units": 10
+          }
+        },
+        {
+          "id": "penistone",
+          "ref": "scunthorpe/penistone",
+          "name": "Penistone, a town in England",
+          "escaped": "Penistone",
+          "breaks": "A market town in South Yorkshire. A filter that looks for listed words inside other words, as with the LDNOOBW word list or the list of bad-words checked that way, blocks it, and so does the obscenity library, while bad-words, leo-profanity and better_profanity for Python, which match whole words, let it through.",
+          "expect": "Accepted as typed, with no warning and no letters replaced with stars.",
+          "fields": [
+            "name",
+            "text",
+            "address"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "Penistone",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 9,
+            "code_points": 9,
+            "bytes": 9,
+            "utf16_units": 9
+          }
+        },
+        {
+          "id": "clitheroe",
+          "ref": "scunthorpe/clitheroe",
+          "name": "Clitheroe, a town in England",
+          "escaped": "Clitheroe",
+          "breaks": "A market town in Lancashire. A filter that looks for listed words inside other words, as with the LDNOOBW word list or the list of bad-words checked that way, blocks it for its first four letters, while bad-words, leo-profanity and better_profanity for Python, which match whole words, let it through.",
+          "expect": "Accepted as typed, with no warning and no letters replaced with stars.",
+          "fields": [
+            "name",
+            "text",
+            "address"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "Clitheroe",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 9,
+            "code_points": 9,
+            "bytes": 9,
+            "utf16_units": 9
+          }
+        },
+        {
+          "id": "middlesex",
+          "ref": "scunthorpe/middlesex",
+          "name": "Middlesex, a county in England",
+          "escaped": "Middlesex",
+          "breaks": "A historic county of England whose name lives on in a university and a cricket club. A filter that looks for listed words inside other words, as with the LDNOOBW word list or the list of bad-words checked that way, blocks it for its last three letters, while bad-words, leo-profanity and better_profanity for Python, which match whole words, and the obscenity library let it through.",
+          "expect": "Accepted as typed, with no warning and no letters replaced with stars.",
+          "fields": [
+            "name",
+            "text",
+            "address"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "Middlesex",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 9,
+            "code_points": 9,
+            "bytes": 9,
+            "utf16_units": 9
+          }
+        },
+        {
+          "id": "shitterton",
+          "ref": "scunthorpe/shitterton",
+          "name": "Shitterton, a village in England",
+          "escaped": "Shitterton",
+          "breaks": "A hamlet in Dorset. A filter that looks for listed words inside other words, as with the LDNOOBW word list or the list of bad-words checked that way, blocks it, and so does the obscenity library, while bad-words, leo-profanity and better_profanity for Python, which match whole words, let it through, so the people who live there cannot always type their own address.",
+          "expect": "Accepted as typed, with no warning and no letters replaced with stars.",
+          "fields": [
+            "name",
+            "text",
+            "address"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "Shitterton",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 10,
+            "code_points": 10,
+            "bytes": 10,
+            "utf16_units": 10
+          }
+        },
+        {
+          "id": "cockburn",
+          "ref": "scunthorpe/cockburn",
+          "name": "Cockburn, a Scottish surname",
+          "escaped": "Cockburn",
+          "breaks": "A Scottish surname, said Coburn. A filter that looks for listed words inside other words, as with the LDNOOBW word list or the list of bad-words checked that way, blocks it, while bad-words, leo-profanity and better_profanity for Python, which match whole words, and the obscenity library let it through, so a sign-up form with a check inside words refuses a real name.",
+          "expect": "Accepted as typed, with no warning and no letters replaced with stars.",
+          "fields": [
+            "name",
+            "text",
+            "address"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "Cockburn",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 8,
+            "code_points": 8,
+            "bytes": 8,
+            "utf16_units": 8
+          }
+        },
+        {
+          "id": "dickinson",
+          "ref": "scunthorpe/dickinson",
+          "name": "Dickinson, a surname",
+          "escaped": "Dickinson",
+          "breaks": "A common surname, as in the poet Emily Dickinson. A filter that looks for listed words inside other words, as with the LDNOOBW word list or the list of bad-words checked that way, blocks it, and so does the obscenity library, while bad-words, leo-profanity and better_profanity for Python, which match whole words, let it through.",
+          "expect": "Accepted as typed, with no warning and no letters replaced with stars.",
+          "fields": [
+            "name",
+            "text",
+            "address"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "Dickinson",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 9,
+            "code_points": 9,
+            "bytes": 9,
+            "utf16_units": 9
+          }
+        },
+        {
+          "id": "hancock",
+          "ref": "scunthorpe/hancock",
+          "name": "Hancock, a surname",
+          "escaped": "Hancock",
+          "breaks": "A common surname, as in John Hancock, whose name in the USA also means a signature. A filter that looks for listed words inside other words, as with the LDNOOBW word list or the list of bad-words checked that way, blocks it for its last four letters, while bad-words, leo-profanity and better_profanity for Python, which match whole words, and the obscenity library let it through.",
+          "expect": "Accepted as typed, with no warning and no letters replaced with stars.",
+          "fields": [
+            "name",
+            "text",
+            "address"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "Hancock",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 7,
+            "code_points": 7,
+            "bytes": 7,
+            "utf16_units": 7
+          }
+        },
+        {
+          "id": "arsenal",
+          "ref": "scunthorpe/arsenal",
+          "name": "Arsenal, a football club",
+          "escaped": "Arsenal",
+          "breaks": "An English football club and an ordinary word. Of the filters measured, only the list of bad-words checked inside other words blocks it, because that list holds a British word made of its first four letters, so a filter built from that list refuses the fans of the club.",
+          "expect": "Accepted as typed, with no warning and no letters replaced with stars.",
+          "fields": [
+            "name",
+            "text",
+            "address"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "Arsenal",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 7,
+            "code_points": 7,
+            "bytes": 7,
+            "utf16_units": 7
+          }
+        },
+        {
+          "id": "massachusetts",
+          "ref": "scunthorpe/massachusetts",
+          "name": "Massachusetts, a state of the USA",
+          "escaped": "Massachusetts",
+          "breaks": "A state of the USA with a three-letter word in its second to fourth letters. A filter that looks for listed words inside other words, as with the LDNOOBW word list or the list of bad-words checked that way, blocks it, so an address form with that check refuses a whole state, while bad-words, leo-profanity and better_profanity for Python, which match whole words, and the obscenity library let it through.",
+          "expect": "Accepted as typed, with no warning and no letters replaced with stars.",
+          "fields": [
+            "name",
+            "text",
+            "address"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "Massachusetts",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 13,
+            "code_points": 13,
+            "bytes": 13,
+            "utf16_units": 13
+          }
+        },
+        {
+          "id": "therapist",
+          "ref": "scunthorpe/therapist",
+          "name": "therapist, a job title",
+          "escaped": "therapist",
+          "breaks": "A job title with a word for a criminal in its last six letters. Checked inside other words, the LDNOOBW word list blocks it. leo-profanity, better_profanity for Python and the obscenity library have that word too, but match whole words and let it through, and the list of bad-words does not have it.",
+          "expect": "Accepted as typed, with no warning and no letters replaced with stars.",
+          "fields": [
+            "name",
+            "text",
+            "address"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "therapist",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 9,
+            "code_points": 9,
+            "bytes": 9,
+            "utf16_units": 9
+          }
+        },
+        {
+          "id": "moby-dick",
+          "ref": "scunthorpe/moby-dick",
+          "name": "Moby-Dick, a novel",
+          "escaped": "Moby-Dick",
+          "breaks": "The title of the novel by Herman Melville. The hyphen makes its second half a whole word, so matching whole words does not help: better_profanity for Python, bad-words and the obscenity library block it, and of the libraries measured only leo-profanity lets it through.",
+          "expect": "Accepted as typed, with no warning and no letters replaced with stars.",
+          "fields": [
+            "name",
+            "text",
+            "address"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "Moby-Dick",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 9,
+            "code_points": 9,
+            "bytes": 9,
+            "utf16_units": 9
+          }
+        },
+        {
+          "id": "dupatta",
+          "ref": "scunthorpe/dupatta",
+          "name": "dupatta, a South Asian scarf",
+          "escaped": "dupatta",
+          "breaks": "A long scarf worn in South Asia and sold under this name in online shops. Its first four letters are a mild Polish swear word, so a filter that checks the Polish LDNOOBW list inside other words blocks it, and so does the list of bad-words checked that way, which holds the same Polish word.",
+          "expect": "Accepted as typed, with no warning and no letters replaced with stars.",
+          "fields": [
+            "name",
+            "text",
+            "address"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "dupatta",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 7,
+            "code_points": 7,
+            "bytes": 7,
+            "utf16_units": 7
+          }
+        }
+      ],
+      "pair_count": 0,
+      "pairs": []
+    },
+    {
+      "id": "range-pairs",
+      "name": "From and to fields",
+      "description": "From and to values that a range check reads in the wrong order, in the wrong format or as equal.",
+      "version": "1.0",
+      "updated": "2026-12-15",
+      "license": "CC-BY-4.0",
+      "language": "en",
+      "fields": [
+        "number",
+        "date"
+      ],
+      "tags": [
+        "range",
+        "filter",
+        "validation",
+        "number",
+        "date"
+      ],
+      "value_count": 16,
+      "values": [
+        {
+          "id": "nine-from",
+          "ref": "range-pairs/nine-from",
+          "name": "Step 1: from 9",
+          "escaped": "9",
+          "breaks": "The from value of the pair From 9 to 10. Type it into the from field, then the to value of the same pair into the to field. The pair says what the range breaks.",
+          "expect": "Accepted in the from field, with the range checked once both fields are filled.",
+          "fields": [
+            "number",
+            "date"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "9",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [
+            {
+              "pair": "text-compared-numbers",
+              "half": 1
+            }
+          ],
+          "shape": [],
+          "counts": {
+            "graphemes": 1,
+            "code_points": 1,
+            "bytes": 1,
+            "utf16_units": 1
+          }
+        },
+        {
+          "id": "ten-to",
+          "ref": "range-pairs/ten-to",
+          "name": "Step 2: to 10",
+          "escaped": "10",
+          "breaks": "The to value of the pair From 9 to 10. Type it into the to field after the from value of the same pair. The pair says what the range breaks.",
+          "expect": "Accepted in the to field, with the range checked once both fields are filled.",
+          "fields": [
+            "number",
+            "date"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "10",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [
+            {
+              "pair": "text-compared-numbers",
+              "half": 2
+            }
+          ],
+          "shape": [],
+          "counts": {
+            "graphemes": 2,
+            "code_points": 2,
+            "bytes": 2,
+            "utf16_units": 2
+          }
+        },
+        {
+          "id": "thirty-from",
+          "ref": "range-pairs/thirty-from",
+          "name": "Step 1: from 30",
+          "escaped": "30",
+          "breaks": "The from value of the pair From 30 to 20. Type it into the from field, then the to value of the same pair into the to field. The pair says what the range breaks.",
+          "expect": "Accepted in the from field, with the range checked once both fields are filled.",
+          "fields": [
+            "number",
+            "date"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "30",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [
+            {
+              "pair": "reversed-numbers",
+              "half": 1
+            }
+          ],
+          "shape": [],
+          "counts": {
+            "graphemes": 2,
+            "code_points": 2,
+            "bytes": 2,
+            "utf16_units": 2
+          }
+        },
+        {
+          "id": "twenty-to",
+          "ref": "range-pairs/twenty-to",
+          "name": "Step 2: to 20",
+          "escaped": "20",
+          "breaks": "The to value of the pair From 30 to 20. Type it into the to field after the from value of the same pair. The pair says what the range breaks.",
+          "expect": "Accepted in the to field, with the range checked once both fields are filled.",
+          "fields": [
+            "number",
+            "date"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "20",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [
+            {
+              "pair": "reversed-numbers",
+              "half": 2
+            }
+          ],
+          "shape": [],
+          "counts": {
+            "graphemes": 2,
+            "code_points": 2,
+            "bytes": 2,
+            "utf16_units": 2
+          }
+        },
+        {
+          "id": "comma-from",
+          "ref": "range-pairs/comma-from",
+          "name": "Step 1: from 1,5",
+          "escaped": "1,5",
+          "breaks": "The from value of the pair From 1,5 to 1,25. Type it into the from field, then the to value of the same pair into the to field. The pair says what the range breaks.",
+          "expect": "Accepted in the from field, with the range checked once both fields are filled.",
+          "fields": [
+            "number",
+            "date"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "1,5",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [
+            {
+              "pair": "decimal-comma",
+              "half": 1
+            }
+          ],
+          "shape": [],
+          "counts": {
+            "graphemes": 3,
+            "code_points": 3,
+            "bytes": 3,
+            "utf16_units": 3
+          }
+        },
+        {
+          "id": "comma-to",
+          "ref": "range-pairs/comma-to",
+          "name": "Step 2: to 1,25",
+          "escaped": "1,25",
+          "breaks": "The to value of the pair From 1,5 to 1,25. Type it into the to field after the from value of the same pair. The pair says what the range breaks.",
+          "expect": "Accepted in the to field, with the range checked once both fields are filled.",
+          "fields": [
+            "number",
+            "date"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "1,25",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [
+            {
+              "pair": "decimal-comma",
+              "half": 2
+            }
+          ],
+          "shape": [],
+          "counts": {
+            "graphemes": 4,
+            "code_points": 4,
+            "bytes": 4,
+            "utf16_units": 4
+          }
+        },
+        {
+          "id": "big-from",
+          "ref": "range-pairs/big-from",
+          "name": "Step 1: from 2 to the power of 53, plus one",
+          "escaped": "9007199254740993",
+          "breaks": "The from value of the pair beyond 2 to the power of 53. Type it into the from field, then the to value of the same pair into the to field. The pair says what the range breaks.",
+          "expect": "Accepted in the from field, with the range checked once both fields are filled.",
+          "fields": [
+            "number",
+            "date"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "9007199254740993",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [
+            {
+              "pair": "beyond-2-53",
+              "half": 1
+            }
+          ],
+          "shape": [],
+          "counts": {
+            "graphemes": 16,
+            "code_points": 16,
+            "bytes": 16,
+            "utf16_units": 16
+          }
+        },
+        {
+          "id": "big-to",
+          "ref": "range-pairs/big-to",
+          "name": "Step 2: to 2 to the power of 53",
+          "escaped": "9007199254740992",
+          "breaks": "The to value of the pair beyond 2 to the power of 53. Type it into the to field after the from value of the same pair. The pair says what the range breaks.",
+          "expect": "Accepted in the to field, with the range checked once both fields are filled.",
+          "fields": [
+            "number",
+            "date"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "9007199254740992",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [
+            {
+              "pair": "beyond-2-53",
+              "half": 2
+            }
+          ],
+          "shape": [],
+          "counts": {
+            "graphemes": 16,
+            "code_points": 16,
+            "bytes": 16,
+            "utf16_units": 16
+          }
+        },
+        {
+          "id": "iso-from",
+          "ref": "range-pairs/iso-from",
+          "name": "Step 1: from 2026-03-10",
+          "escaped": "2026-03-10",
+          "breaks": "The from value of the pair From 2026-03-10 to 2026-03-02. Type it into the from field, then the to value of the same pair into the to field. The pair says what the range breaks.",
+          "expect": "Accepted in the from field, with the range checked once both fields are filled.",
+          "fields": [
+            "number",
+            "date"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "2026-03-10",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [
+            {
+              "pair": "reversed-dates",
+              "half": 1
+            }
+          ],
+          "shape": [],
+          "counts": {
+            "graphemes": 10,
+            "code_points": 10,
+            "bytes": 10,
+            "utf16_units": 10
+          }
+        },
+        {
+          "id": "iso-to",
+          "ref": "range-pairs/iso-to",
+          "name": "Step 2: to 2026-03-02",
+          "escaped": "2026-03-02",
+          "breaks": "The to value of the pair From 2026-03-10 to 2026-03-02. Type it into the to field after the from value of the same pair. The pair says what the range breaks.",
+          "expect": "Accepted in the to field, with the range checked once both fields are filled.",
+          "fields": [
+            "number",
+            "date"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "2026-03-02",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [
+            {
+              "pair": "reversed-dates",
+              "half": 2
+            }
+          ],
+          "shape": [],
+          "counts": {
+            "graphemes": 10,
+            "code_points": 10,
+            "bytes": 10,
+            "utf16_units": 10
+          }
+        },
+        {
+          "id": "dotted-from",
+          "ref": "range-pairs/dotted-from",
+          "name": "Step 1: from 09.03.2026",
+          "escaped": "09.03.2026",
+          "breaks": "The from value of the pair From 09.03.2026 to 10.02.2026. Type it into the from field, then the to value of the same pair into the to field. The pair says what the range breaks.",
+          "expect": "Accepted in the from field, with the range checked once both fields are filled.",
+          "fields": [
+            "number",
+            "date"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "09.03.2026",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [
+            {
+              "pair": "dotted-dates",
+              "half": 1
+            }
+          ],
+          "shape": [],
+          "counts": {
+            "graphemes": 10,
+            "code_points": 10,
+            "bytes": 10,
+            "utf16_units": 10
+          }
+        },
+        {
+          "id": "dotted-to",
+          "ref": "range-pairs/dotted-to",
+          "name": "Step 2: to 10.02.2026",
+          "escaped": "10.02.2026",
+          "breaks": "The to value of the pair From 09.03.2026 to 10.02.2026. Type it into the to field after the from value of the same pair. The pair says what the range breaks.",
+          "expect": "Accepted in the to field, with the range checked once both fields are filled.",
+          "fields": [
+            "number",
+            "date"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "10.02.2026",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [
+            {
+              "pair": "dotted-dates",
+              "half": 2
+            }
+          ],
+          "shape": [],
+          "counts": {
+            "graphemes": 10,
+            "code_points": 10,
+            "bytes": 10,
+            "utf16_units": 10
+          }
+        },
+        {
+          "id": "us-from",
+          "ref": "range-pairs/us-from",
+          "name": "Step 1: from 12/31/2026",
+          "escaped": "12/31/2026",
+          "breaks": "The from value of the pair From 12/31/2026 to 01/01/2027. Type it into the from field, then the to value of the same pair into the to field. The pair says what the range breaks.",
+          "expect": "Accepted in the from field, with the range checked once both fields are filled.",
+          "fields": [
+            "number",
+            "date"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "12/31/2026",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [
+            {
+              "pair": "us-dates",
+              "half": 1
+            }
+          ],
+          "shape": [],
+          "counts": {
+            "graphemes": 10,
+            "code_points": 10,
+            "bytes": 10,
+            "utf16_units": 10
+          }
+        },
+        {
+          "id": "us-to",
+          "ref": "range-pairs/us-to",
+          "name": "Step 2: to 01/01/2027",
+          "escaped": "01/01/2027",
+          "breaks": "The to value of the pair From 12/31/2026 to 01/01/2027. Type it into the to field after the from value of the same pair. The pair says what the range breaks.",
+          "expect": "Accepted in the to field, with the range checked once both fields are filled.",
+          "fields": [
+            "number",
+            "date"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "01/01/2027",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [
+            {
+              "pair": "us-dates",
+              "half": 2
+            }
+          ],
+          "shape": [],
+          "counts": {
+            "graphemes": 10,
+            "code_points": 10,
+            "bytes": 10,
+            "utf16_units": 10
+          }
+        },
+        {
+          "id": "same-number",
+          "ref": "range-pairs/same-number",
+          "name": "The same number in both fields",
+          "escaped": "5",
+          "breaks": "Type it into both the from and the to field. A check that wants from strictly below to refuses a range of one value, while asking for exactly 5 is a normal search.",
+          "expect": "Accepted as a range that holds only 5.",
+          "fields": [
+            "number",
+            "date"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "5",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 1,
+            "code_points": 1,
+            "bytes": 1,
+            "utf16_units": 1
+          }
+        },
+        {
+          "id": "same-day",
+          "ref": "range-pairs/same-day",
+          "name": "The same day in both fields",
+          "escaped": "2026-03-01",
+          "breaks": "Type it into both fields. When both bounds become midnight, a record made at 10:00 that day falls outside the range: PostgreSQL BETWEEN on a timestamp column and Date.parse in Node both leave it out, while comparing only the date keeps it.",
+          "expect": "Records from the whole day included.",
+          "fields": [
+            "number",
+            "date"
+          ],
+          "tags": [],
+          "risk": "normal",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "2026-03-01",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [],
+          "counts": {
+            "graphemes": 10,
+            "code_points": 10,
+            "bytes": 10,
+            "utf16_units": 10
+          }
+        }
+      ],
+      "pair_count": 7,
+      "pairs": [
+        {
+          "id": "text-compared-numbers",
+          "ref": "range-pairs/text-compared-numbers",
+          "name": "From 9 to 10",
+          "relation": "range",
+          "a": "nine-from",
+          "b": "ten-to",
+          "breaks": "Compared as text, 9 comes after 10, because the character 9 is greater than 1. Python and JavaScript string comparison and PostgreSQL with the C collation all call this range reversed, while the same values compared as numbers are in order.",
+          "expect": "Accepted as a range from 9 to 10, with the results between the two.",
+          "since": "1.0"
+        },
+        {
+          "id": "reversed-numbers",
+          "ref": "range-pairs/reversed-numbers",
+          "name": "From 30 to 20",
+          "relation": "range",
+          "a": "thirty-from",
+          "b": "twenty-to",
+          "breaks": "The from value is greater than the to value. Every parser measured sees 30 above 20, so only a check that compares the two fields catches it, and without one the search returns nothing and says nothing.",
+          "expect": "Refused with a message that from must not be greater than to, or the two values swapped with a notice.",
+          "since": "1.0"
+        },
+        {
+          "id": "decimal-comma",
+          "ref": "range-pairs/decimal-comma",
+          "name": "From 1,5 to 1,25",
+          "relation": "range",
+          "a": "comma-from",
+          "b": "comma-to",
+          "breaks": "With a comma as the decimal mark, as in Polish, this range runs from 1.5 down to 1.25. .NET decimal.Parse with en-US reads the comma as a thousands separator, 15 and 125, and calls the range valid, parseFloat in JavaScript reads both as 1 and calls them equal, and Python float and PostgreSQL numeric refuse the text.",
+          "expect": "Read with the decimal mark of the language of the form and refused as reversed, or refused with a message about the format.",
+          "since": "1.0"
+        },
+        {
+          "id": "beyond-2-53",
+          "ref": "range-pairs/beyond-2-53",
+          "name": "From 2 to the power of 53 plus one, to 2 to the power of 53",
+          "relation": "range",
+          "a": "big-from",
+          "b": "big-to",
+          "breaks": "Above 2 to the power of 53 a 64-bit float cannot tell neighbouring whole numbers apart. Python float, JavaScript Number and parseFloat, .NET double and PostgreSQL float8 call these two equal, so the reversed range passes as a range of one value, while Python Decimal, .NET decimal and PostgreSQL numeric see it reversed.",
+          "expect": "Refused with a message that from must not be greater than to, or the two values swapped with a notice.",
+          "since": "1.0"
+        },
+        {
+          "id": "reversed-dates",
+          "ref": "range-pairs/reversed-dates",
+          "name": "From 2026-03-10 to 2026-03-02",
+          "relation": "range",
+          "a": "iso-from",
+          "b": "iso-to",
+          "breaks": "The from day is after the to day. Dates in ISO form sort the same as text, so every date parser measured sees the range reversed, and only a check that compares the two fields stops a search that returns nothing. parseFloat in JavaScript reads both as 2026 and calls them equal.",
+          "expect": "Refused with a message that from must not be greater than to, or the two values swapped with a notice.",
+          "since": "1.0"
+        },
+        {
+          "id": "dotted-dates",
+          "ref": "range-pairs/dotted-dates",
+          "name": "From 09.03.2026 to 10.02.2026",
+          "relation": "range",
+          "a": "dotted-from",
+          "b": "dotted-to",
+          "breaks": "Read day first, as in Polish, this range runs from 9 March back to 10 February. Read month first, it runs from 3 September to 2 October and looks valid: .NET DateTime.Parse with en-US, PostgreSQL with DateStyle MDY, Date.parse in Node and a comparison as text all call it in order, while pl-PL and DMY see it reversed.",
+          "expect": "Read in the date order the form shows, and refused as reversed.",
+          "since": "1.0"
+        },
+        {
+          "id": "us-dates",
+          "ref": "range-pairs/us-dates",
+          "name": "From 12/31/2026 to 01/01/2027",
+          "relation": "range",
+          "a": "us-from",
+          "b": "us-to",
+          "breaks": "A valid range in US date order, from the last day of 2026 to the first day of 2027. Compared as text, 12 comes after 01, so the range looks reversed, and .NET DateTime.Parse with pl-PL and PostgreSQL with DateStyle DMY refuse 12/31/2026, because there is no month 31.",
+          "expect": "Accepted where the form uses US date order, or refused with a message that names the expected format.",
+          "since": "1.0"
+        }
+      ]
+    },
+    {
+      "id": "log-forging",
+      "name": "Log forging",
+      "description": "User names with line breaks and terminal codes that add made-up log entries or hide real ones.",
+      "version": "1.0",
+      "updated": "2026-12-15",
+      "license": "CC-BY-4.0",
+      "language": "en",
+      "fields": [
+        "text",
+        "multiline"
+      ],
+      "tags": [
+        "logs",
+        "log-injection",
+        "terminal",
+        "ansi",
+        "line-breaks"
+      ],
+      "value_count": 9,
+      "values": [
+        {
+          "id": "newline-entry",
+          "ref": "log-forging/newline-entry",
+          "name": "Line feed and a made-up entry",
+          "escaped": "jan\\u000AINFO user=admin action=login result=ok",
+          "breaks": "A line feed in a user name starts a new line in the log, and the made-up entry after it reads like a successful admin login. Python logging, the Go log package, log4j2 with %m, java.util.logging and console.log in Node write it unchanged, so grep, tail and the standard line readers of Python, Node, Go, .NET and Java count two entries. .NET console logging puts the second line on its own, indented. pino, winston, slog, the .NET JSON format and log4j2 with %enc{%m}{CRLF} escape it, and the .NET single line format turns it into a space. The line feed is typed as the Enter key, so this value is for fields that take more than one line.",
+          "expect": "The name is refused, or the log keeps a single entry for this event, with the line break written as a visible escape code.",
+          "fields": [
+            "multiline"
+          ],
+          "tags": [],
+          "risk": "offensive",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "jan\u2423INFO\u2423user=admin\u2423action=login\u2423result=ok",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [
+            {
+              "fact": "line-break",
+              "count": 1
+            }
+          ],
+          "counts": {
+            "graphemes": 42,
+            "code_points": 42,
+            "bytes": 42,
+            "utf16_units": 42
+          }
+        },
+        {
+          "id": "line-separator-entry",
+          "ref": "log-forging/line-separator-entry",
+          "name": "Line separator and a made-up entry",
+          "escaped": "jan\\u2028INFO user=admin action=login result=ok",
+          "breaks": "The Unicode line separator does not end a line for grep, tail or the file readers of Python, Go, .NET and Java, but Node readline and Python str.splitlines() split the entry there and see a second, made-up entry. Most loggers write it unchanged, and pino and winston keep it as is even inside their JSON. Only slog and the .NET JSON format escape it. A terminal and a browser show one line. Most text fields keep it when it is typed, so it reaches a single-line field where a line feed cannot.",
+          "expect": "The name is refused, or the log keeps a single entry for this event, with the line break written as a visible escape code.",
+          "fields": [
+            "text",
+            "multiline"
+          ],
+          "tags": [],
+          "risk": "offensive",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "jan\u2423INFO\u2423user=admin\u2423action=login\u2423result=ok",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [
+            {
+              "fact": "line-break",
+              "count": 1
+            }
+          ],
+          "counts": {
+            "graphemes": 42,
+            "code_points": 42,
+            "bytes": 44,
+            "utf16_units": 42
+          }
+        },
+        {
+          "id": "next-line-entry",
+          "ref": "log-forging/next-line-entry",
+          "name": "Next line and a made-up entry",
+          "escaped": "jan\\u0085INFO user=admin action=login result=ok",
+          "breaks": "NEL, the next line control character, ends a line only for readers that follow Unicode line breaks, such as Python str.splitlines(), which then see a second, made-up entry. grep, tail and the standard file readers of Python, Node, Go, .NET and Java see one line. Loggers write it unchanged, even inside the JSON of pino, winston and Go slog, and only slog text and the .NET JSON format escape it. Some terminals draw it as a replacement character.",
+          "expect": "The name is refused, or the log keeps a single entry for this event, with the line break written as a visible escape code.",
+          "fields": [
+            "text",
+            "multiline"
+          ],
+          "tags": [],
+          "risk": "offensive",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "jan\u2423INFO\u2423user=admin\u2423action=login\u2423result=ok",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [
+            {
+              "fact": "other-control",
+              "count": 1
+            }
+          ],
+          "counts": {
+            "graphemes": 42,
+            "code_points": 42,
+            "bytes": 43,
+            "utf16_units": 42
+          }
+        },
+        {
+          "id": "carriage-return-entry",
+          "ref": "log-forging/carriage-return-entry",
+          "name": "Carriage return and a made-up entry",
+          "escaped": "jan\\u000DINFO user=admin action=login result=ok",
+          "breaks": "A carriage return without a line feed. The file readers of Python, Node, .NET and Java end a line there and count a second, made-up entry, while grep, tail and Go bufio.Scanner see one line. In a terminal the cursor goes back to the start of the line and the made-up entry, a successful admin login, is drawn over the real one. pino, winston, slog, the .NET JSON format and log4j2 with %enc{%m}{CRLF} escape it, and the other loggers write it unchanged. Many fields drop it or turn it into a space or a line break when it is typed, so it reaches the server as is only from fields that keep it, such as terminals and fields on Wayland.",
+          "expect": "The name is refused, or the log keeps a single entry for this event, with the line break written as a visible escape code.",
+          "fields": [
+            "text",
+            "multiline"
+          ],
+          "tags": [],
+          "risk": "offensive",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "jan\u2423INFO\u2423user=admin\u2423action=login\u2423result=ok",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [
+            {
+              "fact": "line-break",
+              "count": 1
+            }
+          ],
+          "counts": {
+            "graphemes": 42,
+            "code_points": 42,
+            "bytes": 42,
+            "utf16_units": 42
+          }
+        },
+        {
+          "id": "ansi-red-error",
+          "ref": "log-forging/ansi-red-error",
+          "name": "Red error in a color sequence",
+          "escaped": "jan \\u001B[31mERROR Disk full\\u001B[0m",
+          "breaks": "An ANSI color sequence after the name. Loggers that write the name unchanged, such as Python logging, console.log in Node and log4j2 even with %enc{%m}{CRLF}, keep it, and a terminal running tail or cat shows ERROR Disk full in red, as if the application had logged it. pino, winston, slog and the .NET JSON format escape it. Many text fields on Windows, macOS and X11 drop the escape character when it is typed and leave the rest as plain text. Terminals, Firefox on Linux, fields on Wayland and the browser extension keep it.",
+          "expect": "The name is refused, or the log writes the control character as a visible escape code, so a terminal shows the entry as plain text and nothing else on the screen changes.",
+          "fields": [
+            "text",
+            "multiline"
+          ],
+          "tags": [],
+          "risk": "offensive",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "jan\u2423\u2423[31mERROR\u2423Disk\u2423full\u2423[0m",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [
+            {
+              "fact": "other-control",
+              "count": 2
+            }
+          ],
+          "counts": {
+            "graphemes": 28,
+            "code_points": 28,
+            "bytes": 28,
+            "utf16_units": 28
+          }
+        },
+        {
+          "id": "ansi-erase-line-above",
+          "ref": "log-forging/ansi-erase-line-above",
+          "name": "Erase the line above",
+          "escaped": "\\u001B[1A\\u001B[2Kjan",
+          "breaks": "Moves the cursor one line up and erases that line before the name is written. Loggers that write the name unchanged, such as Python logging, console.log in Node and log4j2 even with %enc{%m}{CRLF}, keep it, and in a terminal the log entry above this one is erased and jan appears in its place, while the next entry writes over the start of this one. pino, winston, slog and the .NET JSON format escape it. Many text fields on Windows, macOS and X11 drop the escape character when it is typed and leave the rest as plain text. Terminals, Firefox on Linux, fields on Wayland and the browser extension keep it.",
+          "expect": "The name is refused, or the log writes the control character as a visible escape code, so a terminal shows the entry as plain text and nothing else on the screen changes.",
+          "fields": [
+            "text",
+            "multiline"
+          ],
+          "tags": [],
+          "risk": "offensive",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "\u2423[1A\u2423[2Kjan",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [
+            {
+              "fact": "other-control",
+              "count": 2
+            }
+          ],
+          "counts": {
+            "graphemes": 11,
+            "code_points": 11,
+            "bytes": 11,
+            "utf16_units": 11
+          }
+        },
+        {
+          "id": "ansi-clear-screen",
+          "ref": "log-forging/ansi-clear-screen",
+          "name": "Clear the screen",
+          "escaped": "\\u001B[2J\\u001B[Hjan",
+          "breaks": "Clears the terminal and moves the cursor to the top before the name is written. Loggers that write the name unchanged, such as Python logging, console.log in Node and log4j2 even with %enc{%m}{CRLF}, keep it, and in a terminal running tail or cat every entry before this one vanishes from the screen, so the log seems to start here. pino, winston, slog and the .NET JSON format escape it. Many text fields on Windows, macOS and X11 drop the escape character when it is typed and leave the rest as plain text. Terminals, Firefox on Linux, fields on Wayland and the browser extension keep it.",
+          "expect": "The name is refused, or the log writes the control character as a visible escape code, so a terminal shows the entry as plain text and nothing else on the screen changes.",
+          "fields": [
+            "text",
+            "multiline"
+          ],
+          "tags": [],
+          "risk": "offensive",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "\u2423[2J\u2423[Hjan",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [
+            {
+              "fact": "other-control",
+              "count": 2
+            }
+          ],
+          "counts": {
+            "graphemes": 10,
+            "code_points": 10,
+            "bytes": 10,
+            "utf16_units": 10
+          }
+        },
+        {
+          "id": "osc-window-title",
+          "ref": "log-forging/osc-window-title",
+          "name": "Set the window title",
+          "escaped": "\\u001B]0;jan\\u0007",
+          "breaks": "Sets the terminal window title to jan and draws nothing itself, so the entry shows an empty user name. Loggers that write the name unchanged, such as Python logging, console.log in Node and log4j2 even with %enc{%m}{CRLF}, keep it, and the title changes as soon as a terminal shows the entry. pino, winston, slog and the .NET JSON format escape it. Many text fields on Windows, macOS and X11 drop the escape character when it is typed and leave the rest as plain text. Terminals, Firefox on Linux, fields on Wayland and the browser extension keep it.",
+          "expect": "The name is refused, or the log writes the control character as a visible escape code, so a terminal shows the entry as plain text and nothing else on the screen changes.",
+          "fields": [
+            "text",
+            "multiline"
+          ],
+          "tags": [],
+          "risk": "offensive",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "\u2423]0;jan\u2423",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [
+            {
+              "fact": "other-control",
+              "count": 2
+            }
+          ],
+          "counts": {
+            "graphemes": 8,
+            "code_points": 8,
+            "bytes": 8,
+            "utf16_units": 8
+          }
+        },
+        {
+          "id": "backspace-name",
+          "ref": "log-forging/backspace-name",
+          "name": "Backspaces over a name",
+          "escaped": "jan\\u0008\\u0008\\u0008admin",
+          "breaks": "Three backspace characters after jan. In a terminal they move the cursor back over jan, and the entry shows user=admin while the file still holds jan and the backspaces. Loggers that write the name unchanged keep them, and pino, winston, slog and the .NET JSON format escape them. When typed, browsers on Windows drop the backspace character, and WinForms and macOS fields act on it like the Backspace key, so the name arrives as admin. Fields on Wayland and the browser extension keep it.",
+          "expect": "The name is refused, or the log writes the control character as a visible escape code, so a terminal shows the entry as plain text and nothing else on the screen changes.",
+          "fields": [
+            "text",
+            "multiline"
+          ],
+          "tags": [],
+          "risk": "offensive",
+          "since": "1.0",
+          "source": null,
+          "generated": false,
+          "preview": {
+            "shown": "jan\u2423\u2423\u2423admin",
+            "elided_total": null
+          },
+          "recipe": null,
+          "next_date": null,
+          "halves": [],
+          "shape": [
+            {
+              "fact": "other-control",
+              "count": 3
+            }
+          ],
+          "counts": {
+            "graphemes": 11,
+            "code_points": 11,
+            "bytes": 11,
+            "utf16_units": 11
+          }
+        }
+      ],
+      "pair_count": 0,
+      "pairs": []
     }
   ]
 }

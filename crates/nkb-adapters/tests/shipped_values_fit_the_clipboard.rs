@@ -88,8 +88,8 @@ fn every_shipped_value_goes_through_clipboard_mode_whole() {
     }
     // Anti-vacuity: a catalogue that listed nothing would pass the loop above.
     assert_eq!(
-        values, 280,
-        "the shipped catalogue holds 280 values (CLAUDE.md, `shipped_packs.rs`) - a \
+        values, 384,
+        "the shipped catalogue holds 384 values (CLAUDE.md, `shipped_packs.rs`) - a \
          different count means this walked something else"
     );
 }

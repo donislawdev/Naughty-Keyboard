@@ -112,6 +112,29 @@ pub const BUILT_IN_PACKS: &[(&str, &str)] = &[
         "search-queries",
         include_str!("../../../packs/search-queries.toml"),
     ),
+    (
+        "digits-non-latin",
+        include_str!("../../../packs/digits-non-latin.toml"),
+    ),
+    (
+        "case-folding",
+        include_str!("../../../packs/case-folding.toml"),
+    ),
+    (
+        "sorting-order",
+        include_str!("../../../packs/sorting-order.toml"),
+    ),
+    ("versions", include_str!("../../../packs/versions.toml")),
+    ("usernames", include_str!("../../../packs/usernames.toml")),
+    ("scunthorpe", include_str!("../../../packs/scunthorpe.toml")),
+    (
+        "range-pairs",
+        include_str!("../../../packs/range-pairs.toml"),
+    ),
+    (
+        "log-forging",
+        include_str!("../../../packs/log-forging.toml"),
+    ),
 ];
 
 #[cfg(test)]

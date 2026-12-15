@@ -90,8 +90,11 @@ impl KeystrokeSender for NoKeys {
 /// and `filenames-paths` 1.1, Python 3.15 asked the `Typed:` lines this test
 /// writes and added the two file names below and no other. On 2026-11-04,
 /// with `passwords` and `search-queries`, Python 3.15.2 (`unicodedata` 17.0.0)
-/// added the decomposed password and no other.
-const REWRITTEN_BY_NORMALIZATION: [&str; 13] = [
+/// added the decomposed password and no other. On 2026-12-15, with
+/// `digits-non-latin`, `case-folding`, `sorting-order` and `versions`,
+/// Python 3.15.3 (`unicodedata` 17.0.0) added the eight below the password and
+/// no other. The Kelvin sign is the one that NFC alone rewrites.
+const REWRITTEN_BY_NORMALIZATION: [&str; 21] = [
     "unicode-text/combining-acute",
     "unicode-text/zalgo",
     "unicode-text/fullwidth-latin",
@@ -105,6 +108,14 @@ const REWRITTEN_BY_NORMALIZATION: [&str; 13] = [
     "filenames-paths/nfd-name",
     "filenames-paths/fullwidth-extension",
     "passwords/nfc-nfd-login",
+    "digits-non-latin/full-width",
+    "digits-non-latin/math-bold",
+    "digits-non-latin/superscript-two",
+    "digits-non-latin/roman-twelve",
+    "digits-non-latin/circled-four",
+    "case-folding/kelvin-sign-saved",
+    "case-folding/long-s-saved",
+    "case-folding/fi-ligature-saved",
 ];
 
 fn shipped_packs() -> Vec<Pack> {

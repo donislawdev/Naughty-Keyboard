@@ -1,0 +1,122 @@
+# Polish translations of the pack log-forging, made from the program's English.
+#
+# source is the first twelve characters of the SHA-256 of the English each
+# text was made from. When the program says something else, the site build
+# stops and names the new digest, to be written here once the text below has
+# been checked against the new English.
+
+[pack.name]
+source = "556c3b1ea1db"
+text = "Fałszowanie logów"
+
+[pack.description]
+source = "28d6fc2f9439"
+text = "Nazwy użytkownika z końcem wiersza i kodami terminala, które fałszują wpisy w logu albo ukrywają prawdziwe."
+
+[newline-entry.name]
+source = "17da4be027c4"
+text = "Znak nowego wiersza i zmyślony wpis"
+
+[newline-entry.breaks]
+source = "c492a5709ef3"
+text = "Znak nowego wiersza w nazwie użytkownika zaczyna w logu nowy wiersz, a zmyślony wpis po nim wygląda jak udane logowanie administratora. Python logging, pakiet log w Go, log4j2 z %m, java.util.logging i console.log w Node zapisują go bez zmian, więc grep, tail i standardowe czytniki wierszy w Pythonie, Node, Go, .NET i Javie liczą dwa wpisy. Logowanie konsolowe .NET stawia drugi wiersz osobno, z wcięciem. pino, winston, slog, format JSON w .NET i log4j2 z %enc{%m}{CRLF} go escapują, a jednowierszowy format .NET zamienia go na spację. Znak nowego wiersza jest wpisywany klawiszem Enter, więc ta wartość jest dla pól, które przyjmują więcej niż jeden wiersz."
+
+[newline-entry.expect]
+source = "3a4909ce5203"
+text = "Nazwa zostaje odrzucona albo log zapisuje to zdarzenie jako jeden wpis, z końcem wiersza zapisanym jako widoczny kod ucieczki."
+
+[line-separator-entry.name]
+source = "5928ccb908b0"
+text = "Separator wierszy i zmyślony wpis"
+
+[line-separator-entry.breaks]
+source = "03c6c51eb535"
+text = "Unicode'owy separator wierszy nie kończy wiersza dla grep, tail ani czytników plików w Pythonie, Go, .NET i Javie, ale Node readline i str.splitlines() w Pythonie dzielą na nim wpis i widzą drugi, zmyślony. Większość bibliotek logów zapisuje go bez zmian, a pino i winston zostawiają go nawet w swoim JSON-ie. Escapują go tylko slog i format JSON w .NET. Terminal i przeglądarka pokazują jeden wiersz. Większość pól tekstowych zachowuje go przy wpisywaniu, więc dociera do pola jednowierszowego, do którego znak nowego wiersza nie dotrze."
+
+[line-separator-entry.expect]
+source = "3a4909ce5203"
+text = "Nazwa zostaje odrzucona albo log zapisuje to zdarzenie jako jeden wpis, z końcem wiersza zapisanym jako widoczny kod ucieczki."
+
+[next-line-entry.name]
+source = "bb3a4a6e5f3f"
+text = "Znak NEL i zmyślony wpis"
+
+[next-line-entry.breaks]
+source = "9ad483c45181"
+text = "NEL, znak sterujący „następny wiersz”, kończy wiersz tylko dla czytników, które stosują unicode'owe końce wiersza, jak str.splitlines() w Pythonie, który widzi wtedy drugi, zmyślony wpis. grep, tail i standardowe czytniki plików w Pythonie, Node, Go, .NET i Javie widzą jeden wiersz. Biblioteki logów zapisują go bez zmian, nawet w JSON-ie pino, winston i slog w Go, a escapują go tylko tekstowy slog i format JSON w .NET. Niektóre terminale rysują go jako znak zastępczy."
+
+[next-line-entry.expect]
+source = "3a4909ce5203"
+text = "Nazwa zostaje odrzucona albo log zapisuje to zdarzenie jako jeden wpis, z końcem wiersza zapisanym jako widoczny kod ucieczki."
+
+[carriage-return-entry.name]
+source = "a7ad5b71b183"
+text = "Powrót karetki i zmyślony wpis"
+
+[carriage-return-entry.breaks]
+source = "d6794dde98d8"
+text = "Powrót karetki bez znaku nowego wiersza. Czytniki plików w Pythonie, Node, .NET i Javie kończą na nim wiersz i liczą drugi, zmyślony wpis, a grep, tail i bufio.Scanner w Go widzą jeden wiersz. W terminalu kursor wraca na początek wiersza i zmyślony wpis, udane logowanie administratora, jest rysowany na prawdziwym. pino, winston, slog, format JSON w .NET i log4j2 z %enc{%m}{CRLF} go escapują, a pozostałe biblioteki zapisują go bez zmian. Wiele pól wyrzuca go przy wpisywaniu albo zamienia na spację lub koniec wiersza, więc dociera do serwera bez zmian tylko z pól, które go zachowują, jak terminale i pola na Waylandzie."
+
+[carriage-return-entry.expect]
+source = "3a4909ce5203"
+text = "Nazwa zostaje odrzucona albo log zapisuje to zdarzenie jako jeden wpis, z końcem wiersza zapisanym jako widoczny kod ucieczki."
+
+[ansi-red-error.name]
+source = "4325887f2343"
+text = "Czerwony błąd w sekwencji koloru"
+
+[ansi-red-error.breaks]
+source = "31549472d757"
+text = "Sekwencja koloru ANSI po nazwie. Biblioteki logów, które zapisują nazwę bez zmian, jak Python logging, console.log w Node i log4j2 nawet z %enc{%m}{CRLF}, zostawiają go, a terminal z tail albo cat pokazuje ERROR Disk full na czerwono, jakby zapisała to aplikacja. pino, winston, slog i format JSON w .NET go escapują. Wiele pól tekstowych na Windows, macOS i X11 wyrzuca znak ESC przy wpisywaniu i zostawia resztę jako zwykły tekst. Terminale, Firefox na Linuksie, pola na Waylandzie i rozszerzenie przeglądarki go zachowują."
+
+[ansi-red-error.expect]
+source = "211c5deda1dd"
+text = "Nazwa zostaje odrzucona albo log zapisuje znak sterujący jako widoczny kod ucieczki, więc terminal pokazuje wpis jako zwykły tekst i nic innego na ekranie się nie zmienia."
+
+[ansi-erase-line-above.name]
+source = "0e08968fd596"
+text = "Skasowanie wiersza powyżej"
+
+[ansi-erase-line-above.breaks]
+source = "3012328ab163"
+text = "Przenosi kursor o wiersz w górę i kasuje ten wiersz, zanim zostanie zapisana nazwa. Biblioteki logów, które zapisują nazwę bez zmian, jak Python logging, console.log w Node i log4j2 nawet z %enc{%m}{CRLF}, zostawiają go, a w terminalu wpis nad tym zostaje skasowany i na jego miejscu pojawia się jan, a następny wpis nadpisuje początek tego. pino, winston, slog i format JSON w .NET go escapują. Wiele pól tekstowych na Windows, macOS i X11 wyrzuca znak ESC przy wpisywaniu i zostawia resztę jako zwykły tekst. Terminale, Firefox na Linuksie, pola na Waylandzie i rozszerzenie przeglądarki go zachowują."
+
+[ansi-erase-line-above.expect]
+source = "211c5deda1dd"
+text = "Nazwa zostaje odrzucona albo log zapisuje znak sterujący jako widoczny kod ucieczki, więc terminal pokazuje wpis jako zwykły tekst i nic innego na ekranie się nie zmienia."
+
+[ansi-clear-screen.name]
+source = "88770de08c83"
+text = "Wyczyszczenie ekranu"
+
+[ansi-clear-screen.breaks]
+source = "71f322591944"
+text = "Czyści terminal i przenosi kursor na górę, zanim zostanie zapisana nazwa. Biblioteki logów, które zapisują nazwę bez zmian, jak Python logging, console.log w Node i log4j2 nawet z %enc{%m}{CRLF}, zostawiają go, a w terminalu z tail albo cat każdy wpis przed tym znika z ekranu, więc log wygląda, jakby zaczynał się tutaj. pino, winston, slog i format JSON w .NET go escapują. Wiele pól tekstowych na Windows, macOS i X11 wyrzuca znak ESC przy wpisywaniu i zostawia resztę jako zwykły tekst. Terminale, Firefox na Linuksie, pola na Waylandzie i rozszerzenie przeglądarki go zachowują."
+
+[ansi-clear-screen.expect]
+source = "211c5deda1dd"
+text = "Nazwa zostaje odrzucona albo log zapisuje znak sterujący jako widoczny kod ucieczki, więc terminal pokazuje wpis jako zwykły tekst i nic innego na ekranie się nie zmienia."
+
+[osc-window-title.name]
+source = "72cd16401431"
+text = "Ustawienie tytułu okna"
+
+[osc-window-title.breaks]
+source = "e3107418d124"
+text = "Ustawia tytuł okna terminala na jan i sama niczego nie rysuje, więc wpis pokazuje pustą nazwę użytkownika. Biblioteki logów, które zapisują nazwę bez zmian, jak Python logging, console.log w Node i log4j2 nawet z %enc{%m}{CRLF}, zostawiają go, a tytuł zmienia się, gdy tylko terminal pokaże wpis. pino, winston, slog i format JSON w .NET go escapują. Wiele pól tekstowych na Windows, macOS i X11 wyrzuca znak ESC przy wpisywaniu i zostawia resztę jako zwykły tekst. Terminale, Firefox na Linuksie, pola na Waylandzie i rozszerzenie przeglądarki go zachowują."
+
+[osc-window-title.expect]
+source = "211c5deda1dd"
+text = "Nazwa zostaje odrzucona albo log zapisuje znak sterujący jako widoczny kod ucieczki, więc terminal pokazuje wpis jako zwykły tekst i nic innego na ekranie się nie zmienia."
+
+[backspace-name.name]
+source = "14183c2b2d18"
+text = "Znaki Backspace na nazwie"
+
+[backspace-name.breaks]
+source = "f10856ee3b11"
+text = "Trzy znaki Backspace po jan. W terminalu cofają kursor nad jan i wpis pokazuje user=admin, choć plik nadal zawiera jan i znaki Backspace. Biblioteki logów, które zapisują nazwę bez zmian, je zostawiają, a pino, winston, slog i format JSON w .NET je escapują. Przy wpisywaniu przeglądarki na Windows wyrzucają znak Backspace, a pola WinForms i macOS traktują go jak klawisz Backspace, więc nazwa dociera jako admin. Pola na Waylandzie i rozszerzenie przeglądarki go zachowują."
+
+[backspace-name.expect]
+source = "211c5deda1dd"
+text = "Nazwa zostaje odrzucona albo log zapisuje znak sterujący jako widoczny kod ucieczki, więc terminal pokazuje wpis jako zwykły tekst i nic innego na ekranie się nie zmienia."

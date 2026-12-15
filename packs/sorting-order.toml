@@ -1,0 +1,118 @@
+format = 1
+
+[pack]
+id          = "sorting-order"
+name        = "Sort order"
+description = "Names that land in different places when a list is sorted by character codes, by language or by number."
+version     = "1.0"
+updated     = 2026-12-15
+license     = "CC-BY-4.0"
+authors     = ["Naughty Keyboard"]
+language    = "en"
+tags        = ["sorting", "collation", "list", "unicode"]
+fields      = ["text", "name"]
+risk        = "normal"
+
+[[values]]
+id     = "item-2"
+name   = "Item 2"
+value  = "Item 2"
+breaks = "Item 2 in a list that also holds Item 10 and Item 100. Every sort that compares text puts it after both, in Python, JavaScript, Go, .NET, Java, Rust and PostgreSQL alike. Only a sort that reads numbers, such as Intl.Collator with numeric, .NET NumericOrdering or an ICU collation with kn, puts it first."
+expect = "Before Item 10, if the list promises natural order. Otherwise in the same place in every view."
+since  = "1.0"
+
+[[values]]
+id     = "item-10"
+name   = "Item 10"
+value  = "Item 10"
+breaks = "Item 10, which a text sort puts before Item 2, because the comparison stops at the first different character, 1 against 2."
+expect = "After Item 2, if the list promises natural order. Otherwise in the same place in every view."
+since  = "1.0"
+
+[[values]]
+id     = "item-100"
+name   = "Item 100"
+value  = "Item 100"
+breaks = "Item 100, which a text sort puts between Item 10 and Item 2. A list sorted by the database with the C collation and sorted again on the page with Intl.Collator numeric shows the three in two different orders."
+expect = "In the same place in every view, page and export of the list."
+since  = "1.0"
+
+[[values]]
+id     = "zero-padded"
+name   = "Code with leading zeros"
+value  = "007"
+breaks = "A code with leading zeros, such as an order number. Every sort measured puts digits before letters, so it lands near the top of a list of names."
+expect = "Shown as 007, with the zeros, in the same place in every view."
+since  = "1.0"
+
+[[values]]
+id     = "capital-z"
+name   = "Zebra with a capital Z"
+value  = "Zebra"
+breaks = "A sort by character codes, the default in Python, JavaScript, Go, Java and Rust, in .NET with Ordinal and in PostgreSQL with the C collation, puts every capital letter before every small one, so Zebra lands above apple."
+expect = "After apple, if the list is sorted for people to read."
+since  = "1.0"
+
+[[values]]
+id     = "lowercase-a"
+name   = "apple in small letters"
+value  = "apple"
+breaks = "A sort by character codes, the default in Python, JavaScript, Go, Java and Rust, in .NET with Ordinal and in PostgreSQL with the C collation, puts it after Zebra and after the underscore, near the end of the list, while every language collation measured puts it with the A words, next to Apfel."
+expect = "With the A names, if the list is sorted for people to read."
+since  = "1.0"
+
+[[values]]
+id     = "l-with-stroke"
+name   = "Lukasz with a Polish L with stroke"
+value  = "\u0141ukasz"
+breaks = "A Polish name that starts with L with stroke. A sort by character codes, the default in Python, JavaScript, Go, Java and Rust, in .NET with Ordinal and in PostgreSQL with the C collation, puts it last, after every Latin letter. Language collations put it with the L words, before Zebra, and the Czech Collator in Java puts it after Zebra."
+expect = "After the L names, if the list is sorted for Polish readers."
+since  = "1.0"
+
+[[values]]
+id     = "a-umlaut"
+name   = "Apfel with a German A umlaut"
+value  = "\u00C4pfel"
+breaks = "A German word that starts with A umlaut. A sort by character codes, the default in Python, JavaScript, Go, Java and Rust, in .NET with Ordinal and in PostgreSQL with the C collation, puts it after z, at the end of the list, while every language collation measured puts it with the A words."
+expect = "With the A words, if the list is sorted for people to read."
+since  = "1.0"
+
+[[values]]
+id     = "e-acute"
+name   = "Emile with a French E acute"
+value  = "\u00C9mile"
+breaks = "A French name that starts with E acute. A sort by character codes puts it after z, and lowering the case before sorting does not help, because the accented letter keeps a high code. Language collations put it with the E names."
+expect = "With the E names, if the list is sorted for people to read."
+since  = "1.0"
+
+[[values]]
+id     = "leading-space"
+name   = "Aaron typed with a space in front"
+value  = "\u0020Aaron"
+breaks = "A name typed with a space in front. Almost every sort puts it at the very top, while the Collator in Java ignores the space and files it under A, so a list sorted in Java and the same list sorted by the database differ."
+expect = "Saved without the space, or in the same place in every view."
+since  = "1.0"
+
+[[values]]
+id     = "leading-underscore"
+name   = "Draft with an underscore in front"
+value  = "_Draft"
+breaks = "A name that starts with an underscore, as people mark drafts and private files. A sort by character codes, the default in Python, JavaScript, Go, Java and Rust, in .NET with Ordinal and in PostgreSQL with the C collation, puts it between the capitals and the small letters, after Zebra, while language collations put it near the top."
+expect = "In the same place in every view, page and export of the list."
+since  = "1.0"
+
+[[values]]
+id     = "leading-exclamation"
+name   = "Urgent with an exclamation mark in front"
+value  = "!Urgent"
+breaks = "A name that starts with an exclamation mark to push it to the top. A sort by character codes puts it second, after a leading space, and the ICU and Java collations put it after the underscore."
+expect = "In the same place in every view, page and export of the list."
+since  = "1.0"
+
+[[values]]
+id     = "czech-ch"
+name   = "Chrudim, a Czech town"
+value  = "Chrudim"
+breaks = "A Czech town name. Czech sorts ch as one letter that comes after h, so the Czech collation puts it after Emile and before Item, while every other sort measured puts it with the C words."
+expect = "With the C words, or after the H words if the list is sorted for Czech readers."
+since  = "1.0"

@@ -27,7 +27,7 @@ It does the rest of the job around a list like that:
 
 ## When is the Big List enough?
 
-When the strings go into an automated test and nobody types them by hand. It has many more strings, sections Naughty Keyboard does not have, such as command injection and many more script and SQL strings, and ready packages for several programming languages. Naughty Keyboard has one small pack of classic escaping checks, marked offensive in the palette, and no strings taken from known vulnerabilities. Most of its values are what real users and real data produce.
+When the strings go into an automated test and nobody types them by hand. It has many more strings, sections Naughty Keyboard does not have, such as command injection and many more script and SQL strings, and ready packages for several programming languages. Naughty Keyboard has two small packs marked offensive in the palette, one of classic escaping checks and one of log forging, and no strings taken from known vulnerabilities. Most of its values are what real users and real data produce.
 
 ## How do they compare?
 
