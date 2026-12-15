@@ -8,6 +8,11 @@ Changes wait under Unreleased until a release, which then gets a dated section o
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-16
+
+This release brings a browser extension for Chrome, Edge and Firefox, the Tools window and
+`nkb tool` for looking inside a text and comparing two texts, and eight new packs.
+
 ### Added
 
 - A browser extension for Chrome, Edge and Firefox. Its shortcuts, with the palette's letters, type
@@ -80,6 +85,17 @@ Changes wait under Unreleased until a release, which then gets a dated section o
   accessibility mode in which the browser works out the layout of every line of text on the page,
   and it stayed on until the browser closed. The palette no longer asks the page the question that
   turns it on.
+- On a Wayland desktop, a send could leave you without the IBus input method you type with, such as
+  one for Chinese or Japanese. A send makes an input method of its own the current one and gives
+  yours back at the end, but when IBus did not answer the question which one was yours, nothing was
+  given back. Now such a send does not start, and the palette and `nkb send` say what they say when
+  IBus is not running: that they cannot type there without it.
+- `nkb emit` built every value of a pack before it printed the first one, so a pack of your own or
+  a team's with many very long values could take gigabytes of memory. Now it prints the values one
+  at a time. A value the size rules refuse still stops it before anything is printed.
+- In the CSV from `nkb emit`, only the value was kept from starting with `=`, `+`, `-` or `@`, which
+  a spreadsheet reads as the start of a formula. A name, `breaks`, `source` or any other cell taken
+  from a pack file, which may be somebody else's, now gets the same protection.
 
 ## [0.4.0] - 2026-11-18
 
@@ -515,7 +531,8 @@ a later release may still change it, and its notes will say how.
   statements of how it was built and of what each archive holds, which `gh attestation verify` checks.
   The README shows the commands.
 
-[Unreleased]: https://github.com/donislawdev/Naughty-Keyboard/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/donislawdev/Naughty-Keyboard/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/donislawdev/Naughty-Keyboard/releases/tag/v0.6.0
 [0.4.0]: https://github.com/donislawdev/Naughty-Keyboard/releases/tag/v0.4.0
 [0.3.0]: https://github.com/donislawdev/Naughty-Keyboard/releases/tag/v0.3.0
 [0.2.0]: https://github.com/donislawdev/Naughty-Keyboard/releases/tag/v0.2.0

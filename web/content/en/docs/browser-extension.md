@@ -22,7 +22,7 @@ The way to install it is the browser's own store, the Chrome Web Store, Microsof
 - `nkb-extension_VERSION_firefox.zip`, for Firefox {{< oldest-browser "firefox" >}} or newer. Firefox installs for good only extensions Mozilla has signed, so this file loads as a temporary add-on, which Firefox removes when it closes: open `about:debugging`, choose **This Firefox**, then **Load Temporary Add-on**, and pick the zip.
 - `nkb-extension_VERSION_source.tar.gz`, the source both are built from, with the commands that build them again.
 
-`VERSION` stands for the version, such as `0.4.0`. The files are on [the releases page](https://github.com/donislawdev/Naughty-Keyboard/releases), and [Verifying a download](/docs/verify-a-download/) says how to check them.
+`VERSION` stands for the version, such as `0.6.0`. The files are on [the releases page](https://github.com/donislawdev/Naughty-Keyboard/releases), and [Verifying a download](/docs/verify-a-download/) says how to check them.
 
 ## What is in the side panel?
 
