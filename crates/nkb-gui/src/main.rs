@@ -622,7 +622,6 @@ fn label_palette(palette: &Palette, bindings: &Bindings, compact: bool, settings
     // The two switches under the hint bar (point 2), and the way out of
     // clipboard mode on the standing bar (`D99`).
     live::label_switches(palette);
-    live::label_arrows(palette);
     palette.set_turn_off_label(i18n::label(PaletteLabel::TurnOff).into());
     palette.set_turn_off_action(i18n::label(PaletteLabel::TurnOffClipboard).into());
     // The button at the end of the pack band, in both states (`UX-GUI-004`).

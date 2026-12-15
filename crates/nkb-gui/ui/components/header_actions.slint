@@ -21,7 +21,7 @@
 // names this one element where it held the counter and the button.
 
 import { Tokens } from "../tokens.slint";
-import { TextCounter } from "typography.slint";
+import { TextCounter, TextSmall } from "typography.slint";
 import { SmallButton } from "button.slint";
 import { PickerOpener } from "list.slint";
 
@@ -39,6 +39,11 @@ export struct HeaderLink {
 
 export component HeaderActions inherits HorizontalLayout {
     in property <string> counter;
+    // The word after the counter that says what it counts (`UX-GUI-103`):
+    // beside "value 5 of 12" in the band, a bare "4 / 12" read as a third
+    // place in the pack. Not muted, because the compact palette shows it at
+    // rest (`D53`). Empty where there is no counter, which Rust decides.
+    in property <string> counter-word;
     // Whether the palette is compact, which hides the two links.
     in property <bool> compact;
     // While a value goes the button is faded, like every button of the
@@ -78,10 +83,19 @@ export component HeaderActions inherits HorizontalLayout {
             }
         }
     }
-    VerticalLayout {
-        alignment: center;
-        TextCounter {
-            text: root.counter;
+    HorizontalLayout {
+        spacing: Tokens.space-1;
+        VerticalLayout {
+            alignment: center;
+            TextCounter {
+                text: root.counter;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            TextSmall {
+                text: root.counter-word;
+            }
         }
     }
     // Collapse and expand, in BOTH states and in one place (`UX-GUI-004`).

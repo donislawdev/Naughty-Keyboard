@@ -28,6 +28,15 @@ export struct KeyLines {
     repeat: string,
 }
 
+// One arrow that walks the pack (`D120`): the number of the value it steps to
+// (the owner's point 1), empty where it steps to none, and what a click does,
+// naming that value (`UX-GUI-103`). One struct, because both come from the
+// same target and change together - two properties could disagree.
+export struct ArrowWords {
+    text: string,
+    action: string,
+}
+
 // What the next press sends (UX-GUI-001). One line each, ELIDED rather than
 // wrapped, and every line kept at the end of a pack, where there is no value -
 // drawn empty rather than taken away: the band changes with every press, and a
@@ -65,15 +74,13 @@ export component NextBand inherits Zone {
     // Under the value: which values the shortcuts that step back and that
     // repeat type.
     in property <KeyLines> key-lines;
-    // The two arrows that walk the pack without typing (`D120`), the number of
-    // the value each steps to (the owner's point 1) and what each does. Back stands faded on the first value, where it would
-    // move nothing. Skip always moves - from the end of the pack to its first
+    // The two arrows that walk the pack without typing (`D120`), each with its
+    // words. Back stands faded on the first value, where it would move
+    // nothing. Skip always moves - from the end of the pack to its first
     // value.
-    in property <string> back-label;
-    in property <string> back-action;
+    in property <ArrowWords> back;
     in property <bool> can-go-back;
-    in property <string> skip-label;
-    in property <string> skip-action;
+    in property <ArrowWords> skip;
     callback back-one-value();
     callback skip-value();
 
@@ -101,8 +108,9 @@ export component NextBand inherits Zone {
         // between presses, so it would land after the send.
         SmallButton {
             arrow: ButtonArrow.back;
-            text: root.back-label;
-            action: root.back-action;
+            text: root.back.text;
+            action: root.back.action;
+            tip: true;
             enabled: root.can-go-back && !root.sending;
             clicked => {
                 root.back-one-value();
@@ -110,8 +118,9 @@ export component NextBand inherits Zone {
         }
         SmallButton {
             arrow: ButtonArrow.forward;
-            text: root.skip-label;
-            action: root.skip-action;
+            text: root.skip.text;
+            action: root.skip.action;
+            tip: true;
             enabled: !root.sending;
             clicked => {
                 root.skip-value();

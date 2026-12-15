@@ -40,6 +40,10 @@ pub enum PaletteLabel {
     Title,
     /// Where the sequence stands inside the pack.
     Counter,
+    /// The word beside the counter that says what it counts: the values the
+    /// tester is past, sent or skipped (`UX-GUI-103`) - not "sent", because a
+    /// skip moves the counter too.
+    CounterWord,
     /// How much text the value that just went out actually was.
     Counts,
     /// The value is offensive - marked before a tester can wonder,
@@ -232,13 +236,21 @@ pub enum PaletteLabel {
     /// (`D120`) - the number of the value it steps to, after the drawn arrow
     /// (the owner's point 1, 2026-10-14: "Back" did not say back to what).
     Back,
-    /// What it does, for UI Automation.
+    /// What it does, for UI Automation and the tip on hover, where it steps
+    /// to no value: on the first value, where it stands faded.
     BackAction,
+    /// What it does where it steps to a value, which it names: the number
+    /// alone did not say what a click does (`UX-GUI-103`).
+    BackToAction,
     /// The button that steps the next value forward without typing - the
     /// number of the value it steps to, before the drawn arrow.
     Skip,
-    /// What it does, for UI Automation.
+    /// What it does from the last value, where it steps to the end of the
+    /// pack and carries no number.
     SkipAction,
+    /// What it does where it steps to a value, which it names
+    /// (`UX-GUI-103`).
+    SkipToAction,
     /// "Next pack" or "previous pack" with no other pack that opens: said
     /// rather than doing nothing (untouchable rule 1).
     NoOtherPack,
@@ -299,6 +311,7 @@ pub(super) fn pattern_palette_label(label: PaletteLabel) -> &'static str {
     match label {
         PaletteLabel::Title => "Naughty Keyboard",
         PaletteLabel::Counter => "{done} / {total}",
+        PaletteLabel::CounterWord => "done",
         PaletteLabel::Counts => {
             "graphemes: {graphemes}, code points: {codepoints}, bytes: {bytes}, UTF-16 units: {utf16}"
         }
@@ -376,8 +389,10 @@ pub(super) fn pattern_palette_label(label: PaletteLabel) -> &'static str {
         PaletteLabel::CopyReport => "Copy the report block",
         PaletteLabel::Back => "{index}",
         PaletteLabel::BackAction => "Back one value, without typing it",
+        PaletteLabel::BackToAction => "Back to value {index}, without typing it",
         PaletteLabel::Skip => "{index}",
-        PaletteLabel::SkipAction => "Skip this value, without typing it",
+        PaletteLabel::SkipAction => "Skip to the end of the pack, without typing it",
+        PaletteLabel::SkipToAction => "Skip to value {index}, without typing it",
         PaletteLabel::NoOtherPack => "There is no other pack to switch to.",
         PaletteLabel::SendBy => "Send by",
         PaletteLabel::RouteKeyboard => "Keyboard",
@@ -519,6 +534,37 @@ pub fn skip_to(index: usize) -> String {
     fill(
         pattern_palette_label(PaletteLabel::Skip),
         &[("index", &index.to_string())],
+    )
+}
+
+/// What the arrow that steps back does, for UI Automation and the tip on
+/// hover: `Back to value 4, without typing it`, and with no value to step
+/// to - the first value, where the arrow stands faded - what it would do.
+#[must_use]
+pub fn back_action(target: Option<usize>) -> String {
+    target.map_or_else(
+        || pattern_palette_label(PaletteLabel::BackAction).to_owned(),
+        |index| {
+            fill(
+                pattern_palette_label(PaletteLabel::BackToAction),
+                &[("index", &index.to_string())],
+            )
+        },
+    )
+}
+
+/// What the arrow that steps forward does: `Skip to value 6, without typing
+/// it`, and from the last value, where it steps to the end of the pack, that.
+#[must_use]
+pub fn skip_action(target: Option<usize>) -> String {
+    target.map_or_else(
+        || pattern_palette_label(PaletteLabel::SkipAction).to_owned(),
+        |index| {
+            fill(
+                pattern_palette_label(PaletteLabel::SkipToAction),
+                &[("index", &index.to_string())],
+            )
+        },
     )
 }
 
@@ -895,6 +941,7 @@ mod tests {
         for label in [
             PaletteLabel::Title,
             PaletteLabel::Counter,
+            PaletteLabel::CounterWord,
             PaletteLabel::Counts,
             PaletteLabel::Offensive,
             PaletteLabel::Cleared,
@@ -965,8 +1012,10 @@ mod tests {
             PaletteLabel::ControlUnanswered,
             PaletteLabel::Back,
             PaletteLabel::BackAction,
+            PaletteLabel::BackToAction,
             PaletteLabel::Skip,
             PaletteLabel::SkipAction,
+            PaletteLabel::SkipToAction,
             PaletteLabel::NoOtherPack,
             PaletteLabel::PreviousTypes,
             PaletteLabel::RepeatTypes,
@@ -998,11 +1047,14 @@ mod tests {
                 | PaletteLabel::PreviousTypes
                 | PaletteLabel::RepeatTypes
                 | PaletteLabel::Back
+                | PaletteLabel::BackToAction
                 | PaletteLabel::Skip
+                | PaletteLabel::SkipToAction
                 | PaletteLabel::SentTo
                 | PaletteLabel::SentToUnnamed
                 | PaletteLabel::BrowserDidNotOpen => true,
                 PaletteLabel::Title
+                | PaletteLabel::CounterWord
                 | PaletteLabel::Offensive
                 | PaletteLabel::Cleared
                 | PaletteLabel::OnClipboard

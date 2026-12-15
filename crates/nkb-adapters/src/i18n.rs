@@ -112,9 +112,9 @@ pub use limit::{
 use limit::{Printed, printed_by};
 use palette::pattern_palette_label;
 pub use palette::{
-    PaletteLabel, back_to, browser_did_not_open, counter, counts, label, limit_side,
+    PaletteLabel, back_action, back_to, browser_did_not_open, counter, counts, label, limit_side,
     next_end_of_pack, next_value, no_value_yet, not_guaranteed, pair_half, preview_line,
-    previous_types, repeat_types, sent_to, skip_to, typing_counter, warnings,
+    previous_types, repeat_types, sent_to, skip_action, skip_to, typing_counter, warnings,
 };
 pub use registration::{ended, entry_news, registration, registrations, shortcuts_unavailable};
 pub use stop::stop_reason;
@@ -2042,12 +2042,23 @@ mod tests {
             repeat_types(3, nkb_core::hotkeys::DEFAULT_BINDINGS[2].1),
             back_to(3),
             skip_to(5),
+            back_action(Some(3)),
+            back_action(None),
+            skip_action(Some(5)),
+            skip_action(None),
             browser_did_not_open("example.test"),
         ] {
             assert!(!text.is_empty(), "a label produced nothing");
             assert!(!text.contains('{'), "a label left a placeholder: {text}");
         }
         assert_eq!(counter(7, 34), "7 / 34");
+        // Each arrow says where it steps, not only its number (`UX-GUI-103`).
+        assert_eq!(back_action(Some(3)), "Back to value 3, without typing it");
+        assert_eq!(skip_action(Some(5)), "Skip to value 5, without typing it");
+        assert_eq!(
+            skip_action(None),
+            "Skip to the end of the pack, without typing it"
+        );
         // The count after the label, so one of anything reads right in every
         // language without a plural rule (`D80`, `OBS-120`).
         assert_eq!(

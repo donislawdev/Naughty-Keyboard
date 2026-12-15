@@ -281,6 +281,11 @@ impl Report {
 pub struct Last {
     pub fold: Fold,
     pub empty: String,
+    /// Whether `empty` asks the tester to set the shortcut that types a
+    /// value - the browser starts some of the extension's shortcuts unset -
+    /// and so needs the way to the browser's page of shortcuts beside it
+    /// (`UX-GUI-107`).
+    pub asks: bool,
     pub copy: Option<Button>,
     pub value: Option<SentValue>,
     pub report: Option<Report>,
@@ -291,6 +296,7 @@ impl Last {
         Object::new()
             .raw("fold", &self.fold.json())
             .text("empty", &self.empty)
+            .flag("asks", self.asks)
             .or_null("copy", self.copy.as_ref().map(Button::json))
             .or_null("value", self.value.as_ref().map(SentValue::json))
             .or_null("report", self.report.as_ref().map(Report::json))
@@ -346,6 +352,9 @@ impl Said {
 pub struct Model {
     pub title: String,
     pub counter: String,
+    /// The word after the counter that says what it counts, empty with no
+    /// counter (`UX-GUI-103`).
+    pub counter_word: String,
     pub next: Option<Next>,
     pub last: Last,
     pub choices: Vec<Choice>,
@@ -366,6 +375,7 @@ impl Model {
                 .json(),
             )
             .text("counter", &self.counter)
+            .text("counted", &self.counter_word)
             .or_null("next", self.next.as_ref().map(Next::json))
             .raw("last", &self.last.json())
             .raw("choices", &array(self.choices.iter().map(Choice::json)))

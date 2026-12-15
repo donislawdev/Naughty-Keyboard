@@ -474,6 +474,8 @@ fn a_long_pack_name_gives_way_and_the_links_keep_their_words() {
     let surface = offscreen::start(WIDTH, HEIGHT);
     let palette = Palette::new().expect("the palette must build");
     palette.set_counter("17 / 34".into());
+    // The word after it, as the palette shows it (`UX-GUI-103`).
+    palette.set_counter_word(i18n::label(PaletteLabel::CounterWord).into());
     palette.set_collapse_label(i18n::label(PaletteLabel::Collapse).into());
     palette.set_no_value("Nothing sent yet.".into());
     palette.show().expect("the palette must show");

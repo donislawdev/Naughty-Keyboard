@@ -133,6 +133,7 @@ import {
     Disclosure,
     ValueKey,
     KeyLines,
+    ArrowWords,
     SentValue,
 } from "../components.slint";
 
@@ -149,6 +150,8 @@ export component Palette inherits Window {
     // ---- the pack band, the only one the compact state shows ----------------
     in property <string> pack;
     in property <string> counter;
+    // What the counter counts, from `i18n` (`UX-GUI-103`).
+    in property <string> counter-word;
 
     // ---- the value band before the first value ------------------------------
     // Finished text naming the shortcut that sends one. GUI rule 3: a view with
@@ -228,11 +231,9 @@ export component Palette inherits Window {
     // Their words and what each does, finished text from `i18n`, and whether a
     // step back would move anything: the worker knows where the pack stands,
     // the view only draws it.
-    in property <string> back-label;
-    in property <string> back-action;
+    in property <ArrowWords> back;
     in property <bool> can-go-back;
-    in property <string> skip-label;
-    in property <string> skip-action;
+    in property <ArrowWords> skip;
     // Under the next value: what the shortcuts that step back and that
     // repeat type (the owner's point 6, 2026-10-14, and point 1, 2026-11-16).
     in property <KeyLines> key-lines;
@@ -412,6 +413,7 @@ export component Palette inherits Window {
             // their order and states stand in the component.
             HeaderActions {
                 counter: root.counter;
+                counter-word: root.counter-word;
                 compact: root.compact;
                 sending: root.sending;
                 toggle-label: root.compact ? root.expand-label : root.collapse-label;
@@ -446,11 +448,9 @@ export component Palette inherits Window {
             copied-label: root.copied-label;
             copied: root.copied == CopiedButton.next;
             sending: root.sending;
-            back-label: root.back-label;
-            back-action: root.back-action;
+            back: root.back;
             can-go-back: root.can-go-back;
-            skip-label: root.skip-label;
-            skip-action: root.skip-action;
+            skip: root.skip;
             key-lines: root.key-lines;
             copy => {
                 root.copy-next();

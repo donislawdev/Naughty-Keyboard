@@ -8,7 +8,8 @@ use nkb_adapters::i18n::browser::{
     previous_line, repeat_line,
 };
 use nkb_adapters::i18n::{
-    PaletteLabel, back_to, counter, label, limit_side, pair_half, preview_line, skip_to,
+    PaletteLabel, back_action, back_to, counter, label, limit_side, pair_half, preview_line,
+    skip_action, skip_to,
 };
 use nkb_app::advance_sequence::{AdvanceSequence, UpcomingValue};
 use nkb_core::calendar::Day;
@@ -77,14 +78,19 @@ pub fn model(
         .into_iter()
         .collect();
     said.extend(session.said.iter().cloned());
+    let counted = advance.and_then(AdvanceSequence::counter);
     let mut model = Model {
         title: advance
             .and_then(AdvanceSequence::pack_name)
             .map(|name| shown_prose(name, SHOWN_NAME))
             .unwrap_or_default(),
-        counter: advance
-            .and_then(AdvanceSequence::counter)
+        counter: counted
             .map(|(done, total)| counter(done, total))
+            .unwrap_or_default(),
+        // What the counter counts, with the counter and only with it
+        // (`UX-GUI-103`).
+        counter_word: counted
+            .map(|_| label(PaletteLabel::CounterWord).to_owned())
             .unwrap_or_default(),
         next: advance.and_then(|advance| next_band(advance, shortcuts)),
         last: last_band(session.last.as_ref(), shortcuts, state),
@@ -191,7 +197,7 @@ fn next_band(advance: &AdvanceSequence, shortcuts: &Shortcuts) -> Option<Next> {
             back.map(back_to),
             HotkeyAction::BackOneValue,
             "back",
-            PaletteLabel::BackAction,
+            &back_action(back),
             sequence.steps_back(),
         ),
         // Skip moves at every place of a pack: from its last value to its end,
@@ -200,7 +206,7 @@ fn next_band(advance: &AdvanceSequence, shortcuts: &Shortcuts) -> Option<Next> {
             skip.map(skip_to),
             HotkeyAction::SkipValue,
             "skip",
-            PaletteLabel::SkipAction,
+            &skip_action(skip),
             true,
         ),
         value,
@@ -210,15 +216,17 @@ fn next_band(advance: &AdvanceSequence, shortcuts: &Shortcuts) -> Option<Next> {
 
 /// An arrow that walks the pack without typing: it carries the number of the
 /// value it steps to, and none where it steps to the end of the pack. A click
-/// does what the shortcut of `action` does.
+/// does what the shortcut of `action` does, and `said` says so, naming the
+/// value: the panel shows it on hover and as the arrow's name, because the
+/// number alone did not say back to where (`UX-GUI-103`).
 fn arrow(
     number: Option<String>,
     action: HotkeyAction,
     way: &'static str,
-    said: PaletteLabel,
+    said: &str,
     enabled: bool,
 ) -> Button {
-    let mut button = Button::new(&number.unwrap_or_default(), action.id(), label(said));
+    let mut button = Button::new(&number.unwrap_or_default(), action.id(), said);
     button.arrow = Some(way);
     button.enabled = enabled;
     button
@@ -232,9 +240,13 @@ fn last_band(last: Option<&LastSent>, shortcuts: &Shortcuts, state: PanelState) 
         does: "fold-last",
         action: label(PaletteLabel::LastSentAction).to_owned(),
     };
+    let types = shortcuts.of(HotkeyAction::NextValue);
     Last {
         fold,
-        empty: no_value_yet(shortcuts.of(HotkeyAction::NextValue)),
+        empty: no_value_yet(types),
+        // The sentence asks for the shortcut where there is none, and the
+        // panel puts the way to set one under it (`UX-GUI-107`).
+        asks: types.is_none(),
         copy: last.map(|_| {
             Button::new(
                 label(PaletteLabel::Copy),
@@ -368,6 +380,7 @@ mod tests {
         let total = total();
         assert_eq!(model.title, "Whitespace");
         assert_eq!(model.counter, format!("2 / {total}"));
+        assert_eq!(model.counter_word, "done");
         let next = model.next.expect("a next value");
         assert_eq!(
             next.heading,
@@ -378,6 +391,14 @@ mod tests {
             ("2", "4")
         );
         assert!(next.back.enabled);
+        // Each arrow says what a click does, naming the value (`UX-GUI-103`).
+        assert_eq!(
+            (next.back.action.as_deref(), next.skip.action.as_deref()),
+            (
+                Some("Back to value 2, without typing it"),
+                Some("Skip to value 4, without typing it")
+            )
+        );
         // A click on an arrow does what the shortcut of its action does.
         assert_eq!(
             (next.back.does, next.skip.does),
@@ -454,6 +475,16 @@ mod tests {
             fresh.last.empty,
             "Nothing sent yet. Put the cursor in any field and press Alt+Shift+N."
         );
+        assert!(!fresh.last.asks, "the shortcut is set, nothing to ask");
+        // At the end of the pack the forward arrow steps to its first value,
+        // and its tip says so.
+        assert_eq!(
+            next.skip.action.as_deref(),
+            Some("Skip to value 1, without typing it")
+        );
+        // With no shortcut that types a value, the sentence asks for one and
+        // the panel puts the way to set it under it (`UX-GUI-107`).
+        assert!(end.last.asks);
         assert!(fresh.last.value.is_none() && fresh.last.report.is_none());
     }
 

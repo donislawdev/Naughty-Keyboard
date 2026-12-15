@@ -271,6 +271,11 @@ export component Gallery inherits Window {
                     alignment: center;
                     TextCounter { text: "100000 / 100000"; }
                 }
+                // The word after the counter (`UX-GUI-103`), at its widest.
+                VerticalLayout {
+                    alignment: center;
+                    TextSmall { text: "done"; }
+                }
                 VerticalLayout {
                     alignment: center;
                     SmallButton { text: "Expand"; action: "Expand"; }
@@ -451,9 +456,9 @@ export component Gallery inherits Window {
             spacing: Tokens.space-2;
             TextSmallMuted { text: "arrow"; }
             Spacer { }
-            SmallButton { text: "3"; action: "Back one value"; arrow: ButtonArrow.back; }
-            SmallButton { text: "5"; action: "Skip this value"; arrow: ButtonArrow.forward; }
-            SmallButton { text: ""; action: "Back one value"; arrow: ButtonArrow.back; enabled: false; }
+            SmallButton { text: "3"; action: "Back to value 3, without typing it"; arrow: ButtonArrow.back; tip: true; }
+            SmallButton { text: "5"; action: "Skip to value 5, without typing it"; arrow: ButtonArrow.forward; tip: true; }
+            SmallButton { text: ""; action: "Back one value, without typing it"; arrow: ButtonArrow.back; tip: true; enabled: false; }
         }
         // The moment after a copy went through (D121): the word changes and the
         // frame does not - the same button at rest and saying it, side by side.
@@ -539,6 +544,7 @@ export component Gallery inherits Window {
             Spacer { }
             HeaderActions {
                 counter: "3 / 12";
+                counter-word: "done";
                 toggle-label: "Collapse";
                 links: [
                     { kind: HeaderLinkKind.source-code, text: "GitHub" },
@@ -552,6 +558,7 @@ export component Gallery inherits Window {
             Spacer { }
             HeaderActions {
                 counter: "3 / 12";
+                counter-word: "done";
                 compact: true;
                 toggle-label: "Expand";
                 links: [
@@ -602,6 +609,7 @@ export component Gallery inherits Window {
                 draggable: true;
                 HeaderActions {
                     counter: "3 / 12";
+                    counter-word: "done";
                     toggle-label: "Collapse";
                     links: [
                         { kind: HeaderLinkKind.source-code, text: "GitHub" },
@@ -638,8 +646,8 @@ export component Gallery inherits Window {
             markers: [{ text: "offensive", risky: true }];
             copy-label: "Copy";
             copy-action: "Copy the next value";
-            back-label: "7";
-            skip-label: "9";
+            back: { text: "7", action: "Back to value 7, without typing it" };
+            skip: { text: "9", action: "Skip to value 9, without typing it" };
             can-go-back: true;
             key-lines: {
                 previous: "Alt+Shift+P goes back and types value 6",
@@ -650,8 +658,8 @@ export component Gallery inherits Window {
             heading: "Alt+Shift+N: end of pack (34/34)";
             copy-label: "Copy";
             copy-action: "Copy the next value";
-            back-label: "34";
-            skip-label: "1";
+            back: { text: "34", action: "Back to value 34, without typing it" };
+            skip: { text: "1", action: "Skip to value 1, without typing it" };
             can-go-back: true;
             key-lines: {
                 previous: "Alt+Shift+P goes back and types value 33",
@@ -665,8 +673,8 @@ export component Gallery inherits Window {
             preview: "abc";
             copy-label: "Copy";
             copy-action: "Copy the next value";
-            back-label: "";
-            skip-label: "2";
+            back: { text: "", action: "Back one value, without typing it" };
+            skip: { text: "2", action: "Skip to value 2, without typing it" };
             sending: true;
         }
         LastSentBand {

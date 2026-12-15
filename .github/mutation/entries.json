@@ -3945,8 +3945,8 @@
       "id": "M635",
       "why": "the ceiling of Slint files one above the measurement - free room nobody granted",
       "file": ".github/shape.toml",
-      "find": "[files.slint]\nceiling = 272",
-      "replace": "[files.slint]\nceiling = 273",
+      "find": "[files.slint]\nceiling = 271",
+      "replace": "[files.slint]\nceiling = 272",
       "test": "no_file_has_grown_past_its_ceiling_and_each_ceiling_is_the_measurement",
       "runner": "rust:nkb-adapters:shape"
     },
