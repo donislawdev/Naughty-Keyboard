@@ -1802,8 +1802,8 @@ mod tests {
 
     #[test]
     fn an_offensive_value_says_so_unless_it_is_the_next_one() {
-        // The shipped catalogue has no offensive value today (`injections`
-        // waits on OBS-130), so the test marks one pack offensive itself.
+        // The test marks one pack offensive itself, so it does not depend on
+        // which shipped packs are offensive.
         let offensive_whitespace = || {
             let mut catalogue = listing();
             for entry in &mut catalogue.entries {

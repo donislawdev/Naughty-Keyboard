@@ -23,6 +23,11 @@ Changes wait under Unreleased until a release, which then gets a dated section o
   reads the clipboard only when you paste into one of its boxes.
 - `nkb tool inspect` and `nkb tool compare` give the same answers in a terminal or a script, as a
   table or as JSON. `nkb tool compare` exits with 1 when the texts are not identical.
+- Eight new packs with 104 values: `digits-non-latin`, `case-folding`, `sorting-order` and
+  `versions` for digits from other scripts, letter case beyond ASCII, sort order and version numbers,
+  `usernames`, `scunthorpe` and `range-pairs` for user names, profanity filter false alarms and from and
+  to fields, and `log-forging`, user names with line breaks and terminal codes that add made-up log
+  entries or hide real ones. The palette marks `log-forging` `offensive`.
 
 ### Changed
 

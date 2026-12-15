@@ -278,7 +278,7 @@ unicode-text              12 values  Unicode and text
 length-bombs              12 values  Length bombs
 ...
 
-22 of 22 packs loaded, 280 values.
+30 of 30 packs loaded, 384 values.
 ```
 
 Read one in full. Values are printed escaped, because a value made of characters nobody can see has
@@ -399,7 +399,7 @@ a project.
 
 ## What is in the packs
 
-Twenty-two packs, 280 values, all built in. Every value says what it breaks and what a correct application
+Thirty packs, 384 values, all built in. Every value says what it breaks and what a correct application
 does.
 
 | Pack | Values | What it holds |
@@ -426,6 +426,14 @@ does.
 | `injections` | 11 | Classic checks for escaping: a quote, a tag, a template expression and a path. The palette marks it `offensive` |
 | `passwords` | 17 | Passwords that registration and login read differently: cut after 72 bytes, trimmed, unnormalised or miscounted, four pairs among them |
 | `search-queries` | 17 | Queries that a search box reads as wildcards, query syntax or a broken address instead of the text the user typed, one pair among them |
+| `digits-non-latin` | 11 | Digits from other scripts that pass a check for digits and then break the code that reads the number |
+| `case-folding` | 14 | Pairs of names that one case-insensitive comparison calls equal and another calls different, seven pairs among them |
+| `sorting-order` | 13 | Names that land in different places when a list is sorted by character codes, by language or by number |
+| `versions` | 14 | Version numbers put in the wrong order, refused or quietly changed by text sorts, libraries and databases, three pairs among them |
+| `usernames` | 14 | User names that take over a route, a role or a subdomain, or that pass for another user |
+| `scunthorpe` | 13 | Real place names, surnames and words that a profanity filter blocks for a few letters inside |
+| `range-pairs` | 16 | From and to values that a range check reads in the wrong order, in the wrong format or as equal, seven pairs among them |
+| `log-forging` | 9 | User names with line breaks and terminal codes that add made-up log entries or hide real ones. The palette marks it `offensive` |
 
 A value too long to store is kept as a recipe and written out when it is sent, so `length-bombs` can
 hold 100 000 characters in a few lines. A date that has to stay ahead is kept as a rule the same way,
@@ -507,6 +515,11 @@ says so.
   including ones made with Slint, drop such a character, so a value with emoji arrives without them.
   `nkb send` and the palette cannot see this from outside, so check the field. On macOS and Linux these
   applications get the whole value.
+- **Fields decide what happens to control characters.** A value with an escape or a backspace
+  character, as in `log-forging`, is typed as text, and many fields on Windows, macOS and X11 drop such
+  characters. In WinForms and on macOS a backspace deletes the letter before it, like the Backspace key.
+  Terminals and fields under Wayland keep them, and so does the browser extension in a web page, so
+  check the field.
 - **Choosing a folder uses your system's window.** On Windows and macOS that window runs inside the
   palette, as it does in any program that opens it, so it loads the add-ons other programs give the file
   browser, such as cloud drives and icon overlays, and they may connect to the network while it is open.
@@ -530,7 +543,7 @@ says so.
 - **It will not type into everything.** `nkb send` refuses a window running with higher privileges than
   itself, because Windows would drop the keystrokes without a word, and a control where keys would act on
   the control and not on text. Where it cannot tell which kind of control has the focus, it sends.
-- **A small catalogue.** 280 values in twenty-two packs is a start. It is chosen to be the values that
+- **A small catalogue.** 384 values in thirty packs is a start. It is chosen to be the values that
   cost the most to miss, and it is not a complete list of anything.
 
 ---
@@ -539,9 +552,10 @@ says so.
 
 Naughty Keyboard is built for testing software you are responsible for, and the welcome window says
 so: use it only on systems you are allowed to test. Most built-in packs hold values that real users and
-real data produce. One pack, Injections, holds the classic checks for escaping: a quote, a tag, a
-template expression and a path. The palette marks that pack and each of its values `offensive`, none
-of them is an exploit for a known vulnerability, and nothing is typed until you press a shortcut. It
+real data produce. Two packs are different. Injections holds the classic checks for escaping: a quote,
+a tag, a template expression and a path. Log forging holds user names that add made-up entries to a
+log or hide real ones. The palette marks those packs and each of their values `offensive`, none of
+them is an exploit for a known vulnerability, and nothing is typed until you press a shortcut. It
 is a way to find out how your own forms behave, not a way to attack someone else's.
 
 ---

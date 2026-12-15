@@ -27,7 +27,7 @@ Robi resztę pracy wokół takiej listy:
 
 ## Kiedy Big List wystarcza?
 
-Gdy napisy trafiają do testu automatycznego i nikt nie wpisuje ich ręcznie. Ma dużo więcej napisów, sekcje, których Naughty Keyboard nie ma, na przykład wstrzykiwanie poleceń i znacznie więcej napisów ze skryptami i SQL, oraz gotowe pakiety dla kilku języków programowania. Naughty Keyboard ma jedną małą paczkę klasycznych sprawdzianów escapowania, oznaczoną w palecie jako offensive, i żadnych napisów ze znanych podatności. Większość jego wartości to to, co produkują prawdziwi użytkownicy i prawdziwe dane.
+Gdy napisy trafiają do testu automatycznego i nikt nie wpisuje ich ręcznie. Ma dużo więcej napisów, sekcje, których Naughty Keyboard nie ma, na przykład wstrzykiwanie poleceń i znacznie więcej napisów ze skryptami i SQL, oraz gotowe pakiety dla kilku języków programowania. Naughty Keyboard ma dwie małe paczki oznaczone w palecie jako offensive, jedną z klasycznymi sprawdzianami escapowania i jedną o fałszowaniu logów, i żadnych napisów ze znanych podatności. Większość jego wartości to to, co produkują prawdziwi użytkownicy i prawdziwe dane.
 
 ## Jak wypadają obok siebie?
 
