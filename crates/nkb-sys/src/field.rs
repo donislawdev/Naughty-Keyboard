@@ -62,6 +62,10 @@
 //! application whose focus really is such a pane waits no longer than it did.
 //! Only these requests wake the browser: a client that asks through the .NET
 //! UI Automation classes left the same Edge a placeholder for six seconds.
+//! Chrome 158 on the same machine answers first with a `Pane` of the class
+//! `Chrome_WidgetWin_1` and gives the real control about 0.1 s later, well
+//! inside the short look. That class is not on the list on purpose: it is also
+//! the class of every Electron application, such as Visual Studio Code.
 //!
 //! # A terminal is a field whose keys belong to someone else
 //!
