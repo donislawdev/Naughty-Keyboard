@@ -93,6 +93,11 @@ This release brings a browser extension for Chrome, Edge and Firefox, the Tools 
 - `nkb emit` built every value of a pack before it printed the first one, so a pack of your own or
   a team's with many very long values could take gigabytes of memory. Now it prints the values one
   at a time. A value the size rules refuse still stops it before anything is printed.
+- On Windows, in a Microsoft Edge window just opened on a slow computer, the first value could be
+  typed into a button that had the focus, and "Clear line first" could type it after the old text
+  of a field. Edge takes a moment to tell the system what has the focus, and the palette and
+  `nkb send` waited only half a second. Now they wait up to three seconds for it. If Edge never
+  tells, each value sent there waits those three seconds.
 - In the CSV from `nkb emit`, only the value was kept from starting with `=`, `+`, `-` or `@`, which
   a spreadsheet reads as the start of a formula. A name, `breaks`, `source` or any other cell taken
   from a pack file, which may be somebody else's, now gets the same protection.
