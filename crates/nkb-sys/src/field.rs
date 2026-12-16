@@ -50,6 +50,19 @@
 //! `Pane` for their fields, so nobody else waits. That `Pane` stays `Unknown`
 //! for the same reason: a waking browser gives it for a text input too.
 //!
+//! The browser's own placeholder is asked longer. Measured 2026-12-16 with
+//! Edge 159 on a slow virtual machine (`tools/sonda-pole/zimne.ps1 -Klient
+//! produkt`): the placeholder is a `Pane` of the class `View`, the first request
+//! alone took up to 1.5 s, and the real control came up to 1.8 s after it. Asked
+//! for 500 ms, the first press in a fresh browser typed into a button on that
+//! machine in every run of the full release check and in about one run in six
+//! on its own. So a `Pane` of a class on
+//! [`WAKING_BROWSER_CLASSES`] is asked for [`WAKING_BROWSER_LOOK_MS`], and any
+//! other `Pane` without a window for [`SECOND_LOOK_MS`], as before - an
+//! application whose focus really is such a pane waits no longer than it did.
+//! Only these requests wake the browser: a client that asks through the .NET
+//! UI Automation classes left the same Edge a placeholder for six seconds.
+//!
 //! # A terminal is a field whose keys belong to someone else
 //!
 //! Measured 2026-09-24 (`OBS-141`), nothing pressed: a terminal answers the
@@ -251,6 +264,21 @@ pub const TIMEOUT_MS: u32 = 500;
 /// look existed.
 pub const SECOND_LOOK_MS: u64 = 500;
 
+/// How long the placeholder of a waking Chromium browser is asked again - a
+/// `Pane` without a window, of a class on [`WAKING_BROWSER_CLASSES`].
+///
+/// ⚠️ Chosen from measurements on one slow machine, not from a hung browser:
+/// the real control came up to 1.8 s after the first request there, and this is
+/// a bit more than half again as long. The cost is paid by the first press in a
+/// browser nobody has asked before, and by every press into a browser whose
+/// placeholder never gives way (no such browser was seen in the measurements),
+/// which then waits this long and sends as it did before the second look
+/// existed.
+pub const WAKING_BROWSER_LOOK_MS: u64 = 3000;
+
+// The longer look is the point of the placeholder's class: never the shorter.
+const _: () = assert!(WAKING_BROWSER_LOOK_MS > SECOND_LOOK_MS);
+
 /// The pause between two looks - the probe asked every 40 ms and saw the
 /// answer change between the third and the fourth request.
 pub const LOOK_STEP_MS: u64 = 40;
@@ -279,12 +307,14 @@ pub fn focused_input(window: WindowRef) -> FocusedInput {
 #[cfg(not(target_os = "macos"))]
 fn focused_input_by_facts(window: WindowRef) -> FocusedInput {
     let read = platform::facts(window).and_then(|first| {
-        let deadline = Instant::now() + Duration::from_millis(SECOND_LOOK_MS);
+        let start = Instant::now();
         let again = || {
             std::thread::sleep(Duration::from_millis(LOOK_STEP_MS));
             platform::facts(window)
         };
-        settle(first, again, || Instant::now() < deadline)
+        settle(first, again, || {
+            u64::try_from(start.elapsed().as_millis()).unwrap_or(u64::MAX)
+        })
     });
     answer(read)
 }
@@ -411,6 +441,19 @@ pub const CLOSED_TO_ACCESSIBILITY_CLASSES: &[&str] = &["MozillaWindowClass"];
 /// does there, not only of what UI Automation answers.
 pub const EDITOR_CLASSES: &[&str] = &["Scintilla"];
 
+/// Class names of the placeholder a Chromium browser answers with while it
+/// builds its tree, each measured (module text, "A provider that is still
+/// waking up").
+///
+/// - `View` - the generic element of the browser's own interface, which held
+///   the focus of a fresh Edge 159 until its page came up (2026-12-16).
+///
+/// Compared whole and with case, as [`TERMINAL_CLASSES`] is. A class wrongly
+/// here costs only time - a pane of it is asked for [`WAKING_BROWSER_LOOK_MS`]
+/// and then sent to as `Unknown`, as before - and a class missing here a first
+/// press that may type into a button on a slow machine.
+pub const WAKING_BROWSER_CLASSES: &[&str] = &["View"];
+
 /// Which closed list a class name is on - each list is a different answer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(not(windows), allow(dead_code))]
@@ -423,6 +466,8 @@ enum KnownClass {
     ClosedToAccessibility,
     /// One of [`EDITOR_CLASSES`].
     Editor,
+    /// One of [`WAKING_BROWSER_CLASSES`].
+    WakingBrowser,
 }
 
 /// Which closed list a class name, as the UTF-16 units UI Automation hands
@@ -437,6 +482,8 @@ fn known_class(units: &[u16]) -> KnownClass {
         KnownClass::ClosedToAccessibility
     } else if on_list(EDITOR_CLASSES, units) {
         KnownClass::Editor
+    } else if on_list(WAKING_BROWSER_CLASSES, units) {
+        KnownClass::WakingBrowser
     } else {
         KnownClass::Other
     }
@@ -455,17 +502,34 @@ fn worth_a_second_look(facts: &Facts) -> bool {
     facts.control_type == control::PANE && !facts.windowed
 }
 
+/// How long, counted from the first answer, an answer is worth asking again:
+/// none for an answer that is not a waking provider, longer for the browser's
+/// own placeholder than for any other pane. See the module text.
+fn look_budget_ms(facts: &Facts) -> Option<u64> {
+    if !worth_a_second_look(facts) {
+        None
+    } else if facts.class == KnownClass::WakingBrowser {
+        Some(WAKING_BROWSER_LOOK_MS)
+    } else {
+        Some(SECOND_LOOK_MS)
+    }
+}
+
 /// The answer to classify: `first`, or - while it looks like a waking
-/// provider and `time_left` says so - whatever `again` reads next. A read that
-/// fails on the way fails the whole, the same as a first read that fails: the
-/// focus may have left the window, and then nothing is known about it.
+/// provider and `elapsed_ms` since the first answer is inside its budget -
+/// whatever `again` reads next. The budget is that of the latest answer. A read
+/// that fails on the way fails the whole, the same as a first read that fails:
+/// the focus may have left the window, and then nothing is known about it.
 fn settle<E>(
     first: Facts,
     mut again: impl FnMut() -> Result<Facts, E>,
-    mut time_left: impl FnMut() -> bool,
+    mut elapsed_ms: impl FnMut() -> u64,
 ) -> Result<Facts, E> {
     let mut facts = first;
-    while worth_a_second_look(&facts) && time_left() {
+    while let Some(budget) = look_budget_ms(&facts) {
+        if elapsed_ms() >= budget {
+            break;
+        }
         facts = again()?;
     }
     Ok(facts)
@@ -1032,6 +1096,7 @@ mod tests {
                     KnownClass::Terminal,
                     KnownClass::ClosedToAccessibility,
                     KnownClass::Editor,
+                    KnownClass::WakingBrowser,
                 ] {
                     let with = |text| Facts {
                         control_type,
@@ -1376,6 +1441,59 @@ mod tests {
     }
 
     #[test]
+    fn a_waking_browser_class_is_matched_whole_and_with_case() {
+        for measured in WAKING_BROWSER_CLASSES {
+            assert_eq!(
+                known_class(&units(measured)),
+                KnownClass::WakingBrowser,
+                "{measured}"
+            );
+        }
+        for not_one in [
+            "",
+            "view",
+            "View ",
+            "BrowserView",
+            "ContentsWebView",
+            "Pane",
+        ] {
+            assert_eq!(
+                known_class(&units(not_one)),
+                KnownClass::Other,
+                "{not_one:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_waking_browser_class_decides_nothing_but_the_time_of_the_look() {
+        // The placeholder is `Unknown` like any windowless pane, and the class
+        // on any other type changes no answer.
+        for control_type in 49_990..50_060 {
+            for value in [None, RW, RO] {
+                for windowed_too in [false, true] {
+                    let plain = Facts {
+                        control_type,
+                        value,
+                        text: false,
+                        windowed: windowed_too,
+                        class: KnownClass::Other,
+                    };
+                    let placeholder = Facts {
+                        class: KnownClass::WakingBrowser,
+                        ..plain
+                    };
+                    assert_eq!(
+                        classify(&placeholder),
+                        classify(&plain),
+                        "{control_type} {value:?} {windowed_too}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
     fn an_editor_class_makes_a_field_only_of_a_pane_that_is_a_window() {
         let editor = of_an_editor_class(windowed(facts(control::PANE, None, false)));
         assert_eq!(classify(&editor), FocusedInput::TextField);
@@ -1560,7 +1678,7 @@ mod tests {
                 asked += 1;
                 answers.pop().ok_or(Unread::Other)
             },
-            || true,
+            || 0,
         )
         .expect("every read succeeded");
         assert_eq!(asked, 2);
@@ -1569,8 +1687,9 @@ mod tests {
 
     #[test]
     fn a_pane_that_stays_a_pane_is_unknown_when_the_time_is_up() {
+        assert_eq!(SECOND_LOOK_MS, 500, "the steps below are counted for it");
         let mut asked = 0;
-        let mut looks_left = 3;
+        let mut now = 0;
         let settled = settle(
             facts(control::PANE, None, false),
             || {
@@ -1578,13 +1697,91 @@ mod tests {
                 Ok::<_, Unread>(facts(control::PANE, None, false))
             },
             || {
-                looks_left -= 1;
-                looks_left >= 0
+                let then = now;
+                now += 200;
+                then
             },
         )
         .expect("every read succeeded");
-        assert_eq!(asked, 3, "asked again exactly while time was left");
+        assert_eq!(asked, 3, "asked again at 0, 200 and 400 ms, not at 600");
         assert_eq!(classify(&settled), FocusedInput::Unknown);
+    }
+
+    /// How many times `first`, answering the same forever, is asked again
+    /// when the clock moves `step` per look.
+    fn looks_while_it_stays(first: Facts, step: u64) -> u64 {
+        let mut asked = 0;
+        let mut now = 0;
+        let settled = settle(
+            first,
+            || {
+                asked += 1;
+                Ok::<_, Unread>(first)
+            },
+            || {
+                let then = now;
+                now += step;
+                then
+            },
+        )
+        .expect("every read succeeded");
+        assert_eq!(settled, first);
+        asked
+    }
+
+    #[test]
+    fn the_browser_placeholder_is_asked_longer_than_any_other_pane() {
+        let pane = facts(control::PANE, None, false);
+        let placeholder = Facts {
+            class: KnownClass::WakingBrowser,
+            ..pane
+        };
+        assert_eq!(looks_while_it_stays(pane, 100), SECOND_LOOK_MS / 100);
+        assert_eq!(
+            looks_while_it_stays(placeholder, 100),
+            WAKING_BROWSER_LOOK_MS / 100
+        );
+        // A window of its own is not a placeholder, whatever its class.
+        assert_eq!(looks_while_it_stays(windowed(placeholder), 100), 0);
+        assert_eq!(classify(&placeholder), FocusedInput::Unknown);
+    }
+
+    #[test]
+    fn a_browser_that_wakes_after_the_short_look_is_still_refused_on_a_button() {
+        // 2026-12-16, Edge 159 on a slow machine: the placeholder, and the
+        // button 1.8 s after the first answer. Asked for the short look only,
+        // the same press sends into the button.
+        let placeholder = Facts {
+            class: KnownClass::WakingBrowser,
+            ..facts(control::PANE, None, false)
+        };
+        let run = |first: Facts| {
+            // Both closures see the clock: the browser answers by it.
+            let now = std::cell::Cell::new(0);
+            let settled = settle(
+                first,
+                || {
+                    Ok::<_, Unread>(if now.get() >= 1800 {
+                        facts(control::BUTTON, None, false)
+                    } else {
+                        first
+                    })
+                },
+                || {
+                    let then = now.get();
+                    now.set(then + LOOK_STEP_MS);
+                    then
+                },
+            )
+            .expect("every read succeeded");
+            classify(&settled)
+        };
+        assert_eq!(run(placeholder), FocusedInput::NotTextField);
+        // The canary: the same browser seen as any other pane gives up first.
+        assert_eq!(
+            run(facts(control::PANE, None, false)),
+            FocusedInput::Unknown
+        );
     }
 
     #[test]
@@ -1596,13 +1793,13 @@ mod tests {
                 asked += 1;
                 Err(Unread::Other)
             },
-            || true,
+            || 0,
         );
         assert_eq!(asked, 0);
         assert_eq!(settled, Ok(facts(control::EDIT, RW, true)));
         // A window of its own is a native pane, not a waking provider.
         let native = windowed(facts(control::PANE, None, false));
-        assert_eq!(settle(native, || Err(Unread::Other), || true), Ok(native));
+        assert_eq!(settle(native, || Err(Unread::Other), || 0), Ok(native));
     }
 
     #[test]
@@ -1612,7 +1809,7 @@ mod tests {
         let settled = settle(
             facts(control::PANE, None, false),
             || Err(Unread::Other),
-            || true,
+            || 0,
         );
         assert_eq!(answer(settled), FocusedInput::Unknown);
     }
@@ -1641,7 +1838,7 @@ mod tests {
         let settled = settle(
             facts(control::PANE, None, false),
             || Err(Unread::Late),
-            || true,
+            || 0,
         );
         assert_eq!(answer(settled), FocusedInput::Unanswered);
     }
