@@ -31,17 +31,25 @@ class TheLetters(unittest.TestCase):
         keys = {menu: chr(0x0424) for menu in firefox_menus.MENUS}
         self.assertEqual(firefox_menus.letters(keys, LETTERS), "")
 
-    def test_an_english_text_without_a_menu_is_refused(self):
-        with self.assertRaisesRegex(SystemExit, "menu-tools"):
-            firefox_menus.table(Path("."), {k: v for k, v in LETTERS.items() if k != "menu-tools"})
+    def table_of(self, texts):
+        """The table of a folder that holds each language's text."""
+        with tempfile.TemporaryDirectory() as folder:
+            for language, text in texts.items():
+                path = Path(folder) / language / "browser" / "browser" / "menubar.ftl"
+                path.parent.mkdir(parents=True)
+                path.write_text(text, encoding="utf-8")
+            return firefox_menus.table(Path(folder))
 
     def test_each_language_folder_is_a_row(self):
-        with tempfile.TemporaryDirectory() as folder:
-            text = Path(folder) / "pl" / "browser" / "browser" / "menubar.ftl"
-            text.parent.mkdir(parents=True)
-            text.write_text("menu-tools =\n    .accesskey = N\n", encoding="utf-8")
-            self.assertEqual(firefox_menus.table(Path(folder), LETTERS),
-                             [("en-US", "BEFHPSTV"), ("pl", "BEFHNPSV")])
+        polish = "menu-tools =\n    .accesskey = N\n"
+        self.assertEqual(self.table_of({"pl": polish, "en-US": ENGLISH}),
+                         [("en-US", "BEFHPSTV"), ("pl", "BEFHNPSV")])
+
+    def test_an_english_text_that_is_not_there_or_lacks_a_menu_is_refused(self):
+        polish = "menu-tools =\n    .accesskey = N\n"
+        for texts in ({"pl": polish}, {"pl": ENGLISH, "en-US": polish}):
+            with self.assertRaisesRegex(SystemExit, "en-US.*menu-file"):
+                self.table_of(texts)
 
 
 if __name__ == "__main__":

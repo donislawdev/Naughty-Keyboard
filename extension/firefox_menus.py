@@ -22,7 +22,8 @@ shortcut of an extension can be on it.
 
 Usage:
   git clone --depth 1 https://github.com/mozilla-l10n/firefox-l10n
-  python extension/firefox_menus.py --l10n firefox-l10n --english menubar.ftl \
+  put the English text into it as en-US/browser/browser/menubar.ftl
+  python extension/firefox_menus.py --l10n firefox-l10n \
     --of "https://github.com/mozilla-l10n/firefox-l10n at COMMIT of DATE, and Firefox VERSION for English"
 """
 import argparse
@@ -70,15 +71,16 @@ def letters(keys, english):
     return "".join(sorted(key for key in all_of if re.fullmatch("[A-Z]", key)))
 
 
-def table(l10n, english):
+def table(l10n):
     """Every language with its letters, in the order of the languages' tags."""
+    keys = {path.parts[-4]: access_keys(path.read_text(encoding="utf-8"))
+            for path in l10n.glob("*/browser/browser/menubar.ftl")}
+    english = keys.get("en-US", {})
     missing = [menu for menu in MENUS if menu not in english]
     if missing:
-        raise SystemExit("the English menu bar has no access key for: " + ", ".join(missing))
-    rows = {"en-US": letters(english, english)}
-    for path in l10n.glob("*/browser/browser/menubar.ftl"):
-        rows[path.parts[-4]] = letters(access_keys(path.read_text(encoding="utf-8")), english)
-    return sorted(rows.items())
+        raise SystemExit("the English menu bar, en-US/browser/browser/menubar.ftl, "
+                         "has no access key for: " + ", ".join(missing))
+    return sorted((language, letters(of, english)) for language, of in keys.items())
 
 
 def source(rows, of):
@@ -92,11 +94,11 @@ def source(rows, of):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--l10n", type=Path, required=True, help="a clone of firefox-l10n")
-    parser.add_argument("--english", type=Path, required=True, help="Firefox's own menubar.ftl")
+    parser.add_argument("--l10n", type=Path, required=True,
+                        help="a clone of firefox-l10n, with Firefox's English text put into it")
     parser.add_argument("--of", required=True, help="what the two are, for the table's first lines")
     args = parser.parse_args()
-    rows = table(args.l10n, access_keys(args.english.read_text(encoding="utf-8")))
+    rows = table(args.l10n)
     if len(rows) < 100:
         raise SystemExit("only %d languages under %s - is it a clone of firefox-l10n?" % (len(rows), args.l10n))
     TABLE.parent.mkdir(parents=True, exist_ok=True)
