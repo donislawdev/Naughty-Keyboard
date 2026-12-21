@@ -23,7 +23,7 @@ Yes, {{< installer >}}, with both programs in it. It asks for administrator righ
 
 ## Is there a browser extension?
 
-Yes, for Chrome {{< oldest-browser "chrome" >}} or newer, Microsoft Edge and Firefox {{< oldest-browser "firefox" >}} or newer. It types the values of the same packs into a field of a web page, and needs nothing installed outside the browser. Every release carries it in three files: `nkb-extension_VERSION_chrome.zip` for Chrome and Edge, `nkb-extension_VERSION_firefox.zip` for Firefox, and `nkb-extension_VERSION_source.tar.gz`, the source both are built from. [The browser extension](/docs/browser-extension/) says how to install it and what it reads.
+Yes, for Chrome {{< oldest-browser "chrome" >}} or newer, Microsoft Edge and Firefox {{< oldest-browser "firefox" >}} or newer. It types the values of the same packs into a field of a web page, and needs nothing installed outside the browser. Install it from the [Chrome Web Store](https://chromewebstore.google.com/detail/naughty-keyboard/lihjaoiogegjhhggmajhfoflcbhldaoc), [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/naughty-keyboard/idjifmlbchekbflmabdljhbambdfeokb) or [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/naughty-keyboard/). Every release also carries it in three files: `nkb-extension_VERSION_chrome.zip` for Chrome and Edge, `nkb-extension_VERSION_firefox.zip` for Firefox, and `nkb-extension_VERSION_source.tar.gz`, the source both are built from. [The browser extension](/docs/browser-extension/) says how to install it from those files and what it reads.
 
 ## What is in an archive?
 

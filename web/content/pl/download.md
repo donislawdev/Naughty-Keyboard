@@ -24,7 +24,7 @@ Tak, {{< installer >}}, z oboma programami w środku. Prosi o uprawnienia admini
 
 ## Czy jest rozszerzenie przeglądarki?
 
-Tak, dla Chrome'a {{< oldest-browser "chrome" >}} lub nowszego, Microsoft Edge'a i Firefoksa {{< oldest-browser "firefox" >}} lub nowszego. Wpisuje wartości z tych samych paczek w pole strony WWW i nie wymaga instalowania niczego poza przeglądarką. Każde wydanie niesie je w trzech plikach: `nkb-extension_VERSION_chrome.zip` dla Chrome'a i Edge'a, `nkb-extension_VERSION_firefox.zip` dla Firefoksa i `nkb-extension_VERSION_source.tar.gz`, źródła, z których zbudowano oba. Jak je zainstalować i co czyta, mówi strona [Rozszerzenie przeglądarki](/docs/browser-extension/).
+Tak, dla Chrome'a {{< oldest-browser "chrome" >}} lub nowszego, Microsoft Edge'a i Firefoksa {{< oldest-browser "firefox" >}} lub nowszego. Wpisuje wartości z tych samych paczek w pole strony WWW i nie wymaga instalowania niczego poza przeglądarką. Zainstalujesz je z [Chrome Web Store](https://chromewebstore.google.com/detail/naughty-keyboard/lihjaoiogegjhhggmajhfoflcbhldaoc), [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/naughty-keyboard/idjifmlbchekbflmabdljhbambdfeokb) albo [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/naughty-keyboard/). Każde wydanie niesie je też w trzech plikach: `nkb-extension_VERSION_chrome.zip` dla Chrome'a i Edge'a, `nkb-extension_VERSION_firefox.zip` dla Firefoksa i `nkb-extension_VERSION_source.tar.gz`, źródła, z których zbudowano oba. Jak je zainstalować z tych plików i co czyta, mówi strona [Rozszerzenie przeglądarki](/docs/browser-extension/).
 
 ## Co jest w archiwum?
 

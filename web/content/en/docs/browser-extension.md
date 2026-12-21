@@ -16,7 +16,13 @@ Because it works inside the page, it can do two things the palette cannot:
 
 ## How do I install it?
 
-The way to install it is the browser's own store, the Chrome Web Store, Microsoft Edge Add-ons or Firefox Add-ons, once the store has reviewed it. Every release also carries it, in three files:
+Install it from your browser's own store, and the browser keeps it up to date:
+
+- [Chrome Web Store](https://chromewebstore.google.com/detail/naughty-keyboard/lihjaoiogegjhhggmajhfoflcbhldaoc)
+- [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/naughty-keyboard/idjifmlbchekbflmabdljhbambdfeokb)
+- [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/naughty-keyboard/)
+
+A new version reaches a store after the store has reviewed it, so a store can be a version behind the newest release. Every release also carries the extension, in three files:
 
 - `nkb-extension_VERSION_chrome.zip`, for Chrome {{< oldest-browser "chrome" >}} or newer and for Microsoft Edge. Unpack it into a folder of its own, open `chrome://extensions` (in Edge `edge://extensions`), switch on developer mode and choose **Load unpacked** with that folder.
 - `nkb-extension_VERSION_firefox.zip`, for Firefox {{< oldest-browser "firefox" >}} or newer. Firefox installs for good only extensions Mozilla has signed, so this file loads as a temporary add-on, which Firefox removes when it closes: open `about:debugging`, choose **This Firefox**, then **Load Temporary Add-on**, and pick the zip.

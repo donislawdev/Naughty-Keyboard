@@ -120,7 +120,15 @@ itself.
 
 ### The browser extension
 
-A release also carries the browser extension, in three files:
+Install it from your browser's own store, and the browser keeps it up to date:
+
+- [Chrome Web Store](https://chromewebstore.google.com/detail/naughty-keyboard/lihjaoiogegjhhggmajhfoflcbhldaoc), for Chrome 150 or newer
+- [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/naughty-keyboard/idjifmlbchekbflmabdljhbambdfeokb)
+- [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/naughty-keyboard/), for Firefox 153 or newer
+
+It needs nothing outside the browser: the catalogue and the rules come with it. A new version reaches a
+store after the store has reviewed it, so a store can be a version behind the newest release. Every
+release also carries the extension, in three files:
 
 | File | What it is |
 |---|---|
@@ -128,9 +136,7 @@ A release also carries the browser extension, in three files:
 | `nkb-extension_VERSION_firefox.zip` | the extension for Firefox 153 or newer |
 | `nkb-extension_VERSION_source.tar.gz` | the source both are built from, with the commands that build them again |
 
-It needs nothing outside the browser: the catalogue and the rules come with it. The way to install it
-is the browser's own store, the Chrome Web Store, Microsoft Edge Add-ons or Firefox Add-ons, once the
-store has reviewed it. From the files of a release:
+To install it from the files of a release:
 
 - **Chrome and Edge.** Unpack the zip into a folder of its own, open `chrome://extensions` (in Edge
   `edge://extensions`), switch on developer mode and choose **Load unpacked** with that folder.
