@@ -6686,7 +6686,7 @@
     {
       "id": "M942",
       "why": "the About window gives the repository address as the website - window and file say different things (D122)",
-      "file": "crates/nkb-gui/src/about.rs",
+      "file": "crates/nkb-adapters/src/about.rs",
       "find": "            shown_address(env!(\"CARGO_PKG_HOMEPAGE\")),",
       "replace": "            shown_address(env!(\"CARGO_PKG_REPOSITORY\")),",
       "test": "the_about_window_says_what_the_file_says",
@@ -6740,11 +6740,11 @@
     {
       "id": "M948",
       "why": "the address in the About window keeps its trailing slash (D122)",
-      "file": "crates/nkb-gui/src/about.rs",
+      "file": "crates/nkb-adapters/src/about.rs",
       "find": "    bare.strip_suffix('/').unwrap_or(bare).to_owned()",
       "replace": "    bare.to_owned()",
       "test": "about::tests::an_address_is_shown_the_way_a_tester_types_it",
-      "runner": "rust:nkb-gui:lib"
+      "runner": "rust:nkb-adapters:lib"
     },
     {
       "id": "M949",

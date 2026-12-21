@@ -37,7 +37,10 @@ and keeps is in the main [README](../README.md#the-browser-extension).
   about the extension, `web/data/facts/extension.json`: the oldest browsers,
   the permissions and the chords each browser is asked for. `tests/` fails
   when that file and the build disagree.
-- `tests/` - the tests of `build.py`, the field adapter on a page of every
+- `firefox_menus.py` - writes the letters that open Firefox's menus in each of
+  its languages, `crates/nkb-web/src/firefox_keys/menus.rs`, from the texts
+  Mozilla publishes. Run it again when Firefox gains or renames a menu.
+- `tests/` - the tests of `build.py` and `firefox_menus.py`, the field adapter on a page of every
   kind of field (`fields.py`), the gallery drawn in both browsers
   (`panel_render.py`), and the test that presses a shortcut in both browsers
   (`browser.py`).
@@ -129,10 +132,30 @@ chord is the same: on Windows, and in Firefox on macOS.
 
 Chrome lets an extension suggest four shortcuts, and on Windows and Linux it
 does not assign `Alt+Shift+N`, `P`, `R` and `B`, which are its own shortcuts
-there. Set them once on the page `chrome://extensions/shortcuts`. In Firefox,
-`Alt+Shift+B`, `H` and `S` open its menus, so those three are not suggested on
-Windows and Linux. Set them on the page `about:addons`, under Manage Extension
-Shortcuts in the menu of the gear.
+there. Set them once on the page `chrome://extensions/shortcuts`.
+
+In Firefox on Windows and Linux, `Alt+Shift` and the letter of a menu opens
+that menu, and the extension never hears the press. The letters depend on the
+language of Firefox, so the extension does three things, all decided in
+`crates/nkb-web/src/firefox_keys.rs`:
+
+- The manifest asks for no letter that opens a menu in English. "Go back one
+  value and type it" is `Alt+Shift+Comma`, "Skip value" is `Alt+Shift+7` and
+  "Copy report block" is `Alt+Shift+9`. "Show or hide the panel" has none,
+  because `H` opens the Help menu.
+- When it is installed or updated, the extension looks at the language and
+  gives a shortcut whose letter opens a menu another key, `Alt+Shift+Period`
+  for `N` and so on. It changes only a shortcut that is still the manifest's
+  own.
+- The panel names every shortcut that opens a menu all the same, after a
+  change of the language for example.
+
+Only the letters A to Z are looked at. In a language whose menus have letters
+of another script, such as Russian, the extension keeps the shortcuts of the
+manifest and the panel says nothing about menus.
+
+To set a shortcut yourself in Firefox, open `about:addons` and choose Manage
+Extension Shortcuts in the menu of the gear.
 
 ## Test
 

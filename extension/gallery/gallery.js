@@ -10,32 +10,35 @@
 
 const WIDTHS = [320, 480];
 
-// The list of shortcuts, as panel.js builds it from the browser's commands
-// and the extension's messages.
-const KEY_NAMES = [
-  "Type the value shown", "Go back one value and type it", "Repeat last value", "Skip value",
-  "Back one value", "Restart pack", "Next pack", "Previous pack", "Find a value",
-  "Copy report block", "Show or hide the panel",
-];
-const KEY_LETTERS = ["N", "P", "R", "S", "A", "0", "X", "Z", "Space", "B", "H"];
+// What the browser calls each command of the extension, from its messages.
+const KEY_NAMES = {
+  "next-value": "Type the value shown",
+  "previous-value": "Go back one value and type it",
+  "repeat-last": "Repeat last value",
+  "skip-value": "Skip value",
+  "back-one-value": "Back one value",
+  "restart-pack": "Restart pack",
+  "next-pack": "Next pack",
+  "previous-pack": "Previous pack",
+  "open-packs": "Find a value",
+  "copy-report": "Copy report block",
+  "toggle-visibility": "Show or hide the panel",
+};
 
-function keys(set, open = true) {
+// The list of shortcuts, as panel.js builds it from the browser's commands:
+// `shortcuts` is what the state's browser gives each (gallery.rs), and
+// `taken` the module's word on the ones a menu of the browser takes.
+function keys(shortcuts, taken, open = true) {
   return {
     fold: { label: "Shortcuts", open, does: "fold-keys", action: "Show or hide the list of shortcuts" },
-    rows: KEY_NAMES.map((name, at) => (set(KEY_LETTERS[at])
-      ? { chord: "Alt+Shift+" + KEY_LETTERS[at], name }
+    rows: Object.entries(KEY_NAMES).map(([action, name]) => (shortcuts[action]
+      ? { chord: shortcuts[action], name, taken: taken?.actions.includes(action) ?? false }
       : { chord: "Not set", name, unset: true })),
     change: { label: "Set shortcuts", does: "change-shortcuts",
       action: "Open the browser's page of shortcuts, where you choose the shortcut of each action" },
+    warning: taken?.said,
   };
 }
-
-// Chrome on Windows and Linux gives none of the program's letters, and the
-// tester sets every one. Firefox gives all but the three that open its menus.
-const KEYS = {
-  chrome: keys(() => false),
-  firefox: keys((letter) => !["B", "H", "S"].includes(letter)),
-};
 
 /** A model with its texts made long, and a value that starts right to left. */
 function stretched(model) {
@@ -54,15 +57,21 @@ function states() {
   const out = {};
   for (const [name, state] of Object.entries(globalThis.nkbGalleryStates)) {
     out[name] = {
-      ...state.model, keys: KEYS[state.browser], find: state.find ?? null, limit: state.limit ?? null,
-      folder: state.folder ?? null,
+      ...state.model, keys: keys(state.shortcuts, state.model.taken),
+      find: state.find ?? null, limit: state.limit ?? null,
+      folder: state.folder ?? null, about: state.about ?? null,
     };
   }
   out["long-text"] = stretched(out["next-and-folded"]);
+  // The same warning with the list folded: it stands, with the way out.
+  const warned = globalThis.nkbGalleryStates["menus-take-shortcuts"];
+  out["menus-take-shortcuts-folded"] = {
+    ...out["menus-take-shortcuts"], keys: keys(warned.shortcuts, warned.model.taken, false),
+  };
   // What panel.js draws when the module did not load, with its message.
   out["module-failed"] = {
     title: "Naughty Keyboard", opens: null, counter: "", next: null, last: null, choices: [],
-    keys: KEYS.firefox,
+    keys: keys(globalThis.nkbGalleryStates["first-run-firefox"].shortcuts, null),
     said: [{ text: "The panel could not start: out of memory. Reinstall the extension.", tone: "risk" }],
   };
   return out;
@@ -87,7 +96,7 @@ function draw() {
     for (const [name, model] of Object.entries(STATES)) {
       const frame = document.createElement("div");
       frame.className = "frame w" + width
-        + (model.find || model.limit || model.folder ? " finding" : "");
+        + (model.find || model.limit || model.folder || model.about ? " finding" : "");
       frame.dataset.state = name;
       frame.dataset.width = String(width);
       const caption = document.createElement("div");

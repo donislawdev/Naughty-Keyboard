@@ -50,7 +50,7 @@ Rozszerzenie może poprosić Chrome'a i Edge'a o cztery kombinacje, więc prosi 
 
 ### Firefox
 
-Firefox daje rozszerzeniu każdą kombinację, o którą prosi. Na Windows i Linuksie `Alt+Shift+B`, `H` i `S` otwierają menu Firefoksa, więc te kombinacje ustawiasz na stronie skrótów. Na macOS pole tekstowe samo reaguje na `Control+Shift`, więc tam rozszerzenie używa kombinacji palety, `Option+Command` i litery, a `Option+Command+F` i `Z` Firefox zostawia dla siebie.
+Firefox daje rozszerzeniu każdą kombinację, o którą prosi. Na Windows i Linuksie `Alt+Shift` z literą może jednak otwierać menu samego Firefoksa, a to, które litery, zależy od języka przeglądarki: `N` po angielsku jest wolne, a po polsku otwiera menu Narzędzia. Dlatego przy instalacji i przy aktualizacji rozszerzenie bierze drugą kombinację z tabeli wszędzie tam, gdzie pierwszą zajmuje menu. Skrótu, który ustawisz samodzielnie, nigdy nie zmienia. Jeśli później przełączysz Firefoksa na inny język, panel wymieni skróty, które otwierają menu, a pod nimi będzie przycisk **Set shortcuts**. Na macOS pole tekstowe samo reaguje na `Control+Shift`, więc tam rozszerzenie używa kombinacji palety, `Option+Command` i litery, a `Option+Command+F` i `Z` Firefox zostawia dla siebie.
 
 {{< extension-shortcuts "firefox" >}}
 

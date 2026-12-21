@@ -19,9 +19,10 @@ pub const MEMORY: [&str; 4] = ["docs", "tools", "CLAUDE.md", "CHANGELOG-DEV.md"]
 /// authors wrote them. A Markdown or TOML file there is ours and is read. The
 /// standard licence texts the release notices quote are the SPDX License List's
 /// bytes, and `.github/release/licence-texts/index.toml` pins their digests.
-pub const VERBATIM_DIRS: [&str; 3] = [
+pub const VERBATIM_DIRS: [&str; 4] = [
     "crates/nkb-core/unicode",
     "crates/nkb-gui/ui/fonts",
+    "crates/nkb-web/firefox",
     ".github/release/licence-texts",
 ];
 

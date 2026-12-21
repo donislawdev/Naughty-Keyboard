@@ -142,8 +142,11 @@ Its shortcuts have the palette's letters, `Alt+Shift+N` for the next value on Wi
 `Control+Shift+N` on macOS. Chrome and Edge on Windows and Linux may leave some of those keys unset,
 because they are the browser's own there. The list of shortcuts in the side panel then says
 **Not set** beside them, and **Set shortcuts** under it opens the browser's page where you set them
-once. In Firefox on macOS a text field acts on `Control+Shift` itself, so
-there the extension takes the palette's own keys, `Option+Command+N` and the rest.
+once. In Firefox on Windows and Linux some letters with `Alt+Shift` open Firefox's own menus, and
+which ones depends on its language. Where a menu has the letter, the extension takes another key when
+it is installed or updated: in Polish `Alt+Shift+Period` types the next value. The list in the side
+panel always shows the keys you have. In Firefox on macOS a text field acts on `Control+Shift` itself,
+so there the extension takes the palette's own keys, `Option+Command+N` and the rest.
 
 What it reads, in the words it is held to:
 

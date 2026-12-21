@@ -15,6 +15,10 @@
 //!   one whose family the extension uses on Windows and Linux.
 //! - `mac_key` is the key in the program's table for macOS, which differs where
 //!   a chord is the system's own there (`Space` is `F`).
+//! - `firefox` is the key Firefox is asked for on Linux, `firefox_windows` the
+//!   one on Windows, both beside `Alt+Shift`, and `firefox_instead` the one the
+//!   extension takes in its place where a menu of the browser's language has
+//!   that letter (`crates/nkb-web/src/firefox_keys.rs`). `null` is none.
 //! - `name` is what the program's shortcuts window calls the action, and the
 //!   extension shows the same words beside the shortcut.
 //!
@@ -25,8 +29,8 @@
 //!
 //! # What it cannot see
 //!
-//! Which of these keys a browser lets the extension suggest. That was measured
-//! in both browsers on 2026-12-02, and the rules it gave live in
+//! Which of the program's keys Chrome, and Firefox on a Mac, let the extension
+//! suggest. That was measured, and the rules it gave live in
 //! `extension/build.py`, beside the reason for each.
 
 #![allow(clippy::panic, clippy::expect_used)]
@@ -35,6 +39,7 @@ use std::path::{Path, PathBuf};
 
 use nkb_adapters::i18n::action_name;
 use nkb_core::hotkeys::{Convention, HotkeyAction, default_bindings};
+use nkb_web::firefox_keys::{instead, suggested};
 
 const FILE: &str = "shortcuts.json";
 
@@ -66,6 +71,11 @@ fn quoted(text: &str) -> String {
     format!("\"{text}\"")
 }
 
+/// The key as JSON, `null` for none.
+fn key_or_null(key: Option<&str>) -> String {
+    key.map_or_else(|| "null".to_owned(), quoted)
+}
+
 /// The file as the program says it should be now.
 fn facts() -> String {
     let mut out = String::from("{\n  \"schema\": 1,\n  \"actions\": [\n");
@@ -73,11 +83,15 @@ fn facts() -> String {
         .iter()
         .map(|&action| {
             format!(
-                "    {{\"id\": {}, \"name\": {}, \"key\": {}, \"mac_key\": {}}}",
+                "    {{\"id\": {}, \"name\": {}, \"key\": {}, \"mac_key\": {}, \
+                 \"firefox\": {}, \"firefox_windows\": {}, \"firefox_instead\": {}}}",
                 quoted(action.id()),
                 quoted(action_name(action)),
                 quoted(key_in(Convention::Windows, action)),
                 quoted(key_in(Convention::MacOs, action)),
+                key_or_null(suggested(action, false)),
+                key_or_null(suggested(action, true)),
+                key_or_null(instead(action)),
             )
         })
         .collect();

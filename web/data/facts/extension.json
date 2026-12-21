@@ -41,11 +41,13 @@
       "firefox": {
         "windows": {
           "keys": "Alt+Shift+N",
-          "assigned": true
+          "assigned": true,
+          "instead": "Alt+Shift+Period"
         },
         "linux": {
           "keys": "Alt+Shift+N",
-          "assigned": true
+          "assigned": true,
+          "instead": "Alt+Shift+Period"
         },
         "mac": {
           "keys": "Option+Command+N",
@@ -73,11 +75,11 @@
       },
       "firefox": {
         "windows": {
-          "keys": "Alt+Shift+P",
+          "keys": "Alt+Shift+Comma",
           "assigned": true
         },
         "linux": {
-          "keys": "Alt+Shift+P",
+          "keys": "Alt+Shift+Comma",
           "assigned": true
         },
         "mac": {
@@ -107,11 +109,13 @@
       "firefox": {
         "windows": {
           "keys": "Alt+Shift+R",
-          "assigned": true
+          "assigned": true,
+          "instead": "Alt+Shift+8"
         },
         "linux": {
           "keys": "Alt+Shift+R",
-          "assigned": true
+          "assigned": true,
+          "instead": "Alt+Shift+8"
         },
         "mac": {
           "keys": "Option+Command+R",
@@ -172,12 +176,12 @@
       },
       "firefox": {
         "windows": {
-          "keys": null,
-          "assigned": false
+          "keys": "Alt+Shift+9",
+          "assigned": true
         },
         "linux": {
-          "keys": null,
-          "assigned": false
+          "keys": "Alt+Shift+9",
+          "assigned": true
         },
         "mac": {
           "keys": "Option+Command+B",
@@ -305,7 +309,8 @@
       "firefox": {
         "windows": {
           "keys": "Alt+Shift+L",
-          "assigned": true
+          "assigned": true,
+          "instead": "Alt+Shift+J"
         },
         "linux": {
           "keys": "Alt+Shift+Space",
@@ -370,12 +375,12 @@
       },
       "firefox": {
         "windows": {
-          "keys": null,
-          "assigned": false
+          "keys": "Alt+Shift+7",
+          "assigned": true
         },
         "linux": {
-          "keys": null,
-          "assigned": false
+          "keys": "Alt+Shift+7",
+          "assigned": true
         },
         "mac": {
           "keys": "Option+Command+S",
@@ -404,11 +409,13 @@
       "firefox": {
         "windows": {
           "keys": "Alt+Shift+A",
-          "assigned": true
+          "assigned": true,
+          "instead": "Alt+Shift+6"
         },
         "linux": {
           "keys": "Alt+Shift+A",
-          "assigned": true
+          "assigned": true,
+          "instead": "Alt+Shift+6"
         },
         "mac": {
           "keys": "Option+Command+A",
@@ -437,11 +444,13 @@
       "firefox": {
         "windows": {
           "keys": "Alt+Shift+X",
-          "assigned": true
+          "assigned": true,
+          "instead": "Alt+Shift+5"
         },
         "linux": {
           "keys": "Alt+Shift+X",
-          "assigned": true
+          "assigned": true,
+          "instead": "Alt+Shift+5"
         },
         "mac": {
           "keys": "Option+Command+X",
@@ -470,11 +479,13 @@
       "firefox": {
         "windows": {
           "keys": "Alt+Shift+Z",
-          "assigned": true
+          "assigned": true,
+          "instead": "Alt+Shift+4"
         },
         "linux": {
           "keys": "Alt+Shift+Z",
-          "assigned": true
+          "assigned": true,
+          "instead": "Alt+Shift+4"
         },
         "mac": {
           "keys": null,

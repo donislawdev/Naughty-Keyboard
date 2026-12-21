@@ -40,11 +40,13 @@
 
 #![forbid(unsafe_code)]
 
+mod about;
 mod answer;
 #[cfg(test)]
 mod fake_field;
 mod field;
 mod find;
+pub mod firefox_keys;
 mod folder;
 #[cfg(test)]
 mod gallery;
@@ -71,6 +73,7 @@ use wasm_bindgen::prelude::wasm_bindgen;
 pub use answer::PageAnswer;
 pub use field::PageField;
 use field::{Field, Typed, refusal_of};
+use firefox_keys::Browser;
 use imported::Packs;
 use nkb_adapters::i18n::browser::FieldRefusal;
 use press::Pressed;
@@ -265,6 +268,37 @@ pub fn copy_failed(session: &str, detail: &str) -> String {
     press::copy_failed(Session::read(session), detail).write()
 }
 
+/// The session, saying a Copy button of the panel found no text for the
+/// value `reference` names, which left the packs since the panel drew it.
+#[wasm_bindgen]
+#[must_use]
+pub fn copy_gone(session: &str, reference: &str) -> String {
+    press::copy_gone(Session::read(session), reference).write()
+}
+
+/// The page the panel's link named `link` opens in a tab, or nothing for a
+/// name of no page. The one way an address reaches a script (`about.rs`).
+#[wasm_bindgen]
+#[must_use]
+pub fn page_of(link: &str) -> Option<String> {
+    about::page_of(link).map(str::to_owned)
+}
+
+/// The session, saying the browser did not open the page of the panel's
+/// link `link`, named so the tester can type it.
+#[wasm_bindgen]
+#[must_use]
+pub fn page_failed(session: &str, link: &str) -> String {
+    about::page_failed(Session::read(session), link).write()
+}
+
+/// The About window as JSON for its view, drawn over the panel.
+#[wasm_bindgen]
+#[must_use]
+pub fn about_model() -> String {
+    about::window()
+}
+
 /// The session, saying why a press did not reach the page: the word of the
 /// background's refusal, and what it carries.
 #[wasm_bindgen]
@@ -294,8 +328,9 @@ pub fn pressed_while_busy(session: &str, action: &str) -> String {
 /// list of shortcuts left to the panel's script.
 ///
 /// `names` and `shortcuts` are the browser's list of the extension's commands,
-/// side by side, an empty shortcut for one not set. `open` names what the
-/// panel holds open: the folds the tester opened, `last` and `report`, and
+/// side by side, an empty shortcut for one not set. `on` is the browser: its
+/// kind, `firefox` or another word, its system as the browser names it and the
+/// language of its own texts. `open` names what the panel holds open: the folds the tester opened, `last` and `report`, and
 /// the Copy button that copied a moment ago, by what it does.
 #[wasm_bindgen]
 #[must_use]
@@ -303,6 +338,7 @@ pub fn panel_model(
     kept: Vec<String>,
     names: Vec<String>,
     shortcuts: Vec<String>,
+    on: Vec<String>,
     open: Vec<String>,
     today: i32,
 ) -> String {
@@ -312,7 +348,7 @@ pub fn panel_model(
         &kept.settings,
         &kept.packs,
         &kept.session,
-        &Shortcuts::from(&names, &shortcuts),
+        &Shortcuts::on(&Browser::read(&on), &names, &shortcuts),
         PanelState {
             last: is_open("last"),
             report: is_open("report"),
@@ -327,8 +363,8 @@ pub fn panel_model(
 
 /// The panel's "Find a value" as JSON for its view, standing where `finding`
 /// says - the text the last key press or click there gave, empty for a window
-/// just opened. `names` and `shortcuts` as [`panel_model`] takes them: the
-/// row that starts the pack over ends in its shortcut.
+/// just opened. `names`, `shortcuts` and `on` as [`panel_model`] takes them:
+/// the row that starts the pack over ends in its shortcut.
 #[wasm_bindgen]
 #[must_use]
 pub fn find_model(
@@ -336,14 +372,25 @@ pub fn find_model(
     finding: &str,
     names: Vec<String>,
     shortcuts: Vec<String>,
+    on: Vec<String>,
     today: i32,
 ) -> String {
     find::model(
         &kept_of(&kept),
         &find::read(finding),
-        &Shortcuts::from(&names, &shortcuts),
+        &Shortcuts::on(&Browser::read(&on), &names, &shortcuts),
         day(today),
     )
+}
+
+/// The extension's shortcuts to change now that it was installed or updated,
+/// because a menu of Firefox takes them in the browser's language: JSON text,
+/// a list of `name` and `shortcut` for `commands.update`, empty in every other
+/// browser. `names`, `shortcuts` and `on` as [`panel_model`] takes them.
+#[wasm_bindgen]
+#[must_use]
+pub fn shortcuts_to_move(names: Vec<String>, shortcuts: Vec<String>, on: Vec<String>) -> String {
+    firefox_keys::moves(&names, &shortcuts, &Browser::read(&on))
 }
 
 /// A key pressed in "Find a value": `key` as the browser names it, and

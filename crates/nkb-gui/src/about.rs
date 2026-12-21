@@ -15,7 +15,8 @@
 //! # Where the facts come from
 //!
 //! The package manifest - the version, the author, the licence, the two
-//! addresses - and the build, which says the year the copyright names
+//! addresses, read by `nkb_adapters::about`, which the browser extension's
+//! window reads too - and the build, which says the year the copyright names
 //! (`crates/nkb-cli/file_details.rs`). The same build puts the same words into
 //! the file's details, and `tests/file_details.rs` holds [`facts`] and
 //! [`copyright`] to what the built `nkb-gui.exe` carries.
@@ -24,6 +25,7 @@ use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Instant;
 
+pub use nkb_adapters::about::{facts, shown_address};
 use nkb_adapters::i18n::{self, AboutLabel, Environment, Startup};
 use slint::{ComponentHandle, ModelRc, VecModel};
 
@@ -33,50 +35,10 @@ use crate::packs::{Keyboard, SystemKeyboard, build_before_the_loop, forget_held_
 use crate::shortcut_list::{Key, key_of};
 use crate::{AboutWindow, Fact};
 
-/// The facts the window lists, each a label and its value, in their order.
-#[must_use]
-pub fn facts() -> Vec<(&'static str, String)> {
-    vec![
-        (
-            i18n::about_label(AboutLabel::Version),
-            env!("CARGO_PKG_VERSION").to_owned(),
-        ),
-        (i18n::about_label(AboutLabel::Author), author()),
-        (
-            i18n::about_label(AboutLabel::Licence),
-            env!("CARGO_PKG_LICENSE").to_owned(),
-        ),
-        (
-            i18n::about_label(AboutLabel::Website),
-            shown_address(env!("CARGO_PKG_HOMEPAGE")),
-        ),
-        (
-            i18n::about_label(AboutLabel::Source),
-            shown_address(env!("CARGO_PKG_REPOSITORY")),
-        ),
-    ]
-}
-
 /// The copyright line: the year the build names and the author.
 #[must_use]
 pub fn copyright() -> String {
-    i18n::about_copyright(env!("NKB_FIRST_YEAR"), &author())
-}
-
-/// The manifest's authors, as one line.
-fn author() -> String {
-    env!("CARGO_PKG_AUTHORS").replace(':', ", ")
-}
-
-/// An address as a tester types it: without the scheme, which a browser adds
-/// by itself, and without the closing slash.
-#[must_use]
-pub fn shown_address(address: &str) -> String {
-    let bare = address
-        .strip_prefix("https://")
-        .or_else(|| address.strip_prefix("http://"))
-        .unwrap_or(address);
-    bare.strip_suffix('/').unwrap_or(bare).to_owned()
+    i18n::about_copyright(env!("NKB_FIRST_YEAR"), &nkb_adapters::about::author())
 }
 
 /// The About window, labelled once.
@@ -303,34 +265,10 @@ impl Requested for About {
 mod tests {
     use super::*;
 
+    /// The facts are `nkb_adapters::about`'s, tested there. The year is this
+    /// program's, from its build.
     #[test]
-    fn an_address_is_shown_the_way_a_tester_types_it() {
-        assert_eq!(
-            shown_address("https://naughtykeyboard.donislawdev.com/"),
-            "naughtykeyboard.donislawdev.com"
-        );
-        assert_eq!(
-            shown_address("https://github.com/donislawdev/Naughty-Keyboard"),
-            "github.com/donislawdev/Naughty-Keyboard"
-        );
-        assert_eq!(shown_address("http://example.test/"), "example.test");
-        assert_eq!(shown_address("example.test"), "example.test");
-    }
-
-    /// The five facts the owner asked for, in their order, each with a value -
-    /// an empty field in the manifest would show a label beside nothing.
-    #[test]
-    fn the_window_lists_the_version_the_author_the_licence_and_both_addresses() {
-        let facts = facts();
-        let labels: Vec<&str> = facts.iter().map(|(label, _)| *label).collect();
-        assert_eq!(
-            labels,
-            ["Version", "Author", "Licence", "Website", "Source code"]
-        );
-        for (label, value) in &facts {
-            assert!(!value.is_empty(), "{label} has no value");
-        }
-        assert_eq!(facts[0].1, env!("CARGO_PKG_VERSION"));
+    fn the_copyright_names_the_year_of_the_build_and_the_author() {
         assert_eq!(copyright(), "Copyright \u{a9} 2026 DonislawDev");
     }
 }

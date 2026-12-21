@@ -54,6 +54,17 @@ files = [
 derived = ["crates/nkb-adapters/src/typeface/table.rs"]
 
 [[components]]
+name = "Firefox menu bar texts"
+version = "2026-12-21"
+licence = "MPL-2.0"
+licence-text = "crates/nkb-web/firefox/LICENSE-MPL-2.0.txt"
+source = "https://github.com/mozilla-l10n/firefox-l10n"
+programs = ["nkb-extension"]
+# The letter that opens each menu of Firefox, language by language, read out of
+# those texts by extension/firefox_menus.py. The texts themselves are not here.
+derived = ["crates/nkb-web/src/firefox_keys/menus.rs"]
+
+[[components]]
 name = "Unicode Character Database"
 version = "17.0.0"
 licence = "Unicode-3.0"
@@ -118,6 +129,16 @@ own = true
 file = "crates/nkb-core/src/lint.rs"
 reference = "lint.rs"
 reason = "read by a unit test inside `mod tests`, to compare the rule register with the enum it describes"
+
+[[not-compiled-in]]
+file = "crates/nkb-web/src/about.rs"
+reference = "../../nkb-gui/src/header_links.rs"
+reason = "read by a unit test inside `mod tests`, to compare the pages the extension's links open with the palette's"
+
+[[not-compiled-in]]
+file = "crates/nkb-web/src/about.rs"
+reference = "../../nkb-cli/file_details.rs"
+reason = "read by a unit test inside `mod tests`, to compare the year of the copyright with the one the programs' builds name"
 
 [[not-compiled-in]]
 file = "crates/nkb-cli/assets/nkb.rc"

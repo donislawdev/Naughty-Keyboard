@@ -46,6 +46,13 @@ What it requires:
   again,
 - in Chrome, the panel's counter says where the presses left the pack, and the
   same shortcut opens the side panel and closes it,
+- in Chrome, a click on the panel's Copy of the next value and on its Copy of
+  the value sent last puts on the clipboard the text of the value the button
+  names, read from the pack file by Python - over a text the test put there
+  first, so a click that copies nothing is seen,
+- in Chrome, About at the panel's foot opens the About window over the panel
+  and Esc closes it, the keyboard back on its link, and GitHub opens a tab of
+  its own at the repository the workspace manifest names,
 - in Chrome, the pack's name in the panel opens "Find a value" with the
   keyboard on its query line, Escape closes it and gives the keyboard back to
   the name, and a query typed on the keyboard and Enter make the selected value
@@ -135,9 +142,9 @@ LETTERS = {
     "back-one-value": "A", "restart-pack": "0", "copy-report": "B", "toggle-visibility": "H",
     "next-pack": "X", "previous-pack": "Z", "open-packs": "Space",
 }
-# Firefox opens its History and Bookmarks menus on `Alt+Shift+S` and `B`, and
-# the command never fires (build.py): a tester gives these two other keys.
-FIREFOX_CHOSEN = {"skip-value": "Alt+Shift+K", "copy-report": "Alt+Shift+C"}
+# The one action the extension leaves to the tester in Firefox: `Alt+Shift+H`
+# opens its Help menu (crates/nkb-web/src/firefox_keys.rs).
+FIREFOX_CHOSEN = {"toggle-visibility": "Alt+Shift+K"}
 
 # A press that types nothing leaves nothing in the page to wait for: the test
 # waits this long for the background to keep what the press left, because a
@@ -238,10 +245,10 @@ def chrome_keys(driver, info):
 
 
 def firefox_keys(driver, addon):
-    """Gives the two actions whose keys open Firefox's menus other keys,
+    """Gives the action the extension leaves without keys in Firefox some,
     through the function Firefox's own page of shortcuts calls
-    (`about:addons`, Manage Extension Shortcuts), and the keys of every action
-    the test presses in Firefox."""
+    (`about:addons`, Manage Extension Shortcuts), and the keys Firefox lists
+    for every action the test presses."""
     for action, keys in FIREFOX_CHOSEN.items():
         with driver.context(driver.CONTEXT_CHROME):
             answer = driver.execute_async_script("""
@@ -255,8 +262,15 @@ def firefox_keys(driver, addon):
                 .then(() => done("ok"), (e) => done("ERR " + e));""", addon, action, keys)
         if answer != "ok":
             raise NotMeasured("Firefox did not set %s: %s" % (keys, answer))
-    keys = {action: "Alt+Shift+" + letter for action, letter in LETTERS.items()}
-    keys.update(FIREFOX_CHOSEN)
+    with driver.context(driver.CONTEXT_CHROME):
+        listed = json.loads(driver.execute_async_script("""
+          const done = arguments[arguments.length - 1];
+          WebExtensionPolicy.getByID(arguments[0]).extension.shortcuts.allCommands()
+            .then((all) => done(JSON.stringify(all.map((c) => [c.name, c.shortcut || ""]))));""", addon))
+    keys = {action: shortcut for action, shortcut in listed if action in LETTERS}
+    unset = sorted(action for action in LETTERS if not keys.get(action))
+    if unset:
+        raise Red("Firefox gives no keys to %s" % ", ".join(unset))
     return keys
 
 
@@ -536,6 +550,111 @@ def panel_answered_later(driver, keys, clipboard, panel, log):
                                    {"Page said:": page_said_line("Checked after a pause.")}, log)
     finally:
         driver.close()
+        driver.switch_to.window(page_tab)
+    return problems
+
+
+def panel_copies(driver, clipboard, pack, panel, log):
+    """In Chrome: the panel's two Copy buttons of a value, the next one and the
+    one sent last, each put on the clipboard the text of the value the button
+    names, read from the pack file by Python, not by the extension. Before
+    each click the clipboard holds a text of the test's own, so a click that
+    copies nothing is seen. What went wrong, one sentence each."""
+    texts = {"%s/%s" % (pack["id"], value): text for value, text in zip(pack["ids"], pack["values"])}
+    page_tab = driver.current_window_handle
+    driver.switch_to.new_window("tab")
+    problems = []
+    try:
+        driver.get(panel)
+        for does in ("copy-next", "copy-last"):
+            selector = '[data-does="%s"]' % does
+            named = until(lambda: driver.execute_script(
+                "return document.querySelector(arguments[0])?.dataset.value ?? ''", selector))
+            wanted = texts.get(named)
+            if wanted is None:
+                problems.append("%s names %r, not one of the first values of %s"
+                                % (does, named, pack["id"]))
+                continue
+            clipboard.put("nkb before " + does)
+            # Clicked through the driver, as panel_answered_later says why.
+            driver.find_element("css selector", selector).click()
+            got = wait_for(clipboard.read, wanted)
+            log("%s (%s): the clipboard holds %r" % (does, named, got))
+            if got != wanted:
+                problems.append("%s of %s left the clipboard holding %r, not the value %r"
+                                % (does, named, got, wanted))
+    finally:
+        driver.close()
+        driver.switch_to.window(page_tab)
+    return problems
+
+
+def repository():
+    """The page GitHub at the panel's foot opens: the repository the workspace
+    manifest names, read here by Python, not by the module."""
+    manifest = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))
+    return manifest["workspace"]["package"]["repository"]
+
+
+# Where the panel's dialog is, by its name, and where its keyboard is.
+DIALOG = "return document.querySelector('[role=\"dialog\"]')?.getAttribute('aria-label') ?? ''"
+KEYBOARD_ON = ("return document.querySelector('[role=\"dialog\"]') ? ''"
+               " : document.activeElement?.dataset?.does ?? 'none'")
+
+
+def click_at_foot(driver, selector):
+    """Clicks a link at the panel's foot the way a person reaches it: the panel
+    scrolled to its end, where the link stands above the said lines. The
+    driver alone scrolls it only to the bottom edge, under those lines, which
+    stay at the bottom of the panel."""
+    found = driver.find_element("css selector", selector)
+    driver.execute_script("arguments[0].scrollIntoView({block: 'center'})", found)
+    found.click()
+
+
+def panel_links(driver, panel, log):
+    """In Chrome: the links at the panel's foot. About opens the program's
+    About window over the panel, Esc closes it and the keyboard is back on the
+    link, and GitHub opens a tab of its own at the project's repository - a
+    browser without the network shows its error page there, at the same
+    address or its own. What went wrong, one sentence each."""
+    from selenium.webdriver.common.keys import Keys
+
+    page_tab = driver.current_window_handle
+    driver.switch_to.new_window("tab")
+    panel_tab = driver.current_window_handle
+    opened = []
+    problems = []
+    try:
+        driver.get(panel)
+        about = '[data-does="about-open"]'
+        until(lambda: driver.execute_script("return Boolean(document.querySelector(arguments[0]))", about))
+        click_at_foot(driver, about)
+        heading = until(lambda: driver.execute_script(DIALOG))
+        log("About at the panel's foot opens %r" % heading)
+        if heading != "About Naughty Keyboard":
+            problems.append("About at the panel's foot opened %r, not the About window" % heading)
+        driver.switch_to.active_element.send_keys(Keys.ESCAPE)
+        back = until(lambda: driver.execute_script(KEYBOARD_ON))
+        log("Esc closes it, the keyboard on %r" % back)
+        if back != "about-open":
+            problems.append("Esc in the About window left the keyboard on %r, not on its link" % back)
+        before = set(driver.window_handles)
+        click_at_foot(driver, '[data-does="open-page"][data-value="source"]')
+        opened = until(lambda: sorted(set(driver.window_handles) - before))
+        if not opened:
+            problems.append("GitHub at the panel's foot opened no tab")
+        else:
+            driver.switch_to.window(opened[0])
+            address = until(lambda: "" if driver.current_url == "about:blank" else driver.current_url)
+            log("GitHub opens a tab at %r" % address)
+            wanted = repository()
+            if address.startswith("http") and not address.startswith(wanted):
+                problems.append("GitHub at the panel's foot opened %r, not %r" % (address, wanted))
+    finally:
+        for handle in opened + [panel_tab]:
+            driver.switch_to.window(handle)
+            driver.close()
         driver.switch_to.window(page_tab)
     return problems
 
@@ -1245,6 +1364,8 @@ def run_chromium(name, start, folder, pages, packs, clipboard, log):
         first_page(driver, pages[0], keys, pack["values"], log)
         problems = second_page(driver, pages[1], keys, pack["values"], log)
         problems += report_copied(driver, keys, clipboard, pack, pages[1], log)
+        problems += panel_copies(driver, clipboard, pack, panel, log)
+        problems += panel_links(driver, panel, log)
         problems += packs_stepped(driver, keys, pack, second, log)
         problems += panel_toggles(driver, keys, log)
         # The walk ended on the first value: the panel reads what the

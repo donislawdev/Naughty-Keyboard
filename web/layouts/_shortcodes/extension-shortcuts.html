@@ -2,7 +2,8 @@
   The keys every action of the browser extension gets in one browser, on each
   system, from web/data/facts/extension.json, which extension/build.py writes
   from the manifests it builds. "Today" is the palette's own column: the
-  extension carries an action out where the palette does.
+  extension carries an action out where the palette does. "instead" is the
+  chord the extension takes where a menu of the browser has the letter.
 
   Takes the browser: chrome or firefox.
 */ -}}
@@ -49,6 +50,7 @@
       {{- $cell := index $on . }}
       <td>
         {{- with $cell.keys }}{{ partial "chord.html" . }}{{ if not $cell.assigned }}<br><small>{{ T "extension_may_be_unset" }}</small>{{ end }}
+        {{- with $cell.instead }}<br><small>{{ T "extension_instead" }} {{ partial "chord.html" . }}</small>{{ end }}
         {{- else }}{{ T "extension_you_choose" }}{{ end -}}
       </td>
       {{- end }}

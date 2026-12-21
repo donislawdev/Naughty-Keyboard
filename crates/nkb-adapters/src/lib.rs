@@ -6,6 +6,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod about;
 pub mod appearance;
 pub(crate) mod atomic_write;
 pub mod boundary_text;

@@ -7,7 +7,7 @@ lead: "Naughty Keyboard collects nothing about you. There is no account, no tele
 
 ## Does it collect any data?
 
-No. Neither the programs nor the browser extension send anything anywhere: they open no network connection, check for no update and have no account. This project has no server that could receive anything. What they read stays on your machine, and the little they keep is in files and browser storage you can see and remove.
+No. Neither the programs nor the browser extension send anything anywhere: they open no network connection, check for no update and have no account. This project has no server that could receive anything. The GitHub and Donate links, in the palette's header and at the foot of the extension's panel, open those pages in your browser only when you click them, and those sites have privacy policies of their own. What they read stays on your machine, and the little they keep is in files and browser storage you can see and remove.
 
 ## What do the programs read?
 

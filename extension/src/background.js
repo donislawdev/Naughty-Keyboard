@@ -637,6 +637,21 @@ async function fromPanel(message) {
         ? nkb.copy_failed(session, detail)
         : nkb.report_failed(session, detail));
     });
+  } else if (message?.failed === "page") {
+    // The browser did not open the page of a link at the panel's foot.
+    const link = String(message.link ?? "");
+    await inTurn(async () => {
+      const { session } = await kept();
+      await keepSession(nkb.page_failed(session, link));
+    });
+  } else if (typeof message?.gone === "string") {
+    // A Copy button found its value gone from the packs: the reference it
+    // carries, which the module drew on it.
+    const reference = message.gone;
+    await inTurn(async () => {
+      const { session } = await kept();
+      await keepSession(nkb.copy_gone(session, reference));
+    });
   }
   return undefined;
 }
@@ -665,6 +680,35 @@ ext.runtime.onMessage.addListener((message, sender, sendResponse) => {
   done.then((reply) => sendResponse(reply ?? {}));
   return true;
 });
+
+/**
+ * Gives other keys to the shortcuts a menu of the browser takes in its
+ * language (`shortcuts_to_move` in crates/nkb-web): in Polish `Alt+Shift+N`
+ * opens Firefox's Tools menu and never reaches the extension. Only Firefox
+ * lets an extension set its own shortcuts. One that could not be set stays as
+ * it was, and the panel says it opens a menu.
+ */
+async function moveShortcuts() {
+  const [nkb, commands, { os }] = await Promise.all([
+    loadModule(),
+    ext.commands.getAll(),
+    ext.runtime.getPlatformInfo(),
+  ]);
+  const moves = JSON.parse(nkb.shortcuts_to_move(commands.map((command) => command.name),
+    commands.map((command) => command.shortcut ?? ""),
+    [ext.runtime.getBrowserInfo ? "firefox" : "chromium", os, ext.i18n.getUILanguage()]));
+  for (const move of moves) {
+    await ext.commands.update(move);
+  }
+}
+
+if (ext.commands.update) {
+  ext.runtime.onInstalled.addListener(({ reason }) => {
+    if (reason === "install" || reason === "update") {
+      moveShortcuts().catch((error) => console.error("Naughty Keyboard:", error));
+    }
+  });
+}
 
 // The toolbar button opens the panel. Chrome does it itself when asked once,
 // Firefox opens its sidebar from the button's click.

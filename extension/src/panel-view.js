@@ -40,8 +40,11 @@
  *   `asks` is set where `empty` asks for the shortcut that types a value,
  *   which the browser can start unset, and the way to set it stands under it.
  * @typedef {{label: string, options: Button[], chosen: number}} Choice
- * @typedef {{chord: string, name: string, unset?: boolean}} KeyRow
- * @typedef {{fold: Fold, rows: KeyRow[], change: Button}} Keys
+ * @typedef {{chord: string, name: string, unset?: boolean, taken?: boolean}} KeyRow
+ *   `taken` is a shortcut that opens a menu of the browser instead.
+ * @typedef {{fold: Fold, rows: KeyRow[], change: Button, warning?: string}} Keys
+ *   `warning` says which shortcuts are taken, and stands with the list folded
+ *   too.
  * @typedef {{text: string, tone?: "risk" | "ok", button?: Button}} Said
  * @typedef {{text: string, risky: boolean, current: boolean}} Badge
  * @typedef {{kind: "heading" | "fold" | "pack" | "value" | "restart" | "limit", title: string,
@@ -77,13 +80,21 @@
  *   problems: string, packs: FolderPack[], news?: Said | null}} Folder
  *   `forget` is there only while a folder is imported, and `news` is what
  *   came of the last click: the controller's, not the module's model.
+ * @typedef {{label: string, does: string, value: string, heart?: boolean}} Link
+ *   A link at the panel's foot: `heart` draws the palette's heart before the
+ *   words.
+ * @typedef {{label: string, value: string}} Fact
+ * @typedef {{heading: string, summary: string, facts: Fact[], copyright: string,
+ *   warranty: string, licence: string, close: string, closeAction: string}} About
  * @typedef {{title: string, opens: Button | null, counter: string, counted: string,
  *   next: Next | null,
  *   last: Last | null, choices: Choice[], keys: Keys | null, said: Said[],
- *   find?: Find | null, limit?: Limit | null, folder?: Folder | null}} Model
- *   `find` is "Find a value", and `limit` the length limit window and
- *   `folder` the pack folder window opened from it, each drawn in place of
- *   the panel while it is open.
+ *   links?: Link[], find?: Find | null, limit?: Limit | null,
+ *   folder?: Folder | null, about?: About | null}} Model
+ *   `links` stand at the panel's foot. `find` is "Find a value", and `limit`
+ *   the length limit window and `folder` the pack folder window opened from
+ *   it, and `about` the About window opened from its link, each drawn in place
+ *   of the panel while it is open.
  */
 
 (() => {
@@ -307,14 +318,46 @@
   function keysBand(keys, on) {
     const band = element("section", "band");
     band.append(fold(keys.fold, on));
+    const change = element("div", "row");
+    change.append(button(keys.change, on));
+    // The way to set another shortcut stands right under the sentence that asks
+    // for one, and then not a second time under the list.
+    if (keys.warning) {
+      band.append(element("div", "small risk", keys.warning), change);
+    }
     if (keys.fold.open) {
       const grid = element("dl", "keys");
       for (const row of keys.rows) {
-        grid.append(element("dt", row.unset ? "unset" : "", row.chord), element("dd", "", row.name));
+        const kind = row.unset ? "unset" : row.taken ? "risk" : "";
+        grid.append(element("dt", kind, row.chord), element("dd", "", row.name));
       }
-      const change = element("div", "row");
-      change.append(button(keys.change, on));
-      band.append(grid, change);
+      band.append(grid);
+      if (!keys.warning) {
+        band.append(change);
+      }
+    }
+    return band;
+  }
+
+  /**
+   * The project's links at the foot of the panel - GitHub, Donate and About,
+   * the palette's header links but Tools - in the order the module gives
+   * them. In a panel as narrow as the palette at its narrowest the header has
+   * no room for them, so they close the panel's content instead.
+   */
+  function linksBand(links, on) {
+    const band = element("nav", "band links");
+    for (const link of links) {
+      const made = element("button", "link");
+      made.type = "button";
+      made.dataset.does = link.does;
+      made.dataset.value = link.value;
+      if (link.heart) {
+        made.append(element("span", "heart"));
+      }
+      made.append(element("span", "", link.label));
+      made.addEventListener("click", () => on(link.does, link.value));
+      band.append(made);
     }
     return band;
   }
@@ -445,7 +488,10 @@
     if (selected) {
       query.setAttribute("aria-activedescendant", selected);
     }
-    query.title = find.query;
+    // No tooltip, as the program's query field has none: the text is the
+    // tester's own, shown at its end where the next letter lands, and Edge
+    // shows a tooltip on keyboard focus too, over the counter under the line
+    // (`OBS-276`).
     // An empty line without the keyboard says how to give it the keyboard:
     // Firefox opens its sidebar on the window and leaves the keyboard in the
     // page. The style sheet shows it, so it follows the keyboard by itself.
@@ -608,7 +654,7 @@
     if (number.fault) {
       made.setAttribute("aria-invalid", "true");
     }
-    made.title = number.digits;
+    // No tooltip, for the query line's reason (`queryLine`).
     made.append(element("span", "typed", number.digits), element("span", "caret"));
     made.addEventListener("focus", () => {
       if (!number.keyboard) {
@@ -797,6 +843,72 @@
     (again ?? root.querySelector("button.primary")).focus({ preventScroll: true });
   }
 
+  // ---- About -----------------------------------------------------------
+  //
+  // The program's About window drawn over the panel as "Find a value" is,
+  // opened from the About link at the panel's foot: what the extension is,
+  // its facts in a column of labels and a column of values, and the
+  // licence's notices in the quiet role - the module writes every word and
+  // every fact (`about.rs` in crates/nkb-web), the layout is the program's
+  // (`about.slint`). Esc, the cross and Close close it.
+
+  /**
+   * A fact's value with a place to break after each dot and slash, so an
+   * address too long for a narrow panel breaks between its parts, not inside
+   * a word. The places are elements, not characters: a copy of the text
+   * holds the text.
+   */
+  function factValue(text) {
+    const made = element("dd", "body wrap");
+    for (const [at, part] of text.split(/(?<=[./])/).entries()) {
+      if (at) {
+        made.append(element("wbr"));
+      }
+      made.append(part);
+    }
+    return made;
+  }
+
+  function aboutWindow(about, on) {
+    const made = element("div", "finder");
+    made.setAttribute("role", "dialog");
+    made.setAttribute("aria-label", about.heading);
+    const head = windowHead(about.heading, about.closeAction, "about-close",
+      () => on("about-close"));
+
+    const said = element("section", "band");
+    said.append(element("div", "body wrap", about.summary));
+    const facts = element("dl", "facts");
+    for (const fact of about.facts) {
+      facts.append(element("dt", "small muted", fact.label), factValue(fact.value));
+    }
+    const listed = element("section", "band");
+    listed.append(facts);
+    const notices = element("section", "band");
+    for (const notice of [about.copyright, about.warranty, about.licence]) {
+      notices.append(element("div", "small muted wrap", notice));
+    }
+    const body = element("div", "about-body");
+    body.append(said, listed, notices);
+
+    const foot = hintBar([], button({ label: about.close, does: "about-close",
+      action: about.closeAction, primary: true }, on));
+    made.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        on("about-close");
+      }
+    });
+    made.append(head, body, foot);
+    return made;
+  }
+
+  /** Draws the About window in place of the panel, the keyboard on Close. */
+  function renderAbout(root, about, on) {
+    root.replaceChildren(aboutWindow(about, on));
+    root.querySelector("button.primary").focus({ preventScroll: true });
+  }
+
   /**
    * Draws `model` into `root` in place of what it held. `on(does, value)` hears
    * every click, and every key pressed in "Find a value" and in the length
@@ -809,6 +921,10 @@
   function render(root, model, on) {
     const focused = root.ownerDocument.activeElement;
     let kept = focused && root.contains(focused) ? [focused.dataset.does, focused.dataset.value] : null;
+    if (model.about) {
+      renderAbout(root, model.about, on);
+      return;
+    }
     if (model.folder) {
       renderFolder(root, model.folder, on, kept);
       return;
@@ -825,6 +941,10 @@
     // opened it.
     if (kept && /^(find|limit|folder)-/.test(String(kept[0]))) {
       kept = [model.opens?.does, ""];
+    }
+    // The About window closed: the keyboard goes back to its link.
+    if (kept && kept[0] === "about-close") {
+      kept = ["about-open", ""];
     }
     // What the next press sends stays in view with the pack above it, and what
     // the tool says stays at the bottom, while the rest scrolls between - the
@@ -843,6 +963,9 @@
     }
     if (model.keys) {
       bands.push(keysBand(model.keys, on));
+    }
+    if (model.links?.length) {
+      bands.push(linksBand(model.links, on));
     }
     if (model.said.length) {
       bands.push(statusBand(model.said, on));

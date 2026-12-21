@@ -8,7 +8,7 @@ lead: "Naughty Keyboard nie zbiera o Tobie niczego. Nie ma konta, telemetrii ani
 
 ## Czy zbiera jakiekolwiek dane?
 
-Nie. Ani programy, ani rozszerzenie przeglądarki niczego nigdzie nie wysyłają: nie otwierają połączenia sieciowego, nie sprawdzają aktualizacji i nie mają konta. Ten projekt nie ma serwera, który mógłby cokolwiek odebrać. To, co czytają, zostaje na Twoim komputerze, a to niewiele, co zachowują, leży w plikach i w pamięci przeglądarki, które możesz obejrzeć i usunąć.
+Nie. Ani programy, ani rozszerzenie przeglądarki niczego nigdzie nie wysyłają: nie otwierają połączenia sieciowego, nie sprawdzają aktualizacji i nie mają konta. Ten projekt nie ma serwera, który mógłby cokolwiek odebrać. Odsyłacze GitHub i Donate w nagłówku palety i na dole panelu rozszerzenia otwierają te strony w przeglądarce dopiero po kliknięciu, a tamte witryny mają własne zasady prywatności. To, co czytają, zostaje na Twoim komputerze, a to niewiele, co zachowują, leży w plikach i w pamięci przeglądarki, które możesz obejrzeć i usunąć.
 
 ## Co czytają programy?
 

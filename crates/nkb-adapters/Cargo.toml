@@ -6,6 +6,9 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 rust-version.workspace = true
+# The About window's facts name the author and the website (`about.rs`).
+authors.workspace = true
+homepage.workspace = true
 
 [dependencies]
 nkb-core.workspace = true

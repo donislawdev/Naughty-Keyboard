@@ -49,7 +49,7 @@ An extension may ask Chrome and Edge for four chords, so it asks for the four a 
 
 ### Firefox
 
-Firefox gives an extension every chord it asks for. On Windows and Linux `Alt+Shift+B`, `H` and `S` open Firefox's own menus, so those are yours to choose. On macOS a text field acts on `Control+Shift` itself, so there the extension uses the palette's own chords, `Option+Command` and the letter, and Firefox keeps `Option+Command+F` and `Z` for itself.
+Firefox gives an extension every chord it asks for. On Windows and Linux, though, `Alt+Shift` and a letter can open one of Firefox's own menus, and which letters do depends on the language of Firefox: `N` is free in English and opens the Tools menu in Polish. So when the extension is installed or updated, it takes the second chord of the table wherever a menu has the first one. It never changes a shortcut you set yourself. If you switch Firefox to another language later, the panel names the shortcuts that open a menu, with **Set shortcuts** under them. On macOS a text field acts on `Control+Shift` itself, so there the extension uses the palette's own chords, `Option+Command` and the letter, and Firefox keeps `Option+Command+F` and `Z` for itself.
 
 {{< extension-shortcuts "firefox" >}}
 

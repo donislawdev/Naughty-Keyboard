@@ -452,6 +452,18 @@ pub fn copy_failed(session: Session, detail: &str) -> Session {
     )
 }
 
+/// A Copy button of the panel found no text for the value `reference` names:
+/// its pack is not in the packs any more, or not at the version the value
+/// went out of. Said in the palette's words, so a click is never a silence.
+pub fn copy_gone(session: Session, reference: &str) -> Session {
+    said(
+        session,
+        vec![browser::said(&Message::CopyGone {
+            reference: reference.to_owned(),
+        })],
+    )
+}
+
 /// The value that went out, and the band the panel shows of it, said now.
 fn last_sent(
     held: &Held,
