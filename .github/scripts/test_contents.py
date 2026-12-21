@@ -531,7 +531,8 @@ class Tags(unittest.TestCase):
         self.assertEqual(contents.version_of_tag("v0.1.0-rc.1", self.WORKSPACE), "0.1.0-rc.1")
 
     def test_a_tag_that_is_not_a_release_or_another_version_is_refused(self):
-        for tag in ("0.1.0", "v0.1", "v0.1.0-", "v0.2.0", "v0.1.0 ", "refs/tags/v0.1.0", None):
+        for tag in ("0.1.0", "v0.1", "v0.1.0-", "v0.2.0", "v0.1.0 ", "v0.1.0\n", "refs/tags/v0.1.0",
+                    None):
             with self.subTest(tag=tag):
                 with self.assertRaises(contents.Refused):
                     contents.version_of_tag(tag, self.WORKSPACE)
@@ -579,7 +580,7 @@ class Document(unittest.TestCase):
     def test_the_singular_key_would_be_dropped_and_is_refused(self):
         # Asked of the key itself. Moving the definitions under the singular key also
         # leaves the LicenseRef undefined, and a check of that alone kept this test
-        # green with the key check gone (M702).
+        # green with the key check gone.
         document = self.document(self.crate())
         document["hasExtractedLicensingInfo"] = document.pop("hasExtractedLicensingInfos")
         problems = contents.validate(document)

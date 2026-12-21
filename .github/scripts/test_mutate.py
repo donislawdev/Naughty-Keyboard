@@ -1,5 +1,5 @@
 """Tests for mutate.py, the mutation runner, and the check that its registry still
-fits the code. They need the standard library and git.
+fits the code. They need the standard library.
 
     python3 -m unittest discover -s .github/scripts -p "test_*.py"
 
@@ -10,12 +10,11 @@ and not found broken by the weekly run.
 
 The rest prove the runner on planted cases whose answer is known, without
 building anything: the verdicts it reads from the output of cargo and unittest,
-the file it puts back, the entries a change reaches, the parts it cuts and the
-report it makes of them. A runner that can only be seen saying "caught" is one
-nobody has seen work.
+the file it puts back, the parts it cuts and the report it makes of them. A
+runner that can only be seen saying "caught" is one nobody has seen work.
 
 The last class reads the workflow that runs it, for the properties that are
-quiet when lost: a part that turns red on its own, a pull request that gates, a
+quiet when lost: a run on every pull request, a part that turns red on its own, a
 cache that pushes out the one of main, a result the report never finds.
 """
 
@@ -114,8 +113,8 @@ class TheRegistry(unittest.TestCase):
 
     def test_a_full_run_is_never_one_command(self):
         with self.assertRaises(mutate.Refused) as raised:
-            mutate.chosen_entries(mutate.ROOT, mutate.read_registry(mutate.ROOT), None, None, None)
-        self.assertIn("--only, --base or --shard", str(raised.exception))
+            mutate.chosen_entries(mutate.read_registry(mutate.ROOT), None, None)
+        self.assertIn("--only or --shard", str(raised.exception))
 
 
 # ---- the shape of a registry ----------------------------------------------------
@@ -572,80 +571,6 @@ class ARun(Planted):
         self.assertEqual(record["entries"], [])
 
 
-# ---- choosing the entries a change reaches --------------------------------------
-
-
-class Reaching(Planted):
-    def setUp(self):
-        super().setUp()
-        self.write("crates/nkb-x/src/lib.rs", "let x = 1\n")
-        self.write("crates/nkb-x/src/tests.rs", "fn t_ok() {}\n")
-        self.write("crates/nkb-x/src/other.rs", "fn unrelated() {}\n")
-        self.entries = [
-            entry("M1"),
-            entry("M2", file="crates/nkb-x/src/other.rs", find="unrelated", replace="related",
-                  runner="rust:nkb-x:guard", test="guards"),
-            entry("M3", file=".github/scripts/gate.py", find="a", replace="b",
-                  runner="pyunit:.github/scripts:test_gate", test="test_blocks"),
-        ]
-
-    def reached(self, changed, base=None):
-        base = [dict(e) for e in self.entries] if base is None else base
-        chosen, _ = mutate.reached(self.entries, base, changed, mutate.Tree(self.root))
-        return [e["id"] for e in chosen]
-
-    def test_a_change_elsewhere_reaches_nothing(self):
-        self.assertEqual(self.reached(["README.md", "web/content/en/_index.md"]), [])
-
-    def test_the_file_an_entry_breaks(self):
-        self.assertEqual(self.reached(["crates/nkb-x/src/lib.rs"]), ["M1"])
-
-    def test_the_file_a_library_test_is_defined_in(self):
-        self.assertEqual(self.reached(["crates/nkb-x/src/tests.rs"]), ["M1"])
-        self.assertEqual(self.reached(["crates/nkb-y/src/tests.rs"]), [])
-
-    def test_an_integration_test_and_a_helper_of_the_crate_s_tests(self):
-        self.assertEqual(self.reached(["crates/nkb-x/tests/guard.rs"]), ["M2"])
-        self.assertEqual(self.reached(["crates/nkb-x/tests/other.rs"]), [])
-        self.assertEqual(self.reached(["crates/nkb-x/tests/shared/mod.rs"]), ["M2"])
-
-    def test_a_test_module_of_a_script(self):
-        self.assertEqual(self.reached([".github/scripts/test_gate.py"]), ["M3"])
-
-    def test_an_entry_that_is_new_or_changed(self):
-        base = [dict(e) for e in self.entries]
-        base[0]["why"] = "said otherwise before"
-        self.assertEqual(self.reached([mutate.REGISTRY], base=base), ["M1"])
-        self.assertEqual(self.reached([mutate.REGISTRY], base=base[1:]), ["M1"])
-
-    def test_the_runner_the_workflow_or_no_base_reach_everything(self):
-        for changed in mutate.EVERYTHING:
-            with self.subTest(changed=changed):
-                self.assertEqual(self.reached([changed]), ["M1", "M2", "M3"])
-        chosen, reason = mutate.reached(self.entries, None, [], mutate.Tree(self.root))
-        self.assertEqual(len(chosen), 3)
-        self.assertIn("no registry", reason)
-
-
-class ChangedPaths(Planted):
-    def git(self, *arguments):
-        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false",
-                        *arguments], cwd=self.root, check=True, capture_output=True)
-
-    def test_both_sides_of_a_rename_and_the_working_tree_are_changed(self):
-        self.write("a.txt", "a\n")
-        self.write("b.txt", "b\n")
-        self.git("init", "-q")
-        self.git("add", ".")
-        self.git("commit", "-q", "-m", "base")
-        self.git("mv", "a.txt", "c.txt")
-        self.git("commit", "-q", "-m", "rename")
-        self.write("b.txt", "changed and not committed\n")
-        base = "HEAD~1"
-        self.assertEqual(mutate.changed_paths(self.root, base), ["a.txt", "b.txt", "c.txt"])
-        self.assertIsNone(mutate.base_registry(self.root, base))
-
-
 # ---- cutting into parts ---------------------------------------------------------
 
 
@@ -680,31 +605,26 @@ class Cutting(unittest.TestCase):
 
     def test_how_many_parts(self):
         entries = self.entries()
-        self.assertEqual(mutate.parts_for([], True), 0)
-        self.assertEqual(mutate.parts_for(entries, True), 16)
-        self.assertEqual(mutate.parts_for(entries, False), 3)
-        self.assertEqual(mutate.parts_for(entries[:5], False), 1)
-        self.assertEqual(mutate.parts_for(entries[:3], True), 3)
-        for whole in (True, False):
-            parts = mutate.parts_for(entries[:7], whole)
-            self.assertTrue(all(mutate.cut(entries[:7], parts)))
+        self.assertEqual(mutate.parts_for([]), 0)
+        self.assertEqual(mutate.parts_for(entries[:1]), 1)
+        self.assertEqual(mutate.parts_for(entries), 1)
+        self.assertEqual(mutate.parts_for(entries * 2), 2)
+        self.assertEqual(mutate.parts_for(entries * 40), mutate.MAX_PARTS)
+        self.assertEqual(mutate.parts_for(entries * 40, 3), 3)
 
     def test_the_entries_of_another_system_get_parts_of_their_own_after_windows(self):
         windows = self.entries()
         linux = [entry("M%d" % n, file="crates/nkb-sys/src/linux/a.rs", runner="rust:nkb-sys:lib",
                        system="linux") for n in range(101, 107)]
-        everything = sorted(e["id"] for e in windows + linux)
-        for whole, of_windows in ((True, 15), (False, 3)):
-            with self.subTest(whole=whole):
-                planned = mutate.layout(windows + linux, whole)
-                self.assertEqual([s for s, _ in planned], ["windows"] * of_windows + ["linux"])
-                self.assertEqual(planned[-1][1], mutate.ordered(linux))
-                self.assertEqual(sorted(e["id"] for _, part in planned for e in part), everything)
-        many = [dict(e, id="M%d" % (200 + n)) for n, e in enumerate(linux * 10)]
-        systems = [s for s, _ in mutate.layout(windows + many, True)]
-        self.assertEqual((len(systems), systems.count("linux")), (16, 3))
-        self.assertEqual(mutate.layout(linux, True), [("linux", mutate.ordered(linux))])
-        self.assertEqual(mutate.layout([], True), [])
+        planned = mutate.layout(windows * 2 + linux)
+        self.assertEqual([s for s, _ in planned], ["windows", "windows", "linux"])
+        self.assertEqual(planned[-1][1], mutate.ordered(linux))
+        self.assertEqual(sorted(e["id"] for _, part in planned for e in part),
+                         sorted(e["id"] for e in windows * 2 + linux))
+        systems = [s for s, _ in mutate.layout(windows * 40 + linux * 40)]
+        self.assertEqual((len(systems), systems.count("linux")), (mutate.MAX_PARTS, 3))
+        self.assertEqual(mutate.layout(linux), [("linux", mutate.ordered(linux))])
+        self.assertEqual(mutate.layout([]), [])
 
     def test_a_shard_is_part_slash_parts(self):
         self.assertEqual(mutate.parse_shard("3/16"), (3, 16))
@@ -717,28 +637,23 @@ class Cutting(unittest.TestCase):
 class Choosing(unittest.TestCase):
     def test_only_names_known_entries_and_goes_alone(self):
         data = {"entries": [entry("M1"), entry("M2")], "canaries": []}
-        chosen, _, part = mutate.chosen_entries("unused", data, "M2,M1,M2", None, None)
+        chosen, part = mutate.chosen_entries(data, "M2,M1,M2", None)
         self.assertEqual([e["id"] for e in chosen], ["M2", "M1"])
         self.assertEqual(part, (0, 1))
         with self.assertRaises(mutate.Refused):
-            mutate.chosen_entries("unused", data, "M3", None, None)
+            mutate.chosen_entries(data, "M3", None)
         with self.assertRaises(mutate.Refused):
-            mutate.chosen_entries("unused", data, "M1", None, "0/2")
+            mutate.chosen_entries(data, "M1", "0/2")
 
-    def test_a_part_runs_only_on_its_system_and_a_run_here_leaves_the_others_out(self):
+    def test_a_part_runs_only_on_its_system(self):
         linux = entry("M2", file="crates/nkb-sys/src/linux/a.rs", system="linux")
         data = {"entries": [entry("M1"), linux], "canaries": []}
-        chosen, _, part = mutate.chosen_entries("unused", data, None, None, "1/2", system="linux")
+        chosen, part = mutate.chosen_entries(data, None, "1/2", system="linux")
         self.assertEqual(([e["id"] for e in chosen], part), (["M2"], (1, 2)))
         with self.assertRaisesRegex(mutate.Refused, "part 1 runs on linux and this machine is windows"):
-            mutate.chosen_entries("unused", data, None, None, "1/2", system="windows")
+            mutate.chosen_entries(data, None, "1/2", system="windows")
         with self.assertRaisesRegex(mutate.Refused, "has 2 parts and --shard says 3"):
-            mutate.chosen_entries("unused", data, None, None, "0/3", system="windows")
-        reached = (data["entries"], "2 of 2 entries are reached by the change")
-        with mock.patch.object(mutate, "selection", return_value=reached):
-            chosen, reason, _ = mutate.chosen_entries("unused", data, None, "base", None, system="windows")
-        self.assertEqual([e["id"] for e in chosen], ["M1"])
-        self.assertIn("1 of them run on another system and are left out", reason)
+            mutate.chosen_entries(data, None, "0/3", system="windows")
 
 
 # ---- the plan and the report ----------------------------------------------------
@@ -762,11 +677,10 @@ class PlanAndReport(Planted):
             "entries": [{"id": i, "verdict": v, "detail": "", "seconds": 1.0} for i, v in verdicts.items()],
             "canaries": [], "trusted": canaries_held, "finished": finished, "seconds": 60})
 
-    def report(self, parts=2, entries=2, gate=True):
+    def report(self, parts=2, entries=2):
         printed = io.StringIO()
         with contextlib.redirect_stdout(printed):
-            code = mutate.report(Namespace(folder=self.results, entries=entries, parts=parts,
-                                           gate=gate, root=self.root))
+            code = mutate.report(Namespace(folder=self.results, entries=entries, parts=parts, root=self.root))
         return code, printed.getvalue()
 
     def test_everything_caught_is_green(self):
@@ -777,15 +691,12 @@ class PlanAndReport(Planted):
         self.assertIn("2 of 2 entries caught, in 2 of 2 parts", text)
         self.assertNotIn("::", text)
 
-    def test_a_missed_entry_is_red_in_the_week_and_a_warning_on_a_pull_request(self):
+    def test_a_missed_entry_is_red_and_named_beside_its_line(self):
         self.result(0, 2, {"M1": "MISSED"})
         self.result(1, 2, {"M2": "caught"})
         code, text = self.report()
         self.assertEqual(code, 1)
         self.assertIn("::error file=crates/nkb-x/src/lib.rs,line=1,title=M1 MISSED::a, b: c", text)
-        code, text = self.report(gate=False)
-        self.assertEqual(code, 0)
-        self.assertIn("::warning file=", text)
 
     def test_a_part_that_did_not_report_or_finish_is_a_failure_not_a_smaller_run(self):
         self.result(0, 2, {"M1": "caught"})
@@ -806,11 +717,10 @@ class PlanAndReport(Planted):
     def test_the_plan_writes_what_the_workflow_reads(self):
         output = os.path.join(self.root, "output")
         with contextlib.redirect_stdout(io.StringIO()):
-            mutate.plan(Namespace(root=self.root, base=None, output=output))
+            mutate.plan(Namespace(root=self.root, output=output))
         with open(output, encoding="utf-8") as handle:
-            self.assertEqual(handle.read(), "entries=2\nparts=2\nmatrix=" + json.dumps(
-                {"include": [{"shard": 0, "system": "windows", "machine": "windows-latest"},
-                             {"shard": 1, "system": "windows", "machine": "windows-latest"}]},
+            self.assertEqual(handle.read(), "entries=2\nparts=1\nmatrix=" + json.dumps(
+                {"include": [{"shard": 0, "system": "windows", "machine": "windows-latest"}]},
                 separators=(",", ":")) + "\n")
 
     def test_a_part_of_another_system_gets_that_system_s_machine(self):
@@ -820,7 +730,7 @@ class PlanAndReport(Planted):
         output = os.path.join(self.root, "output")
         printed = io.StringIO()
         with contextlib.redirect_stdout(printed):
-            mutate.plan(Namespace(root=self.root, base=None, output=output))
+            mutate.plan(Namespace(root=self.root, output=output))
         with open(output, encoding="utf-8") as handle:
             matrix = json.loads(handle.read().split("matrix=", 1)[1])
         self.assertEqual(matrix["include"][-1], {"shard": 1, "system": "linux", "machine": "ubuntu-latest"})
@@ -847,18 +757,15 @@ class TheWorkflow(unittest.TestCase):
         self.assertEqual(len(found), 1, name)
         return found[0]
 
-    def test_it_runs_on_a_pull_request_every_thursday_and_by_hand_and_never_on_a_push(self):
+    def test_it_runs_every_thursday_and_by_hand_and_on_nothing_else(self):
         on = block(self.text, "on:", 0)
-        self.assertIn("branches: [main]", block(on, "pull_request:", 2))
+        self.assertEqual(re.findall(r"(?m)^  ([a-z_]+):", on), ["schedule", "workflow_dispatch"])
         self.assertIn('- cron: "13 2 * * 4"', block(on, "schedule:", 2))
-        self.assertRegex(on, r"(?m)^  workflow_dispatch:\s*$")
-        self.assertNotRegex(on, r"(?m)^  push:")
 
     def test_it_only_reads_and_every_checkout_forgets_its_token(self):
         self.assertEqual(block(self.text, "permissions:", 0).split(), ["contents:", "read"])
         self.assertEqual(self.text.count("permissions:"), 1)
-        self.assertIn("cancel-in-progress: ${{ github.event_name == 'pull_request' }}",
-                      block(self.text, "concurrency:", 0))
+        self.assertIn("cancel-in-progress: false", block(self.text, "concurrency:", 0))
         checkouts = [s for job in self.jobs.values() for s in steps(job) if "actions/checkout@" in s]
         self.assertEqual(len(checkouts), 3)
         for checkout in checkouts:
@@ -871,15 +778,9 @@ class TheWorkflow(unittest.TestCase):
         for command in runs(self.text):
             self.assertNotIn("${{", command)
 
-    def test_the_plan_decides_the_parts_and_a_pull_request_is_compared_with_its_base(self):
-        self.assertEqual(mutate.MAX_PARTS, 16)
+    def test_the_plan_decides_the_parts(self):
         self.assertIn("matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}", self.jobs["run"])
         self.assertIn("matrix: ${{ steps.plan.outputs.matrix }}", self.jobs["plan"])
-        for job, name in (("plan", "Choose the entries"), ("run", "Break the entries of this part")):
-            with self.subTest(job=job):
-                self.assertIn("fetch-depth: 0", self.step(job, "Check out the code"))
-                self.assertIn("BASE: ${{ github.event.pull_request.base.sha }}", self.step(job, name))
-        self.assertIn('--base "$BASE"', self.step("run", "Break the entries of this part"))
         self.assertIn('--shard "$SHARD/$PARTS"', self.step("run", "Break the entries of this part"))
 
     def test_the_parts_run_on_their_system_without_a_cache_and_never_turn_red_themselves(self):
@@ -909,17 +810,9 @@ class TheWorkflow(unittest.TestCase):
         self.assertIn("merge-multiple: true", collected)
         self.assertIn("--folder results", self.step("report", "Report what the parts found"))
 
-    def test_only_a_run_off_a_pull_request_is_red(self):
-        reporting = self.step("report", "Report what the parts found")
-        self.assertIn("EVENT: ${{ github.event_name }}", reporting)
-        self.assertIn('if [ "$EVENT" != "pull_request" ]\n          then\n            gate=(--gate)',
-                      reporting)
+    def test_the_report_speaks_whatever_the_parts_did_and_its_verdict_is_the_job_s(self):
         self.assertIn("!cancelled()", self.jobs["report"])
-
-    def test_a_change_to_the_runner_or_this_workflow_reaches_every_entry(self):
-        for path in mutate.EVERYTHING:
-            with self.subTest(path=path):
-                self.assertTrue(os.path.isfile(os.path.join(mutate.ROOT, *path.split("/"))))
+        self.assertNotIn("continue-on-error", self.step("report", "Report what the parts found"))
 
 
 if __name__ == "__main__":

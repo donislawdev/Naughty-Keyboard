@@ -24,15 +24,15 @@
 //! take it as text and put it into the palette's patterns as it came. An action
 //! without a shortcut gets a sentence that names no key.
 
-use super::palette::pattern_palette_label;
-use super::{PaletteLabel, action_name, fill};
+use super::{action_name, fill};
 use nkb_app::advance_sequence::Message;
-use nkb_core::hotkeys::{Bindings, Convention, HotkeyAction};
+use nkb_core::hotkeys::{Bindings, Convention};
 use nkb_core::kept::{Cut, Kept};
 
 mod checks;
 mod folder;
 mod page;
+mod shortcut;
 
 pub use checks::{Check, fails};
 pub use folder::{
@@ -40,6 +40,9 @@ pub use folder::{
     pack_note,
 };
 pub use page::{Invalid, PageSaid, in_seconds, page_note};
+pub use shortcut::{
+    menus_taken, next_end_heading, next_heading, no_value_yet, previous_line, repeat_line,
+};
 
 /// A word or a sentence of the panel that the program does not have.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -124,6 +127,13 @@ pub enum BrowserLabel {
     /// The band of the value that went out before the first value, when no
     /// shortcut is set for typing one.
     NoValueYetUnset,
+    /// What follows it where the program's shortcut is one of the browser's
+    /// own until the tester gives it to the extension: in Chrome a press opens
+    /// a tab, and the tester should not take that for the extension's doing.
+    BrowsersOwnUntilSet,
+    /// The shortcuts of the extension a menu of the browser takes first.
+    MenuTakes,
+    MenusTake,
     /// The program's sentences that name a shortcut of the program, or a
     /// remedy only the program has, said the browser's way.
     Unhandled,
@@ -226,6 +236,15 @@ pub(super) fn pattern_browser_label(label: BrowserLabel) -> &'static str {
         BrowserLabel::PageReadAfter => "read {time} after the value went in",
         BrowserLabel::NoValueYetUnset => {
             "Nothing sent yet. Set a shortcut for \"{action}\" on the browser's page of shortcuts, then put the cursor in any field and press it."
+        }
+        BrowserLabel::BrowsersOwnUntilSet => {
+            "Until you do, {shortcut} is a shortcut of the browser itself and may open a new tab."
+        }
+        BrowserLabel::MenuTakes => {
+            "{shortcuts} opens a menu of the browser, so it does nothing here. Set another shortcut in its place."
+        }
+        BrowserLabel::MenusTake => {
+            "{shortcuts} open menus of the browser, so they do nothing here. Set other shortcuts in their place."
         }
         BrowserLabel::Unhandled => "\"{action}\" does nothing in the extension yet.",
         BrowserLabel::NoPack => "No pack is chosen, so there is nothing to type.",
@@ -506,77 +525,6 @@ pub fn typed_into(kind: &str, label: &str, page: &str) -> String {
     }
 }
 
-/// The heading over the value the next press types: `Alt+Shift+N types: value
-/// 4 of 12`, with the shortcut as the browser writes it, or `Next to type:
-/// value 4 of 12` where none is set.
-#[must_use]
-pub fn next_heading(index: usize, total: usize, shortcut: Option<&str>) -> String {
-    let label = if shortcut.is_some() {
-        PaletteLabel::NextValue
-    } else {
-        PaletteLabel::NextValueUnnamed
-    };
-    fill(
-        pattern_palette_label(label),
-        &[
-            ("shortcut", shortcut.unwrap_or_default()),
-            ("index", &index.to_string()),
-            ("total", &total.to_string()),
-        ],
-    )
-}
-
-/// The same heading when the next press only says the pack is finished.
-#[must_use]
-pub fn next_end_heading(total: usize, shortcut: Option<&str>) -> String {
-    let label = if shortcut.is_some() {
-        PaletteLabel::NextEndOfPack
-    } else {
-        PaletteLabel::NextEndOfPackUnnamed
-    };
-    fill(
-        pattern_palette_label(label),
-        &[
-            ("shortcut", shortcut.unwrap_or_default()),
-            ("total", &total.to_string()),
-        ],
-    )
-}
-
-/// Under the next value: `Alt+Shift+P goes back and types value 2`.
-#[must_use]
-pub fn previous_line(index: usize, shortcut: &str) -> String {
-    fill(
-        pattern_palette_label(PaletteLabel::PreviousTypes),
-        &[("shortcut", shortcut), ("index", &index.to_string())],
-    )
-}
-
-/// Under the next value: `Alt+Shift+R types value 3 again`.
-#[must_use]
-pub fn repeat_line(index: usize, shortcut: &str) -> String {
-    fill(
-        pattern_palette_label(PaletteLabel::RepeatTypes),
-        &[("shortcut", shortcut), ("index", &index.to_string())],
-    )
-}
-
-/// The band of the value that went out, before the first value: names the
-/// shortcut that types one, or says to set one.
-#[must_use]
-pub fn no_value_yet(shortcut: Option<&str>) -> String {
-    match shortcut {
-        Some(shortcut) => fill(
-            pattern_palette_label(PaletteLabel::NoValueYet),
-            &[("shortcut", shortcut)],
-        ),
-        None => fill(
-            pattern_browser_label(BrowserLabel::NoValueYetUnset),
-            &[("action", action_name(HotkeyAction::NextValue))],
-        ),
-    }
-}
-
 /// The pack the panel remembered is not offered, or - `broken` - is in the
 /// imported folder and does not load there.
 #[must_use]
@@ -638,6 +586,7 @@ fn failure(detail: &str) -> String {
 )]
 mod tests {
     use super::*;
+    use nkb_core::hotkeys::HotkeyAction;
     use nkb_core::inspect::items_of_utf16;
 
     /// Every sentence built from a pattern with a placeholder, filled.
@@ -657,8 +606,11 @@ mod tests {
             next_end_heading(2, None),
             previous_line(1, "Alt+Shift+P"),
             repeat_line(1, "Alt+Shift+R"),
-            no_value_yet(Some("Alt+Shift+N")),
-            no_value_yet(None),
+            no_value_yet(Some("Alt+Shift+N"), None),
+            no_value_yet(None, None),
+            no_value_yet(None, Some("Alt+Shift+N")),
+            menus_taken(&["Alt+Shift+N".to_owned()]),
+            menus_taken(&["Alt+Shift+N".to_owned(), "Alt+Shift+Z".to_owned()]),
             pack_gone("gone", false),
             pack_gone("gone", true),
             kept_sentence(&cut("abc", "ab", Some(2))),
@@ -840,8 +792,11 @@ mod tests {
             repeat_line(3, "Alt+Shift+R"),
             "Alt+Shift+R types value 3 again"
         );
-        assert!(no_value_yet(None).contains("\"Type the value shown\""));
-        assert!(no_value_yet(Some("Alt+Shift+N")).ends_with("press Alt+Shift+N."));
+        assert!(no_value_yet(None, None).contains("\"Type the value shown\""));
+        assert!(no_value_yet(None, None).ends_with("press it."));
+        assert!(no_value_yet(None, Some("Alt+Shift+N")).ends_with("may open a new tab."));
+        assert!(no_value_yet(Some("Alt+Shift+N"), None).ends_with("press Alt+Shift+N."));
+        assert!(menus_taken(&["Alt+Shift+N".to_owned()]).starts_with("Alt+Shift+N opens a menu"));
     }
 
     #[test]

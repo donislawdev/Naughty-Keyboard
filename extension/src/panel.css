@@ -199,7 +199,8 @@ dd {
    word, and the colour is the third carrier. After every rule that colours
    text, so that it wins over each. */
 .pill.risk,
-.said.risk {
+.said.risk,
+.small.risk {
   color: var(--risk);
 }
 
@@ -413,6 +414,61 @@ button:focus-visible {
 
 .close::after {
   transform: rotate(-45deg);
+}
+
+/* ---- The foot and About -------------------------------------------------- */
+
+/* GitHub, Donate and About at the end of the panel's content, the palette's
+   header links: links in the quiet role, which take the accent under the
+   pointer, the heart before Donate in their ink. */
+.links {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--type-small);
+  cursor: pointer;
+}
+
+.link:hover {
+  color: var(--accent);
+}
+
+/* The palette's heart (heart.slint), cut out of the link's ink: build.py
+   writes its outline into tokens.css, scaled to the tokens' size. */
+.heart {
+  flex: none;
+  width: var(--heart-width);
+  height: var(--heart-height);
+  background: currentColor;
+  clip-path: var(--heart-shape);
+}
+
+/* The About window's content between its head and its Close button, which
+   scrolls in a panel too short for it. */
+.about-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* Its facts: the labels in a column of their own, the values in the next, as
+   the program's fact grid has them. */
+.facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
 }
 
 /* ---- "Find a value" ----------------------------------------------------- */
@@ -675,6 +731,10 @@ button:focus-visible {
 .keys dt.unset {
   font-family: inherit;
   color: var(--text-muted);
+}
+
+.keys dt.risk {
+  color: var(--risk);
 }
 
 .keys dd {

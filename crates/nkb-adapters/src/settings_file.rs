@@ -1920,19 +1920,26 @@ mod tests {
     }
 
     #[test]
-    fn a_save_goes_ahead_when_its_turn_does_not_come() {
+    fn a_save_waits_its_whole_turn_and_then_goes_ahead() {
         // Never worse than before the lock: a process stuck holding it does not
-        // cost another one its settings.
+        // cost another one its settings. The wait is measured on the clock of the
+        // save itself. A look at the file after a pause cannot tell a save that
+        // waits from one a busy machine has not started yet.
         let scratch = Scratch::new("stuck-turn");
         scratch.write("schema = 1\n");
         let _holder = take_turn(&scratch.file(), Duration::ZERO).expect("a free lock");
+        let wait = Duration::from_secs(1);
 
+        let started = Instant::now();
         assert_eq!(
             scratch
                 .store()
-                .save_within(&SettingChange::Compact(true), Duration::from_millis(50)),
+                .save_within(&SettingChange::Compact(true), wait),
             Ok(())
         );
+        let waited = started.elapsed();
+
+        assert!(waited >= wait, "the save went ahead after {waited:?}");
         assert!(
             scratch.text().contains("compact = true"),
             "{}",

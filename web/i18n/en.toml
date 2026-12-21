@@ -509,6 +509,9 @@ other = "macOS"
 [extension_may_be_unset]
 other = "the browser may leave it unset"
 
+[extension_instead]
+other = "if a menu has the letter:"
+
 [extension_you_choose]
 other = "none, you set it"
 

@@ -438,6 +438,26 @@ fn the_report_block_is_said_copied_or_absent_and_its_text_is_the_kept_one() {
 }
 
 #[test]
+fn a_copy_that_finds_its_value_gone_names_it_and_moves_nothing() {
+    let sent = press_on(
+        &FakeField::keeping_all(),
+        HotkeyAction::NextValue,
+        Session::default(),
+    );
+    let gone = copy_gone(sent.clone(), "whitespace/trailing-space");
+    assert_eq!(
+        gone.said,
+        [Said::plain(
+            "whitespace/trailing-space is not in the pack in use any more, so nothing was \
+             copied. Click Copy beside the value on screen now."
+                .to_owned()
+        )]
+    );
+    assert_eq!(position(&gone), position(&sent));
+    assert_eq!(gone.last, sent.last);
+}
+
+#[test]
 fn an_action_the_extension_does_not_carry_out_says_so() {
     let session = press_on(
         &FakeField::keeping_all(),

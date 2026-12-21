@@ -8,6 +8,33 @@ Changes wait under Unreleased until a release, which then gets a dated section o
 
 ## [Unreleased]
 
+### Added
+
+- The side panel of the browser extension has **GitHub**, **Donate** and **About** at its foot, as
+  the palette has in its header. GitHub and Donate open the page in a new tab, and About shows the
+  version, the author, the licence and the addresses of the website and the source code.
+
+### Changed
+
+- In Firefox on Windows and Linux three shortcuts of the extension have new keys, because the old
+  ones opened Firefox's own menus: going back one value is `Alt+Shift+Comma`, skipping a value
+  `Alt+Shift+7` and copying the report block `Alt+Shift+9`.
+
+### Fixed
+
+- In Firefox in a language other than English, some shortcuts of the extension opened a menu and
+  typed nothing, `Alt+Shift+N` in Polish for example. The extension now takes a free key instead when
+  it is installed or updated, `Alt+Shift+Period` in that case, and never changes a shortcut you set
+  yourself. If a shortcut opens a menu all the same, the panel says so.
+- In Chrome and Edge the panel now says that `Alt+Shift+N` is the browser's own shortcut, which may
+  open a new tab, until you set it for the extension.
+- **Copy** beside the value shown and beside the value sent last in the extension's panel did
+  nothing. It copies the value again, and says so when the value is not in the pack in use any more.
+- When the extension's panel cannot be drawn, it says why. Before, it could stay as it was with no
+  word of the problem.
+- In Edge, the query line of Find a value in the extension's panel no longer shows a tooltip that
+  covers the line under it.
+
 ## [0.6.0] - 2026-12-16
 
 This release brings a browser extension for Chrome, Edge and Firefox, the Tools window and

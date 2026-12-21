@@ -544,6 +544,9 @@ other = "macOS"
 [extension_may_be_unset]
 other = "przeglądarka może go nie ustawić"
 
+[extension_instead]
+other = "gdy literę zajmuje menu:"
+
 [extension_you_choose]
 other = "brak, ustawiasz go"
 

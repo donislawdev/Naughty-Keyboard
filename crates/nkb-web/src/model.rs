@@ -345,6 +345,24 @@ impl Said {
     }
 }
 
+/// The shortcuts that open a menu of the browser and so never reach the
+/// extension: the commands that have them, by the names the browser has
+/// them under, and the sentence that says it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TakenKeys {
+    pub actions: Vec<String>,
+    pub said: String,
+}
+
+impl TakenKeys {
+    fn json(&self) -> String {
+        Object::new()
+            .raw("actions", &texts(&self.actions))
+            .text("said", &self.said)
+            .close()
+    }
+}
+
 /// The whole panel. The list of shortcuts is the browser's own and the
 /// panel's script adds it, so it is `null` here. The pack's name opens
 /// "Find a value", as a click on it does in the palette.
@@ -358,6 +376,7 @@ pub struct Model {
     pub next: Option<Next>,
     pub last: Last,
     pub choices: Vec<Choice>,
+    pub taken: Option<TakenKeys>,
     pub said: Vec<Said>,
 }
 
@@ -380,7 +399,9 @@ impl Model {
             .raw("last", &self.last.json())
             .raw("choices", &array(self.choices.iter().map(Choice::json)))
             .raw("keys", "null")
+            .or_null("taken", self.taken.as_ref().map(TakenKeys::json))
             .raw("said", &array(self.said.iter().map(Said::json)))
+            .raw("links", &crate::about::links())
             .close()
     }
 }

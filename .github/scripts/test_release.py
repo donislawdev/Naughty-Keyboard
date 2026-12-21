@@ -249,7 +249,7 @@ class TheChangelog(unittest.TestCase):
             with self.subTest(heading=heading):
                 match = release.VERSION_HEADING.match(heading)
                 self.assertTrue(match and release.DATED.match(match.group(2)), heading)
-                self.assertTrue(contents.TAG.match("v" + match.group(1)), heading)
+                self.assertTrue(contents.TAG.fullmatch("v" + match.group(1)), heading)
 
     def test_no_entry_is_longer_than_a_hundred_words(self):
         # Nobody reads an entry longer than this, and one section of another

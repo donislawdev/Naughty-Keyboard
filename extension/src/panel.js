@@ -32,13 +32,12 @@
   const open = { keys: true, last: true, report: false };
   let copied = null;
   let copiedTimer = 0;
-  // The session the panel drew last, which its Copy buttons copy from.
-  let drawn = "";
   // The drawing under way: a later one makes an earlier one stop short.
   let drawing = 0;
-  // What the panel drew last - the two kept texts, the browser's commands and
-  // the model - so a key in "Find a value" is answered and drawn at once,
-  // without a round to the storage. Null while the module did not load.
+  // What the panel drew last - the kept texts, the browser's commands and the
+  // model - so a key in "Find a value" is answered and drawn at once, without
+  // a round to the storage, and its Copy buttons copy from the session it
+  // drew. Null while the module did not load.
   let last = null;
   // The browser's word for its system, which the report block's line ends
   // follow (`report_to_copy` in crates/nkb-web). Known from the first drawing,
@@ -55,6 +54,9 @@
   // value", which stands under it again when it closes: what came of the
   // last click in it, as the module said it, or null.
   let folder = null;
+  // Whether the About window is open, from its link at the panel's foot. The
+  // module writes its words at every drawing.
+  let aboutOpen = false;
   // The copy of the tester's folder, read once while the panel is open: it
   // is the largest text the extension keeps, and it changes only at an
   // import, which the panel hears.
@@ -84,16 +86,20 @@
     return Math.floor(Date.now() / DAY_MS);
   }
 
-  function keys(commands) {
+  /** The list of shortcuts: the browser's, with the ones that open a menu
+   *  of the browser marked, and the module's sentence about them. */
+  function keys(commands, taken) {
     return {
       fold: { label: text("panelShortcuts"), open: open.keys, does: "fold-keys",
         action: text("panelShortcutsAction") },
       rows: commands.filter((command) => command.description).map((command) => (
         command.shortcut
-          ? { chord: command.shortcut, name: command.description }
+          ? { chord: command.shortcut, name: command.description,
+            taken: taken?.actions.includes(command.name) ?? false }
           : { chord: text("panelNotSet"), name: command.description, unset: true })),
       change: { label: text("panelChangeShortcuts"), does: "change-shortcuts",
         action: text("panelChangeShortcutsAction") },
+      warning: taken?.said,
     };
   }
 
@@ -136,45 +142,63 @@
       return;
     }
     const find = finding === null ? null : JSON.parse(nkb.find_model(
-      last.kept, finding, last.names, last.shortcuts, today()));
+      last.kept, finding, last.names, last.shortcuts, last.where, today()));
     const limit = limiting === null ? null : JSON.parse(nkb.limit_model(limiting));
     const shown = folder === null ? null
       : { ...JSON.parse(nkb.folder_model(last.packs)), news: folder.news };
-    view.render(root, { ...last.model, find, limit, folder: shown }, on);
+    const about = aboutOpen ? JSON.parse(nkb.about_model()) : null;
+    view.render(root, { ...last.model, find, limit, folder: shown, about }, on);
   }
 
-  async function draw() {
+  /** For the browser's console: a failure with no place of its own in the
+   *  panel. */
+  function unsaid(error) {
+    console.error("Naughty Keyboard:", error);
+  }
+
+  /** Draws the panel again, from what the browser holds now. */
+  function draw() {
+    drawn().catch(unsaid);
+  }
+
+  /** The drawing: whatever stops it is said in the panel, which would
+   *  otherwise stand as it stood before, or empty. */
+  async function drawn() {
     const mine = ++drawing;
-    const [commands, platform] = await Promise.all([
-      ext.commands.getAll(),
-      ext.runtime.getPlatformInfo(),
-    ]);
-    system = platform.os;
-    let read;
+    let commands = [];
     try {
+      const [listed, platform] = await Promise.all([
+        ext.commands.getAll(),
+        ext.runtime.getPlatformInfo(),
+      ]);
+      commands = listed;
+      system = platform.os;
       nkb = await loadModule();
       const { settings, packs: copy, session } = await kept();
       const names = commands.map((command) => command.name);
       const shortcuts = commands.map((command) => command.shortcut ?? "");
       // The three texts as the module takes them, in one array.
       const texts = [settings, copy, session];
-      const model = JSON.parse(nkb.panel_model(texts, names, shortcuts, state(), today()));
-      model.keys = keys(commands);
-      read = { kept: texts, packs: copy, names, shortcuts, model };
+      // The browser: its kind, its system and the language of its own texts,
+      // which decides the letters its menus open on.
+      const where = [ext.runtime.getBrowserInfo ? "firefox" : "chromium", system,
+        ext.i18n.getUILanguage()];
+      const model = JSON.parse(
+        nkb.panel_model(texts, names, shortcuts, where, state(), today()));
+      model.keys = keys(commands, model.taken);
+      if (mine === drawing) {
+        last = { kept: texts, packs: copy, session, names, shortcuts, where, model };
+        redraw();
+      }
     } catch (error) {
       if (mine === drawing) {
         last = null;
         finding = null;
         limiting = null;
         folder = null;
+        aboutOpen = false;
         view.render(root, broken(error, commands), on);
       }
-      return;
-    }
-    if (mine === drawing) {
-      drawn = read.session;
-      last = read;
-      redraw();
     }
   }
 
@@ -266,7 +290,7 @@
         pickFolder();
         return;
       case "folder-forget":
-        changeCopy({ forget: true }, "forgotten", "not-forgotten", "");
+        changeCopy({ forget: true }, "forgotten", "not-forgotten", "").catch(unsaid);
         return;
       default:
         return;
@@ -381,8 +405,9 @@
         setTimeout(resolve, ANSWER_WAIT_MS);
       }),
     ]);
-    const session = typeof answer?.session === "string" ? answer.session : drawn;
-    copy(does, "report", nkb?.report_to_copy(session, system));
+    const session = typeof answer?.session === "string" ? answer.session : last?.session ?? "";
+    // No block means no value went out: the background's answer said so.
+    copy(does, "report", "", () => nkb.report_to_copy(session, system));
   }
 
   /** Hands what the panel asks for to the background, which writes it. */
@@ -391,12 +416,24 @@
   }
 
   /**
-   * Copies `copiedText` in the click that asked for it: the button `does`
-   * names says so for a moment, and a copy the browser refused is said by the
-   * background, `kind` being what it was - a value or the report block.
+   * Copies the text `made` gives in the click that asked for it: the button
+   * `does` names says so for a moment. What stops a copy is said by the
+   * background, never swallowed: the browser's refusal, or a module that
+   * failed - `kind` being what it was, a value or the report block - and
+   * a value `reference` names that is not in the packs any more.
    */
-  function copy(does, kind, copiedText) {
+  function copy(does, kind, reference, made) {
+    let copiedText;
+    try {
+      copiedText = made();
+    } catch (error) {
+      ask({ failed: kind, detail: String(error?.message ?? error) });
+      return;
+    }
     if (copiedText === undefined) {
+      if (reference) {
+        ask({ gone: reference });
+      }
       return;
     }
     navigator.clipboard.writeText(copiedText).then(() => {
@@ -420,6 +457,19 @@
     } else {
       ext.tabs.create({ url: "chrome://extensions/shortcuts" });
     }
+  }
+
+  /**
+   * Opens the page of the link `link` names in a tab, on the tester's click:
+   * the address is the module's (`page_of`), never one a script holds. A page
+   * the browser did not open is said by the background, which names it.
+   */
+  function openPage(link) {
+    const page = nkb?.page_of(String(link ?? ""));
+    if (!page) {
+      return;
+    }
+    ext.tabs.create({ url: page }).catch(() => ask({ failed: "page", link }));
   }
 
   function on(does, value) {
@@ -454,14 +504,22 @@
       case "change-shortcuts":
         openShortcutSettings();
         break;
+      case "open-page":
+        openPage(value);
+        break;
+      case "about-open":
+      case "about-close":
+        aboutOpen = does === "about-open";
+        redraw();
+        break;
       case "copy-next":
-        copy(does, "copy", nkb?.value_text(last?.packs ?? "", drawn, value, today()));
+        copy(does, "copy", value, () => nkb.value_text(last.packs, last.session, value, today()));
         break;
       case "copy-last":
-        copy(does, "copy", nkb?.last_value_text(last?.packs ?? "", drawn));
+        copy(does, "copy", value, () => nkb.last_value_text(last.packs, last.session));
         break;
       case "copy-report":
-        copyReport(does);
+        copyReport(does).catch(unsaid);
         break;
       case "way":
         ask({ way: value });

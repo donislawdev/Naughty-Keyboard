@@ -2,11 +2,10 @@
 """Breaks every guard on purpose, one entry at a time, to see that it notices.
 
     python3 .github/scripts/mutate.py check
-    python3 .github/scripts/mutate.py run --only M199,M1020
-    python3 .github/scripts/mutate.py run --base origin/main
-    python3 .github/scripts/mutate.py run --shard 3/16 --json result-3.json
-    python3 .github/scripts/mutate.py plan --base <commit> --output "$GITHUB_OUTPUT"
-    python3 .github/scripts/mutate.py report --folder results --entries 890 --parts 16 --gate
+    python3 .github/scripts/mutate.py run --only M1554,M1020
+    python3 .github/scripts/mutate.py run --shard 3/6 --json result-3.json
+    python3 .github/scripts/mutate.py plan --output "$GITHUB_OUTPUT"
+    python3 .github/scripts/mutate.py report --folder results --entries 421 --parts 6
     python3 .github/scripts/mutate.py restore
 
 What it answers
@@ -20,12 +19,31 @@ Named, not "anything red". An entry is caught only when the test it names fails.
 A break that some other test happens to catch proves nothing about the guard the
 entry is about.
 
+What belongs in the registry
+----------------------------
+Three things, and nothing else:
+
+- The engine: which value goes out, how it is typed, cleared and stopped, and
+  which chord is registered.
+- What the project promises: nothing over the network, the clipboard and other
+  windows left alone, the files of the person kept, and the truth about what
+  arrived.
+- A release: its signatures, its checksums and the rights of its workflows.
+
+The look of a window, the order of a list, the wording of a sentence and the
+website have tests and no entry. An entry is an anchor in the code that has to be
+moved with it, and a small variant of a rule that already has one buys nothing
+for that. A number is an address, so the number of a removed entry is not given
+out again.
+
 What it refuses
 ---------------
-A whole run on one machine. Every entry rebuilds a crate and its tests, so all of
-them take many hours, and they run in CI instead: .github/workflows/mutation.yml
-cuts them into sixteen parts once a week and runs the entries a pull request
-reaches. Here a run needs --only, --base or --shard, and no flag means all.
+A whole run on one machine. Every entry rebuilds a crate and its tests, so they
+run in CI, cut into parts, once a week and by hand
+(.github/workflows/mutation.yml). Here a run needs --only or --shard, and no flag
+means all. A pull request runs none of them. What it does run is the check that
+every entry still fits the code (test_mutate.py), and an entry it adds or changes
+is run by its author with --only.
 
 A part on a machine of another system. An entry runs on Windows unless it names
 another system, and it has to name Linux when it breaks code that compiles only
@@ -53,17 +71,6 @@ The safeguards, each from a failure seen before it was written
 - Colours are switched off and stripped. On another project the colour codes of a
   test runner turned two hundred verdicts into errors.
 
-How a change is tied to the entries it reaches (--base)
-------------------------------------------------------
-An entry is run when the change touches the file it breaks, the file its test is
-in, or the entry itself. For a Rust test inside the library or a program, the
-file is any changed file of that crate's src/ that defines the test's function.
-For an integration test it is tests/<name>.rs, and a changed helper in a folder
-under tests/ reaches every integration test of the crate. A change to this
-script or to the workflow, or a base without the registry, reaches every entry.
-A guard that stopped reaching its code through a change in some third file is
-what the weekly run of everything is for.
-
 Exit codes: 0 everything asked for was caught (or the check passed), 1 something
 was not, 2 the run refused to start.
 """
@@ -89,14 +96,11 @@ ROOT = os.path.dirname(os.path.dirname(SCRIPTS))
 REGISTRY = ".github/mutation/entries.json"
 SCHEMA = 1
 
-# A change to either of these changes what a verdict means, so it reaches every
-# entry.
-EVERYTHING = (".github/scripts/mutate.py", ".github/workflows/mutation.yml")
-
-# A pull request gets one part for every twenty entries, and a run never gets more
-# than sixteen parts. A free plan runs twenty jobs at once for the whole account,
-# and the other projects of the account run theirs on other days.
-ENTRIES_PER_PART = 20
+# One part for every hundred entries. A part costs a cold build of the workspace
+# before its first entry, so many small parts hold more machines for longer than a
+# few large ones. A free plan runs twenty jobs at once for the whole account, and a
+# run never takes more than sixteen of them.
+ENTRIES_PER_PART = 100
 MAX_PARTS = 16
 
 TIMEOUT_MINUTES = 30
@@ -326,10 +330,6 @@ def module_prefix(inside):
     return "".join(part + "::" for part in parts)
 
 
-def defines_function(text, name):
-    return name in RUST_FUNCTION.findall(text or "")
-
-
 def python_names(text):
     return PYTHON_NAME.findall(text or "")
 
@@ -446,13 +446,12 @@ def cut(entries, parts):
     return slices
 
 
-def parts_for(entries, whole, room=MAX_PARTS):
-    """How many parts: all the room for a run of everything, one for every twenty
-    entries on a pull request, and never a part left with nothing in it."""
+def parts_for(entries, room=MAX_PARTS):
+    """How many parts: one for every hundred entries while there is room, and
+    never a part left with nothing in it."""
     if not entries:
         return 0
-    wanted = min(room, len(entries)) if whole else min(
-        room, math.ceil(len(entries) / ENTRIES_PER_PART))
+    wanted = min(room, math.ceil(len(entries) / ENTRIES_PER_PART))
     while wanted > 1 and not all(cut(entries, wanted)):
         wanted -= 1
     return wanted
@@ -467,87 +466,18 @@ def this_system():
     return {"win32": "windows", "linux": "linux", "darwin": "macos"}.get(sys.platform, sys.platform)
 
 
-def layout(entries, whole):
+def layout(entries):
     """The parts of a run, each the entries of one system with the system: the
     parts of Windows first, then those of every other system, and never more
-    than sixteen in all. Another system gets one part for every twenty of its
-    entries in a run of everything too. They are few, and a part costs a cold
-    build of the workspace before its first entry."""
+    than sixteen in all."""
     windows = [e for e in entries if system_of(e) == DEFAULT_SYSTEM]
     others = []
     for system in sorted(set(SYSTEMS) - {DEFAULT_SYSTEM}):
         own = [e for e in entries if system_of(e) == system]
         room = MAX_PARTS - len(others) - (1 if windows else 0)
-        others.extend((system, part) for part in cut(own, parts_for(own, False, room)))
-    count = parts_for(windows, whole, MAX_PARTS - len(others))
+        others.extend((system, part) for part in cut(own, parts_for(own, room)))
+    count = parts_for(windows, MAX_PARTS - len(others))
     return [(DEFAULT_SYSTEM, part) for part in cut(windows, count)] + others
-
-
-def git(root, *arguments):
-    result = subprocess.run(["git", *arguments], cwd=root, capture_output=True, check=False)
-    if result.returncode != 0:
-        raise Refused("git %s failed: %s" % (" ".join(arguments), result.stderr.decode("utf-8", "replace").strip()))
-    return result.stdout.decode("utf-8", "replace")
-
-
-def changed_paths(root, base):
-    """Every path that differs between the base and the working tree, both sides
-    of a rename included."""
-    output = git(root, "diff", "--name-only", "--no-renames", base, "--")
-    return sorted({line.strip() for line in output.splitlines() if line.strip()})
-
-
-def base_registry(root, base):
-    try:
-        raw = git(root, "show", "%s:%s" % (base, REGISTRY)).encode("utf-8")
-    except Refused:
-        return None
-    data, problems = parse_registry(raw)
-    return None if problems else data
-
-
-def touches_test(entry, changed, tree):
-    runner = parse_runner(entry["runner"])
-    if runner.kind == "pyunit":
-        return "%s/%s.py" % (runner.where, runner.target) in changed
-    crate = "crates/%s/" % runner.where
-    if runner.target == "lib" or runner.target.startswith("bin="):
-        leaf = entry["test"].rsplit("::", 1)[-1]
-        return any(
-            path.startswith(crate + "src/") and path.endswith(".rs")
-            and defines_function(tree.text(path), leaf)
-            for path in changed
-        )
-    tests = crate + "tests/"
-    for path in changed:
-        if path.startswith(tests):
-            rest = path[len(tests):]
-            if rest == runner.target + ".rs" or "/" in rest:
-                return True
-    return False
-
-
-def reached(entries, base_entries, changed, tree):
-    """The entries a change reaches, and the sentence that says why."""
-    changed = set(changed)
-    if base_entries is None:
-        return list(entries), "the base has no registry this script can read, so every entry runs"
-    touched = sorted(changed.intersection(EVERYTHING))
-    if touched:
-        return list(entries), "%s changed, so every entry runs" % ", ".join(touched)
-    before = {e["id"]: e for e in base_entries}
-    chosen = [
-        e for e in entries
-        if before.get(e["id"]) != e or e["file"] in changed or touches_test(e, changed, tree)
-    ]
-    return chosen, "%d of %d entries are reached by the change" % (len(chosen), len(entries))
-
-
-def selection(root, data, base):
-    if base is None:
-        return list(data["entries"]), "every entry runs"
-    previous = base_registry(root, base)
-    return reached(data["entries"], previous and previous["entries"], changed_paths(root, base), Tree(root))
 
 
 # ---- running a test -------------------------------------------------------------
@@ -1023,37 +953,30 @@ def parse_shard(text):
     return int(match.group(1)), int(match.group(2))
 
 
-def chosen_entries(root, data, only, base, shard, system=None):
-    """The entries a run takes, why, and its part. A part of the plan is refused on
-    a machine of another system, where it could only come out as NO TEST, and a
-    run by --base here leaves out, and counts, the entries of other systems."""
+def chosen_entries(data, only, shard, system=None):
+    """The entries a run takes, and its part. A part of the plan is refused on a
+    machine of another system, where it could only come out as NO TEST."""
     system = system or this_system()
-    if not (only or base or shard):
+    if not (only or shard):
         raise Refused(
-            "a run needs --only, --base or --shard. Every entry at once is many hours "
-            "and runs in CI, cut into parts (.github/workflows/mutation.yml)")
-    if only and (base or shard):
-        raise Refused("--only names the entries itself, so it goes without --base and --shard")
+            "a run needs --only or --shard. Every entry at once runs in CI, cut into "
+            "parts (.github/workflows/mutation.yml)")
+    if only and shard:
+        raise Refused("--only names the entries itself, so it goes without --shard")
     if only:
         wanted = [x.strip() for x in only.split(",") if x.strip()]
         known = {e["id"]: e for e in data["entries"]}
         unknown = [x for x in wanted if x not in known]
         if unknown:
             raise Refused("no entry has the id %s" % ", ".join(unknown))
-        return [known[x] for x in dict.fromkeys(wanted)], "%d entries named with --only" % len(wanted), (0, 1)
-    entries, reason = selection(root, data, base)
-    if not shard:
-        here = [e for e in entries if system_of(e) == system]
-        if len(here) < len(entries):
-            reason += ", and %d of them run on another system and are left out" % (len(entries) - len(here))
-        return ordered(here), reason, (0, 1)
+        return [known[x] for x in dict.fromkeys(wanted)], (0, 1)
     part, parts = parse_shard(shard)
-    planned = layout(entries, base is None)
+    planned = layout(data["entries"])
     if len(planned) != parts:
-        raise Refused("the plan of these entries has %d parts and --shard says %d" % (len(planned), parts))
+        raise Refused("the plan has %d parts and --shard says %d" % (len(planned), parts))
     if planned[part][0] != system:
         raise Refused("part %d runs on %s and this machine is %s" % (part, planned[part][0], system))
-    return planned[part][1], reason, (part, parts)
+    return planned[part][1], (part, parts)
 
 
 def run(arguments):
@@ -1061,22 +984,22 @@ def run(arguments):
     root = arguments.root
     refuse_after_a_killed_run(root)
     data = read_registry(root)
-    entries, reason, (part, parts) = chosen_entries(root, data, arguments.only, arguments.base, arguments.shard)
+    entries, (part, parts) = chosen_entries(data, arguments.only, arguments.shard)
     snapshot = tempfile.mkdtemp(prefix="nkb-mutation-driver-")
     DRIVER = os.path.join(snapshot, "driver.py")
     write_bytes(DRIVER, read_bytes(os.path.abspath(__file__)))
     try:
-        return run_chosen(arguments, data, entries, reason, part, parts)
+        return run_chosen(arguments, data, entries, part, parts)
     finally:
         shutil.rmtree(snapshot, ignore_errors=True)
         DRIVER = os.path.abspath(__file__)
 
 
-def run_chosen(arguments, data, entries, reason, part, parts):
+def run_chosen(arguments, data, entries, part, parts):
     root = arguments.root
     target_dir = os.path.abspath(arguments.target_dir or os.path.join(root, "target", "mutation"))
     record = {"schema": SCHEMA, "part": part, "parts": parts, "selected": len(entries),
-              "reason": reason, "canaries": [], "entries": [], "trusted": None,
+              "canaries": [], "entries": [], "trusted": None,
               "finished": False, "started": time.time()}
 
     def save():
@@ -1087,7 +1010,7 @@ def run_chosen(arguments, data, entries, reason, part, parts):
     def say(line):
         print(line, flush=True)
 
-    say("part %d of %d: %d entries (%s)" % (part, parts, len(entries), reason))
+    say("part %d of %d: %d entries" % (part, parts, len(entries)))
     save()
     return run_entries(data, entries, root, record, target_dir, arguments.timeout_minutes, save, say)
 
@@ -1097,8 +1020,8 @@ def run_chosen(arguments, data, entries, reason, part, parts):
 
 def plan(arguments):
     data = read_registry(arguments.root)
-    entries, reason = selection(arguments.root, data, arguments.base)
-    planned = layout(entries, arguments.base is None)
+    entries = data["entries"]
+    planned = layout(entries)
     parts = len(planned)
     # The matrix of the parts' job: each part with its system and the machine of it.
     matrix = {"include": [{"shard": number, "system": system, "machine": SYSTEMS[system]}
@@ -1111,8 +1034,7 @@ def plan(arguments):
     print("\n".join(lines))
     elsewhere = collections.Counter(system for system, _ in planned if system != DEFAULT_SYSTEM)
     where = "".join(", %d of them on %s" % (count, system) for system, count in sorted(elsewhere.items()))
-    sentence = ("%s. %d entries in %d parts%s." % (reason[0].upper() + reason[1:], len(entries), parts, where)
-                if entries else "No mutation entry is reached by this change, so none runs.")
+    sentence = "%d entries in %d parts%s." % (len(entries), parts, where)
     print(sentence)
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
@@ -1169,17 +1091,16 @@ def report(arguments):
         problems.append("the plan chose %d entries and the parts took %d" % (arguments.entries, selected))
     counts = collections.Counter(e["verdict"] for e in judged)
     failing = [e for e in judged if e["verdict"] != CAUGHT]
-    level = "error" if arguments.gate else "warning"
     tree = Tree(arguments.root)
     for problem in problems:
-        print("::%s title=mutation run::%s" % (level, escape_data(problem)))
+        print("::error title=mutation run::%s" % escape_data(problem))
     for result in failing:
         entry = known.get(result["id"])
         if entry is None:
-            print("::%s title=%s::%s" % (level, escape_property(result["id"]), "not in the registry"))
+            print("::error title=%s::not in the registry" % escape_property(result["id"]))
             continue
-        print("::%s file=%s,line=%d,title=%s::%s" % (
-            level, escape_property(entry["file"]), anchor_line(tree, entry),
+        print("::error file=%s,line=%d,title=%s::%s" % (
+            escape_property(entry["file"]), anchor_line(tree, entry),
             escape_property("%s %s" % (entry["id"], result["verdict"])),
             escape_data(entry["why"] + (" - " + result["detail"] if result["detail"] else ""))))
     lines = ["## Mutation testing", ""]
@@ -1211,8 +1132,7 @@ def report(arguments):
     if summary:
         with open(summary, "a", encoding="utf-8") as handle:
             handle.write(text)
-    bad = bool(problems or failing)
-    return 1 if arguments.gate and bad else 0
+    return 1 if problems or failing else 0
 
 
 # ---- the command line -----------------------------------------------------------
@@ -1225,11 +1145,9 @@ def arguments_of(argv):
     commands.add_parser("check", help="does every entry still fit the code")
     commands.add_parser("restore", help="put back the file a killed run left broken")
     planning = commands.add_parser("plan", help="how many entries and parts, for the workflow")
-    planning.add_argument("--base", help="the commit a pull request is compared with")
     planning.add_argument("--output", help="a file to append name=value lines to")
     running = commands.add_parser("run", help="break the chosen entries one at a time")
     running.add_argument("--only", help="entry ids separated by commas")
-    running.add_argument("--base", help="the entries a change since this commit reaches")
     running.add_argument("--shard", help="<part>/<parts>, counted from 0")
     running.add_argument("--json", help="a file the verdicts go to after every entry")
     running.add_argument("--timeout-minutes", type=int, default=TIMEOUT_MINUTES)
@@ -1238,7 +1156,6 @@ def arguments_of(argv):
     reporting.add_argument("--folder", required=True)
     reporting.add_argument("--entries", type=int, required=True)
     reporting.add_argument("--parts", type=int, required=True)
-    reporting.add_argument("--gate", action="store_true", help="exit 1 on anything not caught")
     driver = commands.add_parser("unittest-driver", help="used by run, not by a person")
     driver.add_argument("folder")
     driver.add_argument("module")

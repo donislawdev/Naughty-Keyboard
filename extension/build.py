@@ -42,6 +42,7 @@ FACTS = ROOT / "extension" / "facts" / "shortcuts.json"
 # written down. The panel takes it as CSS variables, so the two toolkits draw
 # with one palette.
 TOKENS = ROOT / "crates" / "nkb-gui" / "ui" / "tokens.slint"
+HEART = ROOT / "crates" / "nkb-gui" / "ui" / "components" / "heart.slint"
 TOKENS_CSS = "tokens.css"
 # The typeface values are shown in, as the program carries it, and its licence,
 # which every copy of it carries too.
@@ -127,25 +128,22 @@ CHROME_LIMIT = 4
 # The systems Chrome assigns all of those suggestions on, as measured above.
 CHROME_ASSIGNS_ON = ("mac",)
 
-# Firefox assigns every suggestion, but on Windows and Linux `Alt+Shift+B`, `H`
-# and `S` open its Bookmarks, Help and History menus and the command never
-# fires - although `commands.getAll` reports them as set. Those three are left
-# for the tester to choose. Measured on Linux on 2026-12-02.
-FIREFOX_MENU_KEYS = {"B", "H", "S"}
-
-# On Windows `Alt+Shift+Space` reaches neither browser - Chrome 158 does
-# nothing with it, and Firefox 161 opens the window's system menu - so "Find a
-# value" has a letter of its own there (`D209` point 12, the owner's choice).
-# `L`, `G`, `J` and `Period` opened the panel in both, and `F`, the program's
-# letter on macOS, opens Firefox's File menu. Measured on Windows Server 2025 on
-# 2026-12-08. Linux keeps the program's key.
-WINDOWS_KEYS = {"open-packs": "L"}
+# Firefox assigns every suggestion, but on Windows and Linux a letter that opens
+# one of its menus never reaches the extension, and the letters depend on the
+# browser's language. Which keys it is asked for there, and which the extension
+# takes instead once it is installed, are decided in one place,
+# crates/nkb-web/src/firefox_keys.rs, and reach this file with the facts:
+# `firefox` on Linux, `firefox_windows`, and `firefox_instead`.
 
 # The modifiers of the families (`D209` point 7): the program's letters with
 # `Alt+Shift` on Windows and Linux, and in Chrome on macOS with
 # `Control+Shift`, because Chrome refuses `Ctrl+Alt` and `Command+Option` in
 # any form and `Option+Shift` types characters on a Mac.
 FAMILY = "Alt+Shift+"
+# The fact that holds Firefox's key on each of its two systems with menus on
+# letters, and the keys a menu can take.
+FIREFOX_KEY = {"windows": "firefox_windows", "linux": "firefox"}
+LETTERS = tuple("ABCDEFGHIJKLMNOPQRSTUVWXYZ")
 CHROME_MAC_FAMILY = "MacCtrl+Shift+"
 
 # Firefox on macOS takes the program's own chords there, `Command+Option` and
@@ -187,6 +185,14 @@ FETCHES = {
     BRIDGE: 1,
 }
 MODULE_FETCH = re.compile(r"\bfetch\(ext\.runtime\.getURL\(MODULE_FILE\)\)")
+# `tabs.create(` opens a page in a tab of the browser. Allowed only where
+# registered and only as many times as registered: in the panel, on the
+# tester's click, for the browser's own page of shortcuts and for a page of the
+# project at the panel's foot - whose address the module gives (`page_of`,
+# `about.rs` in crates/nkb-web), since NO_NETWORK keeps every address out of a
+# script. The browser makes the connection, as for the palette's links.
+TABS_OPENED = {"panel.js": 2}
+TAB_CALL = re.compile(r"\btabs\.create\s*\(")
 MODULE_FILE_NAME = re.compile(r'\bconst MODULE_FILE = "([^"]+)";')
 # `importScripts(` loads a script into a worker from wherever it names: Chrome's
 # background loads the module's bridge with it, which Firefox lists in the
@@ -441,16 +447,16 @@ def commands(browser, actions):
                 keys = {"default": FAMILY + action["key"],
                         "mac": CHROME_MAC_FAMILY + action["mac_key"]}
         else:
-            if action["key"] not in FIREFOX_MENU_KEYS:
-                keys["default"] = FAMILY + action["key"]
+            if action["firefox"]:
+                keys["default"] = FAMILY + action["firefox"]
             mac = FIREFOX_MAC_KEYS.get(action["id"], action["mac_key"])
             if mac:
                 keys["mac"] = FIREFOX_MAC_FAMILY + mac
             elif "default" in keys:
                 # A default would reach macOS too, as `Option+Shift`.
                 keys = {"windows": keys["default"], "linux": keys["default"]}
-        if keys and action["id"] in WINDOWS_KEYS:
-            keys["windows"] = FAMILY + WINDOWS_KEYS[action["id"]]
+            if action["firefox_windows"] != action["firefox"]:
+                keys["windows"] = FAMILY + action["firefox_windows"]
         if keys:
             command["suggested_key"] = keys
         out[action["id"]] = command
@@ -564,6 +570,9 @@ def site_facts():
                 chord = chord_on(keys, system)
                 assigned = chord is not None and (browser != "chrome" or system in CHROME_ASSIGNS_ON)
                 entry[browser][system] = {"keys": chord, "assigned": assigned}
+                if browser == "firefox" and system != "mac" and action["firefox_instead"] \
+                        and action[FIREFOX_KEY[system]] in LETTERS:
+                    entry[browser][system]["instead"] = FAMILY + action["firefox_instead"]
         out["actions"].append(entry)
     return out
 
@@ -589,6 +598,51 @@ def design_tokens():
     return tokens
 
 
+# The heart before Donate as `heart.slint` draws it for the palette: the box of
+# its view, and each step of its outline with the numbers the step takes.
+HEART_BOX = re.compile(r"viewbox-(x|y|width|height): (-?[\d.]+);")
+HEART_STEP = re.compile(r"\b(MoveTo|LineTo|CubicTo|Close)\s*\{([^}]*)\}")
+HEART_NUMBER = re.compile(r"([a-z0-9-]+): (-?[\d.]+);")
+HEART_STEPS = {
+    "MoveTo": ("M", ("x", "y")),
+    "LineTo": ("L", ("x", "y")),
+    "CubicTo": ("C", ("control-1-x", "control-1-y", "control-2-x", "control-2-y", "x", "y")),
+    "Close": ("Z", ()),
+}
+
+
+def heart_shape(tokens):
+    """The heart before Donate as a CSS `path()`: the outline `heart.slint` draws
+    for the palette, scaled from the box of its view to the size the tokens
+    give it, so the panel draws the one heart the palette draws.
+    """
+    text = HEART.read_text(encoding="utf-8")
+    box = {key: float(value) for key, value in HEART_BOX.findall(text)}
+    if sorted(box) != ["height", "width", "x", "y"]:
+        raise BuildError("heart.slint names no box for its view")
+    size = {}
+    for axis in ("width", "height"):
+        value = tokens.get("heart-" + axis, "")
+        if not value.endswith("px"):
+            raise BuildError("tokens.slint gives no heart-%s in px" % axis)
+        size[axis] = float(value[:-2])
+
+    def scaled(name, value):
+        axis, origin = ("width", box["x"]) if name.endswith("x") else ("height", box["y"])
+        return ("%.3f" % ((value - origin) * size[axis] / box[axis])).rstrip("0").rstrip(".")
+
+    steps = []
+    for kind, body in HEART_STEP.findall(text):
+        letter, names = HEART_STEPS[kind]
+        numbers = dict(HEART_NUMBER.findall(body))
+        if sorted(numbers) != sorted(names):
+            raise BuildError("heart.slint has a %s with %s" % (kind, ", ".join(sorted(numbers))))
+        steps.append(" ".join([letter] + [scaled(name, float(numbers[name])) for name in names]))
+    if len(steps) < 3 or not steps[0].startswith("M ") or steps[-1] != "Z":
+        raise BuildError("heart.slint draws no closed outline")
+    return 'path("%s")' % " ".join(steps)
+
+
 def tokens_css(tokens):
     """The style sheet of the tokens, with the typeface values are shown in.
 
@@ -607,6 +661,7 @@ def tokens_css(tokens):
         ":root {",
     ]
     lines += ["  --%s: %s;" % (token, value) for token, value in tokens.items()]
+    lines.append("  --heart-shape: %s;" % heart_shape(tokens))
     lines.append("}")
     return "\n".join(lines) + "\n"
 
@@ -901,14 +956,9 @@ def words_problems(folder):
     return problems
 
 
-def verify(browser, folder):
-    """What stops this folder from shipping, one sentence each. Empty when nothing does.
-
-    The promise in the extension's description - nothing it reads leaves the
-    browser - is checked here on the files as they ship.
-    """
+def manifest_problems(browser, found):
+    """What the manifest asks for past what this browser's extension may have."""
     problems = []
-    found = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
     if sorted(found.get("permissions", [])) != sorted(PERMISSIONS[browser]):
         problems.append("manifest.json asks for %r" % found.get("permissions"))
     for key in ("host_permissions", "optional_host_permissions", "optional_permissions",
@@ -920,34 +970,54 @@ def verify(browser, folder):
     shared = [r.get("resources") for r in found.get("web_accessible_resources", [])]
     if shared != [[MODULE]]:
         problems.append("manifest.json lets pages read %r" % shared)
-    suggested = [c for c in found.get("commands", {}).values() if "suggested_key" in c]
-    if browser == "chrome" and len(suggested) > CHROME_LIMIT:
-        problems.append("Chrome refuses a manifest with %d suggested shortcuts" % len(suggested))
-    for command in suggested if browser == "chrome" else []:
-        for chord in command["suggested_key"].values():
-            if CONTROL_WITH_ALT.search(chord):
-                problems.append("Chrome refuses the whole manifest for %s" % chord)
+    if browser == "chrome":
+        problems.extend(chrome_shortcut_problems(found))
+    return problems
 
-    for path in sorted(folder.rglob("*")):
-        name = path.relative_to(folder).as_posix()
-        if path.suffix in (".js", ".html"):
-            text = path.read_text(encoding="utf-8")
-            for match in NO_NETWORK.finditer(text):
-                problems.append("%s names %r" % (name, match.group(0)))
-            calls = len(re.findall(r"\bfetch\s*\(", text))
-            if calls != FETCHES.get(name, 0):
-                problems.append("%s calls fetch %d times, and %d are registered"
-                                % (name, calls, FETCHES.get(name, 0)))
-            imports = IMPORT_CALL.findall(text)
-            if imports != IMPORTS.get(name, []):
-                problems.append("%s loads %r with importScripts, and %r is registered"
-                                % (name, imports, IMPORTS.get(name, [])))
-            if len(IMPORT_WORD.findall(text)) != len(imports) + len(IMPORT_TEST.findall(text)):
-                problems.append("%s names importScripts other than to load the bridge" % name)
-        if path.suffix == ".html":
-            for source in re.findall(r"""(?:src|href)\s*=\s*["']?([^"'\s>]+)""", text):
-                if ":" in source or source.startswith("/"):
-                    problems.append("%s loads %s" % (name, source))
+
+def chrome_shortcut_problems(found):
+    """The suggested shortcuts Chrome would refuse the whole manifest for."""
+    suggested = [c["suggested_key"] for c in found.get("commands", {}).values() if "suggested_key" in c]
+    problems = []
+    if len(suggested) > CHROME_LIMIT:
+        problems.append("Chrome refuses a manifest with %d suggested shortcuts" % len(suggested))
+    for chord in (chord for keys in suggested for chord in keys.values()):
+        if CONTROL_WITH_ALT.search(chord):
+            problems.append("Chrome refuses the whole manifest for %s" % chord)
+    return problems
+
+
+def reach_problems(name, text):
+    """What the script or the page `name` reaches past what is registered for
+    it: the network, a page of the browser's, another script."""
+    problems = ["%s names %r" % (name, match.group(0)) for match in NO_NETWORK.finditer(text)]
+    calls = len(re.findall(r"\bfetch\s*\(", text))
+    if calls != FETCHES.get(name, 0):
+        problems.append("%s calls fetch %d times, and %d are registered"
+                        % (name, calls, FETCHES.get(name, 0)))
+    opened = len(TAB_CALL.findall(text))
+    if opened != TABS_OPENED.get(name, 0):
+        problems.append("%s opens a tab %d times, and %d are registered"
+                        % (name, opened, TABS_OPENED.get(name, 0)))
+    imports = IMPORT_CALL.findall(text)
+    if imports != IMPORTS.get(name, []):
+        problems.append("%s loads %r with importScripts, and %r is registered"
+                        % (name, imports, IMPORTS.get(name, [])))
+    if len(IMPORT_WORD.findall(text)) != len(imports) + len(IMPORT_TEST.findall(text)):
+        problems.append("%s names importScripts other than to load the bridge" % name)
+    return problems
+
+
+def page_load_problems(name, text):
+    """What the page `name` loads from anywhere but the extension itself."""
+    sources = re.findall(r"""(?:src|href)\s*=\s*["']?([^"'\s>]+)""", text)
+    return ["%s loads %s" % (name, source) for source in sources
+            if ":" in source or source.startswith("/")]
+
+
+def fetch_problems(folder):
+    """The scripts that fetch something other than the module's file."""
+    problems = []
     for name in sorted(FETCHES):
         script = folder / name
         if name == BRIDGE or not script.exists():
@@ -955,16 +1025,36 @@ def verify(browser, folder):
         text = script.read_text(encoding="utf-8")
         if not MODULE_FETCH.search(text) or MODULE_FILE_NAME.findall(text) != [MODULE]:
             problems.append("%s fetches something other than the module's file" % name)
+    return problems
 
-    module = folder / MODULE
-    if module.exists():
-        data = module.read_bytes()
-        for where, what in module_imports(data):
-            if where != "./nkb_web_bg.js" or not MODULE_IMPORTS.fullmatch(what):
-                problems.append("the module imports %s from %s" % (what, where))
-        problems.extend(machine_paths(data))
-    else:
-        problems.append("%s is missing" % MODULE)
+
+def module_problems(module):
+    """What the WebAssembly module imports past its bridge, and what it names
+    of the machine that built it."""
+    if not module.exists():
+        return ["%s is missing" % MODULE]
+    data = module.read_bytes()
+    problems = ["the module imports %s from %s" % (what, where) for where, what in module_imports(data)
+                if where != "./nkb_web_bg.js" or not MODULE_IMPORTS.fullmatch(what)]
+    return problems + machine_paths(data)
+
+
+def verify(browser, folder):
+    """What stops this folder from shipping, one sentence each. Empty when nothing does.
+
+    The promise in the extension's description - nothing it reads leaves the
+    browser - is checked here on the files as they ship.
+    """
+    found = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+    problems = manifest_problems(browser, found)
+    for path in sorted(folder.rglob("*")):
+        if path.suffix in (".js", ".html"):
+            name, text = path.relative_to(folder).as_posix(), path.read_text(encoding="utf-8")
+            problems.extend(reach_problems(name, text))
+            if path.suffix == ".html":
+                problems.extend(page_load_problems(name, text))
+    problems.extend(fetch_problems(folder))
+    problems.extend(module_problems(folder / MODULE))
     problems.extend(icon_problems(found, folder))
     problems.extend(page_script_problems(folder))
     problems.extend(style_problems(folder))

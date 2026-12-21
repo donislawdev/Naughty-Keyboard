@@ -112,16 +112,20 @@ class TheShortcuts(unittest.TestCase):
         """The chord a browser takes from `keys` on `system`, None when none."""
         return keys.get(system, keys.get("default"))
 
-    def test_firefox_leaves_its_menu_keys_to_the_tester(self):
+    def test_firefox_is_asked_for_no_letter_that_opens_a_menu_in_english(self):
         suggested = self.suggested("firefox")
         self.assertEqual(len(suggested), 14)
         for action in ACTIONS:
-            keys = suggested[action["id"]]
-            if action["key"] in {"B", "H", "S"}:
-                self.assertIsNone(self.on(keys, "linux"), action["id"])
-                self.assertIsNone(self.on(keys, "windows"), action["id"])
-            else:
-                self.assertEqual(self.on(keys, "linux"), "Alt+Shift+" + action["key"])
+            for system in ("windows", "linux"):
+                chord = self.on(suggested[action["id"]], system)
+                with self.subTest(action=action["id"], system=system):
+                    if action["id"] == "toggle-visibility":
+                        self.assertIsNone(chord)
+                    else:
+                        self.assertTrue(chord.startswith("Alt+Shift+"), chord)
+                        self.assertNotIn(chord.removeprefix("Alt+Shift+"), set("FEVSBPTH"))
+        self.assertEqual(self.on(suggested["previous-value"], "linux"), "Alt+Shift+Comma")
+        self.assertEqual(self.on(suggested["copy-report"], "windows"), "Alt+Shift+9")
 
     def test_firefox_on_a_mac_takes_the_programs_command_option_chords(self):
         suggested = self.suggested("firefox")
@@ -148,9 +152,9 @@ class TheShortcuts(unittest.TestCase):
             differ = [name for name, keys in self.suggested(browser).items()
                       if self.on(keys, "windows") != self.on(keys, "linux")]
             self.assertEqual(differ, ["open-packs"] if browser == "firefox" else [])
-        taken = {action["key"] for action in ACTIONS} | build.FIREFOX_MENU_KEYS | {"F"}
-        for letter in build.WINDOWS_KEYS.values():
-            self.assertNotIn(letter, taken)
+        others = {self.on(keys, "windows") for name, keys in self.suggested("firefox").items()
+                  if name != "open-packs"}
+        self.assertNotIn("Alt+Shift+L", others)
 
     def test_chrome_on_a_mac_keeps_control_shift(self):
         for keys in self.suggested("chrome").values():
@@ -200,6 +204,13 @@ class TheCheck(unittest.TestCase):
         folder = self.folder()
         folder.append("content.js", "\nfetch(ext.runtime.getURL(MODULE_FILE));\n")
         self.assertTrue(folder.problems())
+
+    def test_a_tab_that_is_not_registered_is_refused(self):
+        for script, line in (("panel.js", "ext.tabs.create({ url: page });"),
+                             ("background.js", "ext.tabs.create({ url: page });")):
+            folder = self.folder()
+            folder.append(script, "\n%s\n" % line)
+            self.assertEqual(len(folder.problems()), 1, (script, folder.problems()))
 
     def test_each_place_of_the_module_fetches_only_its_file(self):
         for script in ("content.js", "background.js", "panel.js"):
@@ -364,6 +375,15 @@ class TheSiteFacts(unittest.TestCase):
         self.assertIsNone(build.chord_on({"windows": "Alt+Shift+A", "linux": "Alt+Shift+A"}, "mac"))
         self.assertIsNone(build.chord_on({}, "linux"))
 
+    def test_the_site_says_what_stands_in_for_a_letter_a_menu_takes(self):
+        facts = {action["id"]: action["firefox"] for action in build.site_facts()["actions"]}
+        self.assertEqual(facts["next-value"]["windows"]["instead"], "Alt+Shift+Period")
+        self.assertEqual(facts["open-packs"]["windows"]["instead"], "Alt+Shift+J")
+        # Space is no letter, and no menu of Firefox opens on a Mac.
+        self.assertNotIn("instead", facts["open-packs"]["linux"])
+        self.assertNotIn("instead", facts["next-value"]["mac"])
+        self.assertNotIn("instead", facts["restart-pack"]["windows"])
+
     def test_chrome_leaves_its_own_chords_to_the_tester(self):
         facts = {action["id"]: action for action in build.site_facts()["actions"]}
         for action in build.CHROME_SUGGESTED:
@@ -449,6 +469,37 @@ class TheLook(unittest.TestCase):
             self.assertIn("--%s: %s;" % (token, value), css)
         self.assertIn('font-family: "DejaVu Sans Mono";', css)
         self.assertTrue((folder.path / "fonts" / build.FONT_FILE).exists())
+
+    def test_the_heart_is_the_palettes_outline_at_the_tokens_size(self):
+        tokens = build.design_tokens()
+        shape = build.heart_shape(tokens)
+        # heart.slint starts at (12, 21.35) in a box from (2, 3) of 20 by
+        # 18.35: the bottom point, halfway across, at the full height.
+        width = float(tokens["heart-width"][:-2])
+        height = float(tokens["heart-height"][:-2])
+        self.assertTrue(shape.startswith('path("M %g %g L ' % (width / 2, height)), shape)
+        self.assertTrue(shape.endswith(' Z")'), shape)
+        numbers = [float(n) for n in re.findall(r"-?\d+(?:\.\d+)?", shape)]
+        xs, ys = numbers[0::2], numbers[1::2]
+        self.assertEqual((min(xs), max(xs)), (0, width))
+        self.assertEqual((min(ys), max(ys)), (0, height))
+        css = (self.folder().path / build.TOKENS_CSS).read_text(encoding="utf-8")
+        self.assertIn("--heart-shape: %s;" % shape, css)
+
+    def test_a_heart_drawn_otherwise_stops_the_build(self):
+        work = Path(tempfile.mkdtemp(prefix="nkb-ext-heart-"))
+        self.addCleanup(shutil.rmtree, work, True)
+        def path(*steps):
+            return "Path {\n%s\n}" % "\n".join(steps)
+
+        viewbox = ["viewbox-x: 0;", "viewbox-y: 0;", "viewbox-width: 2;", "viewbox-height: 2;"]
+        no_viewbox = path("MoveTo {", "x: 1;", "y: 2;", "}", "Close { }")
+        no_y = path(*viewbox, "MoveTo {", "x: 1;", "}", "Close { }")
+        for drawing in (no_viewbox, no_y):
+            heart = work / "heart.slint"
+            heart.write_text(drawing, encoding="utf-8")
+            with mock.patch.object(build, "HEART", heart), self.assertRaises(build.BuildError):
+                build.heart_shape(build.design_tokens())
 
     def test_the_panel_names_tokens_there_are(self):
         # The clean folder passing says the real style sheet names only tokens

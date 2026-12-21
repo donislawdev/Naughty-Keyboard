@@ -26,8 +26,12 @@
 use std::fmt::Write as _;
 use std::path::PathBuf;
 
-use nkb_core::hotkeys::{Convention, HotkeyAction, default_bindings};
+use nkb_core::hotkeys::HotkeyAction;
 
+use crate::firefox_keys::{chord, suggested};
+use crate::json::Object;
+
+mod own_packs;
 mod states;
 
 use states::states;
@@ -40,41 +44,45 @@ const FILE: &str = "states.js";
 const WRITE: &str = "NKB_WRITE_EXTENSION=1 cargo test -p nkb-web --lib gallery";
 
 /// The browser a state is drawn in, by the shortcuts it gives before the
-/// tester sets any, on Windows and Linux (extension/build.py): Chrome none of
-/// the program's letters, Firefox all but the three that open its menus.
+/// tester sets any, on Linux: Chrome none of the program's letters, Firefox
+/// what the manifest asks for - and the same in a Firefox that was turned to
+/// Polish after the install, where menus take some of them.
 #[derive(Clone, Copy)]
 enum Browser {
     Chrome,
     Firefox,
+    FirefoxTurnedPolish,
 }
 
 impl Browser {
     const fn word(self) -> &'static str {
         match self {
             Self::Chrome => "chrome",
-            Self::Firefox => "firefox",
+            Self::Firefox | Self::FirefoxTurnedPolish => "firefox",
         }
+    }
+
+    /// The browser as the panel's script says it to the module.
+    fn on(self) -> Vec<String> {
+        let words = match self {
+            Self::Chrome => ["chromium", "linux", "en-US"],
+            Self::Firefox => ["firefox", "linux", "en-US"],
+            Self::FirefoxTurnedPolish => ["firefox", "linux", "pl"],
+        };
+        words.map(str::to_owned).to_vec()
     }
 
     /// The browser's list of the extension's commands, as `panel_model` takes
     /// it: the names, and beside them the shortcuts, empty for one not set.
     fn commands(self) -> (Vec<String>, Vec<String>) {
-        let bindings = default_bindings(Convention::Windows);
         HotkeyAction::ALL
             .iter()
             .map(|&action| {
-                let key = bindings
-                    .iter()
-                    .find(|(bound, _)| *bound == action)
-                    .map(|(_, chord)| chord.key.name())
-                    .expect("every action is in the default table");
-                let given = match self {
-                    Self::Firefox if !["B", "H", "S"].contains(&key) => {
-                        format!("Alt+Shift+{key}")
-                    }
-                    Self::Chrome | Self::Firefox => String::new(),
+                let key = match self {
+                    Self::Chrome => None,
+                    Self::Firefox | Self::FirefoxTurnedPolish => suggested(action, false),
                 };
-                (action.id().to_owned(), given)
+                (action.id().to_owned(), key.map(chord).unwrap_or_default())
             })
             .unzip()
     }
@@ -99,6 +107,8 @@ struct State {
     /// What the pack folder window says came of the last click, when it is
     /// open: the JSON the module gave, or `null`.
     folder: Option<String>,
+    /// Whether the About window is open over the panel.
+    about: bool,
 }
 
 impl State {
@@ -114,7 +124,14 @@ impl State {
     fn model(&self) -> String {
         let (names, shortcuts) = self.browser.commands();
         let open = self.open.iter().map(|&fold| fold.to_owned()).collect();
-        crate::panel_model(self.kept(), names, shortcuts, open, TODAY)
+        crate::panel_model(
+            self.kept(),
+            names,
+            shortcuts,
+            self.browser.on(),
+            open,
+            TODAY,
+        )
     }
 
     fn find_model(&self) -> Option<String> {
@@ -125,8 +142,22 @@ impl State {
             finding,
             names,
             shortcuts,
+            self.browser.on(),
             TODAY,
         ))
+    }
+
+    /// The shortcut the browser gives each command, by the command's name, for
+    /// the list of shortcuts the gallery draws as the panel's script does.
+    fn shortcuts(&self) -> String {
+        let (names, shortcuts) = self.browser.commands();
+        names
+            .iter()
+            .zip(&shortcuts)
+            .fold(Object::new(), |object, (name, shortcut)| {
+                object.text(name, shortcut)
+            })
+            .close()
     }
 
     fn limit_model(&self) -> Option<String> {
@@ -142,14 +173,19 @@ impl State {
         Some(format!("{open},\"news\":{news}}}"))
     }
 
+    fn about_model(&self) -> Option<String> {
+        self.about.then(crate::about_model)
+    }
+
     /// The panel and the window open over it, as the panel draws them.
     fn drawn(&self) -> String {
         format!(
-            "{}{}{}{}",
+            "{}{}{}{}{}",
             self.model(),
             self.find_model().unwrap_or_default(),
             self.limit_model().unwrap_or_default(),
-            self.folder_model().unwrap_or_default()
+            self.folder_model().unwrap_or_default(),
+            self.about_model().unwrap_or_default()
         )
     }
 }
@@ -201,7 +237,10 @@ fn file_text(states: &[State]) -> String {
         let folder = state.folder_model().map_or_else(String::new, |folder| {
             format!(", \"folder\": {}", ascii(&folder))
         });
-        if [&model, &find, &limit, &folder]
+        let about = state.about_model().map_or_else(String::new, |about| {
+            format!(", \"about\": {}", ascii(&about))
+        });
+        if [&model, &find, &limit, &folder, &about]
             .into_iter()
             .any(|part| quotes_a_semicolon(part))
         {
@@ -211,9 +250,11 @@ fn file_text(states: &[State]) -> String {
         }
         let _ = writeln!(
             out,
-            "  \"{}\": {{ \"browser\": \"{}\", \"model\": {model}{find}{limit}{folder} }},",
+            "  \"{}\": {{ \"browser\": \"{}\", \"shortcuts\": {}, \
+             \"model\": {model}{find}{limit}{folder}{about} }},",
             state.name,
             state.browser.word(),
+            state.shortcuts(),
         );
     }
     out.push_str("};\n");
