@@ -165,12 +165,12 @@ def load_workspace(root=ROOT):
     return Workspace(package["version"], package["repository"].rstrip("/"), package["license"])
 
 
-TAG = re.compile(r"^v(\d+\.\d+\.\d+)(-[0-9A-Za-z][0-9A-Za-z.-]*)?$")
+TAG = re.compile(r"v(\d+\.\d+\.\d+)(-[0-9A-Za-z][0-9A-Za-z.-]*)?")
 
 
 def version_of_tag(tag, workspace):
     """The version a tag releases, refused unless its base is the workspace's."""
-    found = TAG.match(tag or "")
+    found = TAG.fullmatch(tag or "")
     if not found:
         raise Refused(["%r is not a release tag: it has to read v<major>.<minor>.<patch>, "
                        "with an optional -suffix for a release candidate" % tag])

@@ -589,6 +589,31 @@ def panel_copies(driver, clipboard, pack, panel, log):
     return problems
 
 
+# The browser refuses the panel its list of shortcuts, and the panel draws again
+# as it does when it comes back into view.
+BREAK_DRAWING = ("chrome.commands.getAll = () => Promise.reject(new Error(arguments[0]));"
+                 " document.dispatchEvent(new Event('visibilitychange'));")
+
+
+def panel_that_cannot_draw(driver, panel, log):
+    """In Chrome: a panel that cannot be drawn says why, instead of standing
+    as it stood before. What went wrong, one sentence each."""
+    page_tab = driver.current_window_handle
+    driver.switch_to.new_window("tab")
+    reason = "nkb: the browser said no"
+    try:
+        driver.get(panel)
+        until(lambda: driver.execute_script(
+            "return document.querySelector('[data-does=\"about-open\"]') !== null"))
+        driver.execute_script(BREAK_DRAWING, reason)
+        said = wait_for(lambda: reason in driver.execute_script("return document.body.innerText"), True)
+        log("a panel that cannot be drawn says why: %s" % said)
+    finally:
+        driver.close()
+        driver.switch_to.window(page_tab)
+    return [] if said else ["a panel that could not be drawn did not say so"]
+
+
 def repository():
     """The page GitHub at the panel's foot opens: the repository the workspace
     manifest names, read here by Python, not by the module."""
@@ -1366,6 +1391,7 @@ def run_chromium(name, start, folder, pages, packs, clipboard, log):
         problems += report_copied(driver, keys, clipboard, pack, pages[1], log)
         problems += panel_copies(driver, clipboard, pack, panel, log)
         problems += panel_links(driver, panel, log)
+        problems += panel_that_cannot_draw(driver, panel, log)
         problems += packs_stepped(driver, keys, pack, second, log)
         problems += panel_toggles(driver, keys, log)
         # The walk ended on the first value: the panel reads what the

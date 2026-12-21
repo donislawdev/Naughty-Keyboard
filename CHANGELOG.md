@@ -30,6 +30,8 @@ Changes wait under Unreleased until a release, which then gets a dated section o
   open a new tab, until you set it for the extension.
 - **Copy** beside the value shown and beside the value sent last in the extension's panel did
   nothing. It copies the value again, and says so when the value is not in the pack in use any more.
+- When the extension's panel cannot be drawn, it says why. Before, it could stay as it was with no
+  word of the problem.
 - In Edge, the query line of Find a value in the extension's panel no longer shows a tooltip that
   covers the line under it.
 

@@ -150,15 +150,29 @@
     view.render(root, { ...last.model, find, limit, folder: shown, about }, on);
   }
 
-  async function draw() {
+  /** For the browser's console: a failure with no place of its own in the
+   *  panel. */
+  function unsaid(error) {
+    console.error("Naughty Keyboard:", error);
+  }
+
+  /** Draws the panel again, from what the browser holds now. */
+  function draw() {
+    drawn().catch(unsaid);
+  }
+
+  /** The drawing: whatever stops it is said in the panel, which would
+   *  otherwise stand as it stood before, or empty. */
+  async function drawn() {
     const mine = ++drawing;
-    const [commands, platform] = await Promise.all([
-      ext.commands.getAll(),
-      ext.runtime.getPlatformInfo(),
-    ]);
-    system = platform.os;
-    let read;
+    let commands = [];
     try {
+      const [listed, platform] = await Promise.all([
+        ext.commands.getAll(),
+        ext.runtime.getPlatformInfo(),
+      ]);
+      commands = listed;
+      system = platform.os;
       nkb = await loadModule();
       const { settings, packs: copy, session } = await kept();
       const names = commands.map((command) => command.name);
@@ -172,20 +186,19 @@
       const model = JSON.parse(
         nkb.panel_model(texts, names, shortcuts, where, state(), today()));
       model.keys = keys(commands, model.taken);
-      read = { kept: texts, packs: copy, session, names, shortcuts, where, model };
+      if (mine === drawing) {
+        last = { kept: texts, packs: copy, session, names, shortcuts, where, model };
+        redraw();
+      }
     } catch (error) {
       if (mine === drawing) {
         last = null;
         finding = null;
         limiting = null;
         folder = null;
+        aboutOpen = false;
         view.render(root, broken(error, commands), on);
       }
-      return;
-    }
-    if (mine === drawing) {
-      last = read;
-      redraw();
     }
   }
 
@@ -277,7 +290,7 @@
         pickFolder();
         return;
       case "folder-forget":
-        changeCopy({ forget: true }, "forgotten", "not-forgotten", "");
+        changeCopy({ forget: true }, "forgotten", "not-forgotten", "").catch(unsaid);
         return;
       default:
         return;
@@ -506,7 +519,7 @@
         copy(does, "copy", value, () => nkb.last_value_text(last.packs, last.session));
         break;
       case "copy-report":
-        copyReport(does);
+        copyReport(does).catch(unsaid);
         break;
       case "way":
         ask({ way: value });

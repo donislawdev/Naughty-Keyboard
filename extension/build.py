@@ -956,14 +956,9 @@ def words_problems(folder):
     return problems
 
 
-def verify(browser, folder):
-    """What stops this folder from shipping, one sentence each. Empty when nothing does.
-
-    The promise in the extension's description - nothing it reads leaves the
-    browser - is checked here on the files as they ship.
-    """
+def manifest_problems(browser, found):
+    """What the manifest asks for past what this browser's extension may have."""
     problems = []
-    found = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
     if sorted(found.get("permissions", [])) != sorted(PERMISSIONS[browser]):
         problems.append("manifest.json asks for %r" % found.get("permissions"))
     for key in ("host_permissions", "optional_host_permissions", "optional_permissions",
@@ -975,38 +970,54 @@ def verify(browser, folder):
     shared = [r.get("resources") for r in found.get("web_accessible_resources", [])]
     if shared != [[MODULE]]:
         problems.append("manifest.json lets pages read %r" % shared)
-    suggested = [c for c in found.get("commands", {}).values() if "suggested_key" in c]
-    if browser == "chrome" and len(suggested) > CHROME_LIMIT:
-        problems.append("Chrome refuses a manifest with %d suggested shortcuts" % len(suggested))
-    for command in suggested if browser == "chrome" else []:
-        for chord in command["suggested_key"].values():
-            if CONTROL_WITH_ALT.search(chord):
-                problems.append("Chrome refuses the whole manifest for %s" % chord)
+    if browser == "chrome":
+        problems.extend(chrome_shortcut_problems(found))
+    return problems
 
-    for path in sorted(folder.rglob("*")):
-        name = path.relative_to(folder).as_posix()
-        if path.suffix in (".js", ".html"):
-            text = path.read_text(encoding="utf-8")
-            for match in NO_NETWORK.finditer(text):
-                problems.append("%s names %r" % (name, match.group(0)))
-            calls = len(re.findall(r"\bfetch\s*\(", text))
-            if calls != FETCHES.get(name, 0):
-                problems.append("%s calls fetch %d times, and %d are registered"
-                                % (name, calls, FETCHES.get(name, 0)))
-            opened = len(TAB_CALL.findall(text))
-            if opened != TABS_OPENED.get(name, 0):
-                problems.append("%s opens a tab %d times, and %d are registered"
-                                % (name, opened, TABS_OPENED.get(name, 0)))
-            imports = IMPORT_CALL.findall(text)
-            if imports != IMPORTS.get(name, []):
-                problems.append("%s loads %r with importScripts, and %r is registered"
-                                % (name, imports, IMPORTS.get(name, [])))
-            if len(IMPORT_WORD.findall(text)) != len(imports) + len(IMPORT_TEST.findall(text)):
-                problems.append("%s names importScripts other than to load the bridge" % name)
-        if path.suffix == ".html":
-            for source in re.findall(r"""(?:src|href)\s*=\s*["']?([^"'\s>]+)""", text):
-                if ":" in source or source.startswith("/"):
-                    problems.append("%s loads %s" % (name, source))
+
+def chrome_shortcut_problems(found):
+    """The suggested shortcuts Chrome would refuse the whole manifest for."""
+    suggested = [c["suggested_key"] for c in found.get("commands", {}).values() if "suggested_key" in c]
+    problems = []
+    if len(suggested) > CHROME_LIMIT:
+        problems.append("Chrome refuses a manifest with %d suggested shortcuts" % len(suggested))
+    for chord in (chord for keys in suggested for chord in keys.values()):
+        if CONTROL_WITH_ALT.search(chord):
+            problems.append("Chrome refuses the whole manifest for %s" % chord)
+    return problems
+
+
+def reach_problems(name, text):
+    """What the script or the page `name` reaches past what is registered for
+    it: the network, a page of the browser's, another script."""
+    problems = ["%s names %r" % (name, match.group(0)) for match in NO_NETWORK.finditer(text)]
+    calls = len(re.findall(r"\bfetch\s*\(", text))
+    if calls != FETCHES.get(name, 0):
+        problems.append("%s calls fetch %d times, and %d are registered"
+                        % (name, calls, FETCHES.get(name, 0)))
+    opened = len(TAB_CALL.findall(text))
+    if opened != TABS_OPENED.get(name, 0):
+        problems.append("%s opens a tab %d times, and %d are registered"
+                        % (name, opened, TABS_OPENED.get(name, 0)))
+    imports = IMPORT_CALL.findall(text)
+    if imports != IMPORTS.get(name, []):
+        problems.append("%s loads %r with importScripts, and %r is registered"
+                        % (name, imports, IMPORTS.get(name, [])))
+    if len(IMPORT_WORD.findall(text)) != len(imports) + len(IMPORT_TEST.findall(text)):
+        problems.append("%s names importScripts other than to load the bridge" % name)
+    return problems
+
+
+def page_load_problems(name, text):
+    """What the page `name` loads from anywhere but the extension itself."""
+    sources = re.findall(r"""(?:src|href)\s*=\s*["']?([^"'\s>]+)""", text)
+    return ["%s loads %s" % (name, source) for source in sources
+            if ":" in source or source.startswith("/")]
+
+
+def fetch_problems(folder):
+    """The scripts that fetch something other than the module's file."""
+    problems = []
     for name in sorted(FETCHES):
         script = folder / name
         if name == BRIDGE or not script.exists():
@@ -1014,16 +1025,36 @@ def verify(browser, folder):
         text = script.read_text(encoding="utf-8")
         if not MODULE_FETCH.search(text) or MODULE_FILE_NAME.findall(text) != [MODULE]:
             problems.append("%s fetches something other than the module's file" % name)
+    return problems
 
-    module = folder / MODULE
-    if module.exists():
-        data = module.read_bytes()
-        for where, what in module_imports(data):
-            if where != "./nkb_web_bg.js" or not MODULE_IMPORTS.fullmatch(what):
-                problems.append("the module imports %s from %s" % (what, where))
-        problems.extend(machine_paths(data))
-    else:
-        problems.append("%s is missing" % MODULE)
+
+def module_problems(module):
+    """What the WebAssembly module imports past its bridge, and what it names
+    of the machine that built it."""
+    if not module.exists():
+        return ["%s is missing" % MODULE]
+    data = module.read_bytes()
+    problems = ["the module imports %s from %s" % (what, where) for where, what in module_imports(data)
+                if where != "./nkb_web_bg.js" or not MODULE_IMPORTS.fullmatch(what)]
+    return problems + machine_paths(data)
+
+
+def verify(browser, folder):
+    """What stops this folder from shipping, one sentence each. Empty when nothing does.
+
+    The promise in the extension's description - nothing it reads leaves the
+    browser - is checked here on the files as they ship.
+    """
+    found = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+    problems = manifest_problems(browser, found)
+    for path in sorted(folder.rglob("*")):
+        if path.suffix in (".js", ".html"):
+            name, text = path.relative_to(folder).as_posix(), path.read_text(encoding="utf-8")
+            problems.extend(reach_problems(name, text))
+            if path.suffix == ".html":
+                problems.extend(page_load_problems(name, text))
+    problems.extend(fetch_problems(folder))
+    problems.extend(module_problems(folder / MODULE))
     problems.extend(icon_problems(found, folder))
     problems.extend(page_script_problems(folder))
     problems.extend(style_problems(folder))
