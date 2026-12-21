@@ -580,7 +580,7 @@ class Document(unittest.TestCase):
     def test_the_singular_key_would_be_dropped_and_is_refused(self):
         # Asked of the key itself. Moving the definitions under the singular key also
         # leaves the LicenseRef undefined, and a check of that alone kept this test
-        # green with the key check gone (M702).
+        # green with the key check gone.
         document = self.document(self.crate())
         document["hasExtractedLicensingInfo"] = document.pop("hasExtractedLicensingInfos")
         problems = contents.validate(document)
