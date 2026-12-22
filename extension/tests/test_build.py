@@ -230,6 +230,24 @@ class TheCheck(unittest.TestCase):
             folder.append(script, "\n%s\n" % line)
             self.assertTrue(folder.problems(), (script, line))
 
+    def test_a_script_imports_only_files_of_the_extension(self):
+        for line in ('import { x } from "https:/cdn.example/x.js";', 'import { x } from "//cdn.example/x.js";',
+                     'import { x } from "/panel.js";', 'import { x } from "./view/gone.js";',
+                     'import { x } from "../outside.js";', 'import "./view/parts.js";',
+                     "import { x } from './view/parts.js';", 'export { line } from "./view/parts.js";',
+                     'export * from "./view/parts.js";', 'const parts = import("./view/parts.js");'):
+            folder = self.folder()
+            (folder.work / "outside.js").write_text("export const x = 1;\n", encoding="utf-8")
+            folder.append("panel-view.js", "\n%s\n" % line)
+            self.assertEqual(len(folder.problems()), 1, (line, folder.problems()))
+        folder = self.folder()
+        folder.append(build.BRIDGE, '\nimport("./panel.js");\n')
+        self.assertEqual(len(folder.problems()), 1, folder.problems())
+        folder = self.folder()
+        folder.append("panel-view.js", '\nimport {\n  line,\n  pill,\n} from "./view/parts.js";\n'
+                                       '// import("./elsewhere.js") in a comment loads nothing\n')
+        self.assertEqual(folder.problems(), [])
+
     def test_a_page_script_never_names_navigator(self):
         for reach in ("navigator.clipboard.writeText('x');", "const seen = navigator;"):
             for script in build.PAGE_SCRIPTS:

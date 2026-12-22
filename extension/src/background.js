@@ -575,86 +575,87 @@ function copyKept(after) {
   });
 }
 
-/**
- * What the side panel asks for: a press that walks the pack, a choice in
- * "Find a value", the request of its shortcut taken, the way each value meets
- * the field, a Copy the browser refused, what the page says now before the
- * report block is copied, a folder of packs imported or forgotten. The panel
- * types nothing: its press of an action that types says so. Answers what the
- * page says, and what came of a change of the copy.
- */
-async function fromPanel(message) {
-  if (message?.answer === true) {
-    return { session: await answerKept(await answeringTab()) };
-  }
-  if (typeof message?.import === "string") {
-    return copyKept(message.import);
-  }
-  if (message?.forget === true) {
-    return copyKept("");
-  }
-  if (typeof message?.press === "string") {
-    const action = message.press;
-    await run(action, (nkb, texts) => nkb.press_in_panel(inOrder(texts), action, today()));
-    return;
-  }
-  // A choice runs as a press of the window's shortcut does: one that comes
-  // while a press still runs is said and dropped, so it never changes the
-  // pack under a value being typed.
-  const choice = message?.choose;
-  if (typeof choice?.pack === "string") {
-    const value = typeof choice.value === "string" ? choice.value : "";
-    await run("open-packs", (nkb, texts) =>
-      JSON.parse(nkb.choose_value(inOrder(texts), choice.pack, value, today())));
-    return;
-  }
-  // The length limit window's values put in use. Nothing is remembered: the
-  // settings still name the pack, as the program's do (`D178`).
-  if (typeof message?.limit === "string") {
-    const limiting = message.limit;
-    await run("open-packs", (nkb, { session }) => nkb.choose_limit(session, limiting, today()));
-    return;
-  }
-  // The panel opened "Find a value" on the request of the shortcut.
-  if (Number.isFinite(message?.found)) {
-    const kept = await ext.storage.session.get(FIND);
-    if (kept[FIND] === message.found) {
-      await ext.storage.session.remove(FIND);
-    }
-    return;
-  }
+/** Keeps the session `change(nkb, session)` gives, in turn with the presses. */
+async function sessionChanged(change) {
   const nkb = await loadModule();
-  if (typeof message?.way === "string") {
-    await inTurn(async () => {
-      const { settings } = await kept();
-      await ext.storage.local.set({ [SETTINGS]: nkb.settings_with_way(settings, message.way) });
-    });
-  } else if (message?.failed === "copy" || message?.failed === "report") {
-    const detail = String(message.detail ?? "");
-    await inTurn(async () => {
-      const { session } = await kept();
-      await keepSession(message.failed === "copy"
-        ? nkb.copy_failed(session, detail)
-        : nkb.report_failed(session, detail));
-    });
-  } else if (message?.failed === "page") {
-    // The browser did not open the page of a link at the panel's foot.
-    const link = String(message.link ?? "");
-    await inTurn(async () => {
-      const { session } = await kept();
-      await keepSession(nkb.page_failed(session, link));
-    });
-  } else if (typeof message?.gone === "string") {
-    // A Copy button found its value gone from the packs: the reference it
-    // carries, which the module drew on it.
-    const reference = message.gone;
-    await inTurn(async () => {
-      const { session } = await kept();
-      await keepSession(nkb.copy_gone(session, reference));
-    });
-  }
-  return undefined;
+  await inTurn(async () => {
+    const { session } = await kept();
+    await keepSession(change(nkb, session));
+  });
 }
+
+/** A press that walks the pack, as its shortcut does. The panel types nothing:
+ *  its press of an action that types says so. */
+function pressedInPanel({ press: action }) {
+  return run(action, (nkb, texts) => nkb.press_in_panel(inOrder(texts), action, today()));
+}
+
+/** A choice in "Find a value". It runs as a press of the window's shortcut
+ *  does: one that comes while a press still runs is said and dropped, so it
+ *  never changes the pack under a value being typed. */
+function chosenInPanel({ choose: { pack, value } }) {
+  const wanted = typeof value === "string" ? value : "";
+  return run("open-packs", (nkb, texts) =>
+    JSON.parse(nkb.choose_value(inOrder(texts), pack, wanted, today())));
+}
+
+/** The length limit window's values put in use. Nothing is remembered: the
+ *  settings still name the pack, as the program's do (`D178`). */
+function limitChosen({ limit }) {
+  return run("open-packs", (nkb, { session }) => nkb.choose_limit(session, limit, today()));
+}
+
+/** The panel opened "Find a value" on the request of the shortcut. */
+async function findTaken({ found }) {
+  const asked = await ext.storage.session.get(FIND);
+  if (asked[FIND] === found) {
+    await ext.storage.session.remove(FIND);
+  }
+}
+
+/** The way each value meets the field, chosen in the panel. */
+async function wayChosen({ way }) {
+  const nkb = await loadModule();
+  await inTurn(async () => {
+    const { settings } = await kept();
+    await ext.storage.local.set({ [SETTINGS]: nkb.settings_with_way(settings, way) });
+  });
+}
+
+/** What the browser refused the panel: a Copy of a value or of the report
+ *  block, with its words, or the page of a link at the panel's foot. */
+function refusedInPanel({ failed, detail, link }) {
+  const said = {
+    copy: (nkb, session) => nkb.copy_failed(session, String(detail ?? "")),
+    report: (nkb, session) => nkb.report_failed(session, String(detail ?? "")),
+    page: (nkb, session) => nkb.page_failed(session, String(link ?? "")),
+  };
+  return sessionChanged(said[failed]);
+}
+
+/** A Copy button found its value gone from the packs: `gone` is the reference
+ *  it carries, which the module drew on it. */
+function valueGone({ gone }) {
+  return sessionChanged((nkb, session) => nkb.copy_gone(session, gone));
+}
+
+// What the side panel asks for, one line for each: how its message is known,
+// what is done, and whether the panel waits for an answer - it does for what
+// the page says now, before the report block is copied, and for what came of a
+// change of the folder's copy.
+const REQUESTS = [
+  { is: (asked) => asked.answer === true, answers: true,
+    run: async () => ({ session: await answerKept(await answeringTab()) }) },
+  { is: (asked) => typeof asked.import === "string", answers: true, run: (asked) => copyKept(asked.import) },
+  { is: (asked) => asked.forget === true, answers: true, run: () => copyKept("") },
+  { is: (asked) => typeof asked.press === "string", run: pressedInPanel },
+  { is: (asked) => typeof asked.choose?.pack === "string", run: chosenInPanel },
+  { is: (asked) => typeof asked.limit === "string", run: limitChosen },
+  { is: (asked) => Number.isFinite(asked.found), run: findTaken },
+  { is: (asked) => typeof asked.way === "string", run: wayChosen },
+  { is: (asked) => ["copy", "report", "page"].includes(asked.failed), run: refusedInPanel },
+  { is: (asked) => typeof asked.gone === "string", run: valueGone },
+];
 
 ext.commands.onCommand.addListener(onCommand);
 
@@ -668,13 +669,15 @@ ext.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (sender.id !== ext.runtime.id || !String(sender.url ?? "").startsWith(OWN_PAGES)) {
     return false;
   }
-  const done = fromPanel(message).catch((error) => {
+  const request = REQUESTS.find((each) => each.is(message ?? {}));
+  if (!request) {
+    return false;
+  }
+  const done = request.run(message).catch((error) => {
     console.error("Naughty Keyboard:", error);
     return undefined;
   });
-  // Only the panel's question of what the page says, and a change of the
-  // copy, wait for an answer.
-  if (message?.answer !== true && typeof message?.import !== "string" && message?.forget !== true) {
+  if (!request.answers) {
     return false;
   }
   done.then((reply) => sendResponse(reply ?? {}));

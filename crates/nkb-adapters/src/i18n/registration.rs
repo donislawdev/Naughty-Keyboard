@@ -84,8 +84,8 @@ pub fn registration(
 
 /// What a whole registration came to, when one sentence says it better than
 /// a sentence for each shortcut. A key with one variant for the reason
-/// [`Startup`] gives: there is no type to match on, and the bridge in
-/// `tools/sprawdz-kontrakt.py` reads a sentence by its variant.
+/// [`Startup`](super::faults::Startup) gives: there is no type to match on, and
+/// the bridge in `tools/sprawdz-kontrakt.py` reads a sentence by its variant.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum RegistrationSummary {
     /// Every shortcut is held by somebody else - what a second palette meets.

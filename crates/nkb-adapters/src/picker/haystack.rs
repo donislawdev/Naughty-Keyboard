@@ -1,4 +1,19 @@
 //! What a query of the value window is matched in, and the query as words.
+//!
+//! Words, all of which must appear, case not minded. A pack matches in its
+//! name, description, id or tags. A value matches in its OWN name, id, tags and
+//! fields, and in the name and id of each pair it is a half of - the name of a
+//! pair is the test its two values make together - and not in the name of its
+//! pack: "unicode-text" finds the pack, not every one of its values (document
+//! 15 section 1, start narrower). No folding of diacritics: the catalogue's
+//! prose is English (`D23`, untouchable rule 8), and a wider match is easier to
+//! add than a narrower one is to take back.
+//!
+//! A row found by a part it does not show says which (`UX-GUI-008`): a value's
+//! id, tags or fields, a pack's id or tags - "in its tags". Without it a row
+//! found there looked found at random: the audit's example was the pack
+//! Whitespace, listed for "unicode" by a tag. A word a shown part holds is
+//! explained by the row and named nowhere.
 
 use crate::i18n::MatchPlace;
 
@@ -81,7 +96,7 @@ mod tests {
     use nkb_app::browse_packs::{Listing, PackEntry};
     use nkb_app::ports::{CatalogueCoverage, CatalogueSource};
 
-    use crate::picker::tests::{TODAY, listing, of_kind, shipped, type_in};
+    use crate::picker::test_support::{TODAY, listing, of_kind, shipped, type_in};
     use crate::picker::{Chosen, PackPicker, RowKind};
 
     #[test]

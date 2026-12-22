@@ -202,6 +202,13 @@ IMPORTS = {"background.js": ['"%s"' % BRIDGE]}
 IMPORT_CALL = re.compile(r"\bimportScripts\s*\(\s*([^)]*?)\s*\)")
 IMPORT_WORD = re.compile(r"\bimportScripts\b")
 IMPORT_TEST = re.compile(r"\btypeof\s+importScripts\b")
+# `import ... from "./view/parts.js";` loads a part of the panel's view. Only
+# written so, at the start of a line, and only from a file of the extension. An
+# `import(` or an `export ... from` would load a script this does not see. A
+# member or a key of that name, as in the panel's message, loads nothing.
+STATIC_IMPORT = re.compile(r"""^import\b[^;"']*?\bfrom "([^"]+)";$""", re.M)
+MODULE_WORDS = re.compile(r"""(?<![.$\w])import\b(?!\s*:)|\bexport\b[^;{}]*\{[^}]*\}\s*from\b|\bexport\s*\*""")
+DYNAMIC_IMPORT = re.compile(r"\bimport\s*\(")
 
 # An import of the module is the bridge that wasm-bindgen writes, or nothing.
 MODULE_IMPORTS = re.compile(r"__wbindgen_\w+|__wbg_\w+")
@@ -1008,6 +1015,28 @@ def reach_problems(name, text):
     return problems
 
 
+def import_problems(folder):
+    """What the scripts load with `import` past the extension's own files."""
+    problems = []
+    for path in sorted(folder.rglob("*.js")):
+        name, text = path.relative_to(folder).as_posix(), path.read_text(encoding="utf-8")
+        if name == BRIDGE:
+            # Not this repository's script, and not read as one: it only must
+            # not load another.
+            if DYNAMIC_IMPORT.search(text):
+                problems.append("%s loads a script with import()" % name)
+            continue
+        sources = STATIC_IMPORT.findall(text)
+        if len(MODULE_WORDS.findall(script_code(text)[0])) != len(sources):
+            problems.append("%s loads a script other than with import ... from" % name)
+        for source in sources:
+            target = (path.parent / source).resolve()
+            if not source.startswith(("./", "../")) or not target.is_relative_to(folder.resolve()) \
+                    or not target.is_file():
+                problems.append("%s imports %s, which is no file of the extension" % (name, source))
+    return problems
+
+
 def page_load_problems(name, text):
     """What the page `name` loads from anywhere but the extension itself."""
     sources = re.findall(r"""(?:src|href)\s*=\s*["']?([^"'\s>]+)""", text)
@@ -1053,6 +1082,7 @@ def verify(browser, folder):
             problems.extend(reach_problems(name, text))
             if path.suffix == ".html":
                 problems.extend(page_load_problems(name, text))
+    problems.extend(import_problems(folder))
     problems.extend(fetch_problems(folder))
     problems.extend(module_problems(folder / MODULE))
     problems.extend(icon_problems(found, folder))
