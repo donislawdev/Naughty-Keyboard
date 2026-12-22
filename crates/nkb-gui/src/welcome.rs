@@ -45,6 +45,7 @@ use nkb_core::hotkeys::{Bindings, HotkeyAction};
 use nkb_core::preview::shown;
 use slint::{ComponentHandle, ModelRc, VecModel};
 
+use crate::callbacks::{on, on_frame_close};
 use crate::focus::{HANDLE_WAIT, POLL, window_handle};
 use crate::live::{Command, InUse, in_use_now};
 use crate::packs::{Keyboard, build_before_the_loop, forget_held_modifiers};
@@ -110,26 +111,14 @@ impl Welcome {
                     })
                 })
             });
-        let weak = Rc::downgrade(&welcome);
-        welcome.window.on_start(move || {
-            if let Some(welcome) = weak.upgrade() {
-                welcome.close();
-            }
-        });
-        let weak = Rc::downgrade(&welcome);
-        welcome.window.on_activated(move || {
-            if let Some(welcome) = weak.upgrade() {
-                forget_held_modifiers(welcome.window.window());
-            }
-        });
-        let weak = Rc::downgrade(&welcome);
-        welcome.window.window().on_close_requested(move || {
-            if let Some(welcome) = weak.upgrade() {
-                welcome.close();
-            }
-            // Hidden already, after the keyboard went back - see `close`.
-            slint::CloseRequestResponse::KeepWindowShown
-        });
+        let window = &welcome.window;
+        window.on_start(on(&welcome, |welcome| welcome.close()));
+        window.on_activated(on(&welcome, |welcome| {
+            forget_held_modifiers(welcome.window.window());
+        }));
+        window
+            .window()
+            .on_close_requested(on_frame_close(&welcome, |welcome| welcome.close()));
         welcome
     }
 
@@ -159,12 +148,12 @@ impl Welcome {
     pub fn open_on_start(self: &Rc<Self>, in_use: InUse, started: Instant) {
         let now = in_use_now(&in_use);
         if now.pack.is_none() && started.elapsed() < HANDLE_WAIT {
-            let weak = Rc::downgrade(self);
-            slint::Timer::single_shot(POLL, move || {
-                if let Some(welcome) = weak.upgrade() {
-                    welcome.open_on_start(in_use, started);
-                }
-            });
+            slint::Timer::single_shot(
+                POLL,
+                on(self, move |welcome| {
+                    welcome.open_on_start(InUse::clone(&in_use), started)
+                }),
+            );
             return;
         }
         self.open(now.pack.as_deref());
@@ -236,14 +225,14 @@ impl Welcome {
     fn take_keyboard(self: &Rc<Self>, started: Instant) {
         let handle = window_handle(self.window.window());
         if handle.is_none() && started.elapsed() < HANDLE_WAIT {
-            let weak = Rc::downgrade(self);
-            slint::Timer::single_shot(POLL, move || {
-                if let Some(welcome) = weak.upgrade()
-                    && welcome.is_open()
-                {
-                    welcome.take_keyboard(started);
-                }
-            });
+            slint::Timer::single_shot(
+                POLL,
+                on(self, move |welcome| {
+                    if welcome.is_open() {
+                        welcome.take_keyboard(started);
+                    }
+                }),
+            );
             return;
         }
         if let Err(reason) = self.keyboard.take(handle) {

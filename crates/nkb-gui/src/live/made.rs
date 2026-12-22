@@ -10,8 +10,6 @@
 //! identifier is `boundary`, which a pack in a folder may be called too - so
 //! every question "is this the pack in use" asks the sequence whether its
 //! values were made, never the name.
-//!
-//! Out of `live.rs`, which stands at the ceiling of `D113`.
 
 use nkb_adapters::TomlPackFormat;
 use nkb_adapters::boundary_text::EnglishBoundary;
@@ -19,9 +17,9 @@ use nkb_adapters::i18n::{self, InPlay, PaletteLabel};
 use nkb_app::AdvanceSequence;
 use nkb_app::browse_packs::{Direction, neighbour};
 use nkb_core::boundary::Limit;
-use nkb_core::hotkeys::{Bindings, HotkeyAction};
 
-use super::{Carried, InUse, ValueBand, Worker, choose, next_id};
+use super::view::ValueBand;
+use super::worker::{Carried, Worker};
 
 /// What the palette walks, for the sentences that give the command printing
 /// the same thing: the limit of a made set, or the pack by its identifier.
@@ -29,21 +27,6 @@ pub(super) fn in_play<'a>(sequence: &AdvanceSequence, pack: &'a str) -> InPlay<'
     sequence
         .made_for()
         .map_or(InPlay::Pack(pack), InPlay::Limit)
-}
-
-/// What the value window reads when it opens: the pack in use and the value
-/// the next press sends - or, in place of the pack, the limit the values in
-/// use were made for.
-pub(super) fn publish(in_use: &InUse, sequence: &AdvanceSequence, bindings: &Bindings) {
-    if let Ok(mut held) = in_use.lock() {
-        held.made = sequence.made_for();
-        held.pack = match held.made {
-            Some(_) => None,
-            None => sequence.pack_id().map(str::to_owned),
-        };
-        held.next = next_id(sequence.upcoming().as_ref());
-        held.restart = bindings.named(HotkeyAction::RestartPack);
-    }
 }
 
 impl Worker<'_> {
@@ -59,11 +42,7 @@ impl Worker<'_> {
             // the palette shows.
             let _ = self.sequence.choose_next(start);
         }
-        Carried {
-            view: Some(self.view(Vec::new(), ValueBand::Clear, None)),
-            told: None,
-            toggled: None,
-        }
+        Carried::drawn(self.view(Vec::new(), ValueBand::Clear, None))
     }
 
     /// The pack one step along the value window's list, opened as a choice
@@ -87,14 +66,7 @@ impl Worker<'_> {
             direction,
         );
         let view = match other {
-            Some(pack) => choose(
-                &mut self.sequence,
-                self.memory,
-                &mut self.pack,
-                &pack,
-                self.standing,
-                self.hold.held_back(),
-            ),
+            Some(pack) => self.choose(&pack),
             None => Some(self.view(
                 vec![i18n::label(PaletteLabel::NoOtherPack).to_owned()],
                 ValueBand::Keep,
@@ -103,8 +75,7 @@ impl Worker<'_> {
         };
         Carried {
             view,
-            told: None,
-            toggled: None,
+            ..Carried::default()
         }
     }
 }
@@ -117,11 +88,12 @@ impl Worker<'_> {
 )]
 mod tests {
     use super::super::folders::{Folders, PackOpening, open_pack};
+    use super::super::in_use::{next_id, publish};
     use super::super::memory::Memory;
     use super::super::view::View;
     use super::super::{Command, in_use, in_use_now};
     use super::*;
-    use crate::live::tests::{Registrar, a_store, with_worker};
+    use crate::live::test_kit::{Registrar, a_store, with_worker};
     use nkb_adapters::{PackFolders, SystemClock, default_bindings};
     use nkb_app::browse_packs::{PackEntry, list_packs};
     use nkb_app::{KeptSettings, Message};

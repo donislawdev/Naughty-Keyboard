@@ -54,6 +54,7 @@ use nkb_app::Ended;
 use nkb_core::boundary::Unit;
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
+use crate::callbacks::{on, on_frame_close, on_press, on_value};
 use crate::focus::{HANDLE_WAIT, POLL, window_handle};
 use crate::live::{Command, InUse, in_use_now};
 use crate::on_request::{self, Later, Ready, Requested};
@@ -223,12 +224,7 @@ impl LengthLimit {
     fn take_keyboard(self: &Rc<Self>, started: Instant) {
         let handle = window_handle(self.window.window());
         if handle.is_none() && started.elapsed() < HANDLE_WAIT {
-            let weak = Rc::downgrade(self);
-            slint::Timer::single_shot(POLL, move || {
-                if let Some(limit) = weak.upgrade() {
-                    limit.look_again(started);
-                }
-            });
+            slint::Timer::single_shot(POLL, on(self, move |limit| limit.look_again(started)));
             return;
         }
         self.take_with(handle);
@@ -345,95 +341,40 @@ impl LengthLimit {
 
 /// The callbacks of the window.
 fn wire(limit: &Rc<LengthLimit>) {
-    for bound in [Bound::Most, Bound::Least] {
-        let weak = Rc::downgrade(limit);
-        let pressed = move |text: SharedString, control, alt, _shift, meta| {
-            weak.upgrade().is_some_and(|limit| {
-                limit.press(
-                    bound,
-                    KeyPress {
-                        text: text.as_str(),
-                        control,
-                        alt,
-                        meta,
-                    },
-                )
-            })
-        };
-        match bound {
-            Bound::Most => limit.window.on_most_pressed(pressed),
-            Bound::Least => limit.window.on_least_pressed(pressed),
-        }
-    }
-    let weak = Rc::downgrade(limit);
-    limit.window.on_unit_chosen(move |index| {
-        if let (Some(limit), Ok(index)) = (weak.upgrade(), usize::try_from(index)) {
+    let window = &limit.window;
+    window.on_most_pressed(on_press(limit, |limit, press| {
+        limit.press(Bound::Most, press)
+    }));
+    window.on_least_pressed(on_press(limit, |limit, press| {
+        limit.press(Bound::Least, press)
+    }));
+    window.on_unit_chosen(on_value(limit, |limit, index| {
+        if let Ok(index) = usize::try_from(index) {
             limit.change_unit(|form| form.set_unit(index));
         }
-    });
-    for forward in [false, true] {
-        let weak = Rc::downgrade(limit);
-        let step = move || {
-            if let Some(limit) = weak.upgrade() {
-                limit.change_unit(|form| form.step_unit(forward));
-            }
-        };
-        if forward {
-            limit.window.on_unit_forward(step);
-        } else {
-            limit.window.on_unit_back(step);
-        }
-    }
-    let weak = Rc::downgrade(limit);
-    limit.window.on_next(move || {
-        if let Some(limit) = weak.upgrade() {
-            limit.move_start(LimitForm::next);
-        }
-    });
-    let weak = Rc::downgrade(limit);
-    limit.window.on_previous(move || {
-        if let Some(limit) = weak.upgrade() {
-            limit.move_start(LimitForm::previous);
-        }
-    });
-    let weak = Rc::downgrade(limit);
-    limit.window.on_clicked(move |row| {
-        if let (Some(limit), Ok(row)) = (weak.upgrade(), usize::try_from(row)) {
+    }));
+    window.on_unit_forward(on(limit, |limit| {
+        limit.change_unit(|form| form.step_unit(true));
+    }));
+    window.on_unit_back(on(limit, |limit| {
+        limit.change_unit(|form| form.step_unit(false));
+    }));
+    window.on_next(on(limit, |limit| limit.move_start(LimitForm::next)));
+    window.on_previous(on(limit, |limit| limit.move_start(LimitForm::previous)));
+    window.on_clicked(on_value(limit, |limit, row| {
+        if let Ok(row) = usize::try_from(row) {
             limit.move_start(|form| form.select(row));
         }
-    });
-    let weak = Rc::downgrade(limit);
-    limit.window.on_use(move || {
-        if let Some(limit) = weak.upgrade() {
-            limit.use_values();
-        }
-    });
-    let weak = Rc::downgrade(limit);
-    limit.window.on_cancel(move || {
-        if let Some(limit) = weak.upgrade() {
-            limit.close();
-        }
-    });
-    let weak = Rc::downgrade(limit);
-    limit.window.on_deactivated(move || {
-        if let Some(limit) = weak.upgrade() {
-            limit.left();
-        }
-    });
-    let weak = Rc::downgrade(limit);
-    limit.window.on_activated(move || {
-        if let Some(limit) = weak.upgrade() {
-            forget_held_modifiers(limit.window.window());
-        }
-    });
-    let weak = Rc::downgrade(limit);
-    limit.window.window().on_close_requested(move || {
-        if let Some(limit) = weak.upgrade() {
-            limit.close();
-        }
-        // Hidden already, after the keyboard went back - see `close`.
-        slint::CloseRequestResponse::KeepWindowShown
-    });
+    }));
+    window.on_use(on(limit, |limit| limit.use_values()));
+    window.on_cancel(on(limit, |limit| limit.close()));
+    window.on_deactivated(on(limit, LengthLimit::left));
+    window.on_activated(on(limit, |limit| {
+        forget_held_modifiers(limit.window.window());
+    }));
+    window
+        .window()
+        .on_close_requested(on_frame_close(limit, |limit| limit.close()));
 }
 
 /// Every word that does not change while the window is open.

@@ -51,6 +51,7 @@ use nkb_app::{Ended, ShortcutChange};
 use nkb_core::hotkeys::HotkeyAction;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
+use crate::callbacks::{on, on_frame_close, on_press, on_value};
 use crate::focus::{HANDLE_WAIT, POLL, window_handle};
 use crate::live::{Command, ShortcutsNow, Tell, Told};
 use crate::on_request::{self, Later, Ready, Requested};
@@ -183,55 +184,34 @@ impl Shortcuts {
         shortcuts.keys.watch(shortcuts.window.window());
         // On Linux its frame comes after its first showing (`on_request`).
         #[cfg(target_os = "linux")]
-        on_request::keep_room_beside(shortcuts.window.window(), {
-            let weak = Rc::downgrade(&shortcuts);
-            move |room| {
-                if let Some(shortcuts) = weak.upgrade() {
-                    shortcuts.window.set_room(room);
-                }
-            }
-        });
-        let weak = Rc::downgrade(&shortcuts);
-        shortcuts
-            .window
-            .on_pressed(move |text, _control, _alt, _shift, _meta| {
-                // The flags are ignored on purpose: they go stale after the
-                // window menu swallowed a release, and a chord is read from
-                // the system instead (`D91`).
-                weak.upgrade()
-                    .is_some_and(|shortcuts| shortcuts.press(text.as_str()))
-            });
+        on_request::keep_room_beside(
+            shortcuts.window.window(),
+            on_value(&shortcuts, |shortcuts, room| {
+                shortcuts.window.set_room(room)
+            }),
+        );
+        let window = &shortcuts.window;
+        // Only the text of the press: its modifiers go stale after the window
+        // menu swallowed a release, and a chord is read from the system instead
+        // (`D91`).
+        window.on_pressed(on_press(&shortcuts, |shortcuts, press| {
+            shortcuts.press(press.text)
+        }));
         // A release means nothing here: the chord is read at the press.
-        shortcuts.window.on_released(|_| false);
-        let weak = Rc::downgrade(&shortcuts);
-        shortcuts.window.on_clicked(move |row| {
-            if let Some(shortcuts) = weak.upgrade()
-                && let Ok(row) = usize::try_from(row)
-            {
+        window.on_released(|_| false);
+        window.on_clicked(on_value(&shortcuts, |shortcuts, row| {
+            if let Ok(row) = usize::try_from(row) {
                 let act = shortcuts.with_list(|list| list.click(row));
                 shortcuts.act(act.unwrap_or(Act::Handled));
             }
-        });
-        let weak = Rc::downgrade(&shortcuts);
-        shortcuts.window.on_deactivated(move || {
-            if let Some(shortcuts) = weak.upgrade() {
-                shortcuts.left();
-            }
-        });
-        let weak = Rc::downgrade(&shortcuts);
-        shortcuts.window.on_activated(move || {
-            if let Some(shortcuts) = weak.upgrade() {
-                forget_held_modifiers(shortcuts.window.window());
-            }
-        });
-        let weak = Rc::downgrade(&shortcuts);
-        shortcuts.window.window().on_close_requested(move || {
-            if let Some(shortcuts) = weak.upgrade() {
-                shortcuts.close();
-            }
-            // Hidden already, after the keyboard went back - see `close`.
-            slint::CloseRequestResponse::KeepWindowShown
-        });
+        }));
+        window.on_deactivated(on(&shortcuts, Shortcuts::left));
+        window.on_activated(on(&shortcuts, |shortcuts| {
+            forget_held_modifiers(shortcuts.window.window());
+        }));
+        window
+            .window()
+            .on_close_requested(on_frame_close(&shortcuts, |shortcuts| shortcuts.close()));
         shortcuts
     }
 
@@ -440,14 +420,14 @@ impl Shortcuts {
     fn take_keyboard(self: &Rc<Self>, started: Instant) {
         let handle = window_handle(self.window.window());
         if handle.is_none() && started.elapsed() < HANDLE_WAIT {
-            let weak = Rc::downgrade(self);
-            slint::Timer::single_shot(POLL, move || {
-                if let Some(shortcuts) = weak.upgrade()
-                    && shortcuts.is_open()
-                {
-                    shortcuts.take_keyboard(started);
-                }
-            });
+            slint::Timer::single_shot(
+                POLL,
+                on(self, move |shortcuts| {
+                    if shortcuts.is_open() {
+                        shortcuts.take_keyboard(started);
+                    }
+                }),
+            );
             return;
         }
         self.take_with(handle);

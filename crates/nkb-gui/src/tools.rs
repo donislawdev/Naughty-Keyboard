@@ -40,6 +40,7 @@ use nkb_core::inspect::Item;
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
 use crate::ToolsWindow;
+use crate::callbacks::{on, on_frame_close, on_press, on_value};
 use crate::clipboard::SystemClipboardReader;
 use crate::focus::{HANDLE_WAIT, POLL, window_handle};
 use crate::on_request::{self, Later, Ready, Requested};
@@ -216,14 +217,14 @@ impl Tools {
     fn take_keyboard(self: &Rc<Self>, started: Instant) {
         let handle = window_handle(self.window.window());
         if handle.is_none() && started.elapsed() < HANDLE_WAIT {
-            let weak = Rc::downgrade(self);
-            slint::Timer::single_shot(POLL, move || {
-                if let Some(tools) = weak.upgrade()
-                    && tools.is_open()
-                {
-                    tools.take_keyboard(started);
-                }
-            });
+            slint::Timer::single_shot(
+                POLL,
+                on(self, move |tools| {
+                    if tools.is_open() {
+                        tools.take_keyboard(started);
+                    }
+                }),
+            );
             return;
         }
         if let Err(reason) = self.keyboard.take(handle) {
@@ -508,49 +509,28 @@ impl Tools {
 /// The callbacks of the window.
 fn wire(tools: &Rc<Tools>) {
     let window = &tools.window;
-    let on = |then: fn(&Rc<Tools>)| {
-        let weak = Rc::downgrade(tools);
-        move || {
-            if let Some(tools) = weak.upgrade() {
-                then(&tools);
-            }
-        }
-    };
-    let press = |into: BoxId| {
-        let weak = Rc::downgrade(tools);
-        move |text: SharedString, control: bool, alt: bool, _shift: bool, meta: bool| {
-            let press = KeyPress {
-                text: text.as_str(),
-                control,
-                alt,
-                meta,
-            };
-            weak.upgrade()
-                .is_some_and(|tools| tools.pressed(into, press))
-        }
-    };
+    let press = |into| on_press(tools, move |tools, press| tools.pressed(into, press));
+    let paste = |into| on(tools, move |tools| tools.paste(into));
+    let clear = |into| on(tools, move |tools| tools.clear(into));
     window.on_inspect_pressed(press(BoxId::Inspect));
     window.on_first_pressed(press(BoxId::First));
     window.on_second_pressed(press(BoxId::Second));
-    window.on_inspect_paste(on(|tools| tools.paste(BoxId::Inspect)));
-    window.on_first_paste(on(|tools| tools.paste(BoxId::First)));
-    window.on_second_paste(on(|tools| tools.paste(BoxId::Second)));
-    window.on_inspect_clear(on(|tools| tools.clear(BoxId::Inspect)));
-    window.on_first_clear(on(|tools| tools.clear(BoxId::First)));
-    window.on_second_clear(on(|tools| tools.clear(BoxId::Second)));
-    window.on_deactivated(on(|tools| tools.away.set(true)));
-    window.on_activated(on(|tools| {
+    window.on_inspect_paste(paste(BoxId::Inspect));
+    window.on_first_paste(paste(BoxId::First));
+    window.on_second_paste(paste(BoxId::Second));
+    window.on_inspect_clear(clear(BoxId::Inspect));
+    window.on_first_clear(clear(BoxId::First));
+    window.on_second_clear(clear(BoxId::Second));
+    window.on_deactivated(on(tools, |tools| tools.away.set(true)));
+    window.on_activated(on(tools, |tools| {
         tools.away.set(false);
         forget_held_modifiers(tools.window.window());
     }));
-    let weak = Rc::downgrade(tools);
-    window.on_chosen(move |index| {
-        if let Some(tools) = weak.upgrade()
-            && let Some(tool) = usize::try_from(index).ok().and_then(Tool::at)
-        {
+    window.on_chosen(on_value(tools, |tools, index| {
+        if let Some(tool) = usize::try_from(index).ok().and_then(Tool::at) {
             tools.choose(tool);
         }
-    });
+    }));
     for tool in Tool::ALL {
         let weak = Rc::downgrade(tools);
         let viewed = move |top: f32, fit: f32| {
@@ -563,14 +543,9 @@ fn wire(tools: &Rc<Tools>) {
             Tool::Compare => window.on_compare_viewed(viewed),
         }
     }
-    let weak = Rc::downgrade(tools);
-    window.window().on_close_requested(move || {
-        if let Some(tools) = weak.upgrade() {
-            tools.close();
-        }
-        // Hidden already, after the keyboard went back - see `close`.
-        slint::CloseRequestResponse::KeepWindowShown
-    });
+    window
+        .window()
+        .on_close_requested(on_frame_close(tools, |tools| tools.close()));
 }
 
 impl on_request::InTheWay for Tools {

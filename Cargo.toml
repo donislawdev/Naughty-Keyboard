@@ -250,7 +250,7 @@ panic = "deny"
 # local `cargo clippy` must still run to the end in the middle of an edit.
 #
 # nkb-gui and nkb-sys repeat this table rather than inherit it, and
-# crates/nkb-cli/tests/shape.rs checks that both copies still carry these four.
+# crates/nkb-adapters/tests/shape.rs checks that both copies still carry these four.
 too_many_lines = "warn"
 cognitive_complexity = "warn"
 excessive_nesting = "warn"

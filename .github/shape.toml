@@ -2,8 +2,15 @@
 # number here may only come down, and each must BE today's measurement.
 #
 # Read by .github/scripts/shape_gate.py (the clippy tables) and by
-# crates/nkb-cli/tests/shape.rs (the file tables). Why each number exists and
-# what checks it is written there.
+# crates/nkb-adapters/tests/shape.rs (the file tables). Why each number exists
+# and what checks it is written there.
+#
+# A ceiling is the size of its holder, the largest function or file. When the
+# holder shrinks, its ceiling comes down in the same change. That moves the band
+# below it too, and a file or function that did not grow may join the count of
+# those near. Accepting a higher count, like raising a ceiling, is the owner's
+# choice. The usual answer is to divide one of them. How a number came to be
+# what it is stands in the commits that changed it, not here.
 
 [clippy]
 # Near a ceiling, for length and complexity: at or above this fraction of it.
@@ -11,167 +18,48 @@
 band = 0.7
 
 # The code the two programs are made of: libraries and binaries, without tests
-# and examples. Measured 2026-10-08 on Windows with clippy 0.1.99. Complexity
-# 23 since 2026-10-11, when the reading of the remembered places left the
-# settings file's settings_of, its holder. Length 153 since 2026-11-28, when
-# what the palette says once the thread behind the shortcuts ends left the
-# palette worker's drive, still the longest, for a function of its own.
+# and examples. The longest function is settings_message in
+# nkb-adapters/src/i18n.rs, one sentence for each thing the settings file can
+# say. The most branching one is settings_of in nkb-adapters/src/settings_file.rs.
 [clippy.product]
-too-many-lines-threshold = 153
+too-many-lines-threshold = 147
 cognitive-complexity-threshold = 23
 excessive-nesting-threshold = 6
 too-many-arguments-threshold = 7
 
-# How many stand near each ceiling, per scope. Two at seven arguments since
-# 2026-10-15, when a send started taking the chosen value as one argument.
-# Eight near the length since the same day: the ceiling came down to 158 and
-# the band with it, onto settings_of, which did not grow. Nine since 2026-10-24,
-# when the sentence for a field this build cannot clear took pattern_message
-# from 108 lines to 111, the edge of the band. The count is the owner's to
-# accept, as it was for toml_pack.rs. Eight since 2026-10-27, when the
-# sentences of a value that did not go into the field left classify for a
-# function of their own. Nine since 2026-11-09: the ceiling came down to 155
-# and the band with it, onto the emit command of nkb, which did not grow - the
-# owner's choice. Eight since 2026-11-10, when the sentence nkb emit, show and
-# send say about a pack with errors became one function in browse_report.rs and
-# emit left the band. Seven since 2026-11-11, when what nkb send says about a
-# number with no value became a function of its own and report_send left it.
-# Eight since 2026-11-28: the ceiling came down to 153 and the band with it,
-# onto report_send, which did not grow - the owner's choice. Two at seven
-# arguments since 2026-12-09, when the functions of the extension's module
-# that read all three texts it keeps started taking them as one array - the
-# owner's choice over a band of six, once the copy of a pack folder became
-# the third text.
+# How many stand near each ceiling, per scope.
 [clippy.near.product]
 too-many-lines-threshold = 8
 cognitive-complexity-threshold = 1
 excessive-nesting-threshold = 1
-too-many-arguments-threshold = 2
+too-many-arguments-threshold = 1
 
 [clippy.near.all]
 too-many-lines-threshold = 3
 cognitive-complexity-threshold = 2
 excessive-nesting-threshold = 1
-too-many-arguments-threshold = 2
+too-many-arguments-threshold = 1
 
 # The size of a file, in lines that hold code: a comment or a blank line is
 # free, a line inside a string is code. Clippy has no lint for it, so
-# crates/nkb-adapters/tests/shape.rs measures it. Measured 2026-10-08.
+# crates/nkb-adapters/tests/shape.rs measures it.
 [files]
 band = 0.7
 
-# A Rust file under src, up to its test module: what the programs are made of.
-# nkb-adapters/src/toml_pack.rs, and nkb-cli/src/main.rs until 2026-11-11.
-# Until 2026-10-10 nkb-adapters/src/i18n.rs at 1440 and
-# nkb-gui/src/live.rs at 1196, which then moved the windows' words and the
-# palette's view into modules of their own rather than raise this. 1121 since
-# 2026-10-13, when what nkb send says about the clearing went to clearing.rs.
-# 1119 since 2026-10-14, when what nkb new-pack says about the format fit on
-# one line. 1015 since 2026-10-19, when what nkb send says about a refusal went
-# to refusals.rs to make room for the macOS permission. 1009 since 2026-10-20,
-# when the notes under a send went to sent_notes.rs with the one about the
-# system's text substitutions. 983 since 2026-10-23, when the line before a
-# send, where the value is about to go, went to target_line.rs with the sentence
-# for a session that cannot name the window. 969 since 2026-10-25, when what
-# nkb send says on its way went to on_the_way.rs with the line for a clearing
-# that waits for the person to allow the keys. 937 since 2026-10-27, when what
-# nkb lint and nkb fmt say about the file they were named went to pack_file.rs
-# with the refusal of a name that does not end in .toml. 932 since the same
-# day, when what nkb send says of a value cut short went to refusals.rs with
-# the sentence for keys still on their way. 802 since 2026-11-09, when the help
-# of nkb and its commands went to help.rs to make room for --team-folder. 793
-# since 2026-11-10, when the sentence nkb show, send and emit say about a pack
-# with errors went to browse_report.rs, one sentence for the three of them.
-# 786 the same day, when the four counts under a sent value went to
-# sent_notes.rs to make room for nkb boundary. 730 since 2026-11-11, when nkb
-# send went to send.rs to take a length limit, and the record went to the pack
-# file adapter, toml_pack.rs.
-# near = 4 since 2026-10-19: the ceiling came down by 104, and the band with it,
-# so three files that did not grow joined it (advance_sequence.rs, toml_pack.rs
-# and picker.rs). The count is the owner's to accept, as it was for toml_pack.rs.
-# 5 since 2026-10-25, the owner's choice: the ceiling came down to 969 and
-# nkb-adapters/src/i18n.rs, which did not grow, joined at 688. 6 since
-# 2026-10-27, the owner's choice: the ceiling came down to 937 and
-# nkb-gui/src/live.rs, which did not grow, joined at 663. 5 since 2026-10-27,
-# when what a delivery outcome means went from advance_sequence.rs to
-# advance_sequence/classify.rs. 10 since 2026-11-09, the owner's choice: the
-# ceiling came down by 130 to 802 and the band with it, so five files that did
-# not grow joined it (settings_file.rs, live/view.rs, linux/send.rs,
-# nkb-sys/src/lib.rs and advance_sequence.rs). 11 since 2026-11-10, the
-# owner's choice: the ceiling came down to 793 and nkb-adapters/src/i18n/
-# windows.rs, which did not grow, joined at 557. 13 since 2026-11-11, the
-# owner's choice: the ceiling came down to 730 and the band with it, so
-# nkb-app/src/ports.rs and nkb-gui/src/pack_folders.rs, which did not grow, and
-# nkb-app/src/test_support.rs joined it.
+# A Rust file under src, up to its test module: what the programs are made of. A
+# file that holds nothing but tests is none of it. The largest is
+# nkb-adapters/src/toml_pack.rs.
 [files.rust-product]
 ceiling = 730
-near = 13
+near = 11
 
-# A whole Rust file, its tests included. nkb-gui/src/live.rs, then
-# nkb-adapters/src/i18n.rs at 2101. 2199 since 2026-10-27, when what a delivery
-# outcome means left nkb-app/src/advance_sequence.rs for a module of its own to
-# make room for the sentence of a display another send is typing on, and
-# live.rs is the largest again. 2177 since 2026-11-09, when opening a pack went
-# from live.rs to live/folders.rs with the pack folders. 2168 the same day, when
-# what the worker remembers went to live/memory.rs and the command that sets the
-# team folder came in. 2160 on 2026-11-10, when a sample value of the tests went
-# to live/samples.rs to make room for the limit a value was made for. 2133 the
-# same day, when the step to another pack and what the value window is told went
-# to live/made.rs with the values made for a limit, the words of what the
-# environment would not allow left i18n.rs for i18n/environment.rs, and what a
-# query is matched in left nkb-gui/src/picker.rs for picker/haystack.rs. 2131
-# on 2026-11-16, when the test of the hint bar's words went from live.rs to
-# live/view.rs beside the words, and nkb-adapters/src/i18n.rs is the largest.
-# 2120 on 2026-11-17, when the test of what the settings file says about a
-# shortcut that takes a key or a character went from i18n.rs to i18n/typing.rs
-# beside the sentences. 2113 on 2026-11-30, when how a value reached the field
-# went from nkb-app/src/advance_sequence.rs to advance_sequence/classify.rs beside
-# the sentences it goes with, and nkb-gui/src/live.rs is the largest. 2112 on
-# 2026-12-03, when a type only its tests read left the imports of live.rs for
-# its test module, as the preview line went to the words of the palette. 2111
-# on 2026-12-07, when the value window's picker went from nkb-gui to
-# nkb-adapters for the browser extension, and live.rs no longer hands it the
-# preview line.
+# A whole Rust file, its tests included. The largest is
+# nkb-app/src/advance_sequence.rs.
 [files.rust-whole]
-ceiling = 2111
-# 5 since 2026-10-10, the owner's choice twice that day: the ceiling came down
-# from 2907 to 2481, 2408, 2407 and 2363 as live.rs moved code into modules, the
-# band came down with it, and it reached advance_sequence.rs, settings_file.rs
-# and nkb-cli's main.rs, none of which had grown. 2351 on 2026-10-11, when the
-# compact switch went to live/folds.rs with the fold of the shortcut list. 6
-# since 2026-10-14, the owner's choice: the shortcuts the palette holds went to
-# live/hold.rs with their tests, the ceiling came down to 2268, and the band
-# reached toml_pack.rs at 1643. 2235 on 2026-10-14, when the words naming the
-# shortcuts went to live/view.rs beside the band that shows them. 2233 on
-# 2026-10-15, when a test of live.rs named its value by the helper the module
-# already had. Below 2195 it would reach keep_settings.rs at 1536. 5 since
-# 2026-10-23, when nkb-cli's main.rs gave the line before a send and its tests
-# to target_line.rs and fell out of the band at 1679. 2204 since 2026-10-25,
-# when the test of the palette's labels moved from nkb-adapters/src/i18n.rs,
-# which a new label had taken to the ceiling, to the file that defines the
-# labels, and the tests of the sentence for a clearing that waits for the
-# person went to live/view.rs beside it, and live.rs is the largest again. 6 since
-# the same day, the owner's choice: nkb-app/src/keep_settings.rs, which did not
-# grow, joined the band at 1561. 7 since 2026-11-17, the owner's choice: the
-# ceiling came down to 2120 and nkb-core/src/sequence.rs, which did not grow,
-# joined the band at 1486. 2116 since 2026-11-25, when the test of the pack
-# window's labels moved from nkb-adapters/src/i18n.rs, which a new label had
-# taken past the ceiling, to the file that defines the labels, and
-# nkb-app/src/advance_sequence.rs is the largest.
+ceiling = 2086
 near = 7
 
-# A Slint file, the gallery excepted. ui/screens/palette.slint since the fold
-# of its shortcut list (2026-10-11), then ui/components/list.slint at 260 once
-# the fold's heading went to a file of its own. The About window's facts went
-# to a file of their own rather than take ui/components/chrome.slint into the
-# band. 306 since the header's links became one list (2026-10-14), and 283
-# since the palette's status line went to a file of its own to make room for
-# the header's own frame (2026-10-23), and 272 since the twelve lines of the
-# value sent last became one struct, passed from Rust to the band in one
-# property, to make room for the scroll part of a short screen (2026-11-17),
-# and 271 since each arrow's number and what a click on it does became one
-# struct, passed to the band in one property, to make room for the word that
-# says what the counter counts (2026-12-15). The palette is still the largest.
+# A Slint file, the gallery excepted. The largest is ui/screens/palette.slint.
 [files.slint]
 ceiling = 271
 near = 2

@@ -147,7 +147,7 @@ fn come_back(palette: &Palette, standing: &Standing) {
 mod tests {
     use super::*;
     use crate::focus::standing_line;
-    use crate::live::tests::{a_palette, quiet};
+    use crate::live::test_kit::{a_palette, quiet};
     use slint::Model;
 
     #[test]
