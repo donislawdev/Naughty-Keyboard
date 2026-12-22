@@ -60,6 +60,7 @@ mod test_files;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
+use test_files::test_module;
 use toml_edit::{DocumentMut, Item};
 
 /// The four lints, as the manifests name them.
@@ -605,27 +606,6 @@ fn code_lines(text: &str, syntax: Syntax) -> BTreeSet<usize> {
     lines
 }
 
-/// Where the test module of a source file begins: the index of the
-/// `#[cfg(test)]` line above an inline `mod ... {`, and of the `mod` line.
-fn test_module(lines: &[&str]) -> Option<(usize, usize)> {
-    lines.iter().enumerate().find_map(|(at, line)| {
-        if *line != "#[cfg(test)]" {
-            return None;
-        }
-        // Past the attributes that may stand between the two, one line or many.
-        let next = lines[at + 1..].iter().position(|l| {
-            !(l.is_empty() || l.starts_with('#') || l.starts_with(')') || l.starts_with(' '))
-        })?;
-        let module = at + 1 + next;
-        let opens = lines[module];
-        let is_module = ["mod ", "pub mod ", "pub(crate) mod "]
-            .iter()
-            .any(|p| opens.starts_with(p))
-            && opens.ends_with('{');
-        is_module.then_some((at, module))
-    })
-}
-
 /// Whether anything but blank lines follows the test module of a source file,
 /// or `None` when it has none. A module whose end cannot be found counts as
 /// followed by code, because then the cut cannot be trusted either.
@@ -949,22 +929,6 @@ fn a_quote_is_a_character_or_a_lifetime_and_never_opens_a_string() {
 fn slint_comments_are_free_and_its_strings_are_code() {
     let text = "// a comment\nText {\n    /* a block */\n    text: \"// shown\";\n}\n";
     assert_eq!(code_lines(text, Syntax::Slint).len(), 3);
-}
-
-#[test]
-fn the_test_module_is_found_after_its_attributes_and_not_at_a_declaration() {
-    let inline = [
-        "fn f() {}",
-        "#[cfg(test)]",
-        "#[allow(",
-        "    clippy::panic,",
-        ")]",
-        "mod tests {",
-        "}",
-    ];
-    assert_eq!(test_module(&inline), Some((1, 5)));
-    let declared = ["#[cfg(test)]", "pub(crate) mod test_support;", "fn f() {}"];
-    assert_eq!(test_module(&declared), None);
 }
 
 // ---- the judging, on made-up input ----------------------------------------------

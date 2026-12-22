@@ -50,6 +50,7 @@ use repo_text::{
 };
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
+use test_files::shipped_part;
 
 // ---------------------------------------------------------------------------
 // The files
@@ -883,34 +884,6 @@ fn the_vocabulary_says_where_it_came_from() {
 // The shipped part of a source file
 // ---------------------------------------------------------------------------
 
-/// Everything before the `#[cfg(test)]` that opens the test module, whatever
-/// attributes stand between the two. This workspace keeps a file's tests at
-/// its end, so what comes before is what ships.
-///
-/// Only a module written out in the file opens the tests. A test-only module
-/// kept in a file of its own (`mod samples;`) may stand among the shipped
-/// modules at the top, and cutting there would hide the rest of the file from
-/// every scan that reads this part. `nkb-cli/tests/closed_output.rs` keeps
-/// the same rule.
-fn shipped_part(text: &str) -> &str {
-    // Inclusive of the line break, so the offsets hold for `\r\n` as well.
-    let lines: Vec<&str> = text.split_inclusive('\n').collect();
-    let mut offset = 0;
-    for (index, line) in lines.iter().enumerate() {
-        if line.trim_end() == "#[cfg(test)]" {
-            let opens = lines[index + 1..]
-                .iter()
-                .find(|l| l.starts_with(|c: char| c.is_ascii_alphabetic()))
-                .is_some_and(|l| l.starts_with("mod ") && !l.trim_end().ends_with(';'));
-            if opens {
-                return &text[..offset];
-            }
-        }
-        offset += line.len();
-    }
-    text
-}
-
 /// Every `.rs` file under `dir`.
 fn rust_files(dir: &Path, into: &mut Vec<PathBuf>) {
     let Ok(entries) = std::fs::read_dir(dir) else {
@@ -999,19 +972,6 @@ fn the_discard_scan_finds_each_shape_and_leaves_comments_alone() {
     assert_eq!(discards_in("    _ = check();"), ["_ = "]);
     assert!(discards_in("    // let _ = in a comment").is_empty());
     assert!(discards_in("    let value = parse(text)?;").is_empty());
-    let source = "fn a() {\n    let _ = b();\n}\n\n#[cfg(test)]\n#[allow(\n    clippy::panic,\n)]\nmod tests {\n    fn c() { let _ = d(); }\n}\n";
-    let shipped: Vec<&str> = shipped_part(source).lines().collect();
-    assert_eq!(shipped.len(), 4, "the test module was read as shipped code");
-    // A test-only module in a file of its own, declared among the shipped
-    // ones, does not end the shipped part.
-    let source =
-        "#[cfg(test)]\nmod fake;\nmod real;\n\npub fn a() {}\n\n#[cfg(test)]\nmod tests;\n";
-    let shipped: Vec<&str> = shipped_part(source).lines().collect();
-    assert_eq!(
-        shipped.len(),
-        8,
-        "a declared test module hid the code after it"
-    );
 }
 
 // ---------------------------------------------------------------------------

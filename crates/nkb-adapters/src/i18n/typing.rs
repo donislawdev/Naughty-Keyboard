@@ -6,12 +6,13 @@
 //! and the tester is told what it takes from every application (`D189`).
 //!
 //! The sentence of the shortcuts window for the same risks is a
-//! `ShortcutsLabel` (`windows.rs`), which says the same of a chord being
+//! `ShortcutsLabel` (`shortcuts.rs`), which says the same of a chord being
 //! recorded.
 
 use nkb_core::ChordRisk;
 use nkb_core::hotkeys::Convention;
 
+use super::foreign::shown_character;
 use crate::shortcuts::CONVENTION;
 
 /// The sentence the palette says at start about a shortcut of the settings file
@@ -41,6 +42,17 @@ pub(super) const fn command_modifiers() -> &'static str {
         Convention::Windows => "Ctrl, Alt or Win",
         Convention::Linux => "Ctrl, Alt or Super",
         Convention::MacOs => "Control, Option or Command",
+    }
+}
+
+/// What fills `{character}` in those sentences: the character a layout types
+/// with the shortcut, and nothing where the risk is another one.
+pub(super) fn character_taken(risk: ChordRisk) -> String {
+    match risk {
+        ChordRisk::NoCommandModifier => String::new(),
+        ChordRisk::TypesCharacter(character) | ChordRisk::OptionTypesCharacter(character) => {
+            shown_character(character)
+        }
     }
 }
 

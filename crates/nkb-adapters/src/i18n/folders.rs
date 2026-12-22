@@ -17,10 +17,10 @@ use std::path::Path;
 
 use nkb_app::TeamFolderSaved;
 use nkb_app::ports::{CatalogueSource, SaveError, SourceSkipped};
-use nkb_core::text::escaped_prose;
 use nkb_sys::folders::{PickError, ShowError};
 
 use super::fill::fill;
+use super::foreign::shown_path;
 use crate::catalogue::FolderHolds;
 use crate::pack_folder::{FOLDER_FILES_LIMIT, FOLDER_WAIT};
 use crate::team_folder::TeamFolderRefusal;
@@ -200,13 +200,6 @@ fn counted(state: FolderState, count: usize) -> String {
     )
 }
 
-/// A path for the window: lossy where the system's name is not Unicode, and
-/// escaped as somebody else's text.
-#[must_use]
-pub fn shown_folder(path: &Path) -> String {
-    escaped_prose(&path.to_string_lossy())
-}
-
 /// What came of something the tester did in the window.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum FolderNews {
@@ -296,7 +289,7 @@ pub fn team_folder_kept(stopped: bool, saved: &TeamFolderSaved, file: Option<&Pa
             FolderNews::NotSavedAtStart
         }
     };
-    let file = file.map(shown_folder).unwrap_or_default();
+    let file = file.map(shown_path).unwrap_or_default();
     let reason = fill(pattern_folder_news(reason), &[("file", &file)]);
     fill(pattern_folder_news(lead), &[("reason", &reason)])
 }
@@ -310,10 +303,7 @@ pub fn team_folder_refused(why: TeamFolderRefusal, chosen: &Path) -> String {
         TeamFolderRefusal::NotAFolder => FolderNews::RefusedNotAFolder,
         TeamFolderRefusal::OwnFolder => FolderNews::RefusedOwnFolder,
     };
-    fill(
-        pattern_folder_news(news),
-        &[("path", &shown_folder(chosen))],
-    )
+    fill(pattern_folder_news(news), &[("path", &shown_path(chosen))])
 }
 
 /// Why the system's folder window gave no folder - and, where the desktop has
@@ -323,7 +313,7 @@ pub fn folder_window_failed(error: &PickError, file: Option<&Path>) -> String {
     match (error, file) {
         (PickError::NoWindow, Some(file)) => fill(
             pattern_folder_news(FolderNews::NoPicker),
-            &[("file", &shown_folder(file))],
+            &[("file", &shown_path(file))],
         ),
         (PickError::NoWindow, None) => pattern_folder_news(FolderNews::NoPickerNoFile).to_owned(),
         (PickError::Failed(why), _) => fill(
@@ -337,7 +327,7 @@ pub fn folder_window_failed(error: &PickError, file: Option<&Path>) -> String {
 /// the tester can go there another way.
 #[must_use]
 pub fn file_manager_failed(error: &ShowError, folder: &Path) -> String {
-    let path = shown_folder(folder);
+    let path = shown_path(folder);
     match error {
         ShowError::NotAFolder => fill(
             pattern_folder_news(FolderNews::FolderGone),
@@ -361,7 +351,7 @@ pub fn own_folder_not_made(error: &std::io::Error, folder: &Path) -> String {
         pattern_folder_news(FolderNews::OwnNotMade),
         &[
             ("reason", &error.to_string()),
-            ("path", &shown_folder(folder)),
+            ("path", &shown_path(folder)),
         ],
     )
 }

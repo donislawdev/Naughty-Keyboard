@@ -533,7 +533,7 @@ fn team_place(
     let holds = holds.unwrap_or(FolderHolds::Skipped(nkb_app::SourceSkipped::NotSet));
     let path = folders.team().map_or_else(
         |_| i18n::folders_label(FoldersLabel::NoTeamFolder).to_owned(),
-        i18n::shown_folder,
+        i18n::shown_path,
     );
     let (state, fault) = if dragging {
         (
@@ -598,7 +598,7 @@ fn own_place(folders: &PackFolders, holds: Option<FolderHolds>) -> FolderPlace {
                 FoldersLabel::Open
             };
             (
-                i18n::shown_folder(own),
+                i18n::shown_path(own),
                 vec![action(word, FoldersLabel::OpenOwnAction, true, false)],
             )
         }

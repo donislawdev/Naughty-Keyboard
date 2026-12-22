@@ -8,7 +8,7 @@
 
 use super::page_text;
 use crate::i18n::fill;
-use crate::i18n::windows::{PacksLabel, pattern_packs_label};
+use crate::i18n::packs::{PacksLabel, pattern_packs_label};
 
 /// The fixed words of the window.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

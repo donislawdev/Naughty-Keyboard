@@ -276,8 +276,8 @@ pub(super) mod tests {
     use crate::shortcuts::default_bindings;
 
     /// Every refusal of the desktop once, for the tests that hold a sentence of its own for
-    /// each: here, and in the table of every sentence the palette can say (`i18n.rs`).
-    pub(in crate::i18n) const EVERY_REFUSAL: [DesktopRefusal; 6] = [
+    /// each and for the rules that hold for all of them.
+    const EVERY_REFUSAL: [DesktopRefusal; 6] = [
         DesktopRefusal::NeedsEntry,
         DesktopRefusal::NoPortal,
         DesktopRefusal::Closed,
@@ -285,6 +285,109 @@ pub(super) mod tests {
         DesktopRefusal::Ended { code: 2 },
         DesktopRefusal::NothingGiven,
     ];
+
+    /// Every sentence of this file, for the rules that hold for all of them.
+    pub(in crate::i18n) fn every_sentence() -> Vec<String> {
+        let mut all: Vec<String> = [
+            ShortcutRegistration::Taken,
+            ShortcutRegistration::Failed { code: 1409 },
+            ShortcutRegistration::NotGiven,
+        ]
+        .iter()
+        .map(|outcome| {
+            registration(
+                outcome,
+                HotkeyAction::NextValue,
+                default_bindings().chord(HotkeyAction::NextValue),
+            )
+            .expect("all of these outcomes have a sentence")
+        })
+        .collect();
+        all.extend(registrations(&registered_as(|_| {
+            ShortcutRegistration::Taken
+        })));
+        all.push(shortcuts_unavailable(&ShortcutsUnavailable::Unsupported {
+            system: "macOS".to_owned(),
+        }));
+        all.push(shortcuts_unavailable(&ShortcutsUnavailable::CouldNotStart));
+        all.extend(
+            EVERY_REFUSAL
+                .map(|refusal| shortcuts_unavailable(&ShortcutsUnavailable::Desktop(refusal))),
+        );
+        all.extend(
+            [
+                EntryNews::Made(String::from("/home/a/applications/x.desktop")),
+                EntryNews::AlreadyThere,
+                EntryNews::TakenAway,
+                EntryNews::NotThere,
+                EntryNews::NotOurs,
+                EntryNews::Refused(EntryRefusal::NoPlace),
+                EntryNews::Refused(EntryRefusal::NoProgram),
+                EntryNews::Refused(EntryRefusal::Io),
+            ]
+            .iter()
+            .map(entry_news),
+        );
+        all.push(label(PaletteLabel::EntryInPlace).to_owned());
+        all.push(ended(Ended::ShortcutsGone).expect("the listener going away is said"));
+        all
+    }
+
+    /// Every action with its default chord and the outcome `of` gives it, as
+    /// the palette keeps a registration.
+    fn registered_as(
+        of: impl Fn(HotkeyAction) -> ShortcutRegistration,
+    ) -> Vec<(HotkeyAction, HotkeyChord, ShortcutRegistration)> {
+        HotkeyAction::ALL
+            .iter()
+            .map(|action| (*action, default_bindings().chord(*action), of(*action)))
+            .collect()
+    }
+
+    /// `OBS-176`: every shortcut taken is one sentence naming the likely
+    /// holder and the link, never one for each. Some taken, or one refused
+    /// for another reason, keeps a sentence each, and a set that took or an
+    /// empty one says nothing.
+    #[test]
+    fn every_shortcut_taken_is_one_sentence_and_anything_less_is_one_each() {
+        let all = registrations(&registered_as(|_| ShortcutRegistration::Taken));
+        assert_eq!(all.len(), 1, "{all:?}");
+        assert!(
+            all[0].starts_with("Every shortcut is already taken"),
+            "{all:?}"
+        );
+        assert!(
+            all[0].contains("another Naughty Keyboard palette"),
+            "{all:?}"
+        );
+        assert!(all[0].ends_with("under \"Change shortcuts\"."), "{all:?}");
+
+        for odd in [
+            ShortcutRegistration::Registered,
+            ShortcutRegistration::Failed { code: 1409 },
+        ] {
+            let one_each = registrations(&registered_as(|action| {
+                if action == HotkeyAction::PreviousValue {
+                    odd
+                } else {
+                    ShortcutRegistration::Taken
+                }
+            }));
+            let said = usize::from(odd != ShortcutRegistration::Registered);
+            assert_eq!(
+                one_each.len(),
+                HotkeyAction::ALL.len() - 1 + said,
+                "{odd:?}"
+            );
+            assert!(
+                one_each.iter().all(|line| !line.starts_with("Every")),
+                "{one_each:?}"
+            );
+        }
+
+        assert!(registrations(&registered_as(|_| ShortcutRegistration::Registered)).is_empty());
+        assert!(registrations(&[]).is_empty());
+    }
 
     /// A shortcut the desktop did not give is said once for its action, and the
     /// sentence names no chord: the chord asked for is not one anybody holds.

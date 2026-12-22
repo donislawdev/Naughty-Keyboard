@@ -1,7 +1,6 @@
 //! What the environment would not let the tool do (`ux-spec.md` 6 B): the
 //! keyboard a window could not take or hand back, a palette that could not go
-//! where it should stand. Out of `i18n.rs`, which stands at the ceiling of
-//! `D113` - moved word for word.
+//! where it should stand.
 
 use super::fill::fill;
 
@@ -147,5 +146,33 @@ fn pattern_own_window(why: OwnWindow) -> &'static str {
         OwnWindow::DidNotClose => {
             "A Naughty Keyboard window has the keyboard and did not close in time, so nothing was sent. Close it and press the shortcut again."
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_palette_out_of_sight_in_full_screen_says_why_and_that_the_shortcuts_work() {
+        // `OBS-193`: the shortcut works and the value arrives, so the sentence says
+        // what is wrong and what is not.
+        let line = environment(
+            Environment::NotOverFullScreen,
+            "the program has no window yet",
+        );
+        assert!(line.contains("the program has no window yet"), "{line}");
+        assert!(line.contains("full screen"), "{line}");
+        assert!(line.contains("shortcuts still work"), "{line}");
+    }
+
+    #[test]
+    fn a_palette_that_stayed_behind_says_why_and_how_to_bring_it_back() {
+        let line = environment(
+            Environment::NotBackOnTop,
+            "the window manager did not put the palette back on top",
+        );
+        assert!(line.contains("did not put the palette back"), "{line}");
+        assert!(line.contains("Restart"), "{line}");
     }
 }

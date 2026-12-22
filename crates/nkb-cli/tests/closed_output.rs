@@ -52,8 +52,12 @@
 // A failed expectation in a test is a failed test.
 #![allow(clippy::panic, clippy::expect_used)]
 
+#[path = "../../nkb-core/tests/test_files/mod.rs"]
+mod test_files;
+
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use test_files::shipped_part;
 
 const NKB: &str = env!("CARGO_BIN_EXE_nkb");
 
@@ -308,31 +312,6 @@ fn macro_uses<'a>(code: &str, names: &[&'a str]) -> Vec<&'a str> {
 /// it governs.
 fn code_only(line: &str) -> &str {
     line.find("//").map_or(line, |cut| &line[..cut])
-}
-
-/// The part of a source file that ships: everything before a `#[cfg(test)]`
-/// that opens the test module, whatever attributes stand between the two.
-/// Only a module written out in the file opens the tests - a test-only module
-/// in a file of its own (`mod samples;`) may stand among the shipped modules,
-/// and the rest of the file still ships. `nkb-core/tests/hygiene.rs` keeps the
-/// same rule.
-fn shipped_part(text: &str) -> &str {
-    // Inclusive of the line break, so the offsets hold for `\r\n` as well.
-    let lines: Vec<&str> = text.split_inclusive('\n').collect();
-    let mut offset = 0;
-    for (index, line) in lines.iter().enumerate() {
-        if line.trim_end() == "#[cfg(test)]" {
-            let opens = lines[index + 1..]
-                .iter()
-                .find(|l| l.starts_with(|c: char| c.is_ascii_alphabetic()))
-                .is_some_and(|l| l.starts_with("mod ") && !l.trim_end().ends_with(';'));
-            if opens {
-                return &text[..offset];
-            }
-        }
-        offset += line.len();
-    }
-    text
 }
 
 fn rust_files(dir: &Path, into: &mut Vec<PathBuf>) {
