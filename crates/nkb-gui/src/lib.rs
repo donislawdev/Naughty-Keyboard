@@ -119,6 +119,14 @@ pub mod header_links;
 // directions are tested without a screen.
 pub mod place;
 
+// The palette's place when none is remembered: the top right corner, off the
+// field the tester came to test (`UX-GUI-102`).
+mod corner;
+
+// The palette minimized, and what brings it back without the keyboard
+// (`UX-GUI-101`).
+pub mod minimized;
+
 // The frame the palette draws for itself where the system gives its window none
 // (Linux on Wayland, `D145` point 38): moving it by the header and closing it.
 // The arithmetic of a move needs no window, so it is tested without a screen.

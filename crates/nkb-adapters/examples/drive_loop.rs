@@ -146,11 +146,7 @@ fn describe(outcome: &Outcome) -> String {
     }
     for message in &outcome.messages {
         line.push(' ');
-        line.push_str(&i18n::message(
-            message,
-            PACK,
-            &nkb_adapters::default_bindings(),
-        ));
+        line.push_str(&i18n::message(message, &nkb_adapters::default_bindings()));
     }
     line
 }

@@ -82,9 +82,9 @@ impl AdvanceSequence {
                 });
             }
         };
+        // The value sent last stays: it went out, and its report block is still
+        // the one to paste into a ticket (`UX-GUI-106`).
         let total = loaded.pack.values.len();
-        // A new pack makes the old index point at somebody else's value.
-        self.last = None;
         self.loaded = Some(Loaded {
             pack: loaded.pack,
             warnings: loaded.warnings,
@@ -239,7 +239,7 @@ mod tests {
         assert_eq!(
             report.messages,
             vec![Message::ReportCopied {
-                reference: String::from("sample/one")
+                name: "Value one".to_owned()
             }],
             "the last value is still the one the report is about"
         );

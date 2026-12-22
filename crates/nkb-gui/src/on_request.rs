@@ -193,7 +193,7 @@ pub(crate) fn keep_room_beside(window: &slint::Window, tell: impl Fn(f32) + 'sta
 
 /// A window's size with its frame, in physical pixels - its inner size where
 /// winit does not back it or cannot say (`room::content_and_frame`).
-fn outer_size(window: &slint::Window) -> (u32, u32) {
+pub(crate) fn outer_size(window: &slint::Window) -> (u32, u32) {
     crate::room::content_and_frame(window).map_or_else(
         || (window.size().width, window.size().height),
         |(content, frame)| {

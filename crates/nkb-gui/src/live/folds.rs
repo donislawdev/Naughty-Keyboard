@@ -1,7 +1,7 @@
-//! What the palette folds and remembers between runs: the compact switch, which
-//! the worker owns, and the list of shortcuts at its foot, which the window
-//! owns and the worker only saves. The public names are
-//! `nkb_gui::live::<name>`.
+//! What the palette folds: the compact switch, which the worker owns and
+//! remembers between runs, the list of shortcuts at its foot, which the window
+//! owns and the worker only saves, and the band of the value sent last, which
+//! starts folded at every run. The public names are `nkb_gui::live::<name>`.
 
 use std::cell::Cell;
 use std::sync::mpsc::Sender;
@@ -75,6 +75,47 @@ pub fn starts_compact(settings: &Settings) -> bool {
 #[must_use]
 pub fn starts_with_shortcut_list(settings: &Settings) -> bool {
     settings.shortcut_list.unwrap_or(true)
+}
+
+/// Opens the whole last value sent under its heading, or folds it back to the
+/// heading and the name (the owner's point 7, 2026-10-07). On the MAIN thread.
+///
+/// A switch of the window alone, so neither the worker nor the settings file
+/// hold it: it starts folded at every run, which is what the owner asked for,
+/// and a key in the file would be a new public name (`settings-format.md`).
+pub fn set_last_sent_open(palette: &Palette, open: bool) {
+    palette.set_last_sent_open(open);
+}
+
+/// Opens the report block at the end of the opened band, or folds it
+/// (`D121`, the owner's point 8). On the MAIN thread, and a switch of the
+/// window alone for the reason [`set_last_sent_open`] gives: folded at every
+/// start.
+fn set_report_open(palette: &Palette, open: bool) {
+    palette.set_report_open(open);
+}
+
+/// The two folds of the band of the value sent last - the band and its
+/// report block (the owner's points 7 and 8): switches of the window alone,
+/// so a click flips them here, on the MAIN thread, and nothing else hears of
+/// it.
+pub fn wire_folds(palette: &Palette) {
+    palette.on_toggle_last_sent({
+        let palette = palette.as_weak();
+        move || {
+            if let Some(palette) = palette.upgrade() {
+                set_last_sent_open(&palette, !palette.get_last_sent_open());
+            }
+        }
+    });
+    palette.on_toggle_report({
+        let palette = palette.as_weak();
+        move || {
+            if let Some(palette) = palette.upgrade() {
+                set_report_open(&palette, !palette.get_report_open());
+            }
+        }
+    });
 }
 
 /// The heading of the list of shortcuts - its words and the state the list

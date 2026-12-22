@@ -23,7 +23,7 @@ use crate::ports::{
     Listed, PackCatalogue, PackFormat, PackOrigin, PackSource, Progress, ReportText, SourceError,
     TargetInspector, TargetRef, TranslationCheck, TranslationTarget, ValueDelivery, Waiting,
 };
-use nkb_core::boundary::{BoundaryValue, Limit};
+use nkb_core::boundary::{BoundaryValue, Limit, Unit};
 use nkb_core::calendar::Day;
 use nkb_core::keys::KeyChord;
 use nkb_core::lint::{LintProblem, RuleCode};
@@ -516,6 +516,21 @@ fn built_in_only() -> CatalogueCoverage {
         skipped: Vec::new(),
         misnamed: Vec::new(),
     }
+}
+
+/// The limit most tests of a made set are about (`D178`).
+pub(crate) fn at_most_fifty_bytes() -> Limit {
+    Limit::new(Unit::Bytes, None, Some(50)).expect("in range")
+}
+
+/// Opens a pack of another name in `advance`, whose values are none of
+/// [`chosen`]'s - what a tester does between the last value and its ticket.
+pub(crate) fn open_another(advance: &mut AdvanceSequence) {
+    let mut other = a_pack(vec![a_value("else", "omega", None)], Risk::Normal);
+    other.id = "other".to_owned();
+    advance
+        .choose_pack(&FakeSource, &FakeFormat::of(other), "other")
+        .expect("a scripted pack with no errors loads");
 }
 
 pub(crate) fn a_value(id: &str, text: &str, risk: Option<Risk>) -> PackValue {

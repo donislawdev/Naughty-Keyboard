@@ -14,7 +14,8 @@
 //! `bytes: 50`, never "50 bytes": the window has no mechanism for plurals, and
 //! a language with three forms would need one (`D80`).
 
-use nkb_core::boundary::{Limit, LimitProblem, MAX_LIMIT, Unit};
+use nkb_app::advance_sequence::ValueSource;
+use nkb_core::boundary::{LimitProblem, MAX_LIMIT, Unit};
 
 use super::fill::fill;
 
@@ -167,28 +168,6 @@ pub fn limit_problem(problem: LimitProblem) -> String {
     )
 }
 
-/// What the palette walks: a pack, named by its identifier, or the values
-/// made for a limit. For the sentences that give the command printing the same
-/// thing - a made set has no pack to name, and `nkb emit boundary` would send
-/// the tester to a pack that does not exist.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum InPlay<'a> {
-    Pack(&'a str),
-    Limit(Limit),
-}
-
-impl<'a> From<&'a str> for InPlay<'a> {
-    fn from(pack: &'a str) -> Self {
-        Self::Pack(pack)
-    }
-}
-
-impl<'a> From<&'a String> for InPlay<'a> {
-    fn from(pack: &'a String) -> Self {
-        Self::Pack(pack)
-    }
-}
-
 /// What a command prints, of the two things a failed copy sends the tester
 /// to the command line for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -209,10 +188,10 @@ fn pattern_printed(printed: Printed) -> &'static str {
 /// The command that prints what could not be copied: of a pack, the command
 /// that shows or prints it, and of the values made for a limit, the one
 /// command that makes them, which prints both.
-pub(super) fn printed_by(in_play: InPlay<'_>, printed: Printed) -> String {
-    match in_play {
-        InPlay::Pack(pack) => fill(pattern_printed(printed), &[("pack", pack)]),
-        InPlay::Limit(limit) => crate::boundary_text::command(limit),
+pub(super) fn printed_by(source: &ValueSource, printed: Printed) -> String {
+    match source {
+        ValueSource::Pack(pack) => fill(pattern_printed(printed), &[("pack", pack)]),
+        ValueSource::Limit(limit) => crate::boundary_text::command(*limit),
     }
 }
 
@@ -223,21 +202,17 @@ pub(super) fn printed_by(in_play: InPlay<'_>, printed: Printed) -> String {
 )]
 mod tests {
     use super::*;
+    use nkb_core::boundary::Limit;
 
     #[test]
-    fn a_failed_copy_names_the_command_that_prints_what_is_in_play() {
-        assert_eq!(
-            printed_by(InPlay::Pack("whitespace"), Printed::Facts),
-            "nkb show whitespace"
-        );
-        assert_eq!(
-            printed_by("whitespace".into(), Printed::Value),
-            "nkb emit whitespace"
-        );
+    fn a_failed_copy_names_the_command_that_prints_the_value() {
+        let pack = ValueSource::Pack("whitespace".to_owned());
+        assert_eq!(printed_by(&pack, Printed::Facts), "nkb show whitespace");
+        assert_eq!(printed_by(&pack, Printed::Value), "nkb emit whitespace");
         let limit = Limit::new(Unit::Bytes, None, Some(50)).expect("a limit");
         for printed in [Printed::Facts, Printed::Value] {
             assert_eq!(
-                printed_by(InPlay::Limit(limit), printed),
+                printed_by(&ValueSource::Limit(limit), printed),
                 "nkb boundary --max-length 50 --unit bytes"
             );
         }

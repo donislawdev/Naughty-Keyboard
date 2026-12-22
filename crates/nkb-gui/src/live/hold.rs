@@ -709,6 +709,7 @@ mod tests {
             let gone = i18n::ended(nkb_app::Ended::ShortcutsGone).expect("it has a sentence");
             let said = worker.listener_gone();
             assert_eq!(said.messages, vec![gone.clone()], "said once, not twice");
+            assert!(said.comes_back, "a minimized palette kept it to itself");
             assert!(worker.hold.live().is_none());
             let view = worker
                 .carry_out(Command::Choose(String::from("unicode-text")))
@@ -1602,7 +1603,7 @@ mod tests {
                 Some(asked.chord(HotkeyAction::OpenPacks))
             );
             let kept = nkb_app::advance_sequence::Message::CounterKept { done: 1, total: 2 };
-            let said = i18n::message(&kept, "any-pack", &now);
+            let said = i18n::message(&kept, &now);
             assert!(
                 said.contains(i18n::action_name(HotkeyAction::RestartPack)),
                 "{said}"

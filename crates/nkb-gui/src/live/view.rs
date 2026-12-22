@@ -9,15 +9,16 @@ use nkb_adapters::i18n::{self, PaletteLabel};
 use nkb_adapters::typeface::SHIPPED;
 use nkb_app::advance_sequence::{InFlight, Sent};
 use nkb_app::ports::{Clearing, Progress, Settings, Waiting};
-use nkb_app::{AdvanceSequence, Outcome, UpcomingValue, ValueFacts, ValueKey};
+use nkb_app::{AdvanceSequence, Message, Outcome, UpcomingValue, ValueFacts, ValueKey};
 use nkb_core::hotkeys::{Bindings, HotkeyAction, HotkeyChord};
 use nkb_core::pack::PairHalf;
 use nkb_core::report::Arrival;
 use nkb_core::sequence::{Delivery, Sequence, arrow_targets};
-use nkb_core::text::{SHOWN_EXPLANATION, SHOWN_NAME, shown_prose};
+use nkb_core::text::{SHOWN_NAME, shown_prose};
 use nkb_core::typeface::outside_guarantee;
-use slint::{ComponentHandle, ModelRc, SharedString, VecModel, Weak};
+use slint::{ModelRc, SharedString, VecModel, Weak};
 
+use super::typed::breaks_line;
 use super::{Command, CopyButton, ShortcutLink, links, show_copied, wired};
 use crate::focus::{Standing, standing_line};
 use crate::{ArrowWords, HintRow, KeyLines, Marker, Palette, SentValue, ValueKey as ShownKey};
@@ -60,6 +61,19 @@ pub struct View {
     /// The Copy button whose copy went through with this view, which says
     /// "Copied" for two seconds - `None` takes the word back (`D121`).
     pub(super) copied: Option<CopyButton>,
+    /// Whether a minimized palette comes back to say this (`UX-GUI-101`): a
+    /// press that did not do what it was for has nowhere else to say why.
+    pub(super) comes_back: bool,
+}
+
+impl View {
+    /// This view, for something that did not go the way the tester asked.
+    pub(super) fn comes_back(self) -> Self {
+        Self {
+            comes_back: true,
+            ..self
+        }
+    }
 }
 
 /// The ways a typed value meets the field, in the order the switch under the
@@ -169,8 +183,9 @@ pub(super) enum ValueBand {
     /// KEEPS THE PREVIOUS VALUE on screen:
     /// blanking it would take away the thing the message is about.
     Keep,
-    /// Another pack is in use now. The value on screen came from the one
-    /// before, and under the new pack's name it would be a false statement.
+    /// The value on screen went into the welcome window's box, and testing
+    /// starts now: nothing has gone to the field under test yet. Another pack
+    /// opened is not this - what went out last went out (`UX-GUI-106`).
     Clear,
     /// A value went out.
     /// Boxed, because the view of a value is a dozen strings and the other two
@@ -301,6 +316,7 @@ pub(super) fn view_between(
         clearing: Some(sequence.clearing()),
         legend: None,
         copied: None,
+        comes_back: false,
     }
 }
 
@@ -318,14 +334,12 @@ pub(super) fn clipboard_bar(delivery: Delivery, for_window: bool) -> Option<&'st
     }
 }
 
-pub(super) fn view_of<'a>(
+pub(super) fn view_of(
     outcome: &Outcome,
     pack_shown: &str,
-    playing: impl Into<i18n::InPlay<'a>>,
     standing: &Standing,
     bindings: &Bindings,
 ) -> View {
-    let playing = playing.into();
     View {
         pack: pack_shown.to_owned(),
         counter: outcome
@@ -340,7 +354,7 @@ pub(super) fn view_of<'a>(
             outcome
                 .messages
                 .iter()
-                .map(|message| i18n::message(message, playing, bindings))
+                .map(|message| i18n::message(message, bindings))
                 .collect(),
             standing,
         ),
@@ -350,6 +364,7 @@ pub(super) fn view_of<'a>(
         clearing: None,
         legend: None,
         copied: None,
+        comes_back: outcome.messages.iter().any(Message::stopped_the_press),
     }
 }
 
@@ -389,10 +404,7 @@ pub(super) fn next_view(upcoming: Option<&UpcomingValue>, sequence: &Sequence) -
                 // folder may come from a stranger (`D173`).
                 name: shown_prose(name, SHOWN_NAME),
                 preview: preview_line(preview).0,
-                breaks: breaks
-                    .as_deref()
-                    .map(|breaks| shown_prose(breaks, SHOWN_EXPLANATION))
-                    .unwrap_or_default(),
+                breaks: breaks_line(breaks.as_deref()),
                 markers: next_markers(*offensive, *within, halves),
             }),
             can_go_back,
@@ -659,7 +671,7 @@ pub(super) fn apply(palette: &Palette, view: View) {
     match view.value {
         ValueBand::Keep => {}
         // The band goes back to what it said before anything was sent, which
-        // is true again: nothing has gone out of this pack yet.
+        // is what the tester who starts testing now has done.
         ValueBand::Clear => clear_value(palette),
         ValueBand::Show(value) => show_value(palette, *value),
     }
@@ -671,6 +683,9 @@ pub(super) fn apply(palette: &Palette, view: View) {
     // button whose copy went through (`D121`): it changes nothing the tester
     // chose and moves nothing.
     show_copied(palette, view.copied);
+    if view.comes_back {
+        crate::minimized::bring_back(palette);
+    }
 }
 
 /// The value band, on the main thread.
@@ -829,47 +844,6 @@ pub(super) fn markers_model(markers: Vec<(String, bool)>) -> ModelRc<Marker> {
 /// the start (`Collapse`), so the state it saves is the state drawn.
 pub fn set_compact(palette: &Palette, compact: bool) {
     palette.set_compact(compact);
-}
-
-/// Opens the whole last value sent under its heading, or folds it back to the
-/// heading and the name (the owner's point 7, 2026-10-07). On the MAIN thread.
-///
-/// A switch of the window alone, so neither the worker nor the settings file
-/// hold it: it starts folded at every run, which is what the owner asked for,
-/// and a key in the file would be a new public name (`settings-format.md`).
-pub fn set_last_sent_open(palette: &Palette, open: bool) {
-    palette.set_last_sent_open(open);
-}
-
-/// Opens the report block at the end of the opened band, or folds it
-/// (`D121`, the owner's point 8). On the MAIN thread, and a switch of the
-/// window alone for the reason [`set_last_sent_open`] gives: folded at every
-/// start.
-fn set_report_open(palette: &Palette, open: bool) {
-    palette.set_report_open(open);
-}
-
-/// The two folds of the band of the value sent last - the band and its
-/// report block (the owner's points 7 and 8): switches of the window alone,
-/// so a click flips them here, on the MAIN thread, and nothing else hears of
-/// it.
-pub fn wire_folds(palette: &Palette) {
-    palette.on_toggle_last_sent({
-        let palette = palette.as_weak();
-        move || {
-            if let Some(palette) = palette.upgrade() {
-                set_last_sent_open(&palette, !palette.get_last_sent_open());
-            }
-        }
-    });
-    palette.on_toggle_report({
-        let palette = palette.as_weak();
-        move || {
-            if let Some(palette) = palette.upgrade() {
-                set_report_open(&palette, !palette.get_report_open());
-            }
-        }
-    });
 }
 
 /// The words on the palette that name a shortcut: the hint bar, the value

@@ -42,6 +42,7 @@ import {
     WindowStatus,
     ProgressBar,
     QueryField,
+    ArrivedNote,
     PickList,
     PickerOpener,
     Disclosure,
@@ -351,6 +352,23 @@ export component Gallery inherits Window {
         QueryField { query: "cannot be used"; enabled: false; }
         QueryField { query: "a wrong value"; invalid: true; }
         QueryField { query: "a query long enough to run past the right edge of the line - so it shows this end"; }
+
+        // What arrived in the welcome's box: nothing yet, a value with one line
+        // of what it breaks, and one whose name and sentence are both too long -
+        // all three as tall.
+        ArrivedNote { facts: "ArrivedNote - nothing has arrived yet."; }
+        ArrivedNote {
+            named: true;
+            name: "Trailing space";
+            breaks: "Trimming on one side only.";
+            facts: "graphemes: 9, code points: 9, bytes: 9, UTF-16 units: 9";
+        }
+        ArrivedNote {
+            named: true;
+            name: "A value whose name is far too long for the line it stands on, and so is cut";
+            breaks: "A sentence of a pack that runs past the lines it is given: a log line, a comparison made one byte at a time, a length check that counts what nobody sees, a column two characters too short, and an export that a person reads a week later and cannot tell from a real one.";
+            facts: "graphemes: 1048576, code points: 1048576, bytes: 4194304, UTF-16 units: 2097152";
+        }
 
         // The pick list as the value window's tree (the owner's points 4 to
         // 6): the fold of the values used last, closed, a heading, the pack in

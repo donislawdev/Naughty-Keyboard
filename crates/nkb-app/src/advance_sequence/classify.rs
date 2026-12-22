@@ -26,15 +26,23 @@ use super::{Message, Sent, ValueKey};
 use crate::ports::{DeliveryError, Following, KeystrokeError, StopReason};
 use crate::send_value::{ClearingOutcome, SendOutcome, SkipReason};
 
+/// The value an outcome is about: by identifiers for the program, by its name
+/// for the tester, who reads that name in every window (`UX-GUI-105`).
+#[derive(Clone, Copy)]
+pub(super) struct Named<'a> {
+    pub(super) key: &'a ValueKey,
+    pub(super) name: &'a str,
+}
+
 /// Sorts a delivery outcome onto a sequence event and the message that goes with
 /// it. `offensive` rides along so a landed value can be marked, `on_clipboard`
-/// so it can say which route it took, and `key` so a refusal can name it and
+/// so it can say which route it took, and `value` so a refusal can name it and
 /// a value that went out carries the identifiers a Copy button needs (`D98`).
 pub(super) fn classify(
     outcome: SendOutcome,
     offensive: bool,
     on_clipboard: bool,
-    key: &ValueKey,
+    value: Named<'_>,
 ) -> (Event, Option<Sent>, Vec<Message>) {
     // The one answer to "how did it get there", shared with the report block.
     // `Some` for the three outcomes that carry a value, so the fallbacks below
@@ -50,7 +58,7 @@ pub(super) fn classify(
         } => (
             Event::InsertionFinished,
             Some(Sent {
-                key: key.clone(),
+                key: value.key.clone(),
                 facts,
                 utf16_units,
                 offensive,
@@ -61,6 +69,7 @@ pub(super) fn classify(
                 target: None,
                 report: None,
                 within: None,
+                breaks: None,
             }),
             notes_after_landing(following, may_alter, clearing),
         ),
@@ -89,7 +98,7 @@ pub(super) fn classify(
             (
                 Event::Cancelled,
                 Some(Sent {
-                    key: key.clone(),
+                    key: value.key.clone(),
                     facts,
                     utf16_units: units_expected,
                     offensive,
@@ -98,6 +107,7 @@ pub(super) fn classify(
                     target: None,
                     report: None,
                     within: None,
+                    breaks: None,
                 }),
                 std::iter::once(cut_short(arrival, units_sent, units_expected, reason))
                     .chain(skipped_clearing(clearing))
@@ -105,7 +115,7 @@ pub(super) fn classify(
             )
         }
         SendOutcome::NotDelivered { error, clearing } => {
-            let (event, message) = not_delivered(error, clearing, on_clipboard, key);
+            let (event, message) = not_delivered(error, clearing, on_clipboard, value.name);
             (event, None, vec![message])
         }
         // Clearing failed, so the value never went. The reason names both the
@@ -116,10 +126,12 @@ pub(super) fn classify(
         }
         // A validated pack cannot describe a value this large, but if one did,
         // nothing was sent and it is said plainly.
-        SendOutcome::ValueTooLarge { id, .. } => (
+        SendOutcome::ValueTooLarge { .. } => (
             Event::InsertionRefused,
             None,
-            vec![Message::ValueTooLarge { id }],
+            vec![Message::ValueTooLarge {
+                name: value.name.to_owned(),
+            }],
         ),
         // deliver_value returns only the five families above. The load-path
         // outcomes cannot arise from an already-loaded value. If one somehow
@@ -218,12 +230,12 @@ fn cut_short(
 }
 
 /// What a value that did not go into the field means: the event the machine is
-/// given, and the sentence. `key` names a value the clipboard cannot carry.
+/// given, and the sentence. `name` is of a value the clipboard cannot carry.
 fn not_delivered(
     error: DeliveryError,
     clearing: ClearingOutcome,
     on_clipboard: bool,
-    key: &ValueKey,
+    name: &str,
 ) -> (Event, Message) {
     match error {
         // No route at all: the one outcome that moves to the clipboard, and the
@@ -303,19 +315,19 @@ fn not_delivered(
         // Nothing went out, so the counter stays.
         DeliveryError::CannotCarry { character } => (
             Event::InsertionRefused,
-            cannot_carry(on_clipboard, key, character),
+            cannot_carry(on_clipboard, name, character),
         ),
     }
 }
 
 /// What a character a route cannot carry tells the tester: that the clipboard
 /// would cut the value short, or that the system cannot type it (`OBS-236`).
-fn cannot_carry(on_clipboard: bool, key: &ValueKey, character: char) -> Message {
-    let id = key.value.clone();
+fn cannot_carry(on_clipboard: bool, name: &str, character: char) -> Message {
+    let name = name.to_owned();
     if on_clipboard {
-        Message::NotForClipboard { id, character }
+        Message::NotForClipboard { name, character }
     } else {
-        Message::CannotType { id, character }
+        Message::CannotType { name, character }
     }
 }
 
@@ -670,7 +682,7 @@ mod tests {
         assert_eq!(
             outcome.messages,
             vec![Message::CannotType {
-                id: "one".to_owned(),
+                name: "Value one".to_owned(),
                 character: '\0'
             }]
         );
@@ -682,7 +694,7 @@ mod tests {
         assert_eq!(
             outcome.messages,
             vec![Message::NotForClipboard {
-                id: "one".to_owned(),
+                name: "Value one".to_owned(),
                 character: '\0'
             }]
         );

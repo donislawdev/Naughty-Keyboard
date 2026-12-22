@@ -20,7 +20,6 @@ use super::command::{Command, Told};
 use super::folders::{PackOpening, open_pack};
 use super::folds::Collapse;
 use super::hold::Hold;
-use super::made::in_play;
 use super::memory::Memory;
 use super::view::{Legend, ValueBand, View, shown, view_between};
 use crate::focus::Standing;
@@ -193,10 +192,11 @@ impl Worker<'_> {
         Carried::drawn(self.view(lines, ValueBand::Keep, None))
     }
 
-    /// Testing starts at the first value (`D109`): what the tester sent into
-    /// the box to try it is not where the real field starts. The palette shows
-    /// it as it appears, so the view is drawn. A save that failed for a reason
-    /// not said before is said, like every other change.
+    /// Testing starts at the first value (`D109`), with nothing sent yet
+    /// (`D214`): what went into the box to try it is neither where the real
+    /// field starts nor what the report block is about. The palette shows it as
+    /// it appears, so the view is drawn. A save that failed for a reason not
+    /// said before is said, like every other change.
     fn welcome_done(&mut self) -> Carried {
         let moved = self.sequence.start_over();
         let lines: Vec<String> = self
@@ -204,8 +204,13 @@ impl Worker<'_> {
             .keep(SettingChange::WelcomeDone)
             .into_iter()
             .collect();
+        let band = if moved {
+            ValueBand::Clear
+        } else {
+            ValueBand::Keep
+        };
         Carried {
-            view: (moved || !lines.is_empty()).then(|| self.view(lines, ValueBand::Keep, None)),
+            view: (moved || !lines.is_empty()).then(|| self.view(lines, band, None)),
             ..Carried::default()
         }
     }
@@ -218,17 +223,16 @@ impl Worker<'_> {
     /// snapshot, and the pack in use is decided here: choosing it again must
     /// not send `7 / 34` back to the start.
     ///
-    /// A pack that cannot be opened changes nothing - `choose_pack` leaves the
-    /// pack in use, its place and the last value as they were - and says why,
-    /// naming the pack that was asked for.
+    /// The value sent last stays on screen, whatever its pack: a ticket is
+    /// often written after moving on (`UX-GUI-106`). A pack that cannot be
+    /// opened changes nothing - `choose_pack` leaves the pack in use and its
+    /// place as they were - and says why, naming the pack that was asked for.
     pub(super) fn choose(&mut self, asked: &str) -> Option<View> {
-        let (said, value) = match open_pack(&mut self.sequence, self.memory, &mut self.pack, asked)
-        {
-            PackOpening::Same => return None,
-            PackOpening::New(said) => (said, ValueBand::Clear),
-            PackOpening::Failed(said) => (said, ValueBand::Keep),
-        };
-        Some(self.view(said, value, None))
+        match open_pack(&mut self.sequence, self.memory, &mut self.pack, asked) {
+            PackOpening::Same => None,
+            PackOpening::New(said) => Some(self.view(said, ValueBand::Keep, None)),
+            PackOpening::Failed(said) => Some(self.failed(said)),
+        }
     }
 
     /// Opens `asked` when it is another pack, then makes `value` the one the
@@ -240,16 +244,22 @@ impl Worker<'_> {
     /// is said: the window offered it from its own reading of the catalogue,
     /// and the palette sends from the pack it holds (`W5`).
     fn choose_value(&mut self, asked: &str, value: &str) -> View {
-        let (mut said, band) =
-            match open_pack(&mut self.sequence, self.memory, &mut self.pack, asked) {
-                PackOpening::Same => (Vec::new(), ValueBand::Keep),
-                PackOpening::New(said) => (said, ValueBand::Clear),
-                PackOpening::Failed(said) => return self.view(said, ValueBand::Keep, None),
-            };
+        let mut said = match open_pack(&mut self.sequence, self.memory, &mut self.pack, asked) {
+            PackOpening::Same => Vec::new(),
+            PackOpening::New(said) => said,
+            PackOpening::Failed(said) => return self.failed(said),
+        };
         if !self.sequence.choose_next(value) {
             said.push(i18n::value_gone(value, &shown(&self.sequence, &self.pack)));
+            return self.failed(said);
         }
-        self.view(said, band, None)
+        self.view(said, ValueBand::Keep, None)
+    }
+
+    /// The view that says why nothing came of what the tester asked for - a
+    /// minimized palette comes back to say it (`UX-GUI-101`).
+    pub(super) fn failed(&self, said: Vec<String>) -> View {
+        self.view(said, ValueBand::Keep, None).comes_back()
     }
 
     /// The table the settings give now, and what cannot be used of them.
@@ -265,7 +275,7 @@ impl Worker<'_> {
         let bindings = self.memory.bindings.get();
         let lines = said
             .iter()
-            .map(|message| i18n::message(message, in_play(&self.sequence, &self.pack), &bindings))
+            .map(|message| i18n::message(message, &bindings))
             .collect();
         Carried::drawn(self.view(lines, ValueBand::Keep, None))
     }

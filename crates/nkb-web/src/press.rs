@@ -418,7 +418,7 @@ pub fn said(session: Session, sentences: Vec<String>) -> Session {
 fn report_said(session: Session) -> Session {
     let message = match &session.last {
         Some(last) => Message::ReportCopied {
-            reference: last.reference.clone(),
+            name: last.shown.name.clone(),
         },
         None => Message::NothingToReport,
     };
@@ -433,35 +433,20 @@ pub fn report_to_copy(session: &Session) -> Option<&str> {
 
 /// The browser did not take the report block, in its own words.
 pub fn report_failed(session: Session, detail: &str) -> Session {
-    said(
-        session,
-        vec![browser::said(&Message::ReportFailed {
-            detail: detail.to_owned(),
-        })],
-    )
+    said(session, vec![browser::report_not_copied(detail)])
 }
 
 /// The browser did not take a value the panel's Copy button copies, in its
 /// own words.
 pub fn copy_failed(session: Session, detail: &str) -> Session {
-    said(
-        session,
-        vec![browser::said(&Message::CopyFailed {
-            detail: detail.to_owned(),
-        })],
-    )
+    said(session, vec![browser::value_not_copied(detail)])
 }
 
-/// A Copy button of the panel found no text for the value `reference` names:
-/// its pack is not in the packs any more, or not at the version the value
-/// went out of. Said in the palette's words, so a click is never a silence.
-pub fn copy_gone(session: Session, reference: &str) -> Session {
-    said(
-        session,
-        vec![browser::said(&Message::CopyGone {
-            reference: reference.to_owned(),
-        })],
-    )
+/// A Copy button of the panel found no text for its value: the pack is not in
+/// the packs any more, or not at the version the value went out of. Said in
+/// the palette's words, so a click is never a silence.
+pub fn copy_gone(session: Session) -> Session {
+    said(session, vec![browser::said(&Message::CopyGone)])
 }
 
 /// The value that went out, and the band the panel shows of it, said now.

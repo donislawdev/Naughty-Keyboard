@@ -19,7 +19,7 @@
 use nkb_core::boundary::Limit;
 use nkb_core::sequence::Event;
 
-use super::{AdvanceSequence, Loaded};
+use super::{AdvanceSequence, Loaded, ValueSource};
 use crate::made_set::MadeSet;
 use crate::ports::{BoundaryText, PackOrigin};
 
@@ -39,6 +39,16 @@ impl Loaded {
         let made = self.made.as_ref()?;
         made.within.get(index.checked_sub(1)?).copied()
     }
+
+    /// Where the values come from, for a sentence that names the command
+    /// printing one of them: a made set has no pack to name, and `nkb emit
+    /// boundary` would send the tester to a pack that does not exist.
+    pub(super) fn source(&self) -> ValueSource {
+        self.made.as_ref().map_or_else(
+            || ValueSource::Pack(self.pack.id.clone()),
+            |made| ValueSource::Limit(made.limit),
+        )
+    }
 }
 
 impl AdvanceSequence {
@@ -53,14 +63,12 @@ impl AdvanceSequence {
     ///
     /// Cannot fail: a [`Limit`] is checked where it is made, and the values
     /// come from the core, not from a file. Like a chosen pack it starts at
-    /// the first value and forgets the value sent last, which was another
-    /// set's.
+    /// the first value and keeps the value sent last.
     ///
     /// ⚠️ Called only between actions, as [`Self::choose_pack`] is.
     pub fn choose_limit(&mut self, limit: Limit, text: &dyn BoundaryText) {
         let (limit, pack, within) = MadeSet::new(limit, text).into_parts();
         let total = pack.values.len();
-        self.last = None;
         self.loaded = Some(Loaded {
             pack,
             warnings: 0,
@@ -81,15 +89,12 @@ impl AdvanceSequence {
 )]
 mod tests {
     use super::*;
-    use crate::advance_sequence::UpcomingValue;
+    use crate::advance_sequence::{CopyFrom, Message, UpcomingValue};
     use crate::made_set::MADE_SET_ID;
+    use crate::ports::DeliveryError;
     use crate::test_support::*;
-    use nkb_core::boundary::{self, Unit};
+    use nkb_core::boundary;
     use nkb_core::hotkeys::HotkeyAction;
-
-    fn at_most_fifty_bytes() -> Limit {
-        Limit::new(Unit::Bytes, None, Some(50)).expect("in range")
-    }
 
     fn made() -> AdvanceSequence {
         let mut advance = AdvanceSequence::new(Box::new(StoppedClock::default()));
@@ -195,16 +200,23 @@ mod tests {
         assert_eq!(kit.text.blocks.borrow()[0].made_for, None);
     }
 
+    /// A failed copy names the command that makes the value again, also once a
+    /// pack is in use: `nkb emit boundary` would name a pack that does not
+    /// exist.
     #[test]
-    fn choosing_a_limit_forgets_the_value_sent_last_as_choosing_a_pack_does() {
-        let mut advance = chosen(nkb_core::pack::Risk::Normal);
+    fn a_failed_copy_of_a_made_value_names_its_limit_and_not_a_pack() {
+        let mut advance = made();
         let _ = advance.on_action(HotkeyAction::NextValue, &Kit::ready().ports());
-        advance.choose_limit(at_most_fifty_bytes(), &FakeBoundaryText);
-        let kit = Kit::ready();
-        let _ = advance.on_action(HotkeyAction::CopyReport, &kit.ports());
-        assert!(
-            kit.text.blocks.borrow().is_empty(),
-            "no block of a value the set does not hold"
+        open_another(&mut advance);
+        let refused = Kit::with_by_clipboard(FakeDelivery::failing(DeliveryError::Refused {
+            detail: "no display".to_owned(),
+        }));
+        assert_eq!(
+            advance.copy_value(MADE_SET_ID, "empty", CopyFrom::LastSent, &refused.ports()),
+            Message::CopyFailed {
+                detail: "no display".to_owned(),
+                source: ValueSource::Limit(at_most_fifty_bytes()),
+            }
         );
     }
 }

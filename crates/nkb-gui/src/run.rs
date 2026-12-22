@@ -113,9 +113,8 @@ pub fn run(
     if own_frame {
         own_frame::wire(&palette);
     }
-    settings
-        .said
-        .extend(palette::stand(&palette, &settings.kept));
+    let place = palette::stand(&palette, &settings.kept);
+    settings.said.extend(place.said);
     palette::label(&palette, &settings.bindings, settings.kept.settings());
 
     // The two threads meet here. `focus` runs on this one and may produce a
@@ -133,7 +132,7 @@ pub fn run(
     let windows = Windows::wired(&palette, &asks, &in_use, &store, settings.folders.clone())?;
     clicks::wire(&palette, &asks);
     let failed: FailedToShow = Rc::default();
-    let appear = appearing(&palette, kept, &standing, &failed);
+    let appear = appearing(&palette, kept, &standing, place.remembered, &failed);
     let welcome = if settings.kept.welcome_due() {
         Some(welcomed(
             &palette,
@@ -189,6 +188,7 @@ fn appearing(
     palette: &Palette,
     kept: KeptFocus,
     standing: &Standing,
+    remembered: bool,
     failed: &FailedToShow,
 ) -> impl Fn() + 'static {
     let palette = palette.as_weak();
@@ -198,7 +198,7 @@ fn appearing(
         let Some(palette) = palette.upgrade() else {
             return;
         };
-        if let Err(error) = palette::show(&palette, kept, &standing) {
+        if let Err(error) = palette::show(&palette, kept, &standing, remembered) {
             *failed.borrow_mut() = Some(error);
             let _ = slint::quit_event_loop();
         }

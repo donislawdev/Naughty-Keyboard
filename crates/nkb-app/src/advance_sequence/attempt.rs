@@ -5,7 +5,7 @@ use nkb_core::sequence::{Delivery, Effect, Event, Sequence};
 use nkb_core::substitutions::Substitutions;
 
 use super::next::offensive;
-use super::report::LastSent;
+use super::report::{AsSent, LastSent};
 use super::{AdvanceSequence, InFlight, Message, Outcome, Ports, Sent, ValueKey, classify};
 use crate::ports::{DeliveryError, KeystrokeError};
 use crate::send_value::{Chosen, Clearing, OnTheWay, SendOutcome, deliver_value};
@@ -90,14 +90,7 @@ impl AdvanceSequence {
             Some(ports.inspector.inspect(target))
         };
         let mut on_clipboard = on_clipboard;
-        let mut tell = |way: OnTheWay<'_>| match way {
-            OnTheWay::Typing(sending) => (ports.progress)(InFlight {
-                facts: sending.facts.clone(),
-                offensive,
-                progress: sending.progress,
-            }),
-            OnTheWay::Waiting(waiting) => (ports.waiting)(waiting),
-        };
+        let mut tell = telling(ports, offensive);
         let chosen = Chosen {
             pack: &loaded.pack,
             value,
@@ -141,28 +134,33 @@ impl AdvanceSequence {
         // received nothing.
         let target = if on_clipboard { None } else { inspected };
         let arrival = classify::arrival_of(&outcome, on_clipboard);
-        if let Some(arrival) = arrival {
-            self.last = Some(LastSent {
-                index,
+        let last = arrival.map(|arrival| {
+            let as_sent = AsSent {
                 arrival,
                 may_alter: may_alter_of(&outcome),
                 target: target.clone(),
                 on: chosen.on,
-            });
-        }
+            };
+            LastSent::new(loaded, value, as_sent)
+        });
         // Only when THIS value became the last one: otherwise the block would
         // describe the value before it.
-        let report = arrival
-            .and_then(|_| self.last_block())
-            .and_then(Result::ok)
-            .map(|block| ports.report_text.report_text(&block));
-        let (event, sent, classified) = classify::classify(outcome, offensive, on_clipboard, &key);
+        let report = last.as_ref().and_then(|last| last.text(ports));
+        let named = classify::Named {
+            key: &key,
+            name: &value.name,
+        };
+        let (event, sent, classified) = classify::classify(outcome, offensive, on_clipboard, named);
         let sent = sent.map(|sent| Sent {
             target,
             report,
             within,
+            breaks: value.breaks.as_deref().map(Box::from),
             ..sent
         });
+        if last.is_some() {
+            self.last = last;
+        }
         messages.extend(classified);
         let step = self.sequence.apply(event);
         self.sequence = step.sequence;
@@ -172,6 +170,19 @@ impl AdvanceSequence {
             attempted: true,
             again: send_index(&step),
         }
+    }
+}
+
+/// What the palette hears while a value is on its way: how far it got, and a
+/// wait for the person to allow the keys.
+fn telling(ports: &Ports<'_>, offensive: bool) -> impl FnMut(OnTheWay<'_>) {
+    move |way| match way {
+        OnTheWay::Typing(sending) => (ports.progress)(InFlight {
+            facts: sending.facts.clone(),
+            offensive,
+            progress: sending.progress,
+        }),
+        OnTheWay::Waiting(waiting) => (ports.waiting)(waiting),
     }
 }
 

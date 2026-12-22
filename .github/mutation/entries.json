@@ -868,8 +868,8 @@
       "id": "M428",
       "why": "Copy does not check the pack - after a change of pack it copies a value of the same name from another pack, not the one on screen (D98)",
       "file": "crates/nkb-app/src/advance_sequence/copy.rs",
-      "find": "            .filter(|loaded| loaded.pack.id == pack)",
-      "replace": "            .filter(|_| true)",
+      "find": "self.loaded.as_ref().filter(|held| held.pack.id == pack)?;",
+      "replace": "self.loaded.as_ref().filter(|_| true)?;",
       "test": "advance_sequence::copy::tests::a_value_not_in_the_pack_in_use_is_not_copied_and_no_other_is",
       "runner": "rust:nkb-app:lib"
     },
@@ -1014,7 +1014,7 @@
       "file": "crates/nkb-app/src/advance_sequence/next.rs",
       "find": "            .and_then(|loaded| loaded.pack.values.first())\n            .map(|value| value.id.clone())",
       "replace": "            .and_then(|loaded| loaded.pack.values.last())\n            .map(|value| value.id.clone())",
-      "test": "advance_sequence::next::tests::starting_over_makes_value_one_next_and_keeps_the_last_value_sent",
+      "test": "advance_sequence::next::tests::starting_over_makes_value_one_next_and_forgets_the_value_tried",
       "runner": "rust:nkb-app:lib"
     },
     {
@@ -2041,15 +2041,6 @@
       "runner": "rust:nkb-core:lib"
     },
     {
-      "id": "M1079",
-      "why": "the report block computes the date on the day of copying, not of sending - after midnight it quotes a date nobody typed",
-      "file": "crates/nkb-app/src/advance_sequence/report.rs",
-      "find": "            ReportBlock::describe(&loaded.pack, value, last.on, last.arrival)",
-      "replace": "            ReportBlock::describe(&loaded.pack, value, self.clock.today(), last.arrival)",
-      "test": "advance_sequence::report::tests::a_next_date_value_is_the_date_ahead_on_the_day_it_is_typed_and_its_block_keeps_that_day",
-      "runner": "rust:nkb-app:lib"
-    },
-    {
       "id": "M1080",
       "why": "the Next band shows a date from 1970 instead of today's - preview and send drift apart",
       "file": "crates/nkb-app/src/advance_sequence/next.rs",
@@ -2098,7 +2089,7 @@
       "id": "M1094",
       "why": "Copy beside Last sent computes a next-date for today - after the rule turns it copies another date than went into the field and than the block quotes (D133)",
       "file": "crates/nkb-app/src/advance_sequence/copy.rs",
-      "find": "            CopyFrom::LastSent => self.sent_on(value),",
+      "find": "            CopyFrom::LastSent => self.last_copied(pack, value),",
       "replace": "            CopyFrom::LastSent => None,",
       "test": "advance_sequence::copy::tests::a_next_date_value_copied_beside_the_last_sent_is_the_date_that_went_out",
       "runner": "rust:nkb-app:lib"
@@ -3424,8 +3415,8 @@
       "id": "M1617",
       "why": "the block of the last value forgets the text substitutions the palette named, at the press and at the shortcut later (D139)",
       "file": "crates/nkb-app/src/advance_sequence/report.rs",
-      "find": "                    may_alter: last.may_alter,",
-      "replace": "                    may_alter: Substitutions::NONE,",
+      "find": "                may_alter: as_sent.may_alter,",
+      "replace": "                may_alter: Substitutions::NONE,",
       "test": "advance_sequence::classify::tests::a_value_the_system_may_have_changed_says_which_services_could_have_acted",
       "runner": "rust:nkb-app:lib"
     },

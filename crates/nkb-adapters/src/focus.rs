@@ -30,7 +30,7 @@ use nkb_sys::WindowRef;
 use nkb_sys::spaces::SpacesError;
 use nkb_sys::window::{
     FocusError, KeyMenuError, can_refuse_focus, hand_back_foreground, holds_foreground,
-    refuse_activation, take_foreground,
+    refuse_activation, show_quietly, take_foreground,
 };
 
 /// Which window held the keyboard focus before the palette opened.
@@ -129,6 +129,33 @@ impl KeptFocus {
     pub fn hand_back_for(self, window: Option<u64>) -> Result<(), FocusError> {
         let ours = window.map(WindowRef).ok_or(FocusError::HandleUnavailable)?;
         hand_back_foreground(ours, self.previous)
+    }
+
+    /// Puts `window`, which the tester minimized, back on the screen and leaves
+    /// the keyboard where it was (`UX-GUI-101`).
+    ///
+    /// `by_toolkit` is the toolkit's own way back, taken where the system gives
+    /// us none or ours did not show the window. It may take the keyboard, and so
+    /// may a window manager with a window it shows, so the hand-back of
+    /// [`Self::refuse_for`] follows either way. Make `self` with
+    /// [`Self::remember`] right before, while the tester's window is in front.
+    ///
+    /// # Errors
+    ///
+    /// The same as `refuse_for` for its second half.
+    pub fn bring_back_for(
+        self,
+        window: Option<u64>,
+        by_toolkit: impl FnOnce(),
+    ) -> Result<(), FocusError> {
+        let shown = window
+            .map(WindowRef)
+            .ok_or(FocusError::HandleUnavailable)
+            .and_then(show_quietly);
+        if shown.is_err() {
+            by_toolkit();
+        }
+        self.hand_back_for(window)
     }
 }
 
@@ -287,6 +314,16 @@ mod tests {
         } else {
             assert!(matches!(outcome, Err(FocusError::Unsupported { .. })));
         }
+    }
+
+    /// The toolkit is asked where the system did not show the window - without a
+    /// handle, and on macOS always - and the missing handle is still said.
+    #[test]
+    fn a_window_the_system_cannot_bring_back_is_left_to_the_toolkit() {
+        let mut asked = false;
+        let outcome = KeptFocus::remember().bring_back_for(None, || asked = true);
+        assert!(asked, "nobody brought the window back");
+        assert_eq!(outcome, Err(FocusError::HandleUnavailable));
     }
 
     #[test]

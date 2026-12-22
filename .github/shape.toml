@@ -52,7 +52,7 @@ band = 0.7
 # file that holds nothing but tests is none of it. The largest is
 # nkb-gui/src/live/view.rs.
 [files.rust-product]
-ceiling = 664
+ceiling = 650
 near = 10
 
 # A whole Rust file, its tests included. The largest is

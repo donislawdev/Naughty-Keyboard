@@ -250,7 +250,7 @@ chords that work today:
 | `Alt+Shift+0` | Go back to the first value of the pack |
 | `Alt+Shift+B` | Copy the report block for the last value |
 | `Alt+Shift+Space` | Open the value window, to find a value or change the pack |
-| `Alt+Shift+H` | Collapse the palette to its header, or expand it again |
+| `Alt+Shift+H` | Collapse the palette to its header, or expand it again. A minimized palette comes back |
 
 The table gives the Windows chords. On macOS the pair is `Option+Command` in place of `Alt+Shift`, and
 Find a value is `Option+Command+F`. On Linux the pair is `Ctrl+Alt`, and under Wayland the desktop decides

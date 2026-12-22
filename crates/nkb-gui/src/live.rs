@@ -128,6 +128,7 @@ mod presses;
 mod recent;
 mod start;
 mod taking;
+mod typed;
 mod view;
 mod worker;
 
@@ -139,14 +140,14 @@ pub use fault::{WorkerEnd, guarded};
 pub use folders::TeamFolderNews;
 use folds::{Collapse, draw_toggle};
 pub use folds::{
-    label_shortcut_list, starts_compact, starts_with_shortcut_list, wire_shortcut_list,
+    label_shortcut_list, set_last_sent_open, starts_compact, starts_with_shortcut_list, wire_folds,
+    wire_shortcut_list,
 };
 use hold::Hold;
 use in_use::publish;
 pub use in_use::{InUse, InUseNow, in_use, in_use_now};
 use links::ShortcutLink;
 pub use links::wire_shortcut_links;
-use made::in_play;
 use presses::{PaletteShortcuts, between_presses};
 use recent::{after_press, carry_out_noting, keep_recent, recall_recent};
 use start::{Opened, open_first_pack};
@@ -157,7 +158,7 @@ use view::{
 };
 pub use view::{
     Legend, View, clearing_command, label_switches, legend, route_command, set_compact,
-    set_last_sent_open, show_clearing, show_legend, starts_clearing, wire_folds,
+    show_clearing, show_legend, starts_clearing,
 };
 use worker::Worker;
 
@@ -307,7 +308,11 @@ impl MainThread<'_> {
         // The worker's own switch, the one a click reaches as a command between
         // presses - reached through a closure because the loop below borrows
         // the sequence beside it.
-        let on_toggle = || draw_toggle(self.palette, worker.collapse.toggle());
+        let on_toggle = || {
+            if !presses::brought_back(self.palette) {
+                draw_toggle(self.palette, worker.collapse.toggle());
+            }
+        };
         let on_open = || open_packs_later(self.palette);
         // A press for another pack, or one that types a value and may not go on
         // (`OBS-269`), waits as a command does, and is carried out as soon as
@@ -326,7 +331,6 @@ impl MainThread<'_> {
         // cannot reach it - and the pack or the table may have changed since
         // the last one.
         let pack_shown = shown(&worker.sequence, &worker.pack);
-        let playing = in_play(&worker.sequence, &worker.pack);
         let bindings = worker.memory.bindings.get();
         let standing = worker.standing;
         let mut keep_going = || between_presses(self.stop, self.commands, &pending);
@@ -336,8 +340,11 @@ impl MainThread<'_> {
             after_press(self.in_use, &outcome);
             show(
                 self.palette,
-                view_of(&outcome, &pack_shown, playing, standing, &bindings),
+                view_of(&outcome, &pack_shown, standing, &bindings),
             );
+            if let Some(told) = typed::typed(&outcome) {
+                (self.tell)(told);
+            }
         };
         let ended = drive_sequence(
             &shortcuts,
@@ -455,7 +462,7 @@ fn open_packs_later(palette: &Weak<Palette>) {
 }
 
 #[cfg(test)]
-mod test_kit;
+pub(crate) mod test_kit;
 
 #[cfg(test)]
 #[allow(

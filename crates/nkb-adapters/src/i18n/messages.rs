@@ -4,9 +4,10 @@
 
 use nkb_app::advance_sequence::Message;
 use nkb_core::hotkeys::{Bindings, HotkeyAction};
+use nkb_core::text::{SHOWN_NAME, shown_prose};
 
 use super::foreign::code_point;
-use super::limit::{InPlay, Printed, printed_by};
+use super::limit::{Printed, printed_by};
 use super::palette::{PaletteLabel, label, pattern_palette_label};
 use super::stop::stop_reason;
 use super::{action_name, causes, chord_text, fill, substitutions};
@@ -72,11 +73,11 @@ fn pattern_message(message: &Message) -> &'static str {
             "The value was not placed on the clipboard: {detail}. The counter did not move, so the same shortcut tries this value again."
         }
         Message::NotForClipboard { .. } => {
-            "Value \"{id}\" contains {character}, where clipboard text would be cut short, so it was not placed on the clipboard. Only direct input can deliver it whole."
+            "Value \"{name}\" contains {character}, where clipboard text would be cut short, so it was not placed on the clipboard. Only direct input can deliver it whole."
         }
         // `OBS-236`. The keys and the input method of Linux refuse it by name.
         Message::CannotType { .. } => {
-            "Value \"{id}\" contains {character}, which this system cannot type, so nothing was typed."
+            "Value \"{name}\" contains {character}, which this system cannot type, so nothing was typed."
         }
         Message::NoTarget => "The target window is gone. Click into a field and try again.",
         Message::Interrupted { .. } => {
@@ -121,7 +122,7 @@ fn pattern_message(message: &Message) -> &'static str {
             "The field could not be cleared, so nothing was sent. It may hold part of its old content - check it before trying again."
         }
         Message::ValueTooLarge { .. } => {
-            "Value \"{id}\" passed validation but describes more text than this build can hold, so it was not sent. This is a fault in the tool, not in the pack."
+            "Value \"{name}\" passed validation but describes more text than this build can hold, so it was not sent. This is a fault in the tool, not in the pack."
         }
         Message::Unhandled { .. } => {
             "\"{action}\" is not wired in this build yet, so nothing happened. The shortcut stays reserved so another application cannot take it."
@@ -130,7 +131,7 @@ fn pattern_message(message: &Message) -> &'static str {
             "\"{action}\" arrived while the previous value was still going out, so it was dropped rather than queued. Press it again."
         }
         Message::ReportCopied { .. } => {
-            "Report block for {reference} copied. Paste it into the ticket."
+            "Report block for \"{name}\" copied. Paste it into the ticket."
         }
         Message::NothingToReport => {
             "Nothing has been sent yet, so there is no report block to copy. Send a value first."
@@ -142,7 +143,7 @@ fn pattern_message(message: &Message) -> &'static str {
             "The report block was not copied: {detail}. The same facts are printed by: {command}"
         }
         Message::ValueCopied { .. } => {
-            "Value {reference} is on the clipboard. Paste it where you need it - the counter did not move."
+            "Value \"{name}\" is on the clipboard. Paste it where you need it - the counter did not move."
         }
         Message::CopyBusy => {
             "Another application is holding the clipboard, so the value was not copied. Click {button} again in a moment."
@@ -150,26 +151,19 @@ fn pattern_message(message: &Message) -> &'static str {
         Message::CopyFailed { .. } => {
             "The value was not copied: {detail}. The same value is printed by: {command}"
         }
-        Message::CopyGone { .. } => {
-            "{reference} is not in the pack in use any more, so nothing was copied. Click {button} beside the value on screen now."
+        Message::CopyGone => {
+            "That value is not in the pack in use any more, so nothing was copied. Click {button} beside the value on screen now."
         }
     }
 }
 
 /// What the palette says about one message, ready to show.
 ///
-/// `in_play` names what the palette walks - a pack by its identifier, or the
-/// limit its values were made for (`D178`) - for the two sentences that give
-/// the command printing the same thing. A caller with no pack chosen passes an
-/// empty string, which only reaches a sentence that cannot occur without one.
-///
-/// `bindings` are the shortcuts in effect, for the sentences that name one.
+/// `bindings` are the shortcuts in effect, for the sentences that name one. A
+/// value is named by its name, the one every window shows, and never by its
+/// identifier, which the tester meets only in the report block (`UX-GUI-105`).
 #[must_use]
-pub fn message<'a>(
-    message: &Message,
-    in_play: impl Into<InPlay<'a>>,
-    bindings: &Bindings,
-) -> String {
+pub fn message(message: &Message, bindings: &Bindings) -> String {
     if let Some(line) = message_without_key(message, bindings) {
         return line;
     }
@@ -201,16 +195,18 @@ pub fn message<'a>(
             fill(pattern, &[("cause", causes::closed_window())])
         }
         Message::ClipboardFailed { detail } => fill(pattern, &[("detail", detail)]),
-        Message::NotForClipboard { id, character } | Message::CannotType { id, character } => fill(
-            pattern,
-            &[
-                ("id", id),
-                // As a code point, never the character itself: the one these
-                // name today is U+0000, and a NUL in the palette's own
-                // sentence would cut the sentence short the same way.
-                ("character", &code_point(*character)),
-            ],
-        ),
+        Message::NotForClipboard { name, character } | Message::CannotType { name, character } => {
+            fill(
+                pattern,
+                &[
+                    ("name", &shown_prose(name, SHOWN_NAME)),
+                    // As a code point, never the character itself: the one these
+                    // name today is U+0000, and a NUL in the palette's own
+                    // sentence would cut the sentence short the same way.
+                    ("character", &code_point(*character)),
+                ],
+            )
+        }
         Message::Interrupted {
             units_sent,
             units_expected,
@@ -250,37 +246,36 @@ pub fn message<'a>(
             &[("shortcut", &chord_text(bindings, HotkeyAction::OpenPacks))],
         ),
         Message::ModifierHeld { key } => fill(pattern, &[("key", key)]),
-        Message::ValueTooLarge { id } => fill(pattern, &[("id", id)]),
+        // A name is a pack's prose, and a pack may come from a stranger's
+        // folder: shown as the windows show it, escaped and cut.
+        Message::ValueTooLarge { name }
+        | Message::ReportCopied { name }
+        | Message::ValueCopied { name } => {
+            fill(pattern, &[("name", &shown_prose(name, SHOWN_NAME))])
+        }
         Message::Unhandled { action } | Message::PressedWhileBusy { action } => {
             fill(pattern, &[("action", action_name(*action))])
         }
-        Message::ReportCopied { reference } => fill(pattern, &[("reference", reference)]),
         Message::ReportBusy => fill(
             pattern,
             &[("shortcut", &chord_text(bindings, HotkeyAction::CopyReport))],
         ),
-        Message::ReportFailed { detail } => fill(
+        Message::ReportFailed { detail, source } => fill(
             pattern,
             &[
                 ("detail", detail),
-                ("command", &printed_by(in_play.into(), Printed::Facts)),
+                ("command", &printed_by(source, Printed::Facts)),
             ],
         ),
-        Message::ValueCopied { reference } => fill(pattern, &[("reference", reference)]),
         // The button's own words, so the sentence and the button cannot drift.
-        Message::CopyBusy => fill(pattern, &[("button", label(PaletteLabel::Copy))]),
-        Message::CopyFailed { detail } => fill(
+        Message::CopyBusy | Message::CopyGone => {
+            fill(pattern, &[("button", label(PaletteLabel::Copy))])
+        }
+        Message::CopyFailed { detail, source } => fill(
             pattern,
             &[
                 ("detail", detail),
-                ("command", &printed_by(in_play.into(), Printed::Value)),
-            ],
-        ),
-        Message::CopyGone { reference } => fill(
-            pattern,
-            &[
-                ("reference", reference),
-                ("button", label(PaletteLabel::Copy)),
+                ("command", &printed_by(source, Printed::Value)),
             ],
         ),
     }
@@ -329,8 +324,10 @@ pub(super) mod tests {
     use super::*;
     use crate::i18n::substitutions::substitution_names;
     use crate::shortcuts::default_bindings as defaults;
+    use nkb_app::advance_sequence::ValueSource;
     use nkb_app::ports::StopReason;
     use nkb_core::substitutions::Substitutions;
+    use nkb_core::text::is_unseen;
 
     /// The sentence of every message, for the rules that hold for all sentences:
     /// with every shortcut named, and for a palette that can name none.
@@ -340,7 +337,7 @@ pub(super) mod tests {
             .flat_map(|bindings| {
                 every_message()
                     .into_iter()
-                    .map(|key| message(&key, "unicode-text", bindings))
+                    .map(|key| message(&key, bindings))
             })
             .collect()
     }
@@ -378,11 +375,11 @@ pub(super) mod tests {
                 detail: "the display went away".to_owned(),
             },
             Message::NotForClipboard {
-                id: "nul-in-text".to_owned(),
+                name: "Zero byte in text".to_owned(),
                 character: '\0',
             },
             Message::CannotType {
-                id: "nul-in-text".to_owned(),
+                name: "Zero byte in text".to_owned(),
                 character: '\0',
             },
             Message::NoTarget,
@@ -417,7 +414,7 @@ pub(super) mod tests {
             Message::ClearingFailed,
             Message::CapsLockOn,
             Message::ValueTooLarge {
-                id: "len-100000".to_owned(),
+                name: "100000 characters".to_owned(),
             },
             Message::Unhandled {
                 action: HotkeyAction::CopyReport,
@@ -426,23 +423,23 @@ pub(super) mod tests {
                 action: HotkeyAction::NextValue,
             },
             Message::ReportCopied {
-                reference: "whitespace/nbsp".to_owned(),
+                name: "No-break space".to_owned(),
             },
             Message::NothingToReport,
             Message::ReportBusy,
             Message::ReportFailed {
                 detail: "the clipboard is not available".to_owned(),
+                source: ValueSource::Pack("whitespace".to_owned()),
             },
             Message::ValueCopied {
-                reference: "whitespace/nbsp".to_owned(),
+                name: "No-break space".to_owned(),
             },
             Message::CopyBusy,
             Message::CopyFailed {
                 detail: "the clipboard is not available".to_owned(),
+                source: ValueSource::Pack("whitespace".to_owned()),
             },
-            Message::CopyGone {
-                reference: "whitespace/nbsp".to_owned(),
-            },
+            Message::CopyGone,
         ]
     }
 
@@ -485,7 +482,7 @@ pub(super) mod tests {
             Message::ValueCopied { .. } => 26,
             Message::CopyBusy => 27,
             Message::CopyFailed { .. } => 28,
-            Message::CopyGone { .. } => 29,
+            Message::CopyGone => 29,
             Message::ClipboardModeOff => 30,
             Message::AtFirstValue { .. } => 31,
             Message::ClearingSkippedClosedToAccessibility => 32,
@@ -527,9 +524,7 @@ pub(super) mod tests {
     fn the_text_service_sentence_names_exactly_the_services_that_could_have_acted() {
         // `D139`: the person is told WHICH substitution may have touched the
         // value, in words they can look for in the keyboard settings.
-        let said = |services: Substitutions| {
-            message(&Message::MayBeAltered(services), "whitespace", &defaults())
-        };
+        let said = |services: Substitutions| message(&Message::MayBeAltered(services), &defaults());
         let capital = Substitutions {
             capitalization: true,
             ..Substitutions::NONE
@@ -573,12 +568,18 @@ pub(super) mod tests {
     fn the_copy_sentences_name_the_value_the_button_and_the_way_round_it() {
         // `D98`: the button's word is fetched, never written into a sentence, so
         // a translated button and the sentence sending the tester to it agree.
-        let said = |what: Message| message(&what, "whitespace", &defaults());
+        let said = |what: Message| message(&what, &defaults());
         assert_eq!(
             said(Message::ValueCopied {
-                reference: "whitespace/nbsp".to_owned()
+                name: "No-break space".to_owned()
             }),
-            "Value whitespace/nbsp is on the clipboard. Paste it where you need it - the counter did not move."
+            "Value \"No-break space\" is on the clipboard. Paste it where you need it - the counter did not move."
+        );
+        assert_eq!(
+            said(Message::ReportCopied {
+                name: "No-break space".to_owned()
+            }),
+            "Report block for \"No-break space\" copied. Paste it into the ticket."
         );
         assert!(
             said(Message::CopyBusy).ends_with("Click Copy again in a moment."),
@@ -586,17 +587,113 @@ pub(super) mod tests {
             said(Message::CopyBusy)
         );
         assert!(
-            said(Message::CopyGone {
-                reference: "locale-pl/pesel-valid".to_owned()
-            })
-            .starts_with("locale-pl/pesel-valid is not in the pack in use any more")
+            said(Message::CopyGone).ends_with("Click Copy beside the value on screen now."),
+            "{}",
+            said(Message::CopyGone)
         );
         assert!(
             said(Message::CopyFailed {
-                detail: "the display went away".to_owned()
+                detail: "the display went away".to_owned(),
+                source: ValueSource::Pack("whitespace".to_owned()),
             })
             .ends_with("printed by: nkb emit whitespace")
         );
+    }
+
+    /// A pack from a folder may carry any name: a line break in it would end the
+    /// sentence halfway, and three megabytes of it would freeze the window.
+    #[test]
+    fn a_name_from_a_stranger_is_escaped_and_cut_in_a_sentence() {
+        let out = message(
+            &Message::ReportCopied {
+                name: format!("Line\nbreak {}", "x".repeat(SHOWN_NAME)),
+            },
+            &defaults(),
+        );
+        assert!(!out.contains('\n'), "{out}");
+        assert!(out.contains("000Abreak"), "{out}");
+        assert!(
+            out.ends_with("\u{2026}\" copied. Paste it into the ticket."),
+            "{out}"
+        );
+    }
+
+    /// What a sentence that names a value must keep, whatever the name holds:
+    /// one line, nothing a reader would not see, its own words around the name
+    /// and a length a window can lay out.
+    fn keeps_its_shape(out: &str, before: &str, after: &str) -> bool {
+        let longest = before.len() + after.len() + (SHOWN_NAME + 1) * "\\U0010FFFF".len();
+        out.starts_with(before)
+            && out.ends_with(after)
+            && out.len() <= longest
+            && !out.contains(is_unseen)
+            && !out.contains(['\n', '\r', '\u{2028}', '\u{2029}'])
+    }
+
+    /// Fuzzing: a name is text somebody else wrote into a pack, so ten thousand
+    /// of them, from characters drawn at random and from the ones that end a
+    /// line, turn the direction, close the quote or look like a placeholder. The
+    /// draw is the same in every run, so a red one can be run again.
+    #[test]
+    #[allow(
+        clippy::expect_used,
+        reason = "a failed expectation in a test is a failed test"
+    )]
+    fn no_name_breaks_the_sentence_that_names_it() {
+        const NASTY: [&str; 14] = [
+            "\n",
+            "\r\n",
+            "\0",
+            "\u{1b}[31m",
+            "\u{202E}",
+            "\u{2066}",
+            "\u{200B}",
+            "\u{2028}",
+            "\u{FEFF}",
+            "\u{FE0F}",
+            "\"",
+            "{name}",
+            "}",
+            "\\u0041",
+        ];
+        let mut seed: u64 = 0x2545_F491_4F6C_DD1D;
+        let mut below = |bound: u64| {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            seed % bound
+        };
+        let sentence = |name: &str| {
+            let copied = Message::ReportCopied {
+                name: name.to_owned(),
+            };
+            message(&copied, &defaults())
+        };
+        let whole = sentence("|");
+        let (before, after) = whole.split_once('|').expect("the name stands in it");
+        for _ in 0..10_000 {
+            let mut name = String::new();
+            for _ in 0..below(2 * SHOWN_NAME as u64) {
+                match below(4) {
+                    0 => name.push_str(NASTY[below(NASTY.len() as u64) as usize]),
+                    1 => name.extend(char::from_u32(below(0x11_0000) as u32)),
+                    _ => name.push(char::from(b' ' + below(95) as u8)),
+                }
+            }
+            let out = sentence(&name);
+            assert!(
+                keeps_its_shape(&out, before, after),
+                "{name:?} gave {out:?}"
+            );
+        }
+        // The check itself: what a name put in as it stands would look like.
+        for raw in ["a\nb", "a\u{202E}b", "a\u{2028}b"] {
+            assert!(!keeps_its_shape(
+                &format!("{before}{raw}{after}"),
+                before,
+                after
+            ));
+        }
     }
 
     #[test]
@@ -604,11 +701,7 @@ pub(super) mod tests {
         // The one sentence that quotes a shortcut it did not receive as an
         // argument. It must name RestartPack, not whatever is first in the
         // table - the document says "press this to start the pack again".
-        let out = message(
-            &Message::CounterKept { done: 7, total: 34 },
-            "unicode-text",
-            &defaults(),
-        );
+        let out = message(&Message::CounterKept { done: 7, total: 34 }, &defaults());
         assert_eq!(
             out,
             format!(
@@ -622,7 +715,7 @@ pub(super) mod tests {
             "the check above would not tell RestartPack from the first entry"
         );
         let without = defaults().unnamed(&[HotkeyAction::OpenPacks]);
-        assert!(message(&Message::NoPack, "p", &without).contains("Find a value"));
+        assert!(message(&Message::NoPack, &without).contains("Find a value"));
     }
 
     #[test]
@@ -631,35 +724,33 @@ pub(super) mod tests {
         // clipboard: a NUL cuts the sentence short.
         let out = message(
             &Message::NotForClipboard {
-                id: "nul-in-text".to_owned(),
+                name: "Zero byte in text".to_owned(),
                 character: '\0',
             },
-            "p",
             &defaults(),
         );
         assert_eq!(
             out,
-            "Value \"nul-in-text\" contains U+0000, where clipboard text would be cut short, so it was not placed on the clipboard. Only direct input can deliver it whole."
+            "Value \"Zero byte in text\" contains U+0000, where clipboard text would be cut short, so it was not placed on the clipboard. Only direct input can deliver it whole."
         );
         assert!(!out.contains('\0'));
         // The keys of Linux refuse the same character, and say nothing of a clipboard.
         let typed = message(
             &Message::CannotType {
-                id: "nul-in-text".to_owned(),
+                name: "Zero byte in text".to_owned(),
                 character: '\0',
             },
-            "p",
             &defaults(),
         );
         assert_eq!(
             typed,
-            "Value \"nul-in-text\" contains U+0000, which this system cannot type, so nothing was typed."
+            "Value \"Zero byte in text\" contains U+0000, which this system cannot type, so nothing was typed."
         );
     }
 
     #[test]
     fn a_degenerate_but_legal_argument_still_reads_as_a_sentence() {
-        // Zero of zero, an empty modifier name, an empty identifier: none of
+        // Zero of zero, an empty modifier name, an empty value name: none of
         // these should occur, and all of them are reachable by a caller. The
         // sentence must not fall apart or go empty.
         for message in [
@@ -675,9 +766,11 @@ pub(super) mod tests {
             },
             Message::EndOfPack { total: 0 },
             Message::ModifierHeld { key: String::new() },
-            Message::ValueTooLarge { id: String::new() },
+            Message::ValueTooLarge {
+                name: String::new(),
+            },
         ] {
-            let out = super::message(&message, "", &defaults());
+            let out = super::message(&message, &defaults());
             assert!(!out.is_empty(), "{message:?} produced nothing");
             assert!(!out.contains('{'), "{message:?} left a placeholder: {out}");
         }
@@ -694,7 +787,6 @@ pub(super) mod tests {
                     units_expected: 100_000,
                     reason: StopReason::Escape,
                 },
-                "",
                 &defaults(),
             ),
             "Stopped after 12480 of 100000 UTF-16 units: Escape was pressed. The field holds a partial value - clear it before the next test."
@@ -707,7 +799,6 @@ pub(super) mod tests {
                     units_expected: 64,
                     reason: StopReason::NotTaking,
                 },
-                "",
                 &defaults(),
             ),
             "Stopped after 0 of 64 UTF-16 units: the application stopped taking keys. More of the value may still arrive, so check the field and clear it before the next test."

@@ -32,8 +32,15 @@ use crate::place;
 /// (`refit_on_move`, which exists only there). Zero - what the view reads as "not
 /// known" - where the system does not say, and the palette is then as tall as
 /// its content, as it always was.
+///
+/// A minimized palette keeps the room it had: Windows reports such a window at
+/// -32000, and the room from there down is no room of any screen. So does one
+/// the window manager is still putting back (`minimized`, "On its way back").
 pub fn fit_palette(palette: &crate::Palette) {
-    palette.set_room(below(palette.window()).unwrap_or(0.0));
+    use crate::minimized::{is_minimized, is_on_its_way};
+    if !is_minimized(palette) && !is_on_its_way() {
+        palette.set_room(below(palette.window()).unwrap_or(0.0));
+    }
 }
 
 /// Fits the palette again whenever winit reports it moved - on Linux, where the

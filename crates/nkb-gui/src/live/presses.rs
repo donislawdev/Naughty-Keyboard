@@ -126,16 +126,34 @@ pub(super) const MAKE_WAY_WAIT: Duration = Duration::from_secs(2);
 /// in [`MAKE_WAY_WAIT`] - the event loop gone, or held up - sends nothing:
 /// a window of ours may still have the keyboard.
 pub(super) fn make_way_for_a_value() -> MadeWay {
+    on_the_main_thread(crate::on_request::make_way_now).unwrap_or(MadeWay::NoAnswer)
+}
+
+/// The shortcut that collapses the palette, pressed while the palette is
+/// minimized, brings it back instead (`UX-GUI-101`): collapsing a window nobody
+/// sees looks like a shortcut that does nothing. Whether it did. The keyboard
+/// stays with the application the tester is in.
+pub(super) fn brought_back(palette: &slint::Weak<crate::Palette>) -> bool {
+    let palette = palette.clone();
+    on_the_main_thread(move || {
+        palette
+            .upgrade()
+            .is_some_and(|palette| crate::minimized::bring_back(&palette))
+    })
+    .unwrap_or(false)
+}
+
+/// What the main thread says to `question`, or `None` when it did not answer in
+/// [`MAKE_WAY_WAIT`].
+fn on_the_main_thread<T: Send + 'static>(
+    question: impl FnOnce() -> T + Send + 'static,
+) -> Option<T> {
     let (answer, answered) = std::sync::mpsc::channel();
-    let asked = slint::invoke_from_event_loop(move || {
-        let _ = answer.send(crate::on_request::make_way_now());
-    });
-    if asked.is_err() {
-        return MadeWay::NoAnswer;
-    }
-    answered
-        .recv_timeout(MAKE_WAY_WAIT)
-        .unwrap_or(MadeWay::NoAnswer)
+    slint::invoke_from_event_loop(move || {
+        let _ = answer.send(question());
+    })
+    .ok()?;
+    answered.recv_timeout(MAKE_WAY_WAIT).ok()
 }
 
 /// What the palette says for a press that may not go on.
@@ -150,7 +168,7 @@ impl Worker<'_> {
     /// A press that types a value sent nothing (`OBS-269`): the palette says why.
     pub(super) fn not_sent(&self, why: OwnWindow) -> Carried {
         let line = nkb_adapters::i18n::nothing_sent_for(why).to_owned();
-        Carried::drawn(self.view(vec![line], ValueBand::Keep, None))
+        Carried::drawn(self.view(vec![line], ValueBand::Keep, None).comes_back())
     }
 }
 
@@ -244,6 +262,34 @@ mod tests {
                 .pop_front()
                 .map_or(Wait::Nothing, Wait::Pressed)
         }
+    }
+
+    /// A press that may not go on is said, and a minimized palette comes back to
+    /// say it (`UX-GUI-101`). The view of a press that went through leaves the
+    /// palette where it is, with the sentence of one that did not telling them
+    /// apart (`Message::stopped_the_press`).
+    #[test]
+    fn a_minimized_palette_comes_back_for_a_press_that_did_nothing() {
+        use crate::live::test_kit::{Registrar, a_sent, a_store, an_outcome, with_worker};
+        use nkb_app::Message;
+        use nkb_core::hotkeys::HotkeyAction::NextValue;
+
+        with_worker(&a_store(false), &Registrar::default(), true, |worker, _| {
+            let said = worker.not_sent(OwnWindow::DidNotClose);
+            assert!(said.view.expect("the palette says why").comes_back);
+        });
+
+        let bindings = nkb_adapters::default_bindings();
+        let standing = crate::focus::standing();
+        let comes_back = |outcome: &nkb_app::Outcome| {
+            crate::live::view::view_of(outcome, "p", &standing, &bindings).comes_back
+        };
+        assert!(!comes_back(&an_outcome(Some(a_sent()), Vec::new())));
+        assert!(comes_back(&an_outcome(None, vec![Message::NoTarget])));
+        assert!(comes_back(&an_outcome(
+            None,
+            vec![Message::Unhandled { action: NextValue }]
+        )));
     }
 
     /// `wired` is the sequence's answer plus the palette's own, and the

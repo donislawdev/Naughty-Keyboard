@@ -37,7 +37,6 @@ fn a_view_reaches_the_window_field_by_field() {
         view_of(
             &an_outcome(Some(a_sent()), Vec::new()),
             "Unicode & text",
-            "u",
             &quiet(),
             &nkb_adapters::default_bindings(),
         ),
@@ -130,13 +129,7 @@ fn a_view_reaches_the_window_field_by_field() {
     ending.upcoming = Some(UpcomingValue::EndOfPack { total: 34 });
     apply(
         &palette,
-        view_of(
-            &ending,
-            "p",
-            "p",
-            &quiet(),
-            &nkb_adapters::default_bindings(),
-        ),
+        view_of(&ending, "p", &quiet(), &nkb_adapters::default_bindings()),
     );
     assert!(palette.get_has_next());
     assert!(
@@ -150,13 +143,7 @@ fn a_view_reaches_the_window_field_by_field() {
     nothing.upcoming = None;
     apply(
         &palette,
-        view_of(
-            &nothing,
-            "p",
-            "p",
-            &quiet(),
-            &nkb_adapters::default_bindings(),
-        ),
+        view_of(&nothing, "p", &quiet(), &nkb_adapters::default_bindings()),
     );
     assert!(!palette.get_has_next());
 
@@ -168,7 +155,6 @@ fn a_view_reaches_the_window_field_by_field() {
         &palette,
         view_of(
             &an_outcome(None, vec![Message::EndOfPack { total: 34 }]),
-            "p",
             "p",
             &quiet(),
             &nkb_adapters::default_bindings(),
@@ -189,7 +175,6 @@ fn a_view_reaches_the_window_field_by_field() {
         &palette,
         view_of(
             &an_outcome(Some(sent_of("\u{540D}\u{524D} \u{1F600}")), Vec::new()),
-            "p",
             "p",
             &quiet(),
             &nkb_adapters::default_bindings(),
@@ -212,7 +197,6 @@ fn a_view_reaches_the_window_field_by_field() {
         view_of(
             &an_outcome(Some(sent_of(&long)), Vec::new()),
             "p",
-            "p",
             &quiet(),
             &nkb_adapters::default_bindings(),
         ),
@@ -234,7 +218,6 @@ fn a_view_reaches_the_window_field_by_field() {
         view_of(
             &an_outcome(Some(generated), Vec::new()),
             "p",
-            "p",
             &quiet(),
             &nkb_adapters::default_bindings(),
         ),
@@ -254,7 +237,6 @@ fn a_view_reaches_the_window_field_by_field() {
         &palette,
         view_of(
             &by_clipboard,
-            "p",
             "p",
             &quiet(),
             &nkb_adapters::default_bindings(),
@@ -282,7 +264,6 @@ fn a_view_reaches_the_window_field_by_field() {
         view_of(
             &for_window,
             "p",
-            "p",
             &quiet(),
             &nkb_adapters::default_bindings(),
         ),
@@ -305,7 +286,6 @@ fn a_view_reaches_the_window_field_by_field() {
         &palette,
         view_of(
             &an_outcome(None, Vec::new()),
-            "p",
             "p",
             &quiet(),
             &nkb_adapters::default_bindings(),
@@ -358,7 +338,6 @@ fn a_view_reaches_the_window_field_by_field() {
         view_of(
             &an_outcome(None, Vec::new()),
             "p",
-            "p",
             &quiet(),
             &nkb_adapters::default_bindings(),
         ),
@@ -398,7 +377,6 @@ fn a_view_reaches_the_window_field_by_field() {
         &palette,
         view_of(
             &an_outcome(Some(sent_of("b")), Vec::new()),
-            "p",
             "p",
             &quiet(),
             &nkb_adapters::default_bindings(),
@@ -453,7 +431,6 @@ fn a_view_reaches_the_window_field_by_field() {
         view_of(
             &an_outcome(Some(a_sent()), Vec::new()),
             "Unicode & text",
-            "u",
             &quiet(),
             &nkb_adapters::default_bindings(),
         ),
@@ -972,14 +949,13 @@ fn the_bands_name_no_key_for_a_shortcut_that_is_apart() {
     assert_eq!(palette.get_no_value(), i18n::no_value_yet(None));
 }
 
-/// Another pack in use (`ValueBand::Clear`): the band goes back to its
-/// first frame on the WINDOW, line by line, not only behind its switch -
-/// the folded band's heading names the value while faded (`D107`), and a
-/// name left there stood under the new pack's name (measured on the live
-/// window, 2026-10-14). That choosing a pack gives `Clear` is
-/// `choosing_another_pack_opens_it_remembers_it_and_clears_the_value`.
+/// Testing starts after the welcome window (`ValueBand::Clear`): the band goes
+/// back to its first frame on the WINDOW, line by line, not only behind its
+/// switch - the folded band's heading names the value while faded (`D107`),
+/// and a name left there would still be read (measured on the live window,
+/// 2026-10-14).
 #[test]
-fn another_pack_takes_every_line_of_the_old_value_off_the_window() {
+fn starting_to_test_takes_every_line_of_the_tried_value_off_the_window() {
     let palette = a_palette();
     show_value(&palette, value_view(&a_sent()));
     assert!(!palette.get_sent_value().name.is_empty());
@@ -989,7 +965,6 @@ fn another_pack_takes_every_line_of_the_old_value_off_the_window() {
     let mut view = view_of(
         &an_outcome(None, Vec::new()),
         "Whitespace",
-        "whitespace",
         &quiet(),
         &nkb_adapters::default_bindings(),
     );
@@ -1008,11 +983,11 @@ fn another_pack_takes_every_line_of_the_old_value_off_the_window() {
         (palette.get_sent_value().shape, "shape"),
         (palette.get_report(), "report block"),
     ] {
-        assert!(line.is_empty(), "the old pack's {what} stayed: {line:?}");
+        assert!(line.is_empty(), "the tried value's {what} stayed: {line:?}");
     }
     assert!(!palette.get_sent_value().has_sent_to);
     assert!(!palette.get_sent_value().has_shape);
-    assert!(!palette.get_has_report(), "the old pack's block stayed");
+    assert!(!palette.get_has_report(), "the tried value's block stayed");
     assert_eq!(slint::Model::row_count(&palette.get_markers()), 0);
 }
 

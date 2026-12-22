@@ -9,24 +9,35 @@ use nkb_core::hotkeys::{Bindings, HotkeyAction};
 use slint::{ComponentHandle, PlatformError};
 
 use crate::on_request::open_beside;
-use crate::{Palette, focus, header_links, live, place, room};
+use crate::{Palette, corner, focus, header_links, live, place, room};
+
+/// What [`stand`] found out about the palette's place.
+pub(super) struct Place {
+    /// Whether a place was remembered for this layout of screens and is on
+    /// one of them. Without one the palette opens in the corner (`corner`).
+    pub(super) remembered: bool,
+    /// The sentence about a remembered place that is off every screen now.
+    pub(super) said: Option<SettingsMessage>,
+}
 
 /// Where the palette stands, and where the windows it opens stand: the place
 /// the tester left it on this layout of screens (UX7), and beside it for the
-/// windows opened on request (the owner's point 3, 2026-11-16). The sentence
-/// about a place that is off every screen now, if there is one.
+/// windows opened on request (the owner's point 3, 2026-11-16).
 ///
 /// After the window is built, because from then on the process sees physical
 /// pixels (`nkb_adapters::screens`), and before it is shown, because the
 /// backend keeps a place given to a window not yet created and creates it
 /// there (i-slint-backend-winit 1.18.1, `set_position`).
-pub(super) fn stand(palette: &Palette, settings: &KeptSettings) -> Option<SettingsMessage> {
-    let (place, off_screen) = settings.position_on(screens::layout().as_ref());
+pub(super) fn stand(palette: &Palette, settings: &KeptSettings) -> Place {
+    let (place, said) = settings.position_on(screens::layout().as_ref());
     if let Some(at) = place {
         palette.window().set_position(place::restore(at));
     }
     open_beside(palette);
-    off_screen
+    Place {
+        remembered: place.is_some(),
+        said,
+    }
 }
 
 /// Every word of the palette that does not come with a view, and the state it
@@ -79,12 +90,19 @@ pub(super) fn label(palette: &Palette, bindings: &Bindings, settings: &Settings)
 /// together, because the handle `focus` waits for exists only once the window
 /// is shown, and a palette that took the keyboard would take it from the field
 /// under test (`D62`). Called once per run, never after a hide (`OBS-80`).
+///
+/// `remembered` is whether it has a place already ([`Place`]).
 pub(super) fn show(
     palette: &Palette,
     kept: KeptFocus,
     standing: &focus::Standing,
+    remembered: bool,
 ) -> Result<(), PlatformError> {
-    palette.show()?;
+    if remembered {
+        palette.show()?;
+    } else {
+        corner::show_in(palette)?;
+    }
     // The room its screen has for it, now that it stands somewhere, and again
     // whenever its content wants another height (`D190`).
     room::fit_palette(palette);

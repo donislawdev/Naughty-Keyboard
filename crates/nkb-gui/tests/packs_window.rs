@@ -153,6 +153,7 @@ fn the_pack_window_chooses_closes_and_always_hands_the_keyboard_back() {
     // No next value yet - the window then opens on the pack in use (UX2).
     *in_use.lock().expect("a fresh lock") = live::InUseNow {
         pack: Some(String::from("whitespace")),
+        pack_name: Some(String::from("Whitespace")),
         next: None,
         restart: HotkeyChord::parse("Alt+Shift+F9").ok(),
         recent: Vec::new(),
@@ -648,6 +649,7 @@ fn a_minimized_window_is_left_and_comes_back_on_the_screen() {
     let in_use = live::in_use();
     *in_use.lock().expect("a fresh lock") = live::InUseNow {
         pack: Some(String::from("whitespace")),
+        pack_name: Some(String::from("Whitespace")),
         next: None,
         restart: None,
         recent: Vec::new(),

@@ -16,12 +16,23 @@ Changes wait under Unreleased until a release, which then gets a dated section o
 
 ### Changed
 
+- **Last sent** and its report block stay when you change the pack, so you can write the ticket
+  after moving on. A value tried in the welcome window is no longer shown there as sent.
+- The palette's first place is the top right corner of the screen, clear of the field you test.
+- The welcome window names the value that arrived in its box and says what it breaks, and it says
+  that each value clears the line first.
+- Sentences in the palette and in the extension's panel name a value as the list does, not by its
+  identifier. The report block still carries the identifier.
 - In Firefox on Windows and Linux three shortcuts of the extension have new keys, because the old
   ones opened Firefox's own menus: going back one value is `Alt+Shift+Comma`, skipping a value
   `Alt+Shift+7` and copying the report block `Alt+Shift+9`.
 
 ### Fixed
 
+- A minimized palette comes back with `Alt+Shift+H`, and by itself when a press typed nothing, so
+  the reason is on the screen. Before, the shortcut only folded it out of sight. The keyboard stays
+  in the application you test.
+- A screen reader reads the rows of Find a value as a list, with the row that is chosen.
 - In Firefox in a language other than English, some shortcuts of the extension opened a menu and
   typed nothing, `Alt+Shift+N` in Polish for example. The extension now takes a free key instead when
   it is installed or updated, `Alt+Shift+Period` in that case, and never changes a shortcut you set

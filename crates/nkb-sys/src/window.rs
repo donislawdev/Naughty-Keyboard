@@ -72,6 +72,9 @@ pub enum FocusError {
     /// the first ask, and a machine slower than that would otherwise leave the
     /// caller with a silence to interpret.
     HandleUnavailable,
+    /// A minimized window of ours was put back on the screen and the read-back
+    /// still shows it minimized.
+    StillMinimized,
 }
 
 impl core::fmt::Display for FocusError {
@@ -101,6 +104,7 @@ impl core::fmt::Display for FocusError {
                 "the window manager did not hand out a window handle in time, so the \
                  style could not be put on the palette"
             ),
+            Self::StillMinimized => write!(f, "the system kept the window minimized"),
         }
     }
 }
@@ -161,6 +165,25 @@ pub fn hand_back_foreground(
 /// [`FocusError::Unsupported`] where there is no route.
 pub fn take_foreground(window: WindowRef) -> Result<(), FocusError> {
     platform::take_foreground(window)
+}
+
+/// Puts `window` - one of ours, minimized - back on the screen where it stood,
+/// without asking for the keyboard (`UX-GUI-101`).
+///
+/// Not the toolkit's own way back, because that one takes the front: winit
+/// 0.30.13 restores with `SW_RESTORE` on Windows, which activates the window,
+/// and with a request to be the active window on X11. On macOS a handle is the
+/// process and not a window (`macos/window.rs`), so there the toolkit's way is
+/// the only one and this answers [`FocusError::Unsupported`]. The caller hands
+/// the focus back afterwards on every system: a window manager may still give
+/// the keyboard to a window it shows.
+///
+/// # Errors
+///
+/// [`FocusError::StillMinimized`] when the read-back shows it minimized,
+/// [`FocusError::Unsupported`] where there is no route.
+pub fn show_quietly(window: WindowRef) -> Result<(), FocusError> {
+    platform::show_quietly(window)
 }
 
 /// Whether `window` - one of ours - holds the keyboard, as the system says it
@@ -342,8 +365,8 @@ mod platform {
     use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
     use windows_sys::Win32::UI::Shell::{DefSubclassProc, SetWindowSubclass};
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        GWL_EXSTYLE, GetWindowLongPtrW, SC_KEYMENU, SetForegroundWindow, SetWindowLongPtrW,
-        WM_SYSCOMMAND, WS_EX_NOACTIVATE,
+        GWL_EXSTYLE, GetWindowLongPtrW, IsIconic, SC_KEYMENU, SW_SHOWNOACTIVATE,
+        SetForegroundWindow, SetWindowLongPtrW, ShowWindow, WM_SYSCOMMAND, WS_EX_NOACTIVATE,
     };
 
     /// Which subclass this is, among any others on the window: "NKM1".
@@ -435,6 +458,17 @@ mod platform {
         }
         Ok(())
     }
+
+    pub fn show_quietly(window: WindowRef) -> Result<(), FocusError> {
+        let hwnd = handle(window);
+        // What it returns says whether the window was visible before, which a
+        // minimized window is - so the answer is read back.
+        unsafe { ShowWindow(hwnd, SW_SHOWNOACTIVATE) };
+        if unsafe { IsIconic(hwnd) } != 0 {
+            return Err(FocusError::StillMinimized);
+        }
+        Ok(())
+    }
 }
 
 #[cfg(target_os = "macos")]
@@ -463,6 +497,10 @@ mod platform {
     }
 
     pub fn take_foreground(_window: WindowRef) -> Result<(), FocusError> {
+        Err(FocusError::Unsupported { system: SYSTEM })
+    }
+
+    pub fn show_quietly(_window: WindowRef) -> Result<(), FocusError> {
         Err(FocusError::Unsupported { system: SYSTEM })
     }
 

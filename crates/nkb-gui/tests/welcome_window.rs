@@ -135,13 +135,13 @@ fn the_welcome_window_takes_a_value_and_remembers_it_was_closed() {
     assert_eq!(window.get_box_facts(), "Nothing has arrived yet.");
 
     // ---- opening names the pack in use and takes the keyboard ---------------
-    welcome.open(Some("whitespace"));
+    welcome.open(Some("Whitespace"));
     assert!(welcome.is_open());
     assert_eq!(
         window.get_ready(),
         format!(
             "Start testing opens the palette: a small window that stays on top and shows what \
-             each press sends. It starts on the pack whitespace. Press {} to choose another \
+             each press sends. It starts on the pack \"Whitespace\". Press {} to choose another \
              pack or value.",
             default_chord(HotkeyAction::OpenPacks)
         )
@@ -151,6 +151,10 @@ fn the_welcome_window_takes_a_value_and_remembers_it_was_closed() {
         vec!["remember"],
         "remembered before showing - taken once the window has a handle"
     );
+
+    window
+        .window()
+        .dispatch_event(WindowEvent::WindowActiveChanged(true));
 
     // ---- a value arrives, counted, invisible characters marked --------------
     type_text(window, "Kowalski ");
@@ -178,6 +182,32 @@ fn the_welcome_window_takes_a_value_and_remembers_it_was_closed() {
         appeared.borrow().is_empty(),
         "the palette appeared while the welcome was open (the owner's point 1)"
     );
+
+    // ---- the value typed is named, and what it breaks (`UX-GUI-104`) --------
+    assert!(!window.get_box_named(), "typed by hand, no value of a pack");
+    welcome.typed("Trailing space", "Trimming on one side only.");
+    assert!(window.get_box_named());
+    assert_eq!(window.get_box_value(), "Trailing space");
+    assert_eq!(window.get_box_breaks(), "Trimming on one side only.");
+    // The clearing recipe of the next press takes the name with the text, so
+    // it never stands over the first characters of another value.
+    tap(window, HOME);
+    press(window, SHIFT);
+    tap(window, END);
+    release(window, SHIFT);
+    tap(window, DELETE);
+    type_text(window, "x");
+    assert!(!window.get_box_named(), "the name of a value that is gone");
+    assert_eq!(window.get_box_value(), "");
+    // With another window in front the value went there, not into the box.
+    window
+        .window()
+        .dispatch_event(WindowEvent::WindowActiveChanged(false));
+    welcome.typed("Elsewhere", "Nothing here.");
+    assert!(!window.get_box_named(), "a value the box did not take");
+    window
+        .window()
+        .dispatch_event(WindowEvent::WindowActiveChanged(true));
 
     // ---- closing: keyboard back, the palette shown BEFORE the welcome goes,
     // ---- remembered by the worker ----------------------------------------------

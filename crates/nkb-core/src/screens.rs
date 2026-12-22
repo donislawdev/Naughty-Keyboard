@@ -133,6 +133,27 @@ pub fn beside(palette: Rect, window: (u32, u32), screen: Rect, gap: u32) -> Poin
     }
 }
 
+/// Where the palette stands when no place is remembered for the layout of
+/// screens (`UX-GUI-102`): in the top right corner of `area`, the part of the
+/// screen windows may use, `aside` from its right edge and `down` from its top.
+/// Where the system puts a new window is often the middle, over the field the
+/// tester came to test.
+///
+/// Moved up as far as the area's bottom needs, and a window larger than the
+/// area keeps its top left corner on it, as [`beside`] keeps one.
+#[must_use]
+pub fn top_right(window: (u32, u32), area: Rect, aside: u32, down: u32) -> Point {
+    let (left, top) = (i64::from(area.x), i64::from(area.y));
+    let right = left + i64::from(area.width);
+    let bottom = top + i64::from(area.height);
+    let x = right - i64::from(aside) - i64::from(window.0);
+    let y = (top + i64::from(down)).min(bottom - i64::from(window.1));
+    Point {
+        x: saturate(x.max(left)),
+        y: saturate(y.max(top)),
+    }
+}
+
 /// How tall a window may be on a screen too short for its content: from the top
 /// of its content down to the bottom of `area`, the part of the screen windows
 /// may use - the screen less the taskbar, the Dock, the menu bar or a panel.
@@ -302,6 +323,25 @@ impl Layout {
 )]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_first_place_is_the_top_right_corner_of_the_area() {
+        // A screen left of the main one, with a panel along its top.
+        let area = rect(-1920, 32, 1920, 1048);
+        assert_eq!(
+            top_right((540, 700), area, 16, 48),
+            Point { x: -556, y: 80 }
+        );
+    }
+
+    #[test]
+    fn a_window_too_tall_for_the_room_under_it_moves_up_and_no_further_than_the_area() {
+        let area = rect(0, 25, 1280, 700);
+        // 690 px from 73 down would end at 763, past 725.
+        assert_eq!(top_right((540, 690), area, 16, 48).y, 35);
+        // Taller than the area, and wider: the title bar stays on the screen.
+        assert_eq!(top_right((1400, 900), area, 16, 48), Point { x: 0, y: 25 });
+    }
 
     const fn rect(x: i32, y: i32, width: u32, height: u32) -> Rect {
         Rect {

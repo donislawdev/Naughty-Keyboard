@@ -4,6 +4,7 @@
 //! Facts and keys, never words. Untouchable rule 9 keeps the sentences one layer
 //! further out, in `nkb_adapters::i18n`.
 
+use nkb_core::boundary::Limit;
 use nkb_core::hotkeys::HotkeyAction;
 use nkb_core::identity::ValueKey;
 use nkb_core::pack::PairHalf;
@@ -120,6 +121,18 @@ pub struct Sent {
     /// Whether the value's length is inside the limit it was made for, as
     /// [`UpcomingValue::Value`] said before it went (`D178`).
     pub within: Option<bool>,
+    /// What the value breaks, as the pack says it - for the welcome window,
+    /// which names the value that has just gone into its box (`UX-GUI-104`).
+    /// As written, like [`UpcomingValue::Value`]'s.
+    pub breaks: Option<Box<str>>,
+}
+
+/// Where a value comes from, for a sentence that names the command printing it
+/// again: a pack by its identifier, or the limit the tool made it for (`D178`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ValueSource {
+    Pack(String),
+    Limit(Limit),
 }
 
 /// A thing the palette must say. A key with its numbers - untouchable rule 9
@@ -265,13 +278,13 @@ pub enum Message {
     ClipboardFailed { detail: String },
     /// The value holds a character the clipboard does not carry whole, so it
     /// was refused by name rather than pasted cut short. `U+0000` today.
-    NotForClipboard { id: String, character: char },
+    NotForClipboard { name: String, character: char },
     /// The value holds a character this system cannot type, so it was refused
     /// by name rather than typed without it (`OBS-236`). `U+0000` on Linux.
-    CannotType { id: String, character: char },
+    CannotType { name: String, character: char },
     /// The recipe describes more text than the format allows. Should not reach
     /// here for a validated pack, and said plainly rather than swallowed.
-    ValueTooLarge { id: String },
+    ValueTooLarge { name: String },
     /// The shortcut is not wired in this build. Said, never ignored.
     Unhandled { action: HotkeyAction },
     /// The shortcut arrived while the previous one was still being handled -
@@ -280,7 +293,7 @@ pub enum Message {
     /// `ux-spec.md` 3 rejects, and dropping it in silence would break rule 1.
     PressedWhileBusy { action: HotkeyAction },
     /// The report block of the last value is on the clipboard.
-    ReportCopied { reference: String },
+    ReportCopied { name: String },
     /// Nothing has gone out yet, so there is no value to describe.
     NothingToReport,
     /// Another application held the clipboard, and nothing was copied. Passing,
@@ -288,20 +301,151 @@ pub enum Message {
     ReportBusy,
     /// The clipboard refused outright, and nothing was copied. The library's
     /// own words travel with it, because they are what a ticket about the tool
-    /// needs.
-    ReportFailed { detail: String },
+    /// needs. The value's source gives the command that prints the same facts.
+    ReportFailed { detail: String, source: ValueSource },
     /// The value the tester copied with a Copy button is on the clipboard
     /// (`UX-GUI-003`, `D98`). Nothing reached a field, so the counter did not
     /// move.
-    ValueCopied { reference: String },
+    ValueCopied { name: String },
     /// Another application held the clipboard, and the value was not copied.
     /// Passing, so the tester is told to click again.
     CopyBusy,
     /// The clipboard refused the value outright, in the library's own words.
-    CopyFailed { detail: String },
+    CopyFailed { detail: String, source: ValueSource },
     /// The value a Copy button named is not in the pack in use any more:
     /// another pack was opened between the click and its turn. Nothing was
     /// copied, because copying another value than the one on screen would be
-    /// worse than copying none.
-    CopyGone { reference: String },
+    /// worse than copying none. It has no name to say: only its identifiers
+    /// came with the click.
+    CopyGone,
+}
+
+impl Message {
+    /// Whether the press did nothing of what it was for, or left it half done -
+    /// told apart from news about a press that went through. A palette minimized
+    /// to the taskbar comes back for the first and stays there for the second
+    /// (`UX-GUI-101`): without it, the tester sees a field that did not change
+    /// and has nowhere to read why.
+    ///
+    /// The move to the clipboard counts as the first: the field got nothing, and
+    /// only the sentence says that the value waits to be pasted.
+    ///
+    /// Every message is listed, so a new one has to choose its side.
+    #[must_use]
+    pub const fn stopped_the_press(&self) -> bool {
+        match self {
+            Self::EndOfPack { .. }
+            | Self::AtFirstValue { .. }
+            | Self::NothingBefore
+            | Self::NothingToRepeat
+            | Self::NoPack
+            | Self::NoTarget
+            | Self::ModifierHeld { .. }
+            | Self::CapsLockOn
+            | Self::ClearingFailed
+            | Self::Interrupted { .. }
+            | Self::InFlight { .. }
+            | Self::NothingArrived { .. }
+            | Self::ClearedThenNothingArrived { .. }
+            | Self::NoDirectRoute { .. }
+            | Self::NeedsPermission
+            | Self::HigherPrivileges
+            | Self::NoTextField
+            | Self::ClipboardBusy
+            | Self::TypingBusy
+            | Self::ClipboardFailed { .. }
+            | Self::NotForClipboard { .. }
+            | Self::CannotType { .. }
+            | Self::ValueTooLarge { .. }
+            | Self::Unhandled { .. }
+            | Self::PressedWhileBusy { .. }
+            | Self::NothingToReport
+            | Self::ReportBusy
+            | Self::ReportFailed { .. }
+            | Self::CopyBusy
+            | Self::CopyFailed { .. }
+            | Self::CopyGone => true,
+            Self::CounterKept { .. }
+            | Self::NotPaced
+            | Self::NotepadSpellCheck
+            | Self::HandedOver
+            | Self::MayBeAltered(_)
+            | Self::ClearingSkipped
+            | Self::ClearingSkippedInTerminal
+            | Self::ClearingSkippedClosedToAccessibility
+            | Self::ClearingSkippedUnanswered
+            | Self::ClearingSkippedNoKeys
+            | Self::ClipboardMode
+            | Self::ClipboardModeOff
+            | Self::ReportCopied { .. }
+            | Self::ValueCopied { .. } => false,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::advance_sequence::{RouteRequest, Sent};
+    use crate::ports::DeliveryError;
+    use crate::test_support::*;
+    use nkb_core::pack::Risk;
+
+    /// Whether a palette minimized to the taskbar would come back for `outcome`.
+    fn stopped(outcome: &Outcome) -> bool {
+        outcome.messages.iter().any(Message::stopped_the_press)
+    }
+
+    /// `UX-GUI-101`: the two sides on real presses, not on a list of messages. A
+    /// value that went in says nothing that stops a press, also when it has
+    /// something to say, and every press that put nothing in the field does.
+    #[test]
+    fn a_press_that_put_nothing_in_the_field_is_told_from_one_that_did() {
+        let next =
+            |kit: &Kit| chosen(Risk::Normal).on_action(HotkeyAction::NextValue, &kit.ports());
+
+        let landed = next(&Kit::ready());
+        assert!(landed.sent.is_some());
+        assert!(!stopped(&landed), "{:?}", landed.messages);
+
+        for refusal in [
+            FakeDelivery::without_target(),
+            FakeDelivery::failing(DeliveryError::Busy),
+            FakeDelivery::failing(DeliveryError::CannotCarry { character: '\0' }),
+            FakeDelivery::failing(DeliveryError::Partial {
+                units_sent: 2,
+                units_expected: 4,
+                reason: StopReason::NotTaking,
+            }),
+        ] {
+            let outcome = next(&Kit::with_delivery(refusal));
+            assert!(stopped(&outcome), "{:?}", outcome.messages);
+        }
+
+        // The end of the pack, after the last value went in.
+        let mut advance = chosen(Risk::Normal);
+        let kit = Kit::ready();
+        for _ in 0..3 {
+            let sent: Option<Sent> = advance
+                .on_action(HotkeyAction::NextValue, &kit.ports())
+                .sent;
+            assert!(sent.is_some());
+        }
+        let end = advance.on_action(HotkeyAction::NextValue, &kit.ports());
+        assert!(end.sent.is_none());
+        assert!(stopped(&end), "{:?}", end.messages);
+    }
+
+    /// A value on the clipboard was put there because the tester chose that
+    /// mode: the press did what it is for.
+    #[test]
+    fn a_value_put_on_the_clipboard_in_clipboard_mode_did_not_stop_the_press() {
+        let mut advance = chosen(Risk::Normal);
+        let kit = Kit::ready();
+        let entered = advance.choose_route(RouteRequest::Clipboard, &kit.ports());
+        assert!(!entered.iter().any(Message::stopped_the_press));
+        let outcome = advance.on_action(HotkeyAction::NextValue, &kit.ports());
+        assert!(outcome.sent.is_some());
+        assert!(!stopped(&outcome), "{:?}", outcome.messages);
+    }
 }

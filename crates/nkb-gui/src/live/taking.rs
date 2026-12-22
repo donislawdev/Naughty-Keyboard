@@ -85,7 +85,9 @@ impl Worker<'_> {
     pub(super) fn listener_gone(&mut self) -> View {
         let why = i18n::ended(Ended::ShortcutsGone).into_iter().collect();
         self.hold.lose(why);
-        self.view(Vec::new(), ValueBand::Keep, None)
+        // No shortcut works from now on, so a minimized palette comes back to
+        // say it (`UX-GUI-101`).
+        self.view(Vec::new(), ValueBand::Keep, None).comes_back()
     }
 
     /// Takes the shortcuts the settings give now, and the palette's view of
@@ -151,7 +153,7 @@ impl Worker<'_> {
                 self.sequence
                     .choose_route(route, self.ports)
                     .iter()
-                    .map(|message| i18n::message(message, &self.pack, &bindings)),
+                    .map(|message| i18n::message(message, &bindings)),
             );
         }
         lines

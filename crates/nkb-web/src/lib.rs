@@ -268,12 +268,12 @@ pub fn copy_failed(session: &str, detail: &str) -> String {
     press::copy_failed(Session::read(session), detail).write()
 }
 
-/// The session, saying a Copy button of the panel found no text for the
-/// value `reference` names, which left the packs since the panel drew it.
+/// The session, saying a Copy button of the panel found no text for its
+/// value, which left the packs since the panel drew it.
 #[wasm_bindgen]
 #[must_use]
-pub fn copy_gone(session: &str, reference: &str) -> String {
-    press::copy_gone(Session::read(session), reference).write()
+pub fn copy_gone(session: &str) -> String {
+    press::copy_gone(Session::read(session)).write()
 }
 
 /// The page the panel's link named `link` opens in a tab, or nothing for a

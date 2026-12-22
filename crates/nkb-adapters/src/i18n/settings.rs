@@ -92,7 +92,7 @@ fn pattern_settings_message(message: &SettingsMessage) -> Option<&'static str> {
             "The settings file {file} gives \"{action}\" the shortcut {wanted}, which is already the shortcut for \"{other}\", so the default {shortcut} is used. Choose another combination for one of them.",
         ),
         SettingsMessage::PositionOffScreen { .. } => Some(
-            "The place remembered for the palette on these screens, {x} and {y}, is off all of them, so the system placed it. Move it where you want it - the place is remembered when the palette closes.",
+            "The place remembered for the palette on these screens, {x} and {y}, is off all of them, so the palette opened in the top right corner. Move it where you want it - the place is remembered when the palette closes.",
         ),
         SettingsMessage::Unusable(_) | SettingsMessage::Note(_) | SettingsMessage::NotSaved(_) => {
             None

@@ -286,16 +286,12 @@ fn last_band(last: Option<&LastSent>, shortcuts: &Shortcuts, state: PanelState) 
         // The sentence asks for the shortcut where there is none, and the
         // panel puts the way to set one under it (`UX-GUI-107`).
         asks: types.is_none(),
-        // The reference rides with the button, so a copy that finds the value
-        // gone names it, as the palette's does (`Message::CopyGone`).
-        copy: last.map(|last| {
-            let mut copy = Button::new(
+        copy: last.map(|_| {
+            Button::new(
                 label(PaletteLabel::Copy),
                 "copy-last",
                 label(PaletteLabel::CopyLast),
-            );
-            copy.value = Some(last.reference.clone());
-            copy
+            )
         }),
         value: last.map(|last| last.shown.clone()),
         report: last.map(|last| Report {

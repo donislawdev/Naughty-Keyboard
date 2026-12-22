@@ -2,7 +2,7 @@
 
 use nkb_core::hotkeys::HotkeyChord;
 
-use super::{chord, fill};
+use super::{PaletteLabel, chord, fill, label};
 
 /// The words of the welcome window (`ux-spec.md` 5.1 and 6 N, UX7, `D105`).
 ///
@@ -27,6 +27,10 @@ pub enum WelcomeLabel {
     /// The second step: what the tool does to other windows and what it reads
     /// (`product-spec.md` 10.3).
     Does,
+    /// That a press clears the line first, and how to keep it (`UX-GUI-108`):
+    /// the one thing a press does to text the tester may care about, so it is
+    /// said before the first one. True whatever the palette's choice stands on.
+    Clears,
     /// `product-spec.md` 10.2 point 3, said once, here.
     Allowed,
     /// The third step's heading.
@@ -53,10 +57,15 @@ fn pattern_welcome_label(label: WelcomeLabel) -> &'static str {
         WelcomeLabel::Does => {
             "Naughty Keyboard types into the window in front, the way a keyboard does. It does not read what the window shows - only the name of its program and the kind of control that has the keyboard."
         }
+        // "Insert at cursor" is the word on the palette's own switch, put in
+        // by `welcome_clears`.
+        WelcomeLabel::Clears => {
+            "Each press first clears the line the cursor is on, unless you choose \"{keep}\" in the palette."
+        }
         WelcomeLabel::Allowed => "Use it only on systems you are allowed to test.",
         WelcomeLabel::ReadyHeading => "Ready",
         WelcomeLabel::Ready => {
-            "Start testing opens the palette: a small window that stays on top and shows what each press sends. It starts on the pack {pack}. Press {shortcut} to choose another pack or value."
+            "Start testing opens the palette: a small window that stays on top and shows what each press sends. It starts on the pack \"{pack}\". Press {shortcut} to choose another pack or value."
         }
         WelcomeLabel::ReadyNoPack => {
             "Start testing opens the palette: a small window that stays on top and shows what each press sends. Press {shortcut} to choose a pack or a value."
@@ -82,8 +91,18 @@ pub fn welcome_try_it(next_value: HotkeyChord) -> String {
     )
 }
 
-/// The third step: the pack the palette is on, when it is known, and the
-/// shortcut of the value window.
+/// What a press does to the line the cursor is on, naming the palette's choice
+/// that keeps it in the palette's own word.
+#[must_use]
+pub fn welcome_clears() -> String {
+    fill(
+        pattern_welcome_label(WelcomeLabel::Clears),
+        &[("keep", label(PaletteLabel::InsertAtCursor))],
+    )
+}
+
+/// The third step: the pack the palette is on by the name its lists show, when
+/// it is known, and the shortcut of the value window.
 #[must_use]
 pub fn welcome_ready(pack: Option<&str>, open_packs: HotkeyChord) -> String {
     let shortcut = chord(open_packs);
