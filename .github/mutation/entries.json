@@ -597,10 +597,10 @@
     {
       "id": "M283",
       "why": "the tester's text from the settings file enters a sentence unescaped - a newline in the file makes a second, made-up line in the palette",
-      "file": "crates/nkb-adapters/src/i18n.rs",
+      "file": "crates/nkb-adapters/src/i18n/foreign.rs",
       "find": "    shown = shown.escape_debug().to_string();",
       "replace": "    shown = shown.clone();",
-      "test": "i18n::tests::every_sentence_about_a_shortcut_in_the_settings_file_is_whole_and_names_it",
+      "test": "i18n::settings::tests::every_sentence_about_a_shortcut_in_the_settings_file_is_whole_and_names_it",
       "runner": "rust:nkb-adapters:lib"
     },
     {

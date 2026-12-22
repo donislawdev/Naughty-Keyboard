@@ -3,12 +3,11 @@
 //! so that a window's words are found in one place - see the module above for
 //! why every one of them is a key.
 
-use nkb_app::advance_sequence::Message;
-use nkb_core::hotkeys::{Bindings, HotkeyAction, HotkeyChord};
+use nkb_core::hotkeys::{HotkeyAction, HotkeyChord};
 use nkb_core::pack::PairHalf;
-use nkb_core::preview::ValuePreview;
 use nkb_core::report::{ControlKind, Target};
 
+use super::foreign::shown_text;
 use super::{action_name, chord, fill};
 
 // ---------------------------------------------------------------------------
@@ -424,15 +423,13 @@ pub(super) fn pattern_palette_label(label: PaletteLabel) -> &'static str {
 /// How much of a program's name the palette repeats. Longer than any program
 /// name met so far, so a real one is shown whole - and short enough that a
 /// name made up to push the palette off the screen cannot.
-pub(super) const PROGRAM_SHOWN: usize = 64;
+const PROGRAM_SHOWN: usize = 64;
 
 /// Where the value that went out last was typed: `to chrome.exe, a text field`
 /// (UX8, `D104`).
 ///
-/// The program's name comes from the system. Escaped and cut like a part of a
-/// shortcut the tester wrote (`shown_part`), because a name is text the tool
-/// did not write: a control character in it must not start a second line in
-/// the value band.
+/// The program's name comes from the system, so it is shown as text the tool did
+/// not write (`foreign.rs`).
 #[must_use]
 pub fn sent_to(target: &Target) -> String {
     let control = pattern_palette_label(match target.field {
@@ -444,21 +441,13 @@ pub fn sent_to(target: &Target) -> String {
         ControlKind::Unanswered => PaletteLabel::ControlUnanswered,
     });
     match &target.program {
-        Some(program) => {
-            let mut shown: String = program
-                .chars()
-                .take(PROGRAM_SHOWN)
-                .collect::<String>()
-                .escape_debug()
-                .to_string();
-            if program.chars().count() > PROGRAM_SHOWN {
-                shown.push_str("...");
-            }
-            fill(
-                pattern_palette_label(PaletteLabel::SentTo),
-                &[("program", &shown), ("control", control)],
-            )
-        }
+        Some(program) => fill(
+            pattern_palette_label(PaletteLabel::SentTo),
+            &[
+                ("program", &shown_text(program, PROGRAM_SHOWN)),
+                ("control", control),
+            ],
+        ),
         None => fill(
             pattern_palette_label(PaletteLabel::SentToUnnamed),
             &[("control", control)],
@@ -665,44 +654,6 @@ pub fn no_value_yet(next_value: Option<HotkeyChord>) -> String {
     }
 }
 
-/// The sentence of `message` that names a shortcut, for the one case where the
-/// table cannot name it: the desktop that chooses the chords gave none for the
-/// action, or gave it in words the palette does not read (`D145` point 69,
-/// `OBS-225`). The sentence then names the action and claims no key. `None` for
-/// every other message, and for these three while their shortcut can be named - the
-/// caller says it as it always did.
-pub(super) fn message_without_key(message: &Message, bindings: &Bindings) -> Option<String> {
-    let (label, action, counter) = match message {
-        Message::CounterKept { done, total } => (
-            PaletteLabel::CounterKeptUnnamed,
-            HotkeyAction::RestartPack,
-            (done.to_string(), total.to_string()),
-        ),
-        Message::NoPack => (
-            PaletteLabel::NoPackUnnamed,
-            HotkeyAction::OpenPacks,
-            (String::new(), String::new()),
-        ),
-        Message::ReportBusy => (
-            PaletteLabel::ReportBusyUnnamed,
-            HotkeyAction::CopyReport,
-            (String::new(), String::new()),
-        ),
-        _ => return None,
-    };
-    if bindings.named(action).is_some() {
-        return None;
-    }
-    Some(fill(
-        pattern_palette_label(label),
-        &[
-            ("done", &counter.0),
-            ("total", &counter.1),
-            ("action", action_name(action)),
-        ],
-    ))
-}
-
 /// Which half of a pair a value is, in the words the palette writes beside it.
 #[must_use]
 pub fn pair_half(half: PairHalf) -> &'static str {
@@ -736,85 +687,10 @@ pub fn warnings(count: usize) -> String {
     )
 }
 
-/// How many characters the typeface note names before it counts the rest.
-///
-/// Eight, because the longest list any shipped value produces is eight - the
-/// full-width Latin one - so every shipped value is named whole. Past that the
-/// note grows by a line for roughly every eight more and pushes the counters,
-/// which a tester came to read, down the palette. Measured 2026-09-23 in the
-/// palette render: six code points take two lines, the first holding five
-/// after the words.
-const NOT_GUARANTEED_LISTED: usize = 8;
-
-/// The note under the preview naming what the shipped typeface does not draw.
-///
-/// `None` for an empty list, so "nothing to say" has one representation and a
-/// caller cannot show a note that ends in a colon.
-///
-/// The characters are written as `U+30B9`, never as themselves, and that is the
-/// whole point of the note: a character outside the guarantee may draw as the
-/// empty rectangle the note exists to explain. The notation is the Unicode
-/// standard's own and reads the same in every language, which is why it is
-/// written here rather than behind a key of its own.
-#[must_use]
-pub fn not_guaranteed(outside: &[char]) -> Option<String> {
-    if outside.is_empty() {
-        return None;
-    }
-    let list = outside
-        .iter()
-        .take(NOT_GUARANTEED_LISTED)
-        .map(|c| format!("U+{:04X}", u32::from(*c)))
-        .collect::<Vec<_>>()
-        .join(" ");
-    let rest = outside.len().saturating_sub(NOT_GUARANTEED_LISTED);
-    Some(if rest == 0 {
-        fill(
-            pattern_palette_label(PaletteLabel::NotGuaranteed),
-            &[("list", &list)],
-        )
-    } else {
-        fill(
-            pattern_palette_label(PaletteLabel::NotGuaranteedMore),
-            &[("list", &list), ("rest", &rest.to_string())],
-        )
-    })
-}
-
-/// The line a preview draws, and - when it is a fragment - the sentence that
-/// says how much of the value it is. One function for the band of the value
-/// that went out, the band of the one about to go, and every value row of the
-/// value window (the owner's point 5), so the three cannot preview one value
-/// two ways.
-#[must_use]
-pub fn preview_line(preview: &ValuePreview) -> (String, String) {
-    match preview {
-        ValuePreview::Text(text) => (
-            text.shown.clone(),
-            // An empty string rather than an Option, because the view's switch
-            // is set from `is_empty()` and a second representation of "nothing"
-            // would be one more thing that can disagree with the first.
-            text.elided_total.map_or_else(String::new, |total| {
-                super::preview_elided(text.shown.chars().count(), total)
-            }),
-        ),
-        // A recipe is the whole value, exactly, so nothing is elided and there
-        // is nothing to confess.
-        ValuePreview::Recipe(recipe) => (super::recipe(recipe.count, &recipe.unit), String::new()),
-        ValuePreview::Padded { padding, rest } => (
-            super::padded_recipe(
-                &super::recipe(padding.count, &padding.unit),
-                &super::recipe(rest.count, &rest.unit),
-            ),
-            String::new(),
-        ),
-    }
-}
-
 #[cfg(test)]
 mod tests {
-    use super::super::recipe;
     use super::*;
+    use crate::i18n::preview::{preview_elided, recipe};
 
     const NEXT_VALUE: HotkeyChord = nkb_core::hotkeys::DEFAULT_BINDINGS[0].1;
 
@@ -828,14 +704,6 @@ mod tests {
             "{covered}"
         );
         assert!(covered.contains("drag this palette"), "{covered}");
-    }
-
-    #[test]
-    fn a_recipe_reads_the_way_the_sketch_draws_it() {
-        // The sketch in `ux-spec.md` 2, less the digit grouping - see `recipe`.
-        assert_eq!(recipe(100_000, "a"), "100000 \u{D7} \"a\"");
-        // A unit holding braces is copied, never substituted a second time.
-        assert_eq!(recipe(2, "{count}"), "2 \u{D7} \"{count}\"");
     }
 
     #[test]
@@ -877,61 +745,6 @@ mod tests {
         ] {
             assert!(!text.contains('+'), "a key stands in: {text}");
         }
-    }
-
-    fn counter_kept() -> Message {
-        Message::CounterKept { done: 3, total: 12 }
-    }
-
-    fn defaults() -> Bindings {
-        nkb_core::hotkeys::Bindings::defaults(crate::shortcuts::CONVENTION)
-    }
-
-    /// The three sentences that name a restart, find or copy shortcut say what they
-    /// always said while there is one to name (`OBS-225`).
-    #[test]
-    fn a_sentence_with_a_key_to_name_is_left_to_the_ordinary_pattern() {
-        for message in [counter_kept(), Message::NoPack, Message::ReportBusy] {
-            assert_eq!(message_without_key(&message, &defaults()), None);
-        }
-    }
-
-    /// And name the action, with no key, once the table marks it unnamed. Another
-    /// action unnamed changes nothing, and a message that names no key is never
-    /// touched.
-    #[test]
-    fn a_sentence_whose_shortcut_cannot_be_named_names_the_action_and_claims_no_key() {
-        let unnamed = |action| defaults().unnamed(&[action]);
-        assert_eq!(
-            message_without_key(&counter_kept(), &unnamed(HotkeyAction::RestartPack)).as_deref(),
-            Some(
-                "New field - the counter is still at 3/12. Use the desktop's shortcut for \"Restart pack\" to start this pack from the beginning, if it has one."
-            )
-        );
-        assert_eq!(
-            message_without_key(&Message::NoPack, &unnamed(HotkeyAction::OpenPacks)).as_deref(),
-            Some(
-                "No pack is chosen, so there is nothing to send. Use the desktop's shortcut for \"Find a value\" to choose one, if it has one."
-            )
-        );
-        assert_eq!(
-            message_without_key(&Message::ReportBusy, &unnamed(HotkeyAction::CopyReport))
-                .as_deref(),
-            Some(
-                "Another application is holding the clipboard, so the report block was not copied. Use the desktop's shortcut for \"Copy report block\" again in a moment, if it has one."
-            )
-        );
-        assert_eq!(
-            message_without_key(&Message::NoPack, &unnamed(HotkeyAction::RestartPack)),
-            None
-        );
-        assert_eq!(
-            message_without_key(
-                &Message::NothingBefore,
-                &defaults().unnamed(&HotkeyAction::ALL)
-            ),
-            None
-        );
     }
 
     /// The palette's labels divide in two, and the division has to hold.
@@ -1128,5 +941,97 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn the_numbered_labels_leave_no_placeholder_standing() {
+        // Zero, one and a value big enough to differ in all four units: every
+        // one of these is reachable from a real pack.
+        for text in [
+            counter(0, 0),
+            counter(7, 34),
+            counts(0, 0, 0, 0),
+            counts(1, 2, 8, 4),
+            warnings(0),
+            warnings(1),
+            preview_elided(100, 100_000),
+            recipe(1, "a"),
+            recipe(100_000, "\u{2423}"),
+            no_value_yet(Some(nkb_core::hotkeys::DEFAULT_BINDINGS[0].1)),
+            no_value_yet(None),
+            next_value(4, 12, Some(nkb_core::hotkeys::DEFAULT_BINDINGS[0].1)),
+            next_end_of_pack(12, Some(nkb_core::hotkeys::DEFAULT_BINDINGS[0].1)),
+            previous_types(2, nkb_core::hotkeys::DEFAULT_BINDINGS[1].1),
+            repeat_types(3, nkb_core::hotkeys::DEFAULT_BINDINGS[2].1),
+            back_to(3),
+            skip_to(5),
+            back_action(Some(3)),
+            back_action(None),
+            skip_action(Some(5)),
+            skip_action(None),
+            browser_did_not_open("example.test"),
+        ] {
+            assert!(!text.is_empty(), "a label produced nothing");
+            assert!(!text.contains('{'), "a label left a placeholder: {text}");
+        }
+        assert_eq!(counter(7, 34), "7 / 34");
+        // Each arrow says where it steps, not only its number (`UX-GUI-103`).
+        assert_eq!(back_action(Some(3)), "Back to value 3, without typing it");
+        assert_eq!(skip_action(Some(5)), "Skip to value 5, without typing it");
+        assert_eq!(
+            skip_action(None),
+            "Skip to the end of the pack, without typing it"
+        );
+        // The count after the label, so one of anything reads right in every
+        // language without a plural rule (`D80`, `OBS-120`).
+        assert_eq!(
+            counts(1, 2, 8, 4),
+            "graphemes: 1, code points: 2, bytes: 8, UTF-16 units: 4"
+        );
+    }
+
+    #[test]
+    fn the_line_under_the_last_value_names_the_program_and_the_kind_of_control() {
+        let at = |program: Option<&str>, field| Target {
+            program: program.map(ToOwned::to_owned),
+            field,
+        };
+        assert_eq!(
+            sent_to(&at(Some("chrome.exe"), ControlKind::TextField)),
+            "to chrome.exe, a text field"
+        );
+        assert_eq!(
+            sent_to(&at(Some("WindowsTerminal.exe"), ControlKind::Terminal)),
+            "to WindowsTerminal.exe, a terminal"
+        );
+        assert_eq!(
+            sent_to(&at(None, ControlKind::Unconfirmed)),
+            "to a program that did not give its name, a control not confirmed as a field"
+        );
+        assert_eq!(
+            sent_to(&at(Some("x.exe"), ControlKind::NotTextField)),
+            "to x.exe, not a text field"
+        );
+        assert_eq!(
+            sent_to(&at(Some("firefox.exe"), ControlKind::ClosedToAccessibility)),
+            "to firefox.exe, a window closed to accessibility"
+        );
+    }
+
+    #[test]
+    fn a_program_name_from_the_system_cannot_break_the_line_or_push_the_palette_off_the_screen() {
+        let line = sent_to(&Target {
+            program: Some("a\nb {control}".to_owned()),
+            field: ControlKind::TextField,
+        });
+        assert_eq!(line, "to a\\nb {control}, a text field");
+        let long = sent_to(&Target {
+            program: Some("x".repeat(PROGRAM_SHOWN + 1)),
+            field: ControlKind::TextField,
+        });
+        assert_eq!(
+            long,
+            format!("to {}..., a text field", "x".repeat(PROGRAM_SHOWN))
+        );
     }
 }

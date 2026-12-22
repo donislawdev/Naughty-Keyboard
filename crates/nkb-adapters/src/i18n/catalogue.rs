@@ -11,13 +11,12 @@
 //! file name cannot reorder or forge the line it stands in, and only after the
 //! pattern was chosen, so a brace in a name is a brace (`fill`).
 
-use std::path::Path;
-
 use nkb_app::advance_sequence::ChooseError;
 use nkb_app::ports::{CatalogueCoverage, CatalogueSource, PackOrigin, SourceSkipped};
 use nkb_core::text::escaped_prose;
 
 use super::fill::fill;
+use super::foreign::shown_path;
 use crate::catalogue::PackFolders;
 use crate::pack_folder::{FOLDER_FILES_LIMIT, FOLDER_WAIT};
 
@@ -372,21 +371,86 @@ fn folder_word(source: CatalogueSource) -> &'static str {
     }
 }
 
-/// A path for a sentence: lossy where the system's name is not Unicode, and
-/// escaped as somebody else's text.
-fn shown_path(path: &Path) -> String {
-    escaped_prose(&path.to_string_lossy())
-}
-
 #[cfg(test)]
 #[allow(
     clippy::expect_used,
     clippy::panic,
     reason = "a failed expectation in a test is a failed test"
 )]
-mod tests {
+pub(super) mod tests {
     use super::*;
     use std::path::PathBuf;
+
+    /// Every sentence of this file, for the rules that hold for all of them: a
+    /// pack that could not be chosen, from the tool and from each folder,
+    /// replacing a pack or not (`D173`), a folder that was not read, and the
+    /// files in one whose name is not a pack name.
+    pub(in crate::i18n) fn every_sentence() -> Vec<String> {
+        let folders = team_folders();
+        let mut all = vec![choose_error(&ChooseError::NotFound, "locale-cz", &folders)];
+        let origins = [
+            PackOrigin::built_in(),
+            team_over_built_in(),
+            PackOrigin {
+                source: CatalogueSource::Own,
+                overrides: Vec::new(),
+            },
+        ];
+        for origin in &origins {
+            for error in [
+                ChooseError::Unreadable {
+                    origin: origin.clone(),
+                },
+                ChooseError::TooLarge {
+                    origin: origin.clone(),
+                },
+                ChooseError::Refused {
+                    errors: 1,
+                    origin: origin.clone(),
+                },
+                ChooseError::Refused {
+                    errors: 3,
+                    origin: origin.clone(),
+                },
+            ] {
+                all.push(choose_error(&error, "locale-cz", &folders));
+            }
+            all.extend(pack_overrides("locale-cz", origin));
+            all.extend(pack_source(origin));
+        }
+        all.extend(pack_overrides(
+            "locale-cz",
+            &PackOrigin {
+                source: CatalogueSource::Own,
+                overrides: vec![CatalogueSource::Team],
+            },
+        ));
+        for source in [CatalogueSource::Team, CatalogueSource::Own] {
+            for why in [
+                SourceSkipped::Missing,
+                SourceSkipped::NotAFolder,
+                SourceSkipped::Unreadable,
+                SourceSkipped::Unreachable,
+                SourceSkipped::TooManyFiles,
+            ] {
+                all.extend(folder_not_read(source, why, &folders));
+            }
+        }
+        for count in [1, 3, 9] {
+            let misnamed = CatalogueCoverage {
+                consulted: vec![CatalogueSource::BuiltIn],
+                skipped: vec![
+                    (CatalogueSource::Team, SourceSkipped::SettingUnusable),
+                    (CatalogueSource::Own, SourceSkipped::NoPlace),
+                ],
+                misnamed: (0..count)
+                    .map(|n| (CatalogueSource::Team, format!("Pack {n}.toml")))
+                    .collect(),
+            };
+            all.extend(catalogue_notes(&misnamed, &folders));
+        }
+        all
+    }
 
     fn team_folders() -> PackFolders {
         PackFolders::new(

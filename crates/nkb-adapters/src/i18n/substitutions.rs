@@ -1,5 +1,5 @@
 //! The words for the text services of the system that may have changed a typed
-//! value (`D139`), out of `i18n.rs` under the ceiling of `D113`.
+//! value (`D139`).
 
 use nkb_core::substitutions::Substitutions;
 
