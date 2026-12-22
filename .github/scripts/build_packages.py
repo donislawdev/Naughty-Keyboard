@@ -432,24 +432,30 @@ def check_script(text, name):
 FEEDS = ("winget", "chocolatey")
 
 
+def template_target(file, kind):
+    """The name a template renders to for one kind of package, or None when the
+    file is no template of that kind."""
+    if not file.endswith(TEMPLATE_SUFFIX):
+        return None
+    parts = file[:-len(TEMPLATE_SUFFIX)].split(".")
+    owned = len(parts) > 2 and parts[1] in {p.kind for p in PACKAGES}
+    if owned and parts[1] != kind:
+        return None
+    return ".".join(parts[:1] + parts[2:] if owned else parts)
+
+
 def templates(kind, feeds=FEEDS):
     """(template path, output path relative to the package) for one kind of package.
 
     A template named name.<kind>.ext.in belongs to that kind only, and renders to
     name.ext. One named name.ext.in belongs to every package."""
-    kinds = {p.kind for p in PACKAGES}
     for feed in feeds:
         for base, _, names in sorted(os.walk(os.path.join(TEMPLATES, feed))):
             for file in sorted(names):
-                if not file.endswith(TEMPLATE_SUFFIX):
-                    continue
-                parts = file[:-len(TEMPLATE_SUFFIX)].split(".")
-                owner = parts[1] if len(parts) > 2 and parts[1] in kinds else None
-                if owner not in (None, kind):
-                    continue
-                target = ".".join(p for i, p in enumerate(parts) if not (i == 1 and owner))
-                relative = os.path.relpath(os.path.join(base, target), TEMPLATES)
-                yield os.path.join(base, file), relative.replace(os.sep, "/")
+                target = template_target(file, kind)
+                if target is not None:
+                    relative = os.path.relpath(os.path.join(base, target), TEMPLATES)
+                    yield os.path.join(base, file), relative.replace(os.sep, "/")
 
 
 def destination(package, relative, version):
@@ -513,6 +519,26 @@ def remove_empty(folders):
             return
 
 
+def render_into(work, version, tables, feeds):
+    """Write every template of the given feeds, filled from each package's table, into the working folder."""
+    # What every template uses, read from all of them whichever feeds are
+    # rendered, so a run for one feed does not call the other's values unused.
+    used = {key for package in tables for source, _ in templates(package.kind)
+            for key in PLACEHOLDER.findall(read_text(source))}
+    for package, table in tables.items():
+        for source, relative in templates(package.kind, feeds):
+            rendered = render(read_text(source), table, relative)
+            if relative.endswith(".ps1"):
+                check_script(rendered, relative)
+            target = os.path.join(work, *destination(package, relative, version).split("/"))
+            os.makedirs(os.path.dirname(target), exist_ok=True)
+            with open(target, "w", encoding="utf-8", newline="\n") as handle:
+                handle.write(rendered)
+    unused = {key for table in tables.values() for key in table} - used
+    if unused:
+        raise Refused(["no template uses %s any more - take it out of the renderer" % ", ".join(sorted(unused))])
+
+
 def build(tag, sums_path, out, msi=None, feeds=FEEDS):
     """Render every package of the given feeds into out, all or nothing."""
     version = parse_tag(tag)
@@ -539,25 +565,7 @@ def build(tag, sums_path, out, msi=None, feeds=FEEDS):
                        "another --out" % (parent, err.strerror or err)])
     finished = False
     try:
-        # What every template uses, read from all of them whichever feeds are
-        # rendered, so a run for one feed does not call the other's values unused.
-        used = {key for package in PACKAGES for source, _ in templates(package.kind)
-                for key in PLACEHOLDER.findall(read_text(source))}
-        known = set()
-        for package in PACKAGES:
-            table = values(package, version, tag, files, found, code)
-            known |= set(table)
-            for source, relative in templates(package.kind, feeds):
-                rendered = render(read_text(source), table, relative)
-                if relative.endswith(".ps1"):
-                    check_script(rendered, relative)
-                target = os.path.join(work, *destination(package, relative, version).split("/"))
-                os.makedirs(os.path.dirname(target), exist_ok=True)
-                with open(target, "w", encoding="utf-8", newline="\n") as handle:
-                    handle.write(rendered)
-        if known - used:
-            raise Refused(["no template uses %s any more - take it out of the renderer"
-                           % ", ".join(sorted(known - used))])
+        render_into(work, version, {p: values(p, version, tag, files, found, code) for p in PACKAGES}, feeds)
         if os.path.isdir(out):
             os.rmdir(out)
         os.rename(work, out)

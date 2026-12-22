@@ -15,9 +15,11 @@
 use std::cell::RefCell;
 use std::sync::mpsc::Sender;
 
+use nkb_adapters::i18n::{self, PaletteLabel};
 use slint::{ModelRc, SharedString, VecModel};
 
-use super::*;
+use super::Command;
+use crate::Palette;
 
 /// What a link under the switches does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

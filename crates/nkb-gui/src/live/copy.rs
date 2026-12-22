@@ -4,11 +4,16 @@
 //! clock, the owner's point 7. Apart from the loop in `live.rs`, which stands
 //! at the ceiling of `D113`.
 
+use std::time::Duration;
+
+use nkb_adapters::i18n::{self, PaletteLabel};
 use nkb_app::advance_sequence::CopyFrom;
+use nkb_app::{Message, ValueKey};
+use nkb_core::hotkeys::HotkeyAction;
 use slint::ComponentHandle;
 
-use super::*;
-use crate::CopiedButton;
+use super::{Carried, Command, ValueBand, View, Worker, in_play};
+use crate::{CopiedButton, Palette, ValueKey as ShownKey};
 
 /// Which Copy button a click came from: the word "Copied" goes back to it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -165,6 +170,7 @@ pub(super) fn show_copied_for(palette: &Palette, copied: Option<CopyButton>, how
     reason = "a failed expectation in a test is a failed test"
 )]
 mod tests {
+    use super::super::view::{apply, view_of};
     use super::*;
     use crate::live::tests::{Registrar, a_palette, a_store, an_outcome, quiet, with_worker};
 

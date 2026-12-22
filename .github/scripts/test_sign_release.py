@@ -706,13 +706,13 @@ class Installer(Folder):
 
     def test_the_installer_is_asked_for_before_the_card_and_built_after_the_windows_programs(self):
         code = code_of("sign_release.py")
-        main = code[code.index("def main("):]
-        order = [main.index(marker) for marker in (
+        steps = code[code.index("def sign_and_upload("):code.index("def main(")]
+        order = [steps.index(marker) for marker in (
             "check_installer(tag, plan, tree)", "fetch(directory, tag", "sign_windows(directory",
             "build_installer(tag, plan, tree, directory", "sign_macos(directory", "write_checksums(directory, tag)")]
         self.assertEqual(order, sorted(order))
         # Beside the folder of files for the page, whose every file goes on the page.
-        self.assertIn('tree = directory + ".tree"', main)
+        self.assertIn('tree = directory + ".tree"', steps)
 
 
 class WhatTheScriptsNeverDo(unittest.TestCase):
@@ -740,9 +740,10 @@ class WhatTheScriptsNeverDo(unittest.TestCase):
 
     def test_a_rehearsal_stops_before_uploading(self):
         code = code_of("sign_release.py")
-        rehearsal = code.index("        if args.rehearse:\n")
-        self.assertLess(rehearsal, code.index("        upload(directory, tag, repository)\n"))
-        self.assertIn("return 0", code[rehearsal:rehearsal + 200])
+        rehearsal = code.index("    if args.rehearse:\n")
+        upload = code.index("    upload(directory, tag, repository)\n")
+        self.assertLess(rehearsal, upload)
+        self.assertIn("        return\n", code[rehearsal:upload])
 
 
 if __name__ == "__main__":

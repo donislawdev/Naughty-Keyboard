@@ -170,13 +170,12 @@ class Site:
         return target
 
     def pages(self) -> list[Path]:
-        return sorted(p for p in self.root.rglob("*.html"))
+        return sorted(self.root.rglob("*.html"))
 
 
-def page_problems(site: Site, path: Path, page: Page) -> list[str]:
-    """Everything wrong with one page on its own."""
+def head_problems(page: Page, own: str) -> list[str]:
+    """What the page says about itself: one heading, its language, title, description and address."""
     found = []
-    own = site.url_of(path)
     if page.h1 != 1:
         found.append(f"{page.h1} h1 elements, and a page has one")
     if not page.lang:
@@ -191,24 +190,28 @@ def page_problems(site: Site, path: Path, page: Page) -> list[str]:
         found.append(f"a description of {len(description)} characters, outside {DESCRIPTION_MIN} to {DESCRIPTION_LIMIT}")
     if page.canonical != own:
         found.append(f"canonical {page.canonical!r}, and the page is {own!r}")
-    languages = dict(page.alternates)
+    return found
+
+
+def hreflang_problems(site: Site, page: Page, own: str) -> list[str]:
+    """The same page in the other languages: each on this site, this one among them, and a default."""
     if not page.alternates:
-        found.append("no hreflang alternates")
-    else:
-        if own not in languages.values():
-            found.append("the hreflang alternates do not name the page itself")
-        if "x-default" not in languages:
-            found.append("no x-default among the hreflang alternates")
-        for language, href in page.alternates:
-            if urlsplit(href).netloc != site.host:
-                found.append(f"the {language} alternate {href!r} is on another host")
-    for address in page.loads:
-        if urlsplit(address).netloc not in ("", site.host):
-            found.append(f"loads {address!r} from another host")
-    for picture in page.pictures:
-        missing = [k for k in ("alt", "width", "height") if picture.get(k) is None]
-        if missing:
-            found.append(f"the picture {picture.get('src')!r} has no {', '.join(missing)}")
+        return ["no hreflang alternates"]
+    found = []
+    languages = dict(page.alternates)
+    if own not in languages.values():
+        found.append("the hreflang alternates do not name the page itself")
+    if "x-default" not in languages:
+        found.append("no x-default among the hreflang alternates")
+    for language, href in page.alternates:
+        if urlsplit(href).netloc != site.host:
+            found.append(f"the {language} alternate {href!r} is on another host")
+    return found
+
+
+def structured_problems(page: Page) -> list[str]:
+    """The blocks a search engine reads: JSON, in the schema.org vocabulary."""
+    found = []
     for block in page.structured:
         try:
             data = json.loads(block)
@@ -218,6 +221,20 @@ def page_problems(site: Site, path: Path, page: Page) -> list[str]:
         if data.get("@context") != "https://schema.org":
             found.append(f"structured data without the schema.org context: {data.get('@type')}")
     return found
+
+
+def page_problems(site: Site, path: Path, page: Page) -> list[str]:
+    """Everything wrong with one page on its own."""
+    own = site.url_of(path)
+    found = head_problems(page, own) + hreflang_problems(site, page, own)
+    for address in page.loads:
+        if urlsplit(address).netloc not in ("", site.host):
+            found.append(f"loads {address!r} from another host")
+    for picture in page.pictures:
+        missing = [k for k in ("alt", "width", "height") if picture.get(k) is None]
+        if missing:
+            found.append(f"the picture {picture.get('src')!r} has no {', '.join(missing)}")
+    return found + structured_problems(page)
 
 
 def link_problems(site: Site, path: Path, page: Page, read_page) -> list[str]:
@@ -272,13 +289,9 @@ def sitemap_addresses(site: Site, path: Path) -> list[str]:
     return addresses
 
 
-def site_problems(site: Site, pages: dict[Path, Page]) -> list[str]:
+def repeated_texts(site: Site, pages: dict[Path, Page]) -> list[str]:
+    """Two pages under one title or one description: a search result could not tell them apart."""
     found = []
-    missing = site.root / "404.html"
-    if not missing.is_file():
-        found.append("there is no 404.html")
-    elif "noindex" not in read(missing).robots:
-        found.append("404.html is not noindex")
     for what in ("title", "description"):
         seen: dict[str, str] = {}
         for path, page in pages.items():
@@ -286,16 +299,28 @@ def site_problems(site: Site, pages: dict[Path, Page]) -> list[str]:
             if text in seen:
                 found.append(f"{site.url_of(path)} has the same {what} as {seen[text]}")
             seen.setdefault(text, site.url_of(path))
+    return found
+
+
+def sitemap_problems(site: Site, pages: dict[Path, Page]) -> list[str]:
+    """The sitemap lists every page and nothing else."""
     sitemap = site.root / "sitemap.xml"
     if not sitemap.is_file():
-        found.append("there is no sitemap.xml")
-    else:
-        listed = sitemap_addresses(site, sitemap)
-        there = {site.url_of(p) for p in pages}
-        for address in sorted(set(listed) - there):
-            found.append(f"the sitemap lists {address}, which is not a page")
-        for address in sorted(there - set(listed)):
-            found.append(f"the sitemap leaves out {address}")
+        return ["there is no sitemap.xml"]
+    listed = set(sitemap_addresses(site, sitemap))
+    there = {site.url_of(p) for p in pages}
+    found = [f"the sitemap lists {address}, which is not a page" for address in sorted(listed - there)]
+    return found + [f"the sitemap leaves out {address}" for address in sorted(there - listed)]
+
+
+def site_problems(site: Site, pages: dict[Path, Page]) -> list[str]:
+    found = []
+    missing = site.root / "404.html"
+    if not missing.is_file():
+        found.append("there is no 404.html")
+    elif "noindex" not in read(missing).robots:
+        found.append("404.html is not noindex")
+    found += repeated_texts(site, pages) + sitemap_problems(site, pages)
     # hugo.toml asks for no priority, and a page made another way, such as by a
     # content adapter, can still get one of 0, which says it matters least.
     for part in sorted(site.root.rglob("sitemap.xml")):

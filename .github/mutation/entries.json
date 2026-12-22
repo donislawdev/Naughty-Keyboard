@@ -1504,8 +1504,8 @@
       "id": "M785",
       "why": "a rehearsal does not stop before the upload",
       "file": ".github/scripts/sign_release.py",
-      "find": "        if args.rehearse:\n",
-      "replace": "        if False:\n",
+      "find": "    if args.rehearse:\n",
+      "replace": "    if False:\n",
       "test": "test_a_rehearsal_stops_before_uploading",
       "runner": "pyunit:.github/scripts:test_sign_release"
     },
@@ -1972,8 +1972,8 @@
       "id": "M1042",
       "why": "an archive without the program or with a stray file goes into the installer",
       "file": ".github/scripts/build_msi.py",
-      "find": "                if sorted(entries) != wanted:",
-      "replace": "                if False:",
+      "find": "            if sorted(entries) != wanted:",
+      "replace": "            if False:",
       "test": "test_an_archive_that_is_not_the_one_a_release_packs_is_refused",
       "runner": "pyunit:.github/scripts:test_build_msi"
     },

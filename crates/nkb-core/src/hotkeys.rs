@@ -489,7 +489,7 @@ enum Modifier {
 impl Modifier {
     /// The names either system uses. Closed on purpose: a word outside it is
     /// reported as unknown rather than guessed.
-    const NAMES: [(&'static str, Modifier); 9] = [
+    const NAMES: [(&str, Modifier); 9] = [
         ("Ctrl", Modifier::Ctrl),
         ("Control", Modifier::Ctrl),
         ("Alt", Modifier::Alt),

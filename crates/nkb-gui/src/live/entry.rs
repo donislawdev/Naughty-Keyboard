@@ -10,9 +10,10 @@
 //! comes late - the offer is gone, the entry is not ours - changes nothing and draws
 //! nothing, because the view the tester is looking at has already moved on.
 
+use nkb_adapters::i18n;
 use nkb_app::ports::EntryNews;
 
-use super::*;
+use super::{Carried, Worker};
 
 impl Worker<'_> {
     /// The view that says what a click on a link came to.

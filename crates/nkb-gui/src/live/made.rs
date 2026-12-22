@@ -13,11 +13,15 @@
 //!
 //! Out of `live.rs`, which stands at the ceiling of `D113`.
 
+use nkb_adapters::TomlPackFormat;
 use nkb_adapters::boundary_text::EnglishBoundary;
-use nkb_adapters::i18n::InPlay;
+use nkb_adapters::i18n::{self, InPlay, PaletteLabel};
+use nkb_app::AdvanceSequence;
+use nkb_app::browse_packs::{Direction, neighbour};
 use nkb_core::boundary::Limit;
+use nkb_core::hotkeys::{Bindings, HotkeyAction};
 
-use super::*;
+use super::{Carried, InUse, ValueBand, Worker, choose, next_id};
 
 /// What the palette walks, for the sentences that give the command printing
 /// the same thing: the limit of a made set, or the pack by its identifier.
@@ -112,10 +116,17 @@ impl Worker<'_> {
     reason = "a failed expectation in a test is a failed test"
 )]
 mod tests {
+    use super::super::folders::{Folders, PackOpening, open_pack};
+    use super::super::memory::Memory;
+    use super::super::view::View;
+    use super::super::{Command, in_use, in_use_now};
     use super::*;
     use crate::live::tests::{Registrar, a_store, with_worker};
+    use nkb_adapters::{PackFolders, SystemClock, default_bindings};
     use nkb_app::browse_packs::{PackEntry, list_packs};
+    use nkb_app::{KeptSettings, Message};
     use nkb_core::boundary::{self, Unit};
+    use std::cell::{Cell, RefCell};
 
     fn at_most(most: u32, unit: Unit) -> Limit {
         Limit::new(unit, None, Some(most)).expect("a limit")

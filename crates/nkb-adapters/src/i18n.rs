@@ -63,17 +63,12 @@
 //! part of the palette. `OBS-14` carries it.
 
 use nkb_app::advance_sequence::Message;
-use nkb_app::drive_sequence::Ended;
-use nkb_app::keep_settings::{SettingsMessage, ShortcutChange};
-use nkb_app::ports::{
-    DesktopRefusal, SaveError, SettingsNote, SettingsUnusable, ShortcutRegistration,
-    ShortcutUnreadable, ShortcutsUnavailable,
-};
+use nkb_app::keep_settings::SettingsMessage;
+use nkb_app::ports::{SaveError, SettingsNote, SettingsUnusable, ShortcutUnreadable};
 use nkb_core::hotkeys::{
     Bindings, ChordError, ChordRisk, HotkeyAction, HotkeyChord, Refusal, Refused,
 };
 use nkb_core::preview::ShapeFact;
-use nkb_core::report::{ControlKind, Target};
 
 use crate::settings_file::SCHEMA;
 
@@ -1044,12 +1039,16 @@ mod tests {
     use super::*;
     use crate::shortcuts::CONVENTION;
     use nkb_app::advance_sequence::ChooseError;
+    use nkb_app::drive_sequence::Ended;
+    use nkb_app::keep_settings::ShortcutChange;
     use nkb_app::ports::{
         CatalogueCoverage, CatalogueSource, EntryNews, EntryRefusal, PackOrigin, SourceSkipped,
         StopReason,
     };
+    use nkb_app::ports::{ShortcutRegistration, ShortcutsUnavailable};
     use nkb_core::hotkeys::{Convention, HotkeyKey};
     use nkb_core::pack::PairHalf;
+    use nkb_core::report::{ControlKind, Target};
     use nkb_core::substitutions::Substitutions;
 
     /// The shortcuts of a palette whose settings name none.

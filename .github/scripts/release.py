@@ -581,39 +581,48 @@ def format_of(path):
     raise Refused(["%s is neither a zip nor a tar.gz" % os.path.basename(path)])
 
 
+def zip_entries(path):
+    """The entries of a zip this script packed, and the times they carry."""
+    entries, times = [], set()
+    with zipfile.ZipFile(path) as packed:
+        for info in packed.infolist():
+            mode = (info.external_attr >> 16) & 0o7777
+            if info.is_dir() or not mode:
+                raise Refused(["%s holds %s, which is not a file with a mode" % (os.path.basename(path), info.filename)])
+            entries.append(Entry(info.filename, "file", mode, packed.read(info)))
+            times.add(calendar.timegm(info.date_time + (0, 0, 0)))
+    return entries, times
+
+
+def tar_entries(path):
+    """The entries of a tar.gz this script packed, and the times they carry."""
+    entries, times = [], set()
+    with tarfile.open(path, "r:gz") as packed:
+        for member in packed.getmembers():
+            times.add(member.mtime)
+            mode = member.mode & 0o7777
+            if member.isdir():
+                entries.append(Entry(member.name, "directory", mode))
+            elif member.issym():
+                entries.append(Entry(member.name, "link", mode, target=member.linkname))
+            elif member.isreg():
+                entries.append(Entry(member.name, "file", mode, packed.extractfile(member).read()))
+            else:
+                raise Refused(["%s holds %s, which is neither a file, a directory nor a link"
+                               % (os.path.basename(path), member.name)])
+    return entries, times
+
+
 def read_archive(path):
     """What an archive this script packed holds, and the time its entries carry.
 
     The reverse of write_archive. An archive read and written again unchanged
     holds the same entries, and by the same Python is the same bytes, so a
-    signed program can go back into its archive and nothing else in it moves. An archive this script would not have written is refused
-    rather than read loosely: a stray kind of entry, or entries of different
-    times, is not ours."""
+    signed program can go back into its archive and nothing else in it moves.
+    An archive this script would not have written is refused rather than read
+    loosely: a stray kind of entry, or entries of different times, is not ours."""
     archive_format = format_of(path)
-    entries = []
-    times = set()
-    if archive_format == "zip":
-        with zipfile.ZipFile(path) as packed:
-            for info in packed.infolist():
-                mode = (info.external_attr >> 16) & 0o7777
-                if info.is_dir() or not mode:
-                    raise Refused(["%s holds %s, which is not a file with a mode" % (os.path.basename(path), info.filename)])
-                entries.append(Entry(info.filename, "file", mode, packed.read(info)))
-                times.add(calendar.timegm(info.date_time + (0, 0, 0)))
-    else:
-        with tarfile.open(path, "r:gz") as packed:
-            for member in packed.getmembers():
-                times.add(member.mtime)
-                mode = member.mode & 0o7777
-                if member.isdir():
-                    entries.append(Entry(member.name, "directory", mode))
-                elif member.issym():
-                    entries.append(Entry(member.name, "link", mode, target=member.linkname))
-                elif member.isreg():
-                    entries.append(Entry(member.name, "file", mode, packed.extractfile(member).read()))
-                else:
-                    raise Refused(["%s holds %s, which is neither a file, a directory nor a link"
-                                   % (os.path.basename(path), member.name)])
+    entries, times = zip_entries(path) if archive_format == "zip" else tar_entries(path)
     if len(times) != 1:
         raise Refused(["%s holds entries of %d different times, and this script writes one"
                        % (os.path.basename(path), len(times))])

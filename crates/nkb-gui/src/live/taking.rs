@@ -4,7 +4,11 @@
 //! shortcuts window belongs here too, as does telling that window what a desktop holds.
 //! Kept apart from the loop so that `live.rs` stays under the ceiling of `D113`.
 
-use super::*;
+use nkb_adapters::i18n;
+use nkb_app::Ended;
+use nkb_core::hotkeys::Bindings;
+
+use super::{Carried, Legend, ShortcutsNow, Told, ValueBand, View, Worker, legend_of};
 
 impl Worker<'_> {
     /// The shortcuts window is opening: the shortcuts are given back, and the window is

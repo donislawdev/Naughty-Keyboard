@@ -55,7 +55,6 @@ adds its entry and removes it, and a PATH that did not come back is a FAILED
 line, with the value it had before written into the work folder.
 """
 import argparse
-import hashlib
 import json
 import os
 import subprocess
@@ -114,7 +113,15 @@ class Report:
         self.say("note          " + what)
 
     def code(self):
-        return 1 if self.failed else 3 if self.unmeasured else 0
+        if self.failed:
+            return 1
+        return 3 if self.unmeasured else 0
+
+    def stop(self, *why):
+        """Say why the run cannot go on, and the exit code of such a run."""
+        for problem in why:
+            self.say("STOP: " + problem)
+        return 2
 
 
 # --------------------------------------------------------------------------- #
@@ -535,40 +542,50 @@ def measure(args, report, kit, machine, started_processes):
             % (machine.publisher, product))
 
 
+def leave_nothing(report, machine, kit, processes):
+    """End what this run started and take away what it installed or planted, however the run went."""
+    for process in processes:
+        if process.poll() is None:
+            process.kill()
+    ours = {kit[label]["code"] for label, _ in TRIALS}
+    left = {k: v for k, v in entries(machine.product).items() if k in ours}
+    if left:
+        cleanup(report, machine, left)
+    planted = os.path.join(machine.folder, PLANTED)
+    if os.path.isfile(planted):
+        os.remove(planted)
+    if os.path.isdir(machine.folder) and not os.listdir(machine.folder):
+        os.rmdir(machine.folder)
+
+
 def run(args):
     report = Report()
     if not sys.platform.startswith("win"):
-        report.say("STOP: an installer is tried on Windows")
-        return 2
+        return report.stop("an installer is tried on Windows")
     if args.kit_only:
         return kit_only(report, args)
     if not elevated():
-        report.say("STOP: run this from an elevated terminal. An install for every account, run quietly, "
-                   "has no way to ask for the rights it needs")
-        return 2
+        return report.stop("run this from an elevated terminal. An install for every account, run quietly, "
+                           "has no way to ask for the rights it needs")
     try:
         described = load_kit(args.kit) if args.kit else None
     except Refused as refusal:
-        for problem in refusal.problems:
-            report.say("STOP: " + problem)
-        return 2
+        return report.stop(*refusal.problems)
     machine = machine_of(report, described)
     if args.cleanup:
         return cleanup(report, machine, entries(machine.product))
 
     os.makedirs(args.work, exist_ok=True)
     if os.listdir(args.work):
-        report.say("STOP: %s is not empty, and this run keeps its kit and its logs there" % args.work)
-        return 2
+        return report.stop("%s is not empty, and this run keeps its kit and its logs there" % args.work)
     path, kind = machine_path()
     report.say("machine %s, %s" % (os.environ.get("COMPUTERNAME"), time.strftime("%Y-%m-%dT%H:%M:%S")))
     product = machine.product
     if entries(product) or os.path.exists(machine.folder) or ours_on_path(machine.folder, path):
-        report.say("STOP: something of %s is here already - entries %d, folder %s, on PATH %d. Nothing "
-                   "was touched. try_installer.py --cleanup removes what an earlier run left"
-                   % (product, len(entries(product)), os.path.exists(machine.folder),
-                      len(ours_on_path(machine.folder, path))))
-        return 2
+        return report.stop("something of %s is here already - entries %d, folder %s, on PATH %d. Nothing "
+                           "was touched. try_installer.py --cleanup removes what an earlier run left"
+                           % (product, len(entries(product)), os.path.exists(machine.folder),
+                              len(ours_on_path(machine.folder, path))))
     with open(os.path.join(args.work, "machine-path-before.txt"), "w", encoding="utf-8") as handle:
         handle.write("%s\n%s\n" % (kind, path))
     profile = os.path.join(os.environ.get("APPDATA", ""), product)
@@ -579,9 +596,7 @@ def run(args):
         try:
             described = build_kit(args.tag, args.archives, os.path.join(args.work, "kit"))
         except Refused as refusal:
-            for problem in refusal.problems:
-                report.say("STOP: " + problem)
-            return 2
+            return report.stop(*refusal.problems)
     kit = described["installers"]
     for label, _ in TRIALS:
         report.note("%s: %s, %s" % (label, os.path.basename(kit[label]["path"]), kit[label]["code"]))
@@ -595,17 +610,7 @@ def run(args):
                      % (profile, "absent before and after" if profile_before is None else
                         "%d file(s)" % len(profile_before)))
     finally:
-        for process in processes:
-            if process.poll() is None:
-                process.kill()
-        left = {k: v for k, v in entries(product).items() if k in {kit[label]["code"] for label, _ in TRIALS}}
-        if left:
-            cleanup(report, machine, left)
-        planted = os.path.join(machine.folder, PLANTED)
-        if os.path.isfile(planted):
-            os.remove(planted)
-        if os.path.isdir(machine.folder) and not os.listdir(machine.folder):
-            os.rmdir(machine.folder)
+        leave_nothing(report, machine, kit, processes)
     report.check(not os.path.exists(machine.folder), "the planted file and its folder are gone, removed by this run")
     report.say("")
     report.say("failed %d, not measured %d" % (report.failed, report.unmeasured))
@@ -632,14 +637,11 @@ def kit_only(report, args):
     os.makedirs(args.work, exist_ok=True)
     kit = os.path.join(args.work, "kit")
     if os.path.exists(kit):
-        report.say("STOP: %s is there already" % kit)
-        return 2
+        return report.stop("%s is there already" % kit)
     try:
         described = build_kit(args.tag, args.archives, kit)
     except Refused as refusal:
-        for problem in refusal.problems:
-            report.say("STOP: " + problem)
-        return 2
+        return report.stop(*refusal.problems)
     report.say("the kit is in %s: %s" % (kit, ", ".join(
         os.path.basename(described["installers"][label]["path"]) for label, _ in TRIALS)))
     report.say("run it on a machine without WiX: python try_installer.py --kit <its folder> --work <an empty folder>")
@@ -701,12 +703,9 @@ def main(argv=None):
     parser.add_argument("--kit", help="a kit built earlier with --kit-only, to run instead of building one")
     parser.add_argument("--cleanup", action="store_true", help="uninstall every copy of the product and stop")
     args = parser.parse_args(argv)
-    if args.cleanup:
-        pass
-    elif args.kit:
-        if not args.work or args.tag or args.archives or args.kit_only:
-            parser.error("--kit takes --work and nothing to build from")
-    elif not (args.tag and args.archives and args.work):
+    if args.kit and not args.cleanup and (not args.work or args.tag or args.archives or args.kit_only):
+        parser.error("--kit takes --work and nothing to build from")
+    if not (args.cleanup or args.kit or (args.tag and args.archives and args.work)):
         parser.error("--tag, --archives and --work are needed, or --kit and --work, or --cleanup")
     for name in ("archives", "work", "kit"):
         if getattr(args, name):

@@ -1438,6 +1438,29 @@ fn collect_rust() -> (
     (definitions, mentions, sources.len())
 }
 
+/// Where each item at the left margin of a shipped file starts, with its place
+/// among the definitions when it is one. Empty for a file that does not ship.
+fn spans_of(source: &Source, definitions: &[Definition]) -> Vec<(usize, Option<usize>)> {
+    let mut spans: Vec<(usize, Option<usize>)> = Vec::new();
+    if !source.shipped {
+        return spans;
+    }
+    for (index, line) in source.text.lines().enumerate() {
+        if line.starts_with(|c: char| c.is_ascii_lowercase()) {
+            spans.push((index + 1, None));
+        }
+    }
+    for (index, definition) in definitions.iter().enumerate() {
+        if definition.file == source.file {
+            spans.push((definition.line, Some(index)));
+        }
+    }
+    // A definition and a bare boundary on one line: the definition wins.
+    spans.sort_unstable_by_key(|(line, index)| (*line, index.is_none()));
+    spans.dedup_by_key(|(line, _)| *line);
+    spans
+}
+
 /// The definitions the sources make, and where each tracked name is mentioned
 /// from - apart from reading the workspace, so that a test can hand it sources
 /// of its own (`a_name_only_re_exported_is_reported_unused`).
@@ -1466,22 +1489,7 @@ fn scan(
         } else {
             BTreeSet::new()
         };
-        let mut spans: Vec<(usize, Option<usize>)> = Vec::new();
-        if source.shipped {
-            for (index, line) in source.text.lines().enumerate() {
-                if line.starts_with(|c: char| c.is_ascii_lowercase()) {
-                    spans.push((index + 1, None));
-                }
-            }
-            for (index, definition) in definitions.iter().enumerate() {
-                if definition.file == source.file {
-                    spans.push((definition.line, Some(index)));
-                }
-            }
-            // A definition and a bare boundary on one line: the definition wins.
-            spans.sort_unstable_by_key(|(line, index)| (*line, index.is_none()));
-            spans.dedup_by_key(|(line, _)| *line);
-        }
+        let spans = spans_of(source, &definitions);
         for (index, line) in source.text.lines().enumerate() {
             let number = index + 1;
             if imports.contains(&number) {
