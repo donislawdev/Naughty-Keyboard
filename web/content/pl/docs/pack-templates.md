@@ -8,7 +8,7 @@ lead: "Cztery paczki do pobrania i przerobienia na własne. Każda przechodzi `n
 
 ## Jak użyć szablonu?
 
-Pobierz go do własnego folderu, a paleta od razu go pokaże. W palecie naciśnij {{< kbd "Alt+Shift+Space" >}}, kliknij **Pack folders**, potem **Create and open**, żeby otworzyć ten folder. Potem przerób szablon na własną paczkę: nadaj mu własne `id`, zmień tak samo nazwę pliku i zastąp wartości swoimi. [Własna paczka](/docs/write-a-pack/) objaśnia każdy wiersz.
+Pobierz go do własnego folderu, a paleta od razu go pokaże. W palecie naciśnij {{< kbd "Alt+Shift+Space" >}}, kliknij **Add your own packs**, potem **Create and open**, żeby otworzyć ten folder. Potem przerób szablon na własną paczkę: nadaj mu własne `id`, zmień tak samo nazwę pliku i zastąp wartości swoimi. [Własna paczka](/docs/write-a-pack/) objaśnia każdy wiersz.
 
 Każdy szablon działa od razu, więc można wypróbować go w palecie, zanim cokolwiek się w nim zmieni. Szablony są po angielsku, a własną paczkę można pisać [po polsku](/docs/write-a-pack/#czy-mogę-napisać-paczkę-po-polsku).
 

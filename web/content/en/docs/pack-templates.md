@@ -7,7 +7,7 @@ lead: "Four packs to download and change into your own. Each one passes `nkb lin
 
 ## How do I use a template?
 
-Download it into your own folder, and the palette offers it at once. In the palette, press {{< kbd "Alt+Shift+Space" >}}, click **Pack folders**, then **Create and open** to open that folder. Then change the template into your own pack: give it its own `id`, rename the file to match, and replace the values with yours. [Write your own pack](/docs/write-a-pack/) explains every line.
+Download it into your own folder, and the palette offers it at once. In the palette, press {{< kbd "Alt+Shift+Space" >}}, click **Add your own packs**, then **Create and open** to open that folder. Then change the template into your own pack: give it its own `id`, rename the file to match, and replace the values with yours. [Write your own pack](/docs/write-a-pack/) explains every line.
 
 Every template stays usable as it is, so you can try one in the palette before you change anything in it.
 

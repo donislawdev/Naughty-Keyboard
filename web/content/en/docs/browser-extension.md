@@ -40,7 +40,7 @@ The extension's button in the toolbar opens its panel, the side panel in Chrome 
 - **Last sent.** The value that went out last, what the field kept of it and what the page said, with **Copy** for the value and for the report block.
 - **Find a value**, to search every pack for one value, with the values you chose last.
 - **Length limit**, under Generators, which makes values for a limit and offers the one the field declares.
-- **Pack folder**, which imports a folder of your own packs. The browser asks first whether to let the extension have the files of that folder. Its question speaks of uploading, and the files go only to the extension, inside the browser. Every file is checked with the rules of [`nkb lint`](/docs/cli/lint/), and the extension keeps a copy, so the packs stay after the browser closes.
+- **Add your own packs**, which opens the Pack folder window, where you import a folder of your own packs. **Pack folder** at the top opens it too. The browser asks first whether to let the extension have the files of that folder. Its question speaks of uploading, and the files go only to the extension, inside the browser. Every file is checked with the rules of [`nkb lint`](/docs/cli/lint/), and the extension keeps a copy, so the packs stay after the browser closes.
 - **Shortcuts**, the list of every action with its chord, and **Set shortcuts**, which opens the browser's page for them.
 
 ## Which shortcuts does it use?

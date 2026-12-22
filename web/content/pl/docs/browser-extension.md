@@ -41,7 +41,7 @@ Przycisk rozszerzenia na pasku narzędzi otwiera jego panel: panel boczny w Chro
 - **Last sent.** Ostatnio wysłana wartość, co pole z niej zatrzymało i co powiedziała strona, z **Copy** dla wartości i dla bloku do zgłoszenia.
 - **Find a value**, czyli szukanie jednej wartości we wszystkich paczkach, z wartościami wybranymi ostatnio.
 - **Length limit**, pod Generators, które robi wartości pod limit i podsuwa ten, który deklaruje pole.
-- **Pack folder**, które importuje folder z Twoimi paczkami. Przeglądarka najpierw pyta, czy dać rozszerzeniu pliki z tego folderu. Jej pytanie mówi o wysyłaniu, a pliki trafiają tylko do rozszerzenia, wewnątrz przeglądarki. Każdy plik jest sprawdzany regułami [`nkb lint`](/docs/cli/lint/), a rozszerzenie trzyma kopię, więc paczki zostają po zamknięciu przeglądarki.
+- **Add your own packs**, które otwiera okno Pack folder, a w nim importujesz folder z własnymi paczkami. Otwiera je też **Pack folder** u góry. Przeglądarka najpierw pyta, czy dać rozszerzeniu pliki z tego folderu. Jej pytanie mówi o wysyłaniu, a pliki trafiają tylko do rozszerzenia, wewnątrz przeglądarki. Każdy plik jest sprawdzany regułami [`nkb lint`](/docs/cli/lint/), a rozszerzenie trzyma kopię, więc paczki zostają po zamknięciu przeglądarki.
 - **Shortcuts**, czyli lista akcji z ich kombinacjami, i **Set shortcuts**, które otwiera stronę skrótów przeglądarki.
 
 ## Jakich skrótów używa?

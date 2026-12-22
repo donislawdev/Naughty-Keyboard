@@ -21,6 +21,13 @@
 [![Latest release](https://img.shields.io/github/v/release/donislawdev/Naughty-Keyboard?sort=semver)](https://github.com/donislawdev/Naughty-Keyboard/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/donislawdev/Naughty-Keyboard/total)](https://github.com/donislawdev/Naughty-Keyboard/releases)
 
+<p align="center">
+  <b>Testing in a browser? Naughty Keyboard is a browser extension too:</b><br><br>
+  <a href="https://chromewebstore.google.com/detail/naughty-keyboard/lihjaoiogegjhhggmajhfoflcbhldaoc"><img src="https://img.shields.io/badge/Add_to-Chrome-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Add the extension to Chrome"></a>
+  <a href="https://microsoftedge.microsoft.com/addons/detail/naughty-keyboard/idjifmlbchekbflmabdljhbambdfeokb"><img src="https://img.shields.io/badge/Add_to-Edge-0078D7?style=for-the-badge" alt="Add the extension to Edge"></a>
+  <a href="https://addons.mozilla.org/firefox/addon/naughty-keyboard/"><img src="https://img.shields.io/badge/Add_to-Firefox-E66000?style=for-the-badge&logo=firefoxbrowser&logoColor=white" alt="Add the extension to Firefox"></a>
+</p>
+
 **Naughty Keyboard** is a tool for testers and developers. One shortcut types the next awkward value
 into the field in front of you: `null`, a trailing space, a zero-width space, `30.02.2026`, `=1+1`,
 a name of 65 535 characters. Most of them are values real users and real data produce, and a few are
@@ -466,8 +473,9 @@ window, `nkb packs`, `nkb show` and the report block all say where a pack came f
 errors is not loaded, and the built-in pack it would replace is not loaded in its place either - you
 learn that your pack is broken rather than quietly get another one.
 
-In the palette, **Pack folders** in the header of the value window opens a window with both folders:
-where each one is, how many packs it holds and how many of them are used instead of another pack.
+In the palette, **Add your own packs** in the list of the value window, or **Pack folders** in its
+header, opens a window with both folders: where each one is, how many packs it holds and how many of
+them are used instead of another pack.
 **Choose folder** sets the team folder in your system's folder window, or you can drop a folder on the
 window instead. **Stop using** forgets the team folder, **Open** shows a folder in your file manager, and
 **Create and open** makes your own folder the first time. The window keeps the team folder as one line

@@ -16,7 +16,7 @@ Wiersze do pierwszego `[[values]]` opisują paczkę, a każdy blok `[[values]]` 
 
 ## Jak zrobić pierwszą paczkę?
 
-1. **Otwórz własny folder.** W palecie naciśnij {{< kbd "Alt+Shift+Space" >}}, żeby otworzyć okno wartości, kliknij u góry **Pack folders**, a potem **Create and open** przy własnym folderze. Folder otworzy się w menedżerze plików.
+1. **Otwórz własny folder.** W palecie naciśnij {{< kbd "Alt+Shift+Space" >}}, żeby otworzyć okno wartości, kliknij na liście **Add your own packs**, a potem **Create and open** przy własnym folderze. Folder otworzy się w menedżerze plików.
 2. **Połóż w nim szablon.** Pobierz do tego folderu {{< template-link "first-pack" >}} albo inny z [szablonów paczek](/docs/pack-templates/).
 3. **Otwórz plik w edytorze tekstu**, na przykład w Notatniku, TextEdit albo edytorze kodu. Edytor dokumentów zapisuje formatowanie, którego program nie przeczyta.
 4. **Zrób z niej swoją.** Nadaj paczce własne `id` i zmień nazwę pliku tak samo, więc `checkout.toml` ma w środku `id = "checkout"`. Potem zastąp przykładowe wartości swoimi.
@@ -210,7 +210,7 @@ Uruchom `nkb fmt untidy.toml`. Wyrównuje znaki równości i ustawia pola w kole
 
 ## Czy zespół może mieć wspólne paczki?
 
-Tak. Trzymajcie pliki paczek we wspólnym folderze, na przykład w folderze `qa-packs` w repozytorium testowanej aplikacji. Każdy tester raz wskazuje go palecie: **Pack folders** w oknie wartości, potem **Choose folder**, albo upuszcza folder na to okno. [Paleta](/docs/palette/#czy-może-pokazać-moje-paczki-albo-paczki-zespołu) mówi o tym oknie więcej.
+Tak. Trzymajcie pliki paczek we wspólnym folderze, na przykład w folderze `qa-packs` w repozytorium testowanej aplikacji. Każdy tester raz wskazuje go palecie: **Add your own packs** w oknie wartości, potem **Choose folder**, albo upuszcza folder na to okno. [Paleta](/docs/palette/#czy-może-pokazać-moje-paczki-albo-paczki-zespołu) mówi o tym oknie więcej.
 
 Folder zespołu na udziale sieciowym, który nie odpowie w {{< format "folder_wait_seconds" >}} sekundy, jest pomijany ze zdaniem, które to mówi, a pozostałe paczki działają dalej. W potoku CI `--team-folder` wskazuje folder na jedno uruchomienie, więc build może sprawdzić paczki i ich użyć:
 
