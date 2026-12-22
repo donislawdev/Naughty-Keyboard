@@ -11,7 +11,7 @@ use nkb_core::source_text::SourceText;
 use nkb_core::text::escaped_prose;
 use toml_edit::TableLike;
 
-use super::span_line;
+use super::fields::span_line;
 
 /// E035 and E036 over the prose fields of one table.
 ///

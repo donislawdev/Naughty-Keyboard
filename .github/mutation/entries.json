@@ -246,10 +246,10 @@
     {
       "id": "M220",
       "why": "the comment after a replaced value disappears on save - toml_edit drops it, and it is the tester's text",
-      "file": "crates/nkb-adapters/src/settings_file.rs",
+      "file": "crates/nkb-adapters/src/settings_file/change.rs",
       "find": "                *new.decor_mut() = old.decor().clone();",
       "replace": "                // decor dropped",
-      "test": "settings_file::tests::a_save_changes_one_key_and_keeps_every_other_byte_of_a_hand_written_file",
+      "test": "settings_file::change::tests::a_save_changes_one_key_and_keeps_every_other_byte_of_a_hand_written_file",
       "runner": "rust:nkb-adapters:lib"
     },
     {
@@ -258,7 +258,7 @@
       "file": "crates/nkb-adapters/src/settings_file.rs",
       "find": "        if crlf {",
       "replace": "        if false {",
-      "test": "settings_file::tests::a_save_changes_one_key_and_keeps_every_other_byte_of_a_hand_written_file",
+      "test": "settings_file::change::tests::a_save_changes_one_key_and_keeps_every_other_byte_of_a_hand_written_file",
       "runner": "rust:nkb-adapters:lib"
     },
     {
@@ -273,10 +273,10 @@
     {
       "id": "M223",
       "why": "a change already in the file is saved anyway - a read-only file the tester used to lock the settings gives a failure for no reason",
-      "file": "crates/nkb-adapters/src/settings_file.rs",
+      "file": "crates/nkb-adapters/src/settings_file/change.rs",
       "find": "    if same {",
       "replace": "    if false {",
-      "test": "settings_file::tests::a_change_that_is_already_in_the_file_does_not_write",
+      "test": "settings_file::change::tests::a_change_that_is_already_in_the_file_does_not_write",
       "runner": "rust:nkb-adapters:lib"
     },
     {
@@ -588,10 +588,10 @@
     {
       "id": "M282",
       "why": "the adapter reads the [shortcuts] table and loses shortcuts - the file says M, the palette still N, without a word",
-      "file": "crates/nkb-adapters/src/settings_file.rs",
-      "find": "                    Ok(chord) => settings.shortcuts.push((action, chord)),",
-      "replace": "                    Ok(_) => {}",
-      "test": "settings_file::tests::the_shortcuts_table_gives_what_reads_and_names_what_does_not",
+      "file": "crates/nkb-adapters/src/settings_file/read.rs",
+      "find": "        Ok(chord) => reading.settings.shortcuts.push((action, chord)),",
+      "replace": "        Ok(_) => {}",
+      "test": "settings_file::read::tests::the_shortcuts_table_gives_what_reads_and_names_what_does_not",
       "runner": "rust:nkb-adapters:lib"
     },
     {
@@ -624,10 +624,10 @@
     {
       "id": "M312",
       "why": "the comment above a removed key goes with it - a group heading disappears with its first key",
-      "file": "crates/nkb-adapters/src/settings_file.rs",
+      "file": "crates/nkb-adapters/src/settings_file/change.rs",
       "find": "        decor.set_prefix(format!(\"{lines_above}{theirs}\"));",
       "replace": "        decor.set_prefix(theirs);",
-      "test": "settings_file::tests::a_restore_removes_the_key_and_the_lines_above_it_move_to_the_next",
+      "test": "settings_file::change::tests::a_restore_removes_the_key_and_the_lines_above_it_move_to_the_next",
       "runner": "rust:nkb-adapters:lib"
     },
     {
@@ -2070,10 +2070,10 @@
     {
       "id": "M1082",
       "why": "E050 lets weekday through in a translation - a translator could move the date the tester types",
-      "file": "crates/nkb-adapters/src/toml_pack.rs",
+      "file": "crates/nkb-adapters/src/toml_pack/translation.rs",
       "find": "    \"value\", \"unit\", \"count\", \"type\", \"month\", \"week\", \"weekday\", \"time\",",
       "replace": "    \"value\", \"unit\", \"count\", \"type\", \"month\", \"week\", \"time\", \"time\",",
-      "test": "toml_pack::tests::a_translation_carrying_a_part_of_a_date_rule_is_refused",
+      "test": "toml_pack::translation::tests::a_translation_carrying_a_part_of_a_date_rule_is_refused",
       "runner": "rust:nkb-adapters:lib"
     },
     {
@@ -2091,7 +2091,7 @@
       "file": "crates/nkb-adapters/src/toml_pack/next_date.rs",
       "find": "        _ => TimeOfDay::parse(word).is_some(),",
       "replace": "        _ => true,",
-      "test": "toml_pack::tests::a_next_date_part_outside_its_vocabulary_is_shown_as_written",
+      "test": "toml_pack::next_date::tests::a_next_date_part_outside_its_vocabulary_is_shown_as_written",
       "runner": "rust:nkb-adapters:lib"
     },
     {
@@ -3576,10 +3576,10 @@
     {
       "id": "M1675",
       "why": "a relative team-folder is taken - a different folder for every place the palette starts from (D173)",
-      "file": "crates/nkb-adapters/src/settings_file.rs",
-      "find": "                        Some(path) if Path::new(path).is_absolute() => {",
-      "replace": "                        Some(path) => {",
-      "test": "settings_file::tests::the_team_folder_is_read_only_as_a_full_path",
+      "file": "crates/nkb-adapters/src/settings_file/read.rs",
+      "find": "            Some(path) if Path::new(path).is_absolute() => {",
+      "replace": "            Some(path) => {",
+      "test": "settings_file::read::tests::the_team_folder_is_read_only_as_a_full_path",
       "runner": "rust:nkb-adapters:lib"
     },
     {
@@ -3657,10 +3657,10 @@
     {
       "id": "M1703",
       "why": "Stop using leaves team-folder in the settings file - the next start uses the team folder again (D175)",
-      "file": "crates/nkb-adapters/src/settings_file.rs",
+      "file": "crates/nkb-adapters/src/settings_file/change.rs",
       "find": "        SettingChange::TeamFolder(None) => (current.is_none(), None),",
       "replace": "        SettingChange::TeamFolder(None) => (true, None),",
-      "test": "settings_file::tests::the_team_folder_is_written_read_back_and_removed",
+      "test": "settings_file::change::tests::the_team_folder_is_written_read_back_and_removed",
       "runner": "rust:nkb-adapters:lib"
     },
     {

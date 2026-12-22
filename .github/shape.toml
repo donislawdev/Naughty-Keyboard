@@ -20,17 +20,19 @@ band = 0.7
 # The code the two programs are made of: libraries and binaries, without tests
 # and examples. The longest function is settings_message in
 # nkb-adapters/src/i18n.rs, one sentence for each thing the settings file can
-# say. The most branching one is settings_of in nkb-adapters/src/settings_file.rs.
+# say. The most branching ones are path in nkb-core/src/compare/diff.rs, the
+# search for the shortest edit, and shape in nkb-core/src/preview.rs, which
+# counts what a value is made of.
 [clippy.product]
 too-many-lines-threshold = 147
-cognitive-complexity-threshold = 23
+cognitive-complexity-threshold = 14
 excessive-nesting-threshold = 6
 too-many-arguments-threshold = 7
 
 # How many stand near each ceiling, per scope.
 [clippy.near.product]
-too-many-lines-threshold = 8
-cognitive-complexity-threshold = 1
+too-many-lines-threshold = 7
+cognitive-complexity-threshold = 7
 excessive-nesting-threshold = 1
 too-many-arguments-threshold = 1
 
@@ -48,16 +50,16 @@ band = 0.7
 
 # A Rust file under src, up to its test module: what the programs are made of. A
 # file that holds nothing but tests is none of it. The largest is
-# nkb-adapters/src/toml_pack.rs.
+# nkb-adapters/src/i18n.rs.
 [files.rust-product]
-ceiling = 730
+ceiling = 709
 near = 11
 
 # A whole Rust file, its tests included. The largest is
 # nkb-app/src/advance_sequence.rs.
 [files.rust-whole]
 ceiling = 2086
-near = 7
+near = 5
 
 # A Slint file, the gallery excepted. The largest is ui/screens/palette.slint.
 [files.slint]

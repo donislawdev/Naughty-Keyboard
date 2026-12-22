@@ -323,7 +323,8 @@ jobs:
       # that turns the sandbox off would test another browser.
       - name: Install the screen, the keyboard and a clipboard reader
         run: |
-          sudo apt-get update
+          # A source these four do not come from may not answer. The install decides.
+          sudo apt-get update || echo "::warning::a package source did not answer, so the install below decides"
           sudo apt-get install --yes --no-install-recommends xvfb openbox xdotool xclip
           sudo sysctl --write kernel.apparmor_restrict_unprivileged_userns=0
 
