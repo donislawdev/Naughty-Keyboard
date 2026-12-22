@@ -217,6 +217,11 @@
     if (typeof done.limiting === "string") {
       limiting = done.limiting;
     }
+    // The row that adds the tester's own packs: the pack folder window opens
+    // over this one, as its button in the head opens it.
+    if (done.folder) {
+      folder = { news: null };
+    }
     redraw();
     return done.taken;
   }

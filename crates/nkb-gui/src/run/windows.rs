@@ -17,6 +17,7 @@ use crate::pack_folders::{self, FolderLink, Folders};
 use crate::packs::{Packs, SystemKeyboard};
 use crate::shortcuts::Shortcuts;
 use crate::tools::Tools;
+use crate::value_window::{HandedOver, ValueWindow};
 use crate::{HeaderLinkKind, PacksWindow, Palette, header_links};
 
 /// Every window the palette opens on request.
@@ -130,8 +131,8 @@ impl Windows {
     }
 }
 
-/// The pack folders window, opened by the value window's link, which hands it
-/// the keyboard it lent. Its choices go to the worker, which keeps the settings.
+/// The pack folders window, opened by the value window's button and row. Its
+/// choices go to the worker, which keeps the settings.
 fn pack_folders_window(
     palette: &Palette,
     packs: &Rc<Packs>,
@@ -143,7 +144,7 @@ fn pack_folders_window(
         pack_folders::Wiring {
             commands: asks.clone(),
             folders: link.folders,
-            handed_over: link.handed_over,
+            value_window: value_window(packs, link.handed_over),
             settings_file: store.path().map(std::path::Path::to_path_buf),
         },
         say_in(palette),
@@ -155,10 +156,8 @@ fn pack_folders_window(
     folders
 }
 
-/// The length limit window, opened by the first row of the value window, which
-/// hands it the keyboard it lent just before it shows and gives way once it has
-/// taken the keyboard (`OBS-248`). Its values go to the worker, which holds the
-/// sequence.
+/// The length limit window, opened by the first row of the value window. Its
+/// values go to the worker, which holds the sequence.
 fn length_limit_window(
     palette: &Palette,
     packs: &Rc<Packs>,
@@ -171,10 +170,8 @@ fn length_limit_window(
         length_limit::Wiring {
             commands: asks.clone(),
             in_use: Arc::clone(in_use),
-            handed_over: Rc::clone(&link.handed_over),
             suggested: Rc::clone(&suggested),
-            hand_keyboard_over: asked_of(packs, Packs::hand_keyboard_over),
-            give_way: asked_of(packs, Packs::give_way),
+            value_window: value_window(packs, Rc::clone(&link.handed_over)),
         },
         say_in(palette),
     );
@@ -186,6 +183,16 @@ fn length_limit_window(
         }
     }));
     limit
+}
+
+/// The value window as a window it opens sees it, handing its keyboard over in
+/// `handed_over`.
+fn value_window(packs: &Rc<Packs>, handed_over: HandedOver) -> ValueWindow {
+    ValueWindow::new(
+        handed_over,
+        asked_of(packs, Packs::hand_keyboard_over),
+        asked_of(packs, Packs::give_way),
+    )
 }
 
 /// `what` asked of the value window, while there is one. Held weakly: the value

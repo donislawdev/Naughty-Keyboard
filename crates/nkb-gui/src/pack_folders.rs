@@ -33,7 +33,7 @@ use std::time::{Duration, Instant};
 
 use nkb_adapters::i18n::{self, Environment, FoldersLabel};
 use nkb_adapters::system_folders::{PickAnswer, PickError, PickRequest, Picked, ShowAnswer};
-use nkb_adapters::{FolderHolds, LentFocus, PackFolders};
+use nkb_adapters::{FolderHolds, PackFolders};
 use nkb_app::CatalogueSource;
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
@@ -43,18 +43,15 @@ use crate::live::{Command, TeamFolderNews};
 use crate::on_request::{self, Later, Ready, Requested};
 use crate::packs::{Keyboard, SystemKeyboard, build_before_the_loop, forget_held_modifiers};
 use crate::shortcut_list::{Key, key_of};
+use crate::value_window::{HandedOver, ValueWindow};
 use crate::{FolderAction, FolderPlace, FoldersWindow};
 
 /// The pack folders of this run, on the main thread: the value window reads
 /// them at every opening, and this window changes the team folder in them.
 pub type SharedFolders = Rc<RefCell<PackFolders>>;
 
-/// The keyboard the value window lent, handed to this window when its link
-/// opens it - see [`Folders::open`].
-pub type HandedOver = Rc<Cell<Option<LentFocus>>>;
-
-/// What the value window and this one share: the folders, and the cell the
-/// value window hands its lent keyboard over in.
+/// What the value window shares with the windows it opens: the folders, and
+/// the cell it hands its lent keyboard over in.
 #[derive(Clone)]
 pub struct FolderLink {
     pub folders: SharedFolders,
@@ -131,7 +128,8 @@ fn on_the_window(then: impl FnOnce(&Rc<Folders>) + Send + 'static) {
 pub struct Wiring {
     pub commands: Sender<Command>,
     pub folders: SharedFolders,
-    pub handed_over: HandedOver,
+    /// The value window, which opens this one and gives way to it.
+    pub value_window: ValueWindow,
     /// The settings file, named where the desktop has no folder window.
     pub settings_file: Option<PathBuf>,
 }
@@ -221,12 +219,14 @@ impl Folders {
     }
 
     /// Opens the window with the keyboard in it, or brings it back. The value
-    /// window's link hands over the keyboard it lent, so the field under test
-    /// gets it back when this one closes. Opened otherwise, the window
-    /// remembers who holds the keyboard now.
+    /// window hands over the keyboard it lent, so the field under test gets it
+    /// back when this one closes - also when this one stood open already, with
+    /// the tester elsewhere. Opened otherwise, the window remembers who holds
+    /// the keyboard now.
     pub fn open(self: &Rc<Self>) {
-        if !self.is_open() {
-            match self.wiring.handed_over.take() {
+        let lent = self.wiring.value_window.hands_over();
+        if lent.is_some() || !self.is_open() {
+            match lent {
                 Some(lent) => self.keyboard.take_over(lent),
                 None => self.keyboard.remember(),
             }
@@ -236,6 +236,7 @@ impl Folders {
         self.show();
         if let Err(error) = on_request::bring_up(self.window.window()) {
             self.open.set(false);
+            self.wiring.value_window.gives_way();
             (self.say)(i18n::startup_failure(
                 i18n::Startup::WindowFailed,
                 &error.to_string(),
@@ -257,27 +258,39 @@ impl Folders {
             (self.say)(i18n::environment(Environment::FocusNotReturned, &reason));
         }
         let _ = self.window.hide();
+        self.wiring.value_window.gives_way();
     }
 
     fn take_keyboard(self: &Rc<Self>, started: Instant) {
         let handle = window_handle(self.window.window());
         if handle.is_none() && started.elapsed() < HANDLE_WAIT {
-            slint::Timer::single_shot(
-                POLL,
-                on(self, move |folders| {
-                    if folders.is_open() {
-                        folders.take_keyboard(started);
-                    }
-                }),
-            );
+            slint::Timer::single_shot(POLL, on(self, move |folders| folders.look_again(started)));
             return;
         }
+        self.take_with(handle);
+    }
+
+    /// The handle looked for once more - or, the window closed meanwhile, the
+    /// value window gives way without it.
+    fn look_again(self: &Rc<Self>, started: Instant) {
+        if self.is_open() {
+            self.take_keyboard(started);
+        } else {
+            self.wiring.value_window.gives_way();
+        }
+    }
+
+    /// Takes the keyboard for `handle`, and says so when the system keeps it
+    /// elsewhere. Then, and not before, the value window gives way. Public so
+    /// a test with no window handle to wait for reaches the same code.
+    pub fn take_with(&self, handle: Option<u64>) {
         if let Err(reason) = self.keyboard.take(handle) {
             (self.say)(i18n::environment(
                 Environment::FoldersFocusNotTaken,
                 &reason,
             ));
         }
+        self.wiring.value_window.gives_way();
     }
 
     /// Draws both folders as a fresh look at the disk finds them, and the

@@ -1152,6 +1152,9 @@ PADDING_LINES = 10_500
 # of them in place of a built-in pack.
 IMPORTED_STATE = "packs: 2 \N{MIDDLE DOT} used instead of another pack: 1"
 
+# The row of "Find a value" that opens the pack folder window.
+OWN_PACKS_ROW = '.pick[data-kind="own-packs"]'
+
 # What the panel shows of the pack folder window.
 FOLDER = """
 const shown = document.querySelector('.finder[role="dialog"]');
@@ -1188,17 +1191,17 @@ def team_folder(where):
     return folder
 
 
-def folder_window(driver, panel):
-    """The panel with the pack folder window open: from the pack's name, the
-    head of "Find a value" and its link."""
+def folder_window(driver, panel, way='[data-does="folder-open"]'):
+    """The panel with the pack folder window open: from the pack's name, "Find
+    a value" and `way` - the button in its head, or `OWN_PACKS_ROW`."""
     from selenium.webdriver.common.by import By
 
     driver.get(panel)
     bring_to_front("Naughty Keyboard")
     until(lambda: driver.find_elements(By.CSS_SELECTOR, ".opener"))
     driver.find_element(By.CSS_SELECTOR, ".opener").click()
-    until(lambda: driver.find_elements(By.CSS_SELECTOR, '[data-does="folder-open"]'))
-    driver.find_element(By.CSS_SELECTOR, '[data-does="folder-open"]').click()
+    until(lambda: driver.find_elements(By.CSS_SELECTOR, way))
+    driver.find_element(By.CSS_SELECTOR, way).click()
     return wait_for(lambda: driver.execute_script(FOLDER)["heading"], "Pack folder")
 
 
@@ -1239,7 +1242,7 @@ def folder_imported(driver, panel, page, keys, log):
         before = field_value(driver, FIELD_ID)
         took, got = timed_press(driver, keys)
         log("a press before the import: %.2f s to type %r" % (took, got))
-        if folder_window(driver, panel) != "Pack folder":
+        if folder_window(driver, panel, OWN_PACKS_ROW) != "Pack folder":
             return ["the link in the head of Find a value opened no pack folder window: %r"
                     % driver.execute_script(FOLDER)]
         driver.execute_cdp_cmd("Page.setInterceptFileChooserDialog", {"enabled": True})

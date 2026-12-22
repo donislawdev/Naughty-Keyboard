@@ -32,6 +32,11 @@ function rowLead(spec, at, on) {
     return null;
   }
   const column = element("span", "lead folds");
+  // The row that adds to the list: a plus where a pack has its fold mark.
+  if (spec.kind === "own-packs") {
+    column.classList.add("adds");
+    column.append(element("span", "plus"));
+  }
   if (spec.fold !== null) {
     column.append(element("span", spec.fold ? "chevron" : "chevron closed"));
     column.addEventListener("click", (event) => {
@@ -73,7 +78,7 @@ function rowLines(spec) {
     const types = line("mono preview line", spec.detail);
     types.dir = "ltr";
     lines.push(types);
-  } else if ((spec.kind === "pack" || spec.kind === "limit") && spec.detail) {
+  } else if (["pack", "limit", "own-packs"].includes(spec.kind) && spec.detail) {
     lines.push(element("div", "small wrap line", spec.detail));
   }
   if (spec.aside) {
@@ -157,7 +162,7 @@ function finder(find, on) {
   const selected = find.rows.findIndex((row) => row.selected);
   const made = dialog(find.heading);
   const head = windowHead(find.heading, find.close, "find-close", () => on("find-close"));
-  // The link to the pack folder window stands before the close button, as
+  // The button of the pack folder window stands before the close button, as
   // the program's stands in the head of its value window.
   head.insertBefore(button(find.folder, on), head.lastChild);
 

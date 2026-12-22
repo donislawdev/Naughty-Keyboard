@@ -12,6 +12,7 @@ import { Tokens } from "../tokens.slint";
 import { TextName, TextBody, TextSmallMuted } from "typography.slint";
 import { Pill, ScrollThumb } from "chrome.slint";
 import { Chevron } from "chevron.slint";
+import { Cross } from "cross.slint";
 
 // One row, as finished strings and facts.
 //
@@ -66,6 +67,9 @@ export struct PickRow {
     // The row folds what stands under it - and whether that is open now.
     foldable: bool,
     open: bool,
+    // The row adds to the list rather than standing in it - the tester's own
+    // packs: a plus in the accent, where a pack has its fold mark.
+    adds: bool,
     // The detail stands on a line of its own and wraps rather than elides:
     // what a pack is for, which the owner could not read cut off (point 6).
     // Nothing in the row changes while the list is open, so a row taller by a
@@ -201,6 +205,17 @@ component PickRowView inherits Rectangle {
             // the triangle.
             if root.item.tree && !root.item.child: Rectangle {
                 width: Tokens.fold-column;
+                if root.item.adds: VerticalLayout {
+                    alignment: start;
+                    padding-top: Tokens.space-1;
+                    HorizontalLayout {
+                        alignment: center;
+                        Cross {
+                            plus: true;
+                            ink: Tokens.accent;
+                        }
+                    }
+                }
                 if root.item.foldable: fold := TouchArea {
                     mouse-cursor: pointer;
                     clicked => {

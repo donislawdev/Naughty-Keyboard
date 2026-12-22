@@ -8,11 +8,15 @@
 //
 // Two strokes on a 10 by 10 box, kept one unit from its edge so the round ends
 // are not cut by it.
+//
+// `plus`: the same two strokes upright - the mark of a row that adds to its
+// list (`PickRow.adds`).
 
 import { Tokens } from "../tokens.slint";
 
 export component Cross inherits Rectangle {
     in property <color> ink: Tokens.text-secondary;
+    in property <bool> plus;
 
     width: Tokens.cross-size;
     height: Tokens.cross-size;
@@ -26,20 +30,20 @@ export component Cross inherits Rectangle {
         stroke-width: Tokens.cross-stroke;
         stroke-line-cap: round;
         MoveTo {
-            x: 1;
+            x: root.plus ? 5 : 1;
             y: 1;
         }
         LineTo {
-            x: 9;
+            x: root.plus ? 5 : 9;
             y: 9;
         }
         MoveTo {
             x: 9;
-            y: 1;
+            y: root.plus ? 5 : 1;
         }
         LineTo {
             x: 1;
-            y: 9;
+            y: root.plus ? 5 : 9;
         }
     }
 }

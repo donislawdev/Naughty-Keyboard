@@ -402,7 +402,9 @@ button:focus-visible {
 }
 
 .close::before,
-.close::after {
+.close::after,
+.plus::before,
+.plus::after {
   content: "";
   grid-area: 1 / 1;
   width: var(--cross-size);
@@ -414,6 +416,20 @@ button:focus-visible {
 
 .close::after {
   transform: rotate(-45deg);
+}
+
+/* The same two strokes upright: the mark of a row that adds to its list. */
+.plus {
+  display: grid;
+  place-items: center;
+}
+
+.plus::before {
+  transform: none;
+}
+
+.plus::after {
+  transform: rotate(90deg);
 }
 
 /* ---- The foot and About -------------------------------------------------- */
@@ -642,7 +658,8 @@ button:focus-visible {
   color: var(--text-secondary);
 }
 
-.pick > .folds:hover {
+.pick > .folds:hover,
+.pick > .adds {
   color: var(--accent);
 }
 

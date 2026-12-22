@@ -33,7 +33,7 @@ too-many-arguments-threshold = 7
 [clippy.near.product]
 too-many-lines-threshold = 7
 cognitive-complexity-threshold = 6
-excessive-nesting-threshold = 22
+excessive-nesting-threshold = 21
 too-many-arguments-threshold = 1
 
 [clippy.near.all]

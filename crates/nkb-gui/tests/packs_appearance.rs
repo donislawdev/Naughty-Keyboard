@@ -40,11 +40,11 @@ const ACCENT: (u8, u8, u8) = (0x7A, 0xA2, 0xF7);
 const THUMB: (u8, u8, u8) = (0x45, 0x4C, 0x5C);
 
 /// The row of the next value in [`specimen`], selected for the pictures.
-const NEXT_ROW: usize = 4;
+const NEXT_ROW: usize = 5;
 
 /// The row of a pack with a description long enough for two lines in
 /// [`specimen`] - the pack in use, so it is in view without scrolling.
-const LONG_ROW: usize = 2;
+const LONG_ROW: usize = 3;
 
 /// What the pack in [`LONG_ROW`] is for, about twice as long as one line of
 /// the row holds in any system typeface. The pack's own description is not
@@ -131,8 +131,8 @@ fn heading(title: &str) -> PickRow {
 }
 
 /// The window as the tree opens it (the owner's points 4 to 6): the fold of
-/// the values used last, closed, then the packs, each with what it is for - the pack
-/// in use opened by the tester, with the row that starts it again (UX4) and
+/// the values used last, closed, then the packs, under the row that adds more of
+/// them, each with what it is for - the pack in use opened by the tester, with the row that starts it again (UX4) and
 /// its values saying what each types, the next one marked - and the rest closed.
 fn specimen() -> Vec<PickRow> {
     vec![
@@ -142,6 +142,14 @@ fn specimen() -> Vec<PickRow> {
             ..heading("Recent (2)")
         },
         heading("Packs"),
+        PickRow {
+            foldable: false,
+            adds: true,
+            ..pack(
+                "Add your own packs",
+                "Use packs from a folder, yours or your team's.",
+            )
+        },
         PickRow {
             current: true,
             open: true,
@@ -830,8 +838,9 @@ fn the_generators_stand_under_a_heading_of_their_own() {
     let window = PacksWindow::new().expect("the pack window must build");
     fill(&window, with_generators());
     window.set_query("".into());
-    // The next value, as in the specimen - two rows further down.
-    window.set_selected((NEXT_ROW + 2) as i32);
+    // The pack in use, two rows further down than in the specimen: whole in
+    // view, so the list has no reason to scroll between two pictures.
+    window.set_selected((LONG_ROW + 2) as i32);
     window.show().expect("the pack window must show");
     let shown = offscreen::draw(&surface, WIDTH, HEIGHT);
     let path = offscreen::save(&shown, WIDTH, HEIGHT, "packs-generators.png");

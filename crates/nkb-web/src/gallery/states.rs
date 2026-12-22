@@ -432,7 +432,7 @@ pub(super) fn states() -> Vec<State> {
             "find-recent",
             firefox,
             (&recent, &first),
-            &["ArrowUp", "ArrowRight"],
+            &["ArrowUp", "ArrowUp", "ArrowRight"],
             "\"fold\":true",
         ),
         // Opened in a field that declares `maxlength`: the row of the limit

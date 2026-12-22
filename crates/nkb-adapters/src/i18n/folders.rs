@@ -57,9 +57,14 @@ pub enum FoldersLabel {
     CreateAndOpen,
     Close,
     CloseAction,
-    /// The link in the value window's header that opens this window.
+    /// The button in the value window's header that opens this window.
     Link,
     LinkAction,
+    /// The row of the value window that opens it, over the packs: named by what
+    /// it is for, not by the window. In the extension as well, where the window
+    /// imports a folder - so the words fit both.
+    Row,
+    RowDetail,
     /// More than one thing was dropped, and only the first was taken.
     OnlyFirstDropped,
 }
@@ -92,6 +97,8 @@ fn pattern_folders_label(label: FoldersLabel) -> &'static str {
         FoldersLabel::CloseAction => "Close the pack folders window",
         FoldersLabel::Link => "Pack folders",
         FoldersLabel::LinkAction => "Open the pack folders window",
+        FoldersLabel::Row => "Add your own packs",
+        FoldersLabel::RowDetail => "Use packs from a folder, yours or your team's.",
         FoldersLabel::OnlyFirstDropped => {
             "More than one thing was dropped. Only the first is used."
         }

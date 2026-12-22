@@ -125,6 +125,44 @@ fn titles(window: &PacksWindow) -> Vec<String> {
         .collect()
 }
 
+/// The value window with a keyboard that records, a worker that is a channel
+/// and no pack folders, on the pack `whitespace`.
+struct Kit {
+    packs: Rc<Packs>,
+    keyboard: Rc<Recorded>,
+    commands: mpsc::Receiver<Command>,
+    in_use: live::InUse,
+    said: Rc<RefCell<Vec<String>>>,
+}
+
+fn kit() -> Kit {
+    let keyboard = Rc::new(Recorded::default());
+    let (choose, commands) = mpsc::channel();
+    let in_use = live::in_use();
+    in_use.lock().expect("a fresh lock").pack = Some(String::from("whitespace"));
+    let said: Rc<RefCell<Vec<String>>> = Rc::default();
+    let packs = Packs::new(
+        PacksWindow::new().expect("the pack window must build"),
+        Box::new(Shared(Rc::clone(&keyboard))),
+        choose,
+        std::sync::Arc::clone(&in_use),
+        Box::new({
+            let said = Rc::clone(&said);
+            move |line| said.borrow_mut().push(line)
+        }),
+        nkb_gui::pack_folders::FolderLink::new(nkb_adapters::PackFolders::none()),
+    );
+    // The list with the window, however slow the build reading it.
+    packs.set_list_wait(Duration::from_secs(60));
+    Kit {
+        packs,
+        keyboard,
+        commands,
+        in_use,
+        said,
+    }
+}
+
 /// Lets the main thread take the list once it is read - what the event loop
 /// does for the tester.
 fn wait_for_the_list(packs: &Packs) {
@@ -202,16 +240,19 @@ fn the_pack_window_chooses_closes_and_always_hands_the_keyboard_back() {
     );
     assert_eq!(
         titles(window).len(),
-        3 + 30,
-        "the limit's row under its heading, then every shipped pack under one heading, no value spread out: {:?}",
+        4 + 30,
+        "the limit's row under its heading, then the row that adds packs and every shipped pack under one heading, no value spread out: {:?}",
         titles(window)
     );
-    assert_eq!(titles(window)[..3], ["Generators", "Length limit", "Packs"]);
+    assert_eq!(
+        titles(window)[..4],
+        ["Generators", "Length limit", "Packs", "Add your own packs"]
+    );
     assert!(
         window
             .get_rows()
             .iter()
-            .skip(3)
+            .skip(4)
             .all(|row| row.tree && row.foldable && !row.open && row.detail_wraps),
         "every pack a closed fold whose description wraps"
     );
@@ -232,7 +273,7 @@ fn the_pack_window_chooses_closes_and_always_hands_the_keyboard_back() {
     // table in effect at its end, choosable.
     let whitespace = window.get_selected();
     tap(window, RIGHT);
-    assert_eq!(titles(window).len(), 3 + 30 + 1 + 12);
+    assert_eq!(titles(window).len(), 4 + 30 + 1 + 12);
     assert_eq!(window.get_selected(), whitespace, "the pack stays selected");
     tap(window, RIGHT);
     let restart = window
@@ -259,7 +300,7 @@ fn the_pack_window_chooses_closes_and_always_hands_the_keyboard_back() {
     tap(window, LEFT);
     assert_eq!(window.get_selected(), whitespace);
     tap(window, LEFT);
-    assert_eq!(titles(window).len(), 3 + 30);
+    assert_eq!(titles(window).len(), 4 + 30);
     // A click on a fold mark opens and closes it, and selects the pack.
     let unicode = titles(window)
         .iter()
@@ -269,12 +310,12 @@ fn the_pack_window_chooses_closes_and_always_hands_the_keyboard_back() {
     window.invoke_toggled(unicode);
     assert_eq!(
         titles(window).len(),
-        3 + 30 + 12,
+        4 + 30 + 12,
         "no restart row under another pack"
     );
     assert_eq!(window.get_selected(), unicode);
     window.invoke_toggled(unicode);
-    assert_eq!(titles(window).len(), 3 + 30);
+    assert_eq!(titles(window).len(), 4 + 30);
     assert!(
         packs.is_open(),
         "folding chooses nothing and closes nothing"
@@ -542,23 +583,14 @@ fn the_pack_window_chooses_closes_and_always_hands_the_keyboard_back() {
 #[test]
 fn the_row_of_the_length_limit_asks_for_its_window_and_gives_way() {
     let _surface = offscreen::start(440, 560);
-    let keyboard = Rc::new(Recorded::default());
-    let (choose, commands) = mpsc::channel();
-    let in_use = live::in_use();
-    in_use.lock().expect("a fresh lock").pack = Some(String::from("whitespace"));
-    let said: Rc<RefCell<Vec<String>>> = Rc::default();
-    let heard = Rc::clone(&said);
-    let packs = Packs::new(
-        PacksWindow::new().expect("the pack window must build"),
-        Box::new(Shared(Rc::clone(&keyboard))),
-        choose,
-        std::sync::Arc::clone(&in_use),
-        Box::new(move |line| heard.borrow_mut().push(line)),
-        nkb_gui::pack_folders::FolderLink::new(nkb_adapters::PackFolders::none()),
-    );
+    let Kit {
+        packs,
+        keyboard,
+        commands,
+        in_use,
+        said,
+    } = kit();
     let window = packs.window();
-    // The list with the window, however slow the build reading it.
-    packs.set_list_wait(Duration::from_secs(60));
     let asked: Rc<RefCell<Vec<Option<u32>>>> = Rc::default();
     packs.set_open_limit(Box::new({
         let asked = Rc::clone(&asked);
@@ -567,10 +599,11 @@ fn the_row_of_the_length_limit_asks_for_its_window_and_gives_way() {
     packs.open();
     let _ = calls(&keyboard);
     tap(window, UP);
+    tap(window, UP);
     assert_eq!(
         selected_title(window),
         "Length limit",
-        "one step up from the first pack, past the heading"
+        "up from the first pack, past the row that adds packs and the heading"
     );
     tap(window, RETURN);
     assert_eq!(*asked.borrow(), [None]);
@@ -637,6 +670,53 @@ fn the_row_of_the_length_limit_asks_for_its_window_and_gives_way() {
     assert_eq!(*asked.borrow(), [None, Some(255), None]);
 }
 
+/// The row that adds the tester's own packs, by Enter, and the button in the
+/// header, by a click, ask for one window, and this one stays up for it until
+/// that one has the keyboard: an Enter still held down must not reach the field
+/// under test, where it sends a form.
+#[test]
+fn the_row_and_the_button_of_own_packs_ask_for_their_window_and_give_way() {
+    let _surface = offscreen::start(440, 560);
+    let Kit {
+        packs,
+        keyboard,
+        commands,
+        said,
+        ..
+    } = kit();
+    let window = packs.window();
+    let asked = Rc::new(std::cell::Cell::new(0));
+    packs.set_open_folders(Box::new({
+        let asked = Rc::clone(&asked);
+        move || asked.set(asked.get() + 1)
+    }));
+    let by_enter = |window: &PacksWindow| {
+        tap(window, UP);
+        assert_eq!(selected_title(window), "Add your own packs");
+        tap(window, RETURN);
+    };
+    let by_button = |window: &PacksWindow| window.invoke_open_folders();
+    let ways: [&dyn Fn(&PacksWindow); 2] = [&by_enter, &by_button];
+    for (way, ask) in ways.into_iter().enumerate() {
+        packs.open();
+        let _ = calls(&keyboard);
+        ask(window);
+        assert_eq!(asked.get(), way + 1);
+        assert!(
+            packs.is_open() && window.window().is_visible(),
+            "the window went before the other one was ready"
+        );
+        assert!(calls(&keyboard).is_empty());
+        packs.hand_keyboard_over();
+        assert_eq!(calls(&keyboard), ["pass on"]);
+        packs.give_way();
+        assert!(!packs.is_open() && !window.window().is_visible());
+        assert!(calls(&keyboard).is_empty(), "nothing is handed back");
+    }
+    assert_eq!(commands.try_recv(), Err(mpsc::TryRecvError::Empty));
+    assert!(said.borrow().is_empty(), "{:?}", said.borrow());
+}
+
 /// Minimizing the window is leaving it (`OBS-183`). Measured on live windows
 /// before this held: the next opening came up minimized - with the keyboard,
 /// and nothing on the screen - and a window left standing while closed
@@ -644,30 +724,13 @@ fn the_row_of_the_length_limit_asks_for_its_window_and_gives_way() {
 #[test]
 fn a_minimized_window_is_left_and_comes_back_on_the_screen() {
     let _surface = offscreen::start(440, 560);
-    let keyboard = Rc::new(Recorded::default());
-    let (choose, _commands) = mpsc::channel();
-    let in_use = live::in_use();
-    *in_use.lock().expect("a fresh lock") = live::InUseNow {
-        pack: Some(String::from("whitespace")),
-        pack_name: Some(String::from("Whitespace")),
-        next: None,
-        restart: None,
-        recent: Vec::new(),
-        made: None,
-    };
-    let said: Rc<RefCell<Vec<String>>> = Rc::default();
-    let heard = Rc::clone(&said);
-    let packs = Packs::new(
-        PacksWindow::new().expect("the pack window must build"),
-        Box::new(Shared(Rc::clone(&keyboard))),
-        choose,
-        in_use,
-        Box::new(move |line| heard.borrow_mut().push(line)),
-        nkb_gui::pack_folders::FolderLink::new(nkb_adapters::PackFolders::none()),
-    );
+    let Kit {
+        packs,
+        keyboard,
+        said,
+        ..
+    } = kit();
     let window = packs.window();
-    // The list with the window, however slow the build reading it.
-    packs.set_list_wait(Duration::from_secs(60));
     let shown = || window.window().is_visible();
 
     // ---- minimized: left, and hidden once the event is over ----------------
@@ -758,18 +821,9 @@ fn a_minimized_window_is_left_and_comes_back_on_the_screen() {
 #[test]
 fn a_list_read_late_comes_with_what_was_typed_meanwhile() {
     let _surface = offscreen::start(440, 560);
-    let keyboard = Rc::new(Recorded::default());
-    let (choose, commands) = mpsc::channel();
-    let in_use = live::in_use();
-    in_use.lock().expect("a fresh lock").pack = Some(String::from("whitespace"));
-    let packs = Packs::new(
-        PacksWindow::new().expect("the pack window must build"),
-        Box::new(Shared(Rc::clone(&keyboard))),
-        choose,
-        in_use,
-        Box::new(|_| {}),
-        nkb_gui::pack_folders::FolderLink::new(nkb_adapters::PackFolders::none()),
-    );
+    let Kit {
+        packs, commands, ..
+    } = kit();
     let window = packs.window();
     // No wait at all: the window shows before any catalogue is read.
     packs.set_list_wait(Duration::ZERO);
@@ -827,6 +881,6 @@ fn a_list_read_late_comes_with_what_was_typed_meanwhile() {
     packs.set_list_wait(Duration::from_secs(60));
     packs.open();
     assert!(!packs.is_reading());
-    assert_eq!(titles(window).len(), 3 + 30);
+    assert_eq!(titles(window).len(), 4 + 30);
     assert_eq!(window.get_query(), "", "a new opening starts with no query");
 }
