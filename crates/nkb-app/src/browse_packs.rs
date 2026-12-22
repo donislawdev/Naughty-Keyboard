@@ -94,14 +94,6 @@ impl Listing {
             .filter(|entry| matches!(entry, PackEntry::Loaded { .. }))
             .count()
     }
-
-    /// Packs that are present and unusable. Worth a separate count because it
-    /// answers a different question: not "how much is there" but "what is
-    /// broken here".
-    #[must_use]
-    pub fn unusable(&self) -> usize {
-        self.entries.len() - self.loaded()
-    }
 }
 
 /// The pack one step from `current` among the packs that load, in the order
@@ -450,7 +442,6 @@ mod tests {
 
         assert_eq!(listing.entries.len(), 2);
         assert_eq!(listing.loaded(), 2);
-        assert_eq!(listing.unusable(), 0);
     }
 
     #[test]
@@ -483,7 +474,7 @@ mod tests {
         let listing = list_packs(&shelf, &format).expect("the shelf can be listed");
 
         assert_eq!(listing.loaded(), 0);
-        assert_eq!(listing.unusable(), 1);
+        assert_eq!(listing.entries.len(), 1);
         match listing.entries.first().expect("one entry") {
             PackEntry::Refused { id, errors, .. } => {
                 assert_eq!(id, "alpha");
