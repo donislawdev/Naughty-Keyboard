@@ -34,6 +34,8 @@ Changes wait under Unreleased until a release, which then gets a dated section o
   word of the problem.
 - In Edge, the query line of Find a value in the extension's panel no longer shows a tooltip that
   covers the line under it.
+- `nkb lint` names the two halves of a pair in one order when neither is in the file. The order used
+  to change from run to run, so two reports on the same file could differ.
 
 ## [0.6.0] - 2026-12-16
 

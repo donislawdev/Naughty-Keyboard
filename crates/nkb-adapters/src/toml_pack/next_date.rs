@@ -12,7 +12,7 @@ use nkb_core::source_text::SourceText;
 use nkb_core::text::LiteralText;
 use toml_edit::{Item, Table};
 
-use super::span_line;
+use super::fields::span_line;
 
 /// A value whose date is worked out on the day it is inserted: E018 for a rule
 /// that names no day, E025 for text written beside it.
@@ -93,4 +93,147 @@ pub(super) fn key(table: &Table) -> Option<(String, i64)> {
     let time = rule.time().map(TimeOfDay::written).unwrap_or_default();
     let words = format!("{} {} {time}", rule.week().name(), rule.weekday().name());
     Some((words, i64::from(rule.month())))
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::toml_pack::check;
+    use crate::toml_pack::test_kit::{GOOD, PACK_ID, codes, one_of, with_second_value, with_value};
+    use nkb_core::lint::RuleCode;
+
+    /// The spring clock change, as `time-zones` writes it.
+    const SPRING: &str = "type    = \"next-date\"\nmonth   = 3\nweek    = \"last\"\nweekday = \"sunday\"\ntime    = \"02:30\"\n";
+
+    /// SPRING with the line for `field` replaced by `line`, or removed when
+    /// `line` is empty - and a refusal to hand back a text it did not change.
+    fn spring_with(field: &str, line: &str) -> String {
+        let changed: String = SPRING
+            .lines()
+            .map(|written| {
+                if written.split_whitespace().next() == Some(field) {
+                    line.to_owned()
+                } else {
+                    format!("{written}\n")
+                }
+            })
+            .collect();
+        assert_ne!(changed, SPRING, "SPRING has no line for {field}");
+        with_value(&changed)
+    }
+
+    #[test]
+    fn a_complete_next_date_rule_is_accepted() {
+        let text = with_value(SPRING);
+        assert_eq!(
+            codes(&text),
+            Vec::<&str>::new(),
+            "{:?}",
+            check(&text, PACK_ID)
+        );
+        // The time is optional: without it the value is a date alone.
+        let dated = spring_with("time", "");
+        assert_eq!(
+            codes(&dated),
+            Vec::<&str>::new(),
+            "{:?}",
+            check(&dated, PACK_ID)
+        );
+    }
+
+    #[test]
+    fn a_next_date_rule_missing_a_part_names_the_part_and_nothing_else() {
+        for missing in ["month", "week", "weekday"] {
+            let text = spring_with(missing, "");
+            assert_eq!(
+                codes(&text),
+                vec!["E018"],
+                "{missing}: {:?}",
+                check(&text, PACK_ID)
+            );
+            let found = one_of(&text, RuleCode::NextDateRuleIncomplete);
+            assert_eq!(found.subject.as_deref(), Some(missing));
+            assert_eq!(found.owner.as_deref(), Some("trailing-space"));
+        }
+    }
+
+    #[test]
+    fn a_next_date_part_outside_its_vocabulary_is_shown_as_written() {
+        // Escaped as the format escapes a value, so that an invisible character
+        // in a weekday is something the reader can see.
+        let zero_width = format!("{}u200B", '\\');
+        for (field, line, subject) in [
+            ("month", "month = 13\n".to_owned(), "month = 13".to_owned()),
+            ("month", "month = 0\n".to_owned(), "month = 0".to_owned()),
+            (
+                "week",
+                "week = \"fifth\"\n".to_owned(),
+                "week = \"fifth\"".to_owned(),
+            ),
+            (
+                "weekday",
+                "weekday = \"Sunday\"\n".to_owned(),
+                "weekday = \"Sunday\"".to_owned(),
+            ),
+            (
+                "weekday",
+                format!("weekday = \"sunday{zero_width}\"\n"),
+                format!("weekday = \"sunday{zero_width}\""),
+            ),
+            (
+                "time",
+                "time = \"2:30\"\n".to_owned(),
+                "time = \"2:30\"".to_owned(),
+            ),
+            (
+                "time",
+                "time = \"24:00\"\n".to_owned(),
+                "time = \"24:00\"".to_owned(),
+            ),
+        ] {
+            let text = spring_with(field, &line);
+            assert_eq!(
+                codes(&text),
+                vec!["E018"],
+                "{line}: {:?}",
+                check(&text, PACK_ID)
+            );
+            let found = one_of(&text, RuleCode::NextDateRuleIncomplete);
+            assert_eq!(found.subject.as_deref(), Some(subject.as_str()));
+            assert!(
+                found.line.is_some(),
+                "{line}: the problem points at the field"
+            );
+        }
+    }
+
+    #[test]
+    fn a_next_date_part_of_the_wrong_kind_is_one_finding_and_not_two() {
+        // `month = "3"` is E009's, the way a count written as text is.
+        let text = spring_with("month", "month = \"3\"\n");
+        let reported = codes(&text);
+        assert!(reported.contains(&"E009"), "{reported:?}");
+        assert!(!reported.contains(&"E018"), "{reported:?}");
+    }
+
+    #[test]
+    fn a_next_date_rule_carrying_text_as_well_has_two_answers() {
+        let text = with_value(&format!("{SPRING}value   = \"2027-03-28 02:30\"\n"));
+        assert_eq!(codes(&text), vec!["E025"], "{:?}", check(&text, PACK_ID));
+    }
+
+    #[test]
+    fn two_next_date_values_naming_the_same_day_are_one_value() {
+        let both = with_second_value(SPRING).replacen(GOOD, &with_value(SPRING), 1);
+        let found = one_of(&both, RuleCode::DuplicateValueBody);
+        assert_eq!(found.owner.as_deref(), Some("second"));
+
+        // A different hour on the same day is a different value.
+        let other_hour = SPRING.replace("02:30", "02:45");
+        let apart = with_second_value(&other_hour).replacen(GOOD, &with_value(SPRING), 1);
+        assert!(
+            !codes(&apart).contains(&"E016"),
+            "{:?}",
+            check(&apart, PACK_ID)
+        );
+    }
 }

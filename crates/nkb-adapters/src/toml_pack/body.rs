@@ -12,7 +12,7 @@ use nkb_core::value::ValueBody;
 use nkb_core::written_form;
 use toml_edit::{Item, Table};
 
-use super::{raw_slice, span_line};
+use super::fields::{raw_slice, span_line};
 
 /// The kinds of value this build understands.
 ///
@@ -170,4 +170,253 @@ fn check_repeat(text: &SourceText<'_>, table: &Table) -> Vec<LintProblem> {
         );
     }
     problems
+}
+
+#[cfg(test)]
+#[allow(
+    clippy::expect_used,
+    clippy::panic,
+    reason = "a failed expectation in a test is a failed test"
+)]
+mod tests {
+    use crate::toml_pack::check;
+    use crate::toml_pack::test_kit::{PACK_ID, codes, line_of, with_value};
+    use nkb_core::lint::RuleCode;
+    use nkb_core::schema::VALUE_TYPES;
+
+    #[test]
+    fn a_reserved_type_is_refused_with_the_same_code_as_a_typo() {
+        // To this build a reserved name and a typo are the same thing: a kind it
+        // cannot produce.
+        let text = with_value("type   = \"random\"\n");
+        let problems = check(&text, PACK_ID);
+        let found = problems
+            .iter()
+            .find(|p| p.code == RuleCode::UnknownValueType)
+            .expect("E023 must be reported");
+        assert_eq!(found.subject.as_deref(), Some("random"));
+        assert_eq!(found.owner.as_deref(), Some("trailing-space"));
+    }
+
+    #[test]
+    fn an_unknown_type_stops_the_other_body_rules() {
+        // For a kind nobody has defined there is no telling which fields belong
+        // to it, so every further rule would be guessing about a shape that does
+        // not exist. One clear problem beats five speculative ones.
+        let text = with_value("type   = \"random\"\nvalue  = \"a\"\ncount  = 0\n");
+        assert_eq!(codes(&text), vec!["E023"], "{:?}", check(&text, PACK_ID));
+    }
+
+    #[test]
+    fn a_recipe_missing_half_of_itself_is_out_of_range() {
+        let text = with_value("type   = \"repeat\"\nunit   = \"a\"\n");
+        let problems = check(&text, PACK_ID);
+        let found = problems
+            .iter()
+            .find(|p| p.code == RuleCode::RepeatCountOutOfRange)
+            .expect("E024 must be reported");
+        assert_eq!(found.subject.as_deref(), Some("count"));
+    }
+
+    #[test]
+    fn a_negative_count_is_out_of_range_rather_than_a_silent_wrap() {
+        // A conversion turning this into a large positive number is the exact
+        // class of quiet wrap this catalogue exists to find in other software.
+        let text = with_value("type   = \"repeat\"\nunit   = \"a\"\ncount  = -5\n");
+        assert!(
+            codes(&text).contains(&"E024"),
+            "{:?}",
+            check(&text, PACK_ID)
+        );
+
+        let huge = with_value("type   = \"repeat\"\nunit   = \"a\"\ncount  = 5000000000\n");
+        assert!(
+            codes(&huge).contains(&"E024"),
+            "{:?}",
+            check(&huge, PACK_ID)
+        );
+    }
+
+    #[test]
+    fn a_zero_count_is_out_of_range() {
+        let text = with_value("type   = \"repeat\"\nunit   = \"a\"\ncount  = 0\n");
+        assert!(codes(&text).contains(&"E024"));
+    }
+
+    #[test]
+    fn a_recipe_that_also_carries_text_has_two_answers_to_one_question() {
+        let text = with_value("type   = \"repeat\"\nunit   = \"a\"\ncount  = 5\nvalue  = \"b\"\n");
+        assert!(
+            codes(&text).contains(&"E025"),
+            "{:?}",
+            check(&text, PACK_ID)
+        );
+    }
+
+    #[test]
+    fn the_two_billion_character_bomb_is_caught_by_the_product_rule() {
+        // The count alone is inside the range E024 allows. Only the product rule
+        // sees this, and the code travels from the core rather than being guessed
+        // back here.
+        let unit = "a".repeat(2000);
+        let text = with_value(&format!(
+            "type   = \"repeat\"\nunit   = \"{unit}\"\ncount  = 1000000\n"
+        ));
+        assert!(
+            codes(&text).contains(&"E026"),
+            "{:?}",
+            check(&text, PACK_ID)
+        );
+    }
+
+    #[test]
+    fn the_largest_recipe_in_the_shipped_catalogue_still_passes() {
+        // `len-100000`, ten times below the ceiling. If this ever fails, a size
+        // rule broke the catalogue it was written to protect.
+        let text = with_value("type   = \"repeat\"\nunit   = \"a\"\ncount  = 100000\n");
+        assert!(codes(&text).is_empty(), "{:?}", check(&text, PACK_ID));
+    }
+
+    #[test]
+    fn a_character_written_out_is_reported_on_the_line_that_holds_it() {
+        // The value starts four lines higher. A line number that sends an
+        // editor to `[[values]]` leaves the reader hunting for a space nobody
+        // can see, which is the one thing this rule is about.
+        let text = with_value("value = \"Kowalski \"\n");
+        let found = check(&text, PACK_ID)
+            .into_iter()
+            .find(|p| p.code == RuleCode::UnescapedCharacter)
+            .expect("E020 must be reported");
+        assert_eq!(found.line, Some(line_of(&text, "value = ")));
+
+        let text = with_value("type = \"repeat\"\nunit = \"a \"\ncount = 2\n");
+        let found = check(&text, PACK_ID)
+            .into_iter()
+            .find(|p| p.code == RuleCode::UnescapedCharacter)
+            .expect("E020 must be reported for a unit");
+        assert_eq!(found.line, Some(line_of(&text, "unit = ")));
+    }
+
+    #[test]
+    fn every_type_the_core_names_is_one_this_build_produces() {
+        // `VALUE_TYPES` is the list `nkb lint` and the website name. A name in it
+        // that the body rules did not produce would be a promise the validator
+        // breaks, so each one is written into a value here and must pass.
+        for kind in VALUE_TYPES {
+            let body = match kind {
+                "literal" => "type   = \"literal\"\nvalue  = \"a\"\n",
+                "repeat" => "type   = \"repeat\"\nunit   = \"a\"\ncount  = 2\n",
+                "next-date" => concat!(
+                    "type    = \"next-date\"\n",
+                    "month   = 3\n",
+                    "week    = \"last\"\n",
+                    "weekday = \"sunday\"\n",
+                ),
+                other => panic!("`{other}` is new - write a value of it into this test"),
+            };
+            let text = with_value(body);
+            assert!(
+                codes(&text).is_empty(),
+                "{kind}: {:?}",
+                check(&text, PACK_ID)
+            );
+        }
+    }
+
+    #[test]
+    fn an_escape_outside_the_common_subset_is_caught_where_the_parser_accepts_it() {
+        // Measured: this parser reads TOML 1.1.0 and takes this escape without a
+        // word. Nothing but this rule stands between it and a pack that fails to
+        // parse in somebody else's continuous integration.
+        //
+        // The doubled backslash below is deliberate. A single one would be an
+        // escape of this source file, and the pack would then hold the letter A
+        // rather than the sequence the rule is about - which is how this very
+        // test passed for the wrong reason once already.
+        let text = with_value("value  = \"A\\x41\"\n");
+        let problems = check(&text, PACK_ID);
+        let found = problems
+            .iter()
+            .find(|p| p.code == RuleCode::EscapeOutsideCommonSubset)
+            .expect("E029 must be reported");
+        assert_eq!(found.subject.as_deref(), Some("\\x"));
+        assert_eq!(found.owner.as_deref(), Some("trailing-space"));
+    }
+
+    #[test]
+    fn an_invisible_character_written_out_is_caught_and_attributed_to_its_value() {
+        let text = with_value("value  = \"ab\u{200B}cd\"\n");
+        let problems = check(&text, PACK_ID);
+        let found = problems
+            .iter()
+            .find(|p| p.code == RuleCode::UnescapedCharacter)
+            .expect("E020 must be reported");
+        assert_eq!(found.subject.as_deref(), Some("\\u200B"));
+        assert_eq!(found.owner.as_deref(), Some("trailing-space"));
+        assert!(found.line.is_some(), "a problem must say where it is");
+    }
+
+    #[test]
+    fn the_same_character_inside_single_quotes_is_e022_instead() {
+        let text = with_value("value  = 'ab\u{200B}cd'\n");
+        assert!(
+            codes(&text).contains(&"E022"),
+            "{:?}",
+            check(&text, PACK_ID)
+        );
+        assert!(!codes(&text).contains(&"E020"), "one fault, one code");
+    }
+
+    #[test]
+    fn a_long_written_out_value_is_a_warning_and_does_not_block_the_pack() {
+        let long = "a".repeat(2001);
+        let text = with_value(&format!("value  = \"{long}\"\n"));
+        assert_eq!(codes(&text), vec!["W026"], "{:?}", check(&text, PACK_ID));
+    }
+
+    #[test]
+    fn the_unit_of_a_recipe_is_spelled_by_the_same_rules_as_a_value() {
+        // A recipe repeating an invisible character has to escape it too.
+        // Checking only the `value` field would leave every generated value
+        // unspelled.
+        let text = with_value("type   = \"repeat\"\nunit   = \"\u{200B}\"\ncount  = 5\n");
+        assert!(
+            codes(&text).contains(&"E020"),
+            "{:?}",
+            check(&text, PACK_ID)
+        );
+    }
+
+    #[test]
+    fn the_escaped_unit_in_the_shipped_catalogue_passes() {
+        // `len-100000-spaces` repeats an escaped plain space. Written this way it
+        // is correct, and a rule that could not tell would break the catalogue.
+        let text = with_value("type   = \"repeat\"\nunit   = \"\\u0020\"\ncount  = 100000\n");
+        assert!(codes(&text).is_empty(), "{:?}", check(&text, PACK_ID));
+    }
+
+    const RECIPE_WITH_TEXT_COUNT: &str = "type   = \"repeat\"\nunit   = \"a\"\ncount  = \"5\"\n";
+    const RECIPE_WITHOUT_COUNT: &str = "type   = \"repeat\"\nunit   = \"a\"\n";
+
+    #[test]
+    fn a_recipe_count_written_as_text_is_one_finding_and_not_two() {
+        // E024 would say "declares no count" about a count the author can see on
+        // the screen. E009 says the true thing, and E024 stays out of it.
+        let text = with_value(RECIPE_WITH_TEXT_COUNT);
+        let reported = codes(&text);
+        assert!(reported.contains(&"E009"), "{reported:?}");
+        assert!(!reported.contains(&"E024"), "{reported:?}");
+    }
+
+    #[test]
+    fn a_recipe_that_really_is_missing_a_part_still_says_so() {
+        // The other side of the precedence above. Suppressing E024 for a part
+        // that is absent rather than mistyped would trade one silence for another.
+        let text = with_value(RECIPE_WITHOUT_COUNT);
+        assert!(
+            codes(&text).contains(&"E024"),
+            "{:?}",
+            check(&text, PACK_ID)
+        );
+    }
 }

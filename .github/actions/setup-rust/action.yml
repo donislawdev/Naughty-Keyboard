@@ -33,11 +33,15 @@ runs:
     # font-lookup crate under Slint asks pkg-config for fontconfig while it
     # builds. That was found on a bare Ubuntu under WSL. The runner image may
     # already carry them, and then this step changes nothing.
+    #
+    # The image also lists package sources these two do not come from, and one
+    # of them not answering is no reason to stop. The install is the check: it
+    # fails when a package it needs is not there.
     - name: Install the libraries the graphical crate links against
       if: ${{ runner.os == 'Linux' && inputs.system-libraries == 'true' }}
       shell: bash
       run: |
-        sudo apt-get update
+        sudo apt-get update || echo "::warning::a package source did not answer, so the install below decides"
         sudo apt-get install --yes --no-install-recommends pkg-config libfontconfig1-dev
 
     # The runner images carry rustup, so this adds a toolchain and does not
