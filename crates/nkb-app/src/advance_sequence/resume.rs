@@ -1,8 +1,7 @@
 //! Putting the sequence back where it stood between two presses, for a caller
 //! that does not outlive a press: the browser extension, whose script ends with
 //! the page it runs in (`D209`). The program holds one sequence for as long as
-//! it runs and never needs this. Apart from the loop in `advance_sequence.rs`,
-//! which stands at the edge of the ceiling of `D113`.
+//! it runs and never needs this.
 
 use super::AdvanceSequence;
 use nkb_core::sequence::Position;

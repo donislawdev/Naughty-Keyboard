@@ -32,7 +32,7 @@
 //!   literals. A file using either around the method name would be a false
 //!   positive, loudly rather than quietly.
 //! - it looks for the CALL shape `.send_keystrokes(`. The definition in
-//!   `ports.rs` and the `fn send_keystrokes(` of an implementation have no
+//!   the port and the `fn send_keystrokes(` of an implementation have no
 //!   leading dot and are not counted.
 //! - it counts textual call sites, not execution paths: a helper function that
 //!   wrapped the call would be one door with many callers, and this guard would
@@ -176,7 +176,7 @@ fn the_scan_sees_a_call_when_there_is_one() {
 #[test]
 fn the_definition_and_the_implementations_are_not_counted_as_doors() {
     // `fn send_keystrokes(` has no leading dot. A scanner matching the bare
-    // name would count ports.rs and every adapter as a door.
+    // name would count the port and every adapter as a door.
     let sample = "    fn send_keystrokes(&self, chords: &[KeyChord]) -> Result<(), KeystrokeError> {\n        keys.send_keystrokes(&x)\n";
     assert_eq!(calls_in(sample), 1);
     let comment = "    // keys.send_keystrokes(&x) is what the door does\n";

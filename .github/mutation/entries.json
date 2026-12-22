@@ -363,7 +363,7 @@
     {
       "id": "M78",
       "why": "a second write to the clipboard at the report block - another place of clipboard use comes in without a decision (rule 17 names the places)",
-      "file": "crates/nkb-app/src/advance_sequence.rs",
+      "file": "crates/nkb-app/src/advance_sequence/report.rs",
       "find": "                match ports.clipboard.put_text(&text, History::Keep) {",
       "replace": "                let _ = ports.clipboard.put_text(&text, History::Keep);\n                match ports.clipboard.put_text(&text, History::Keep) {",
       "test": "the_clipboard_port_is_called_only_through_the_named_doors",
@@ -372,10 +372,10 @@
     {
       "id": "M79",
       "why": "an interrupted send does not reach the memory of the last value - the block describes the value BEFORE, while the field holds a part of another one",
-      "file": "crates/nkb-app/src/advance_sequence.rs",
+      "file": "crates/nkb-app/src/advance_sequence/attempt.rs",
       "find": "        let arrival = classify::arrival_of(&outcome, on_clipboard);\n",
       "replace": "        let arrival = classify::arrival_of(&outcome, on_clipboard)\n            .filter(|a| !matches!(a, Arrival::Interrupted { .. }));\n",
-      "test": "advance_sequence::tests::an_interrupted_send_is_reported_as_interrupted_not_skipped",
+      "test": "advance_sequence::report::tests::an_interrupted_send_is_reported_as_interrupted_not_skipped",
       "runner": "rust:nkb-app:lib"
     },
     {
@@ -453,19 +453,19 @@
     {
       "id": "M95",
       "why": "clipboard mode clears the field before the value - it PRESSES keys, though D71 says the clipboard route presses nothing and the tester pastes",
-      "file": "crates/nkb-app/src/advance_sequence.rs",
+      "file": "crates/nkb-app/src/advance_sequence/attempt.rs",
       "find": "            Delivery::ClipboardMode => (ports.by_clipboard, Clearing::Keep),",
       "replace": "            Delivery::ClipboardMode => (ports.by_clipboard, Clearing::Line),",
-      "test": "advance_sequence::tests::in_clipboard_mode_nothing_is_pressed_and_every_value_goes_to_the_clipboard",
+      "test": "advance_sequence::route::tests::in_clipboard_mode_nothing_is_pressed_and_every_value_goes_to_the_clipboard",
       "runner": "rust:nkb-app:lib"
     },
     {
       "id": "M104",
       "why": "the refusal of a window with higher privileges does not send the value to the clipboard - the tester gets a refusal instead of the value clipboard mode promises",
-      "file": "crates/nkb-app/src/advance_sequence.rs",
+      "file": "crates/nkb-app/src/advance_sequence/attempt.rs",
       "find": "        if !on_clipboard && refused_for_privileges(&outcome) {",
       "replace": "        if false && refused_for_privileges(&outcome) {",
-      "test": "advance_sequence::tests::a_window_with_higher_privileges_gets_the_same_value_on_the_clipboard_in_the_same_press",
+      "test": "advance_sequence::route::tests::a_window_with_higher_privileges_gets_the_same_value_on_the_clipboard_in_the_same_press",
       "runner": "rust:nkb-app:lib"
     },
     {
@@ -528,7 +528,7 @@
       "file": "crates/nkb-app/src/advance_sequence/classify.rs",
       "find": "        ClearingOutcome::Skipped(SkipReason::Unconfirmed) => Some(Message::ClearingSkipped),",
       "replace": "        ClearingOutcome::Skipped(SkipReason::Unconfirmed) => None,",
-      "test": "advance_sequence::tests::an_unconfirmed_field_gets_the_value_uncleared_the_counter_moves_and_it_is_said",
+      "test": "advance_sequence::classify::tests::an_unconfirmed_field_gets_the_value_uncleared_the_counter_moves_and_it_is_said",
       "runner": "rust:nkb-app:lib"
     },
     {
@@ -753,7 +753,7 @@
       "file": "crates/nkb-app/src/advance_sequence/classify.rs",
       "find": "            if clearing == ClearingOutcome::Done {",
       "replace": "            if clearing != clearing {",
-      "test": "advance_sequence::tests::a_cleared_field_whose_value_reached_nothing_is_said_empty_and_the_counter_stays",
+      "test": "advance_sequence::classify::tests::a_cleared_field_whose_value_reached_nothing_is_said_empty_and_the_counter_stays",
       "runner": "rust:nkb-app:lib"
     },
     {
@@ -762,7 +762,7 @@
       "file": "crates/nkb-app/src/advance_sequence/classify.rs",
       "find": "        Following::System => Some(Message::NotPaced),",
       "replace": "        Following::System => None,",
-      "test": "advance_sequence::tests::a_value_sent_without_following_the_application_says_characters_may_be_missing",
+      "test": "advance_sequence::classify::tests::a_value_sent_without_following_the_application_says_characters_may_be_missing",
       "runner": "rust:nkb-app:lib"
     },
     {
@@ -831,10 +831,10 @@
     {
       "id": "M406",
       "why": "an offensive value without its mark in the Next band - the tester sees it only after it went",
-      "file": "crates/nkb-app/src/advance_sequence.rs",
+      "file": "crates/nkb-app/src/advance_sequence/next.rs",
       "find": "                    offensive: offensive(&loaded.pack, value),",
       "replace": "                    offensive: false,",
-      "test": "advance_sequence::tests::an_offensive_value_is_marked_before_it_goes_and_nothing_is_upcoming_without_a_pack",
+      "test": "advance_sequence::next::tests::an_offensive_value_is_marked_before_it_goes_and_nothing_is_upcoming_without_a_pack",
       "runner": "rust:nkb-app:lib"
     },
     {
@@ -849,10 +849,10 @@
     {
       "id": "M415",
       "why": "a value from the window is looked up by its name instead of its id - the choice hits nothing or another value (W5)",
-      "file": "crates/nkb-app/src/advance_sequence.rs",
+      "file": "crates/nkb-app/src/advance_sequence/next.rs",
       "find": "            .and_then(|loaded| loaded.pack.values.iter().position(|value| value.id == id))",
       "replace": "            .and_then(|loaded| loaded.pack.values.iter().position(|value| value.name == id))",
-      "test": "advance_sequence::tests::a_value_chosen_in_the_value_window_is_the_next_one_sent",
+      "test": "advance_sequence::next::tests::a_value_chosen_in_the_value_window_is_the_next_one_sent",
       "runner": "rust:nkb-app:lib"
     },
     {
@@ -885,7 +885,7 @@
     {
       "id": "M438",
       "why": "a fourth place takes the clipboard route - the guard of rule 17 has to see it though the door (put_text) did not change (D98)",
-      "file": "crates/nkb-app/src/advance_sequence.rs",
+      "file": "crates/nkb-app/src/advance_sequence/route.rs",
       "find": "        let window = self.window_on_clipboard?;",
       "replace": "        let _ = ports.by_clipboard.availability();\n        let window = self.window_on_clipboard?;",
       "test": "the_clipboard_route_is_taken_only_by_the_named_places_and_built_once",
@@ -894,10 +894,10 @@
     {
       "id": "M481",
       "why": "the direct route always clears the line - the tester's choice 'at the cursor' has no effect (UX-GUI-005, D101)",
-      "file": "crates/nkb-app/src/advance_sequence.rs",
+      "file": "crates/nkb-app/src/advance_sequence/attempt.rs",
       "find": "            Delivery::Direct => (ports.direct, self.clearing),",
       "replace": "            Delivery::Direct => (ports.direct, Clearing::Line),",
-      "test": "advance_sequence::tests::at_the_cursor_a_value_goes_in_with_no_clearing_and_the_line_comes_back",
+      "test": "advance_sequence::attempt::tests::at_the_cursor_a_value_goes_in_with_no_clearing_and_the_line_comes_back",
       "runner": "rust:nkb-app:lib"
     },
     {
@@ -906,7 +906,7 @@
       "file": "crates/nkb-app/src/advance_sequence.rs",
       "find": "        self.clearing = clearing;",
       "replace": "        let _ = clearing;",
-      "test": "advance_sequence::tests::at_the_cursor_a_value_goes_in_with_no_clearing_and_the_line_comes_back",
+      "test": "advance_sequence::attempt::tests::at_the_cursor_a_value_goes_in_with_no_clearing_and_the_line_comes_back",
       "runner": "rust:nkb-app:lib"
     },
     {
@@ -957,10 +957,10 @@
     {
       "id": "M532",
       "why": "the clipboard route also asks about the window in front - reading with no purpose (D104)",
-      "file": "crates/nkb-app/src/advance_sequence.rs",
+      "file": "crates/nkb-app/src/advance_sequence/attempt.rs",
       "find": "        let inspected = if on_clipboard {",
       "replace": "        let inspected = if false {",
-      "test": "advance_sequence::tests::a_value_put_on_the_clipboard_names_no_target_and_asks_nothing",
+      "test": "advance_sequence::attempt::tests::a_value_put_on_the_clipboard_names_no_target_and_asks_nothing",
       "runner": "rust:nkb-app:lib"
     },
     {
@@ -1011,10 +1011,10 @@
     {
       "id": "M606",
       "why": "going back to the start makes the LAST value the next one (D109)",
-      "file": "crates/nkb-app/src/advance_sequence.rs",
+      "file": "crates/nkb-app/src/advance_sequence/next.rs",
       "find": "            .and_then(|loaded| loaded.pack.values.first())\n            .map(|value| value.id.clone())",
       "replace": "            .and_then(|loaded| loaded.pack.values.last())\n            .map(|value| value.id.clone())",
-      "test": "advance_sequence::tests::starting_over_makes_value_one_next_and_keeps_the_last_value_sent",
+      "test": "advance_sequence::next::tests::starting_over_makes_value_one_next_and_keeps_the_last_value_sent",
       "runner": "rust:nkb-app:lib"
     },
     {
@@ -1845,10 +1845,10 @@
     {
       "id": "M979",
       "why": "a set holds something only when ALL shortcuts took - one taken shortcut puts out the other thirteen",
-      "file": "crates/nkb-app/src/ports.rs",
+      "file": "crates/nkb-app/src/ports/shortcuts.rs",
       "find": "            .any(|(_, outcome)| *outcome == ShortcutRegistration::Registered)",
       "replace": "            .all(|(_, outcome)| *outcome == ShortcutRegistration::Registered)",
-      "test": "ports::tests::a_set_holds_something_only_when_a_shortcut_took",
+      "test": "ports::shortcuts::tests::a_set_holds_something_only_when_a_shortcut_took",
       "runner": "rust:nkb-app:lib"
     },
     {
@@ -2043,19 +2043,19 @@
     {
       "id": "M1079",
       "why": "the report block computes the date on the day of copying, not of sending - after midnight it quotes a date nobody typed",
-      "file": "crates/nkb-app/src/advance_sequence.rs",
+      "file": "crates/nkb-app/src/advance_sequence/report.rs",
       "find": "            ReportBlock::describe(&loaded.pack, value, last.on, last.arrival)",
       "replace": "            ReportBlock::describe(&loaded.pack, value, self.clock.today(), last.arrival)",
-      "test": "advance_sequence::tests::a_next_date_value_is_the_date_ahead_on_the_day_it_is_typed_and_its_block_keeps_that_day",
+      "test": "advance_sequence::report::tests::a_next_date_value_is_the_date_ahead_on_the_day_it_is_typed_and_its_block_keeps_that_day",
       "runner": "rust:nkb-app:lib"
     },
     {
       "id": "M1080",
       "why": "the Next band shows a date from 1970 instead of today's - preview and send drift apart",
-      "file": "crates/nkb-app/src/advance_sequence.rs",
+      "file": "crates/nkb-app/src/advance_sequence/next.rs",
       "find": "                    preview: preview_of(&value.definition.on(self.clock.today())),",
       "replace": "                    preview: preview_of(&value.definition.on(Day::UNIX_EPOCH)),",
-      "test": "advance_sequence::tests::a_next_date_value_is_the_date_ahead_on_the_day_it_is_typed_and_its_block_keeps_that_day",
+      "test": "advance_sequence::report::tests::a_next_date_value_is_the_date_ahead_on_the_day_it_is_typed_and_its_block_keeps_that_day",
       "runner": "rust:nkb-app:lib"
     },
     {
@@ -2064,7 +2064,7 @@
       "file": "crates/nkb-app/src/send_value.rs",
       "find": "    let body = value.definition.on(on);",
       "replace": "    let body = value.definition.on(Day::UNIX_EPOCH);",
-      "test": "advance_sequence::tests::a_next_date_value_is_the_date_ahead_on_the_day_it_is_typed_and_its_block_keeps_that_day",
+      "test": "advance_sequence::report::tests::a_next_date_value_is_the_date_ahead_on_the_day_it_is_typed_and_its_block_keeps_that_day",
       "runner": "rust:nkb-app:lib"
     },
     {
@@ -2199,7 +2199,7 @@
       "file": "crates/nkb-app/src/advance_sequence/classify.rs",
       "find": "        .chain((!may_alter.is_empty()).then_some(Message::MayBeAltered(may_alter)))",
       "replace": "        .chain(None)",
-      "test": "advance_sequence::tests::a_value_the_system_may_have_changed_says_which_services_could_have_acted",
+      "test": "advance_sequence::classify::tests::a_value_the_system_may_have_changed_says_which_services_could_have_acted",
       "runner": "rust:nkb-app:lib"
     },
     {
@@ -2388,7 +2388,7 @@
       "file": "crates/nkb-app/src/advance_sequence/classify.rs",
       "find": "        DeliveryError::CapsLockOn => (Event::InsertionRefused, Message::CapsLockOn),",
       "replace": "        DeliveryError::CapsLockOn => (Event::InsertionFailed, Message::CapsLockOn),",
-      "test": "advance_sequence::tests::caps_lock_on_refuses_without_degrading_and_the_same_value_waits",
+      "test": "advance_sequence::classify::tests::caps_lock_on_refuses_without_degrading_and_the_same_value_waits",
       "runner": "rust:nkb-app:lib"
     },
     {
@@ -2709,10 +2709,10 @@
     {
       "id": "M1346",
       "why": "a shortcut the desktop did not give counts as held, so the palette waits on a set that cannot be pressed",
-      "file": "crates/nkb-app/src/ports.rs",
+      "file": "crates/nkb-app/src/ports/shortcuts.rs",
       "find": ".any(|(_, outcome)| *outcome == ShortcutRegistration::Registered)",
       "replace": ".any(|(_, outcome)| *outcome != ShortcutRegistration::Taken)",
-      "test": "ports::tests::a_set_holds_something_only_when_a_shortcut_took",
+      "test": "ports::shortcuts::tests::a_set_holds_something_only_when_a_shortcut_took",
       "runner": "rust:nkb-app:lib"
     },
     {
@@ -2757,7 +2757,7 @@
       "file": "crates/nkb-app/src/advance_sequence/classify.rs",
       "find": "Following::NotepadSpellCheck => Some(Message::NotepadSpellCheck),",
       "replace": "Following::NotepadSpellCheck => None,",
-      "test": "advance_sequence::tests::a_value_sent_without_following_the_application_says_characters_may_be_missing",
+      "test": "advance_sequence::classify::tests::a_value_sent_without_following_the_application_says_characters_may_be_missing",
       "runner": "rust:nkb-app:lib"
     },
     {
@@ -3027,10 +3027,10 @@
     {
       "id": "M1522",
       "why": "the window is read again to say where the value goes, so the tester can be told about one window while the keys go to another (D148)",
-      "file": "crates/nkb-app/src/advance_sequence.rs",
+      "file": "crates/nkb-app/src/advance_sequence/attempt.rs",
       "find": "            Some(ports.inspector.inspect(target))",
       "replace": "            route.target().map(|window| ports.inspector.inspect(window))",
-      "test": "advance_sequence::tests::one_press_reads_its_window_once_and_aims_the_clearing_and_the_value_at_it",
+      "test": "advance_sequence::attempt::tests::one_press_reads_its_window_once_and_aims_the_clearing_and_the_value_at_it",
       "runner": "rust:nkb-app:lib"
     },
     {
@@ -3039,7 +3039,7 @@
       "file": "crates/nkb-app/src/send_value.rs",
       "find": "            match keys.send_keystrokes(&line_clearing_recipe(), target, halt, &mut |waiting| {",
       "replace": "            match keys.send_keystrokes(&line_clearing_recipe(), TargetRef::UNNAMED, halt, &mut |waiting| {",
-      "test": "advance_sequence::tests::one_press_reads_its_window_once_and_aims_the_clearing_and_the_value_at_it",
+      "test": "advance_sequence::attempt::tests::one_press_reads_its_window_once_and_aims_the_clearing_and_the_value_at_it",
       "runner": "rust:nkb-app:lib"
     },
     {
@@ -3048,16 +3048,16 @@
       "file": "crates/nkb-app/src/send_value.rs",
       "find": "    let delivered = delivery.deliver(&literal, target, halt, &mut |step| {",
       "replace": "    let delivered = delivery.deliver(&literal, TargetRef::UNNAMED, halt, &mut |step| {",
-      "test": "advance_sequence::tests::one_press_reads_its_window_once_and_aims_the_clearing_and_the_value_at_it",
+      "test": "advance_sequence::attempt::tests::one_press_reads_its_window_once_and_aims_the_clearing_and_the_value_at_it",
       "runner": "rust:nkb-app:lib"
     },
     {
       "id": "M1525",
       "why": "any window in front counts as the one the send was meant for, so the keys go to a window that came up during the wait for a held modifier (D148)",
-      "file": "crates/nkb-sys/src/lib.rs",
+      "file": "crates/nkb-sys/src/send.rs",
       "find": "    front == Some(target)\n",
       "replace": "    front.is_some()\n",
-      "test": "tests::only_the_window_the_send_was_meant_for_is_still_in_front",
+      "test": "send::tests::only_the_window_the_send_was_meant_for_is_still_in_front",
       "runner": "rust:nkb-sys:lib"
     },
     {
@@ -3138,7 +3138,7 @@
       "file": "crates/nkb-app/src/send_value.rs",
       "find": "            match keys.send_keystrokes(&line_clearing_recipe(), target, halt, &mut |waiting| {",
       "replace": "            match keys.send_keystrokes(&line_clearing_recipe(), target, &AtomicBool::new(false), &mut |waiting| {",
-      "test": "advance_sequence::tests::the_palettes_flag_to_stop_reaches_the_clearing_and_the_value",
+      "test": "advance_sequence::attempt::tests::the_palettes_flag_to_stop_reaches_the_clearing_and_the_value",
       "runner": "rust:nkb-app:lib"
     },
     {
@@ -3147,7 +3147,7 @@
       "file": "crates/nkb-app/src/send_value.rs",
       "find": "    let delivered = delivery.deliver(&literal, target, halt, &mut |step| {",
       "replace": "    let delivered = delivery.deliver(&literal, target, &AtomicBool::new(false), &mut |step| {",
-      "test": "advance_sequence::tests::the_palettes_flag_to_stop_reaches_the_clearing_and_the_value",
+      "test": "advance_sequence::attempt::tests::the_palettes_flag_to_stop_reaches_the_clearing_and_the_value",
       "runner": "rust:nkb-app:lib"
     },
     {
@@ -3300,7 +3300,7 @@
       "file": "crates/nkb-app/src/advance_sequence/classify.rs",
       "find": "    if matches!(arrival, Arrival::InFlight { .. }) {",
       "replace": "    if false {",
-      "test": "advance_sequence::tests::keys_still_on_their_way_name_the_value_keep_the_counter_and_ask_to_look",
+      "test": "advance_sequence::classify::tests::keys_still_on_their_way_name_the_value_keep_the_counter_and_ask_to_look",
       "runner": "rust:nkb-app:lib"
     },
     {
@@ -3408,7 +3408,7 @@
       "file": "crates/nkb-app/src/advance_sequence/classify.rs",
       "find": "            Following::System => Arrival::TakenBySystem,",
       "replace": "            Following::System => Arrival::Whole,",
-      "test": "advance_sequence::tests::a_value_sent_without_following_the_application_says_characters_may_be_missing",
+      "test": "advance_sequence::classify::tests::a_value_sent_without_following_the_application_says_characters_may_be_missing",
       "runner": "rust:nkb-app:lib"
     },
     {
@@ -3417,16 +3417,16 @@
       "file": "crates/nkb-app/src/advance_sequence/classify.rs",
       "find": "            Following::HandedOver => Arrival::HandedOver,",
       "replace": "            Following::HandedOver => Arrival::Whole,",
-      "test": "advance_sequence::tests::a_value_handed_to_the_input_method_is_sent_and_never_said_to_be_in_the_field",
+      "test": "advance_sequence::classify::tests::a_value_handed_to_the_input_method_is_sent_and_never_said_to_be_in_the_field",
       "runner": "rust:nkb-app:lib"
     },
     {
       "id": "M1617",
       "why": "the block of the last value forgets the text substitutions the palette named, at the press and at the shortcut later (D139)",
-      "file": "crates/nkb-app/src/advance_sequence.rs",
+      "file": "crates/nkb-app/src/advance_sequence/report.rs",
       "find": "                    may_alter: last.may_alter,",
       "replace": "                    may_alter: Substitutions::NONE,",
-      "test": "advance_sequence::tests::a_value_the_system_may_have_changed_says_which_services_could_have_acted",
+      "test": "advance_sequence::classify::tests::a_value_the_system_may_have_changed_says_which_services_could_have_acted",
       "runner": "rust:nkb-app:lib"
     },
     {
