@@ -59,16 +59,9 @@ impl Scratch {
 }
 
 impl Drop for Scratch {
-    #[allow(
-        clippy::permissions_set_readonly_false,
-        reason = "a scratch file made read-only by a test has to go"
-    )]
+    /// A file a test left read-only goes with the folder, on Windows too, so its
+    /// permissions stay as they are.
     fn drop(&mut self) {
-        if let Ok(meta) = std::fs::metadata(self.file()) {
-            let mut permissions = meta.permissions();
-            permissions.set_readonly(false);
-            let _ = std::fs::set_permissions(self.file(), permissions);
-        }
         let _ = std::fs::remove_dir_all(&self.0);
     }
 }
