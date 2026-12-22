@@ -554,9 +554,22 @@ def panel_answered_later(driver, keys, clipboard, panel, log):
     return problems
 
 
+# Which value a Copy button of the panel copies. The button of the next value
+# carries its reference, and the band of the value sent last shows it, once
+# unfolded, on the first of its lines.
+COPIED_VALUE = {
+    "copy-next": "return document.querySelector('[data-does=\"copy-next\"]')?.dataset.value ?? ''",
+    "copy-last": (
+        "const band = () => document.querySelector('[data-does=\"copy-last\"]')?.closest('.band');"
+        "const shown = () => band()?.querySelector('.small.mono')?.textContent;"
+        "if (band() && !shown()) band().querySelector('[data-does=\"fold-last\"]')?.click();"
+        "return shown() ?? ''"),
+}
+
+
 def panel_copies(driver, clipboard, pack, panel, log):
     """In Chrome: the panel's two Copy buttons of a value, the next one and the
-    one sent last, each put on the clipboard the text of the value the button
+    one sent last, each put on the clipboard the text of the value the panel
     names, read from the pack file by Python, not by the extension. Before
     each click the clipboard holds a text of the test's own, so a click that
     copies nothing is seen. What went wrong, one sentence each."""
@@ -566,10 +579,9 @@ def panel_copies(driver, clipboard, pack, panel, log):
     problems = []
     try:
         driver.get(panel)
-        for does in ("copy-next", "copy-last"):
+        for does, reads in COPIED_VALUE.items():
             selector = '[data-does="%s"]' % does
-            named = until(lambda: driver.execute_script(
-                "return document.querySelector(arguments[0])?.dataset.value ?? ''", selector))
+            named = until(lambda: driver.execute_script(reads))
             wanted = texts.get(named)
             if wanted is None:
                 problems.append("%s names %r, not one of the first values of %s"
