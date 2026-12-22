@@ -74,7 +74,7 @@ impl PackPicker {
 )]
 mod tests {
     use super::*;
-    use crate::picker::tests::{TODAY, listing, shipped, type_in};
+    use crate::picker::test_support::{TODAY, listing, shipped, type_in};
 
     /// The picker as the panel builds it on every press: anew, then at the
     /// stance the last press left.

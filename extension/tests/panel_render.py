@@ -51,6 +51,8 @@ spec.loader.exec_module(build)
 
 GALLERY = ROOT / "extension" / "gallery"
 PANEL_FILES = ("panel.css", "panel-view.js")
+# The parts the view imports.
+VIEW_PARTS = "view"
 
 # Every frame of the gallery measured in the page: what overflows and what is
 # cut without saying what it cut. One function for the gallery and the frame
@@ -120,6 +122,7 @@ def assemble(work):
     """The panel's files as the build ships them, and the gallery beside them."""
     for name in PANEL_FILES:
         shutil.copy2(build.SOURCE / name, work / name)
+    shutil.copytree(build.SOURCE / VIEW_PARTS, work / VIEW_PARTS)
     build.write_text(work / build.TOKENS_CSS, build.tokens_css(build.design_tokens()))
     (work / "fonts").mkdir()
     shutil.copy2(build.FONTS / build.FONT_FILE, work / "fonts" / build.FONT_FILE)
@@ -129,6 +132,11 @@ def assemble(work):
 
 def serve(folder):
     class Quiet(http.server.SimpleHTTPRequestHandler):
+        # A browser runs a module only under a type for scripts, and on Windows
+        # the type of a file comes from the registry, where any program may
+        # have changed it.
+        extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, ".js": "text/javascript"}
+
         def log_message(self, *args):
             pass
 

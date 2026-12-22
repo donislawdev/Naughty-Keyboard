@@ -17,8 +17,9 @@ and keeps is in the main [README](../README.md#the-browser-extension).
   the value went into and reads what the page says of it again when the
   background asks - half a second after the press and when the report block is
   copied - and, at the press of "Find a value", reads the length limit the
-  field declares, the side panel: its view (`panel-view.js`), which draws a
-  model of finished text and holds no logic, its controller (`panel.js`),
+  field declares, the side panel: its view (`panel-view.js`, with the bands and
+  the windows of the panel in `view/`), which draws a model of finished text and
+  holds no logic, its controller (`panel.js`),
   which also reads the pack files of a folder the tester imports, and its
   style sheet, and in Chrome a page with no window (`offscreen.html`), which
   puts the report block on the clipboard.

@@ -1,6 +1,5 @@
 //! The row of the value window that opens the length limit window (`D178`):
-//! when it stands in the list, what it says, and the number it hands on. Out
-//! of `picker.rs`, which stands at the ceiling of `D113`.
+//! when it stands in the list, what it says, and the number it hands on.
 //!
 //! # A row that is no pack
 //!
@@ -26,7 +25,8 @@ use crate::boundary_text::set_name;
 use crate::i18n::{self, LimitLabel};
 use nkb_core::boundary::{Limit, Unit};
 
-use super::{Haystack, Row, RowKind};
+use super::haystack::Haystack;
+use super::{Row, RowKind};
 
 /// Where the row stands in the list.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -97,7 +97,7 @@ impl LimitRow {
 
     /// The row as drawn: the name of the limit it would open with, or its own
     /// name, and what it is for - or, for the field's limit, where it is from.
-    pub(super) fn row(&self, query: &str, tree: bool) -> Row {
+    pub(super) fn row(&self, query: &str) -> Row {
         let from_field = Self::suggested(query).is_none() && self.field.is_some();
         let offered = self.offered(query);
         Row {
@@ -115,7 +115,6 @@ impl LimitRow {
             // In use, unless the row offers another limit than the one in use.
             current: self.in_use() && offered == self.made,
             enabled: true,
-            tree,
             ..Row::default()
         }
     }
@@ -150,7 +149,7 @@ mod tests {
     use nkb_app::ports::SourceError;
 
     use super::*;
-    use crate::picker::tests::{TODAY, listing, of_kind, selected_row, shipped, type_in};
+    use crate::picker::test_support::{TODAY, listing, of_kind, selected_row, shipped, type_in};
     use crate::picker::{Chosen, Folding, PackPicker};
 
     /// `D178`: the row of the length limit stands first with nothing typed,
