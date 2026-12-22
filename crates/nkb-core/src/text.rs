@@ -39,13 +39,6 @@ pub struct EscapedText(String);
 pub struct LiteralText(String);
 
 impl EscapedText {
-    /// Wraps text that is already in escaped form, for example straight from a
-    /// pack file that has not been re-encoded.
-    #[must_use]
-    pub fn from_file(text: impl Into<String>) -> Self {
-        Self(text.into())
-    }
-
     #[must_use]
     pub fn as_str(&self) -> &str {
         &self.0

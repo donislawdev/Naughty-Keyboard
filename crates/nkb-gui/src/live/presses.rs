@@ -3,11 +3,18 @@
 //! palette took, ends the wait. Apart from the loop in `live.rs`, so that the
 //! two are found apart and neither file grows past the ceiling of `D113`.
 
-use nkb_app::ports::GivenShortcut;
+use std::cell::Cell;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::Receiver;
+use std::time::{Duration, Instant};
 
-use super::*;
-use crate::on_request::MadeWay;
 use nkb_adapters::i18n::OwnWindow;
+use nkb_app::browse_packs::Direction;
+use nkb_app::ports::{GivenShortcut, LiveShortcuts, ShortcutRegistration, Wait};
+use nkb_core::hotkeys::HotkeyAction;
+
+use super::{Carried, Command, ValueBand, Worker};
+use crate::on_request::MadeWay;
 
 /// Whether the loop goes on: no while the window is closing, and no while a
 /// command waits - which is then kept in `pending` for [`drive`] to carry out.
@@ -158,6 +165,7 @@ impl Worker<'_> {
 )]
 mod tests {
     use super::*;
+    use nkb_app::AdvanceSequence;
     use nkb_app::browse_packs::Direction;
     use std::cell::Cell;
     use std::sync::atomic::AtomicBool;

@@ -4,11 +4,15 @@
 //! stays under the ceiling of `D113`. The public names are still
 //! `nkb_gui::live::<name>`.
 
+use std::cell::Cell;
 use std::sync::mpsc::Sender;
 
-use slint::ComponentHandle;
+use nkb_adapters::i18n::{self, PaletteLabel};
+use nkb_app::ports::{SettingChange, Settings};
+use slint::{ComponentHandle, Weak};
 
-use super::*;
+use super::{Carried, Command, Memory, ValueBand, Worker, say_later, set_compact, starts_compact};
+use crate::Palette;
 
 /// The compact switch and the memory of it, both owned by the worker.
 ///
@@ -80,9 +84,9 @@ pub fn label_shortcut_list(palette: &Palette, settings: &Settings) {
 /// The compact switch belongs to the worker because a shortcut reaches it
 /// there too (`Collapse`). Nothing but this click reaches the list, so the
 /// window owns it, as it owns the folds of the value sent last - and the
-/// worker only saves, because the one [`KeptSettings`] of the run lives there.
-/// It is told the state rather than "the other one", so two quick clicks save
-/// the second state drawn, never a pair that undid itself.
+/// worker only saves, because the one [`KeptSettings`](nkb_app::KeptSettings)
+/// of the run lives there. It is told the state rather than "the other one", so
+/// two quick clicks save the second state drawn, never a pair that undid itself.
 pub fn wire_shortcut_list(palette: &Palette, asks: &Sender<Command>) {
     palette.on_toggle_hints({
         let palette = palette.as_weak();

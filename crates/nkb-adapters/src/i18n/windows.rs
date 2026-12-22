@@ -4,9 +4,11 @@
 //! in a file of its own so that a window's words are found in one place - see
 //! the module above for why every one of them is a key.
 
+use nkb_app::keep_settings::ShortcutChange;
+use nkb_core::hotkeys::{ChordRisk, HotkeyAction, HotkeyChord, Refusal};
 use nkb_core::pack::PairHalf;
 
-use super::*;
+use super::{action_name, chord, fill, pair_half, shown_character};
 
 /// The words of the pack window (`ux-spec.md` 5.2 and 6 K).
 ///
@@ -157,8 +159,9 @@ pub(super) fn pattern_packs_label(label: PacksLabel) -> &'static str {
 
 /// A pack window label that carries nothing, ready to show.
 ///
-/// The same division as [`label`]: a pattern with a placeholder has a typed
-/// function below, and the test at the bottom refuses one reached from here.
+/// The same division as [`label`](super::label): a pattern with a placeholder
+/// has a typed function below, and the test at the bottom refuses one reached
+/// from here.
 #[must_use]
 pub fn packs_label(label: PacksLabel) -> &'static str {
     pattern_packs_label(label)
@@ -682,8 +685,9 @@ pub(super) fn pattern_shortcuts_label(label: ShortcutsLabel) -> &'static str {
 
 /// A shortcuts window label that carries nothing, ready to show.
 ///
-/// The same division as [`label`]: a pattern with a placeholder has a typed
-/// function below, and the test at the bottom refuses one reached from here.
+/// The same division as [`label`](super::label): a pattern with a placeholder
+/// has a typed function below, and the test at the bottom refuses one reached
+/// from here.
 #[must_use]
 pub fn shortcuts_label(label: ShortcutsLabel) -> &'static str {
     pattern_shortcuts_label(label)

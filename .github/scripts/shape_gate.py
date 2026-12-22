@@ -382,42 +382,47 @@ def judge_over(scope, findings):
     return problems
 
 
+def judge_room(scope, axis, ceiling, mine):
+    """The problem of a ceiling nothing reaches, as a list of one or none."""
+    if axis.numbered:
+        highest = max((f.value for f in mine), default=None)
+        if highest is not None and highest >= ceiling:
+            return []
+        shown = "nothing reaches the edge of the band" if highest is None else f"the highest is {highest}"
+    elif mine:
+        return []
+    else:
+        shown = "no block reaches it"
+    return [f"{scope}: the {axis.lint} ceiling {ceiling} has room in it, {shown} - lower the ceiling to the measurement"]
+
+
+def judge_crowd(scope, axis, standing, frozen):
+    """The problem of a band with more or fewer in it than the frozen count, as a list of one or none."""
+    if standing > frozen:
+        return [
+            f"{scope}: {standing} stand near the {axis.lint} ceiling, frozen at {frozen} - "
+            "shrink one before another joins"
+        ]
+    if standing < frozen:
+        return [
+            f"{scope}: only {standing} stand near the {axis.lint} ceiling, frozen at "
+            f"{frozen} - lower the frozen count to the measurement"
+        ]
+    return []
+
+
 def judge_near(scope, ceilings, near, band, findings):
     """Problems from a run at the edge of each band: over, room, and the crowd."""
     problems = []
     for axis in AXES:
         ceiling = ceilings[axis.key]
-        mine = [f for f in findings if f.lint == axis.lint]
+        crowd = mine = [f for f in findings if f.lint == axis.lint]
         if axis.numbered:
-            over = [f for f in mine if f.value > ceiling]
-            problems += judge_over(scope, over)
-            highest = max((f.value for f in mine), default=None)
-            if not over and (highest is None or highest < ceiling):
-                shown = "nothing reaches the edge of the band" if highest is None else f"the highest is {highest}"
-                problems.append(
-                    f"{scope}: the {axis.lint} ceiling {ceiling} has room in it, {shown} - "
-                    "lower the ceiling to the measurement"
-                )
+            problems += judge_over(scope, [f for f in mine if f.value > ceiling])
             edge = near_edge(axis, ceiling, band)
             crowd = [f for f in mine if f.value >= edge]
-        else:
-            if not mine:
-                problems.append(
-                    f"{scope}: the {axis.lint} ceiling {ceiling} has room in it, no block reaches "
-                    "it - lower the ceiling to the measurement"
-                )
-            crowd = mine
-        frozen = near[axis.key]
-        if len(crowd) > frozen:
-            problems.append(
-                f"{scope}: {len(crowd)} stand near the {axis.lint} ceiling, frozen at {frozen} - "
-                "shrink one before another joins"
-            )
-        elif len(crowd) < frozen:
-            problems.append(
-                f"{scope}: only {len(crowd)} stand near the {axis.lint} ceiling, frozen at "
-                f"{frozen} - lower the frozen count to the measurement"
-            )
+        problems += judge_room(scope, axis, ceiling, mine)
+        problems += judge_crowd(scope, axis, len(crowd), near[axis.key])
     return problems
 
 

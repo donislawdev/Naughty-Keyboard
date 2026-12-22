@@ -201,14 +201,44 @@ def source(tag, version):
 # what the installer puts down
 # --------------------------------------------------------------------------- #
 
+def archive_files(path, archive):
+    """(entry name -> bytes, "") of one archive, or ({}, why it is not one release.py packed)."""
+    try:
+        with zipfile.ZipFile(path) as packed:
+            entries = {info.filename: info for info in packed.infolist()}
+            wanted = release.expected_names(archive)
+            if sorted(entries) != wanted:
+                return {}, "%s holds %s, and an archive of %s holds %s" % (
+                    os.path.basename(path), sorted(entries), archive.program, wanted)
+            return {name: packed.read(info) for name, info in sorted(entries.items())}, ""
+    except zipfile.BadZipFile as error:
+        return {}, "%s is not a zip archive it can read (%s)" % (path, error)
+
+
+def add_to_payload(found, came_from, archive_name, installed, data):
+    """Put one file among the installed ones, or say why it cannot be there.
+
+    A file both archives hold goes in once, and only when both hold the same
+    bytes. One name means one file to Windows, so names are compared folded to
+    one case: LICENSE and License would be the same file there."""
+    key = installed.casefold()
+    if key not in came_from:
+        came_from[key] = (archive_name, installed)
+        found[installed] = data
+        return []
+    first, first_name = came_from[key]
+    if found[first_name] == data:
+        return []
+    return ["%s and %s both hold %s, one file on Windows, and not the same bytes. "
+            "One installer carries one copy - look at how the release built them" % (first, archive_name, installed)]
+
+
 def payload_files(archives_dir, tag):
     """installed name -> bytes, out of the archives of the installer's platform.
 
     Each archive has to hold exactly what release.py packs into it, so an
     archive somebody else made, or one that lost a file, is refused rather than
-    installed. A file both archives hold goes in once, and only when both hold
-    the same bytes. One name means one file to Windows, so names are compared
-    folded to one case: LICENSE and License would be the same file there."""
+    installed."""
     installer = contents.load_installer()
     version = tag[1:]
     archives = [a for a in contents.load_archives() if (a.os, a.arch) == (installer.os, installer.arch)]
@@ -221,29 +251,12 @@ def payload_files(archives_dir, tag):
         if not os.path.isfile(path):
             problems.append("%s holds no %s. Pass the folder that holds the archives of %s" % (archives_dir, name, tag))
             continue
-        try:
-            with zipfile.ZipFile(path) as packed:
-                entries = {info.filename: info for info in packed.infolist()}
-                wanted = release.expected_names(archive)
-                if sorted(entries) != wanted:
-                    problems.append("%s holds %s, and an archive of %s holds %s"
-                                    % (name, sorted(entries), archive.program, wanted))
-                    continue
-                for entry_name, info in sorted(entries.items()):
-                    data = packed.read(info)
-                    installed = NOTICES_INSTALLED % archive.program if entry_name == contents.NOTICES_NAME else entry_name
-                    key = installed.casefold()
-                    if key in came_from:
-                        first, first_name = came_from[key]
-                        if found[first_name] != data:
-                            problems.append("%s and %s both hold %s, one file on Windows, and not the same bytes. "
-                                            "One installer carries one copy - look at how the release built them"
-                                            % (first, name, installed))
-                        continue
-                    came_from[key] = (name, installed)
-                    found[installed] = data
-        except zipfile.BadZipFile as error:
-            problems.append("%s is not a zip archive it can read (%s)" % (path, error))
+        files, problem = archive_files(path, archive)
+        if problem:
+            problems.append(problem)
+        for entry_name, data in files.items():
+            installed = NOTICES_INSTALLED % archive.program if entry_name == contents.NOTICES_NAME else entry_name
+            problems += add_to_payload(found, came_from, name, installed, data)
     if not archives:
         problems.append("archives.toml has no archive for %s %s" % (installer.os, installer.arch))
     if problems:
@@ -308,6 +321,16 @@ def database_rows(path, query, fields, table):
     msi.MsiCloseHandle.argtypes = [handle]
     no_more_items, more_data, table_missing = 259, 234, 2
 
+    def field_text(record, field):
+        size = wintypes.DWORD(0)
+        if msi.MsiRecordGetStringW(record, field, "", ctypes.byref(size)) not in (0, more_data):
+            raise Refused(["%s gave a field it cannot read" % os.path.basename(path)])
+        size.value += 1
+        text = ctypes.create_unicode_buffer(size.value)
+        if msi.MsiRecordGetStringW(record, field, text, ctypes.byref(size)) != 0:
+            raise Refused(["%s gave a field it cannot read" % os.path.basename(path)])
+        return text.value
+
     database, view, rows = handle(0), handle(0), []
     try:
         # A null persistence mode is MSIDBOPEN_READONLY.
@@ -327,17 +350,7 @@ def database_rows(path, query, fields, table):
             if answer != 0:
                 raise Refused(["%s stopped answering %r (%d)" % (os.path.basename(path), query, answer)])
             try:
-                row = []
-                for field in range(1, fields + 1):
-                    size = wintypes.DWORD(0)
-                    if msi.MsiRecordGetStringW(record, field, "", ctypes.byref(size)) not in (0, more_data):
-                        raise Refused(["%s gave a field it cannot read" % os.path.basename(path)])
-                    size.value += 1
-                    text = ctypes.create_unicode_buffer(size.value)
-                    if msi.MsiRecordGetStringW(record, field, text, ctypes.byref(size)) != 0:
-                        raise Refused(["%s gave a field it cannot read" % os.path.basename(path)])
-                    row.append(text.value)
-                rows.append(tuple(row))
+                rows.append(tuple(field_text(record, field) for field in range(1, fields + 1)))
             finally:
                 msi.MsiCloseHandle(record)
     finally:

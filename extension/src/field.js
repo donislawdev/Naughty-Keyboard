@@ -66,6 +66,14 @@
     return host;
   }
 
+  /** How a control of this type takes text: typed, set whole, or not at all. */
+  function howWritten(type) {
+    if (type === "textarea" || TYPED_INPUTS.has(type)) {
+      return "type";
+    }
+    return SET_INPUTS.has(type) ? "set" : null;
+  }
+
   /** What the element is, as a field, or why text cannot go into it. */
   function described(element) {
     if (!element) {
@@ -73,8 +81,7 @@
     }
     if (isOne(element, "input", "textarea")) {
       const type = isOne(element, "textarea") ? "textarea" : element.type;
-      const how = type === "textarea" || TYPED_INPUTS.has(type) ? "type"
-        : SET_INPUTS.has(type) ? "set" : null;
+      const how = howWritten(type);
       if (!how) {
         return { refused: "not-text", kind: type };
       }

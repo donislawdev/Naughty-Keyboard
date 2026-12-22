@@ -17,7 +17,13 @@ Ponieważ działa wewnątrz strony, umie dwie rzeczy, których paleta nie umie:
 
 ## Jak je zainstalować?
 
-Najprościej ze sklepu przeglądarki, czyli z Chrome Web Store, Microsoft Edge Add-ons albo Firefox Add-ons, gdy sklep już je sprawdzi. Każde wydanie niesie je też w trzech plikach:
+Ze sklepu swojej przeglądarki, a ona sama będzie je aktualizować:
+
+- [Chrome Web Store](https://chromewebstore.google.com/detail/naughty-keyboard/lihjaoiogegjhhggmajhfoflcbhldaoc)
+- [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/naughty-keyboard/idjifmlbchekbflmabdljhbambdfeokb)
+- [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/naughty-keyboard/)
+
+Nowa wersja trafia do sklepu dopiero wtedy, gdy sklep ją sprawdzi, więc w sklepie może być jeszcze poprzednia. Każde wydanie niesie rozszerzenie także w trzech plikach:
 
 - `nkb-extension_VERSION_chrome.zip`, dla Chrome'a {{< oldest-browser "chrome" >}} lub nowszego i dla Microsoft Edge'a. Rozpakuj go do osobnego folderu, otwórz `chrome://extensions` (w Edge `edge://extensions`), włącz tryb dewelopera i wybierz **Load unpacked** (w polskim Chrome **Załaduj rozpakowane**) z tym folderem.
 - `nkb-extension_VERSION_firefox.zip`, dla Firefoksa {{< oldest-browser "firefox" >}} lub nowszego. Firefox instaluje na stałe tylko rozszerzenia podpisane przez Mozillę, więc ten plik wczytuje się jako tymczasowy dodatek, który Firefox usuwa przy zamknięciu: otwórz `about:debugging`, wybierz **Ten Firefox**, potem **Wczytaj tymczasowy dodatek** i wskaż plik zip.

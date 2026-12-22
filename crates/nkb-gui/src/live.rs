@@ -90,35 +90,29 @@ use std::cell::{Cell, RefCell};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
-use nkb_adapters::i18n::PaletteLabel;
-use nkb_adapters::typeface::SHIPPED;
 use nkb_adapters::{
     ClipboardDelivery, DirectInjection, EnglishReport, GlobalShortcuts, PackFolders, SettingsFile,
-    SystemClock, TomlPackFormat, default_bindings, i18n, layout_character,
+    SystemClock, default_bindings, i18n, layout_character,
 };
-use nkb_app::advance_sequence::{InFlight, Ports, RouteRequest, Sent};
-use nkb_app::browse_packs::{Direction, neighbour};
+use nkb_app::advance_sequence::{InFlight, Ports, RouteRequest};
+use nkb_app::browse_packs::Direction;
 use nkb_app::ports::{
-    Clearing, GivenShortcut, LiveShortcuts, Progress, SettingChange, Settings,
-    ShortcutRegistration, Wait, Waiting,
+    Clearing, GivenShortcut, SettingChange, Settings, ShortcutRegistration, Waiting,
 };
 use nkb_app::{
     AdvanceSequence, Ended, KeptSettings, Message, Opening, Outcome, SettingsMessage,
-    ShortcutChange, UpcomingValue, ValueFacts, ValueKey, drive_sequence, note_used,
+    ShortcutChange, UpcomingValue, ValueKey, drive_sequence,
 };
 use nkb_core::boundary::Limit;
 use nkb_core::hotkeys::{Bindings, HotkeyAction, HotkeyChord};
-use nkb_core::report::Arrival;
-use nkb_core::sequence::Delivery;
-use nkb_core::typeface::outside_guarantee;
 use slint::{ModelRc, SharedString, VecModel, Weak};
 
 use crate::clipboard::SystemClipboard;
-use crate::focus::{Standing, standing_line};
+use crate::focus::Standing;
 // The view's own copy of a key: the same two identifiers, as Slint holds them.
-use crate::{HintRow, Marker, Palette, ValueKey as ShownKey};
+use crate::Palette;
 
 mod aside;
 mod copy;
@@ -150,7 +144,10 @@ use made::{in_play, publish};
 use memory::Memory;
 use presses::{PaletteShortcuts, between_presses};
 use recent::{after_press, carry_out_noting, keep_recent};
-use view::*;
+use view::{
+    Apart, ValueBand, apply_in_flight, apply_waiting, in_flight_view, legend_of, show, shown,
+    view_between, view_of, waiting_messages,
+};
 pub use view::{
     Legend, View, clearing_command, label_switches, legend, route_command, set_compact,
     set_last_sent_open, show_clearing, show_legend, starts_clearing, wire_folds,
@@ -1048,6 +1045,10 @@ mod samples;
     reason = "a failed expectation in a test is a failed test"
 )]
 mod tests {
+    use super::view::{apply, clipboard_bar, markers_in_flight, markers_of, share, with_standing};
+    use crate::ValueKey as ShownKey;
+    use nkb_app::ports::{LiveShortcuts, Progress, Wait};
+    use nkb_core::sequence::Delivery;
     use std::rc::Rc;
 
     use nkb_app::advance_sequence::{Message, Sent};
@@ -1069,10 +1070,9 @@ mod tests {
 
     use super::samples::an_upcoming;
     use super::{
-        Command, CopyButton, Delivery, Duration, HotkeyAction, InFlight, LiveShortcuts, Memory,
-        Outcome, Palette, Progress, ShortcutRegistration, ShownKey, Standing, ValueBand, ValueKey,
-        Wait, apply, apply_in_flight, choose, clipboard_bar, copy_command, in_flight_view,
-        markers_in_flight, markers_of, set_compact, share, view_between, view_of, with_standing,
+        Command, CopyButton, Duration, HotkeyAction, InFlight, Memory, Outcome, Palette,
+        ShortcutRegistration, Standing, ValueBand, ValueKey, apply_in_flight, choose, copy_command,
+        in_flight_view, set_compact, view_between, view_of,
     };
     use nkb_core::preview::ValuePreview;
 

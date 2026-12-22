@@ -6,19 +6,26 @@
 
 use std::cell::Cell;
 
-use nkb_core::hotkeys::HotkeyChord;
+use nkb_adapters::i18n::{self, PaletteLabel};
+use nkb_adapters::typeface::SHIPPED;
+use nkb_app::advance_sequence::{InFlight, Sent};
+use nkb_app::ports::{Clearing, Progress, Settings, Waiting};
+use nkb_app::{AdvanceSequence, Outcome, UpcomingValue, ValueFacts, ValueKey};
+use nkb_core::hotkeys::{Bindings, HotkeyAction, HotkeyChord};
 use nkb_core::pack::PairHalf;
-use nkb_core::sequence::{Sequence, arrow_targets};
+use nkb_core::report::Arrival;
+use nkb_core::sequence::{Delivery, Sequence, arrow_targets};
 use nkb_core::text::{SHOWN_EXPLANATION, SHOWN_NAME, shown_prose};
-use slint::ComponentHandle;
+use nkb_core::typeface::outside_guarantee;
+use slint::{ComponentHandle, ModelRc, SharedString, VecModel, Weak};
 
-use crate::{ArrowWords, KeyLines, SentValue};
+use super::{Command, CopyButton, ShortcutLink, links, show_copied, wired};
+use crate::focus::{Standing, standing_line};
+use crate::{ArrowWords, HintRow, KeyLines, Marker, Palette, SentValue, ValueKey as ShownKey};
 
 /// The line a preview draws - one function for every window, and for the
 /// browser extension's panel.
 use nkb_adapters::i18n::preview_line;
-
-use super::*;
 
 /// One turn of the loop, as plain data that can cross a thread boundary.
 ///

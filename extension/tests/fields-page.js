@@ -31,12 +31,12 @@ Object.defineProperty(byId("password"), "value", {
 });
 
 byId("keys").addEventListener("keydown", (event) => {
-  if (event.key.length === 1 && !/[0-9]/.test(event.key)) {
+  if (event.key.length === 1 && !/\d/.test(event.key)) {
     event.preventDefault();
   }
 });
 byId("digits").addEventListener("input", (event) => {
-  event.target.value = event.target.value.replace(/[^0-9]/g, "");
+  event.target.value = event.target.value.replace(/\D/g, "");
 });
 byId("refuses").addEventListener("beforeinput", (event) => event.preventDefault());
 byId("slices").addEventListener("input", (event) => {

@@ -3,10 +3,14 @@
 //! the `i18n` module, kept in a file of its own as the windows' words are -
 //! see the module above for why every one of them is a key.
 
-use nkb_app::ports::{EntryNews, EntryRefusal};
+use nkb_app::drive_sequence::Ended;
+use nkb_app::ports::{
+    DesktopRefusal, EntryNews, EntryRefusal, ShortcutRegistration, ShortcutsUnavailable,
+};
+use nkb_core::hotkeys::{HotkeyAction, HotkeyChord};
 use nkb_sys::portal::ENTRY_FILE;
 
-use super::*;
+use super::{PaletteLabel, action_name, chord, fill, pattern_palette_label};
 
 // ---------------------------------------------------------------------------
 // Shortcuts - registration, absence, and the listener going away
@@ -267,6 +271,7 @@ pub fn ended(ended: Ended) -> Option<String> {
     reason = "a failed expectation in a test is a failed test"
 )]
 pub(super) mod tests {
+    use super::super::palette::label;
     use super::*;
     use crate::shortcuts::default_bindings;
 

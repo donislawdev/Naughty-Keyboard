@@ -318,6 +318,19 @@ def glibc_problems(program, run):
     return []
 
 
+def published_installer_problems(args, pins, run):
+    """What is wrong with the installer on the page, or nothing where this system and tag have none."""
+    installer = installer_of(args.tag, args.os)
+    if not installer:
+        return []
+    if not args.published:
+        return ["%s carries %s, and no --published folder was given to find it in" % (args.tag, installer)]
+    found = installer_problems(os.path.join(args.published, installer), args.tag, pins.windows.sha256, run)
+    if not found:
+        say("%s: signed by the pinned certificate, with a timestamp, carrying %s" % (installer, args.tag[1:]))
+    return ["%s: %s" % (installer, p) for p in found]
+
+
 def command_programs(args, run=subprocess.run):
     workspace = contents.load_workspace()
     version = contents.version_of_tag(args.tag, workspace)
@@ -342,15 +355,7 @@ def command_programs(args, run=subprocess.run):
                     contents.MACOS: "signed by the pinned certificate, notarised and stapled"}.get(
                         archive.os, "needs glibc %s or older" % GLIBC)
             say("%s: %s, %s" % (archive.name(version), done, more))
-    installer = installer_of(args.tag, args.os)
-    if installer:
-        if not args.published:
-            problems.append("%s carries %s, and no --published folder was given to find it in" % (args.tag, installer))
-        else:
-            found = installer_problems(os.path.join(args.published, installer), args.tag, pins.windows.sha256, run)
-            problems += ["%s: %s" % (installer, p) for p in found]
-            if not found:
-                say("%s: signed by the pinned certificate, with a timestamp, carrying %s" % (installer, args.tag[1:]))
+    problems += published_installer_problems(args, pins, run)
     return verdict("the %s programs of %s" % (args.os, args.tag), problems)
 
 

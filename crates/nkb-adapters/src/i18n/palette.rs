@@ -3,9 +3,13 @@
 //! so that a window's words are found in one place - see the module above for
 //! why every one of them is a key.
 
-use super::*;
+use nkb_app::advance_sequence::Message;
+use nkb_core::hotkeys::{Bindings, HotkeyAction, HotkeyChord};
 use nkb_core::pack::PairHalf;
 use nkb_core::preview::ValuePreview;
+use nkb_core::report::{ControlKind, Target};
+
+use super::{action_name, chord, fill};
 
 // ---------------------------------------------------------------------------
 // The palette's own labels
@@ -809,6 +813,7 @@ pub fn preview_line(preview: &ValuePreview) -> (String, String) {
 
 #[cfg(test)]
 mod tests {
+    use super::super::recipe;
     use super::*;
 
     const NEXT_VALUE: HotkeyChord = nkb_core::hotkeys::DEFAULT_BINDINGS[0].1;

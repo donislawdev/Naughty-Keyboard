@@ -3,7 +3,10 @@
 //! palette closes. Apart from the loop in `live.rs`, so that the list is
 //! found in one place and the file stays under the ceiling of `D113`.
 
-use super::*;
+use nkb_app::ports::SettingChange;
+use nkb_app::{Outcome, ValueKey, note_used};
+
+use super::{Carried, Command, InUse, Memory, Worker, in_use_now, next_id, publish_next};
 
 /// What a press changes in the slot: the next value moves. The value that
 /// went out does not become recent - the list holds what the tester chose
