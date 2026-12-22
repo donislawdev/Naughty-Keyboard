@@ -42,6 +42,7 @@
 
 #[allow(dead_code)]
 mod repo_text;
+mod test_files;
 
 use nkb_core::text::needs_escaping;
 use repo_text::{
@@ -1434,8 +1435,26 @@ fn collect_rust() -> (
             tests,
         });
     }
+    set_test_files_apart(&mut sources);
     let (definitions, mentions) = scan(&sources);
     (definitions, mentions, sources.len())
+}
+
+/// Marks the files under `src` that hold nothing but tests as the tests they
+/// are: a name only they use has no use in the programs.
+fn set_test_files_apart(sources: &mut [Source]) {
+    let rust: Vec<(&str, &str)> = sources
+        .iter()
+        .filter(|s| s.shipped)
+        .map(|s| (s.file.as_str(), s.text.as_str()))
+        .collect();
+    let only_for_tests = test_files::only_for_tests(&rust);
+    for source in sources {
+        if only_for_tests.contains(&source.file) {
+            source.shipped = false;
+            source.tests = true;
+        }
+    }
 }
 
 /// Where each item at the left margin of a shipped file starts, with its place
@@ -1642,6 +1661,28 @@ fn a_name_only_re_exported_is_reported_unused() {
         dead(&sources).is_empty(),
         "a name with a caller was reported unused - the fixture measures nothing"
     );
+}
+
+/// A test module in a file of its own is still tests: a definition only it uses
+/// is reported, and the helpers it defines are not taken for the program's.
+#[test]
+fn a_name_only_a_file_of_tests_uses_is_reported_unused() {
+    let mut sources = vec![
+        shipped_source("crates/x/src/lib.rs", "mod a;\n"),
+        shipped_source(
+            "crates/x/src/a.rs",
+            "pub fn only_tested() {}\n\n#[cfg(test)]\nmod tests;\n",
+        ),
+        shipped_source(
+            "crates/x/src/a/tests.rs",
+            "pub(super) fn helper() {}\n\nfn t() {\n    only_tested();\n}\n",
+        ),
+    ];
+    set_test_files_apart(&mut sources);
+    let (definitions, mentions) = scan(&sources);
+    let names: Vec<&str> = definitions.iter().map(|d| d.name.as_str()).collect();
+    assert_eq!(names, ["only_tested"]);
+    assert_eq!(unreferenced(&definitions, &mentions), [0]);
 }
 
 /// The modifiers are read with `async` and `extern`. The third one, which marks

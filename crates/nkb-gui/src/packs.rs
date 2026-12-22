@@ -84,6 +84,7 @@ use nkb_adapters::i18n::{self, Environment, FoldersLabel, PacksLabel, Startup};
 use nkb_app::Ended;
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
+use crate::callbacks::{on, on_frame_close, on_press, on_value};
 use crate::focus::{HANDLE_WAIT, POLL, window_handle};
 use crate::live::{Command, InUse};
 use crate::on_request;
@@ -197,9 +198,6 @@ pub type OpenLimit = Box<dyn Fn(Option<u32>)>;
 
 impl Packs {
     /// The window, labelled and wired, not yet shown.
-    ///
-    /// The callbacks hold a weak handle: the window belongs to this value, and
-    /// a strong one would keep both alive forever.
     #[must_use]
     pub fn new(
         window: PacksWindow,
@@ -225,94 +223,7 @@ impl Packs {
             handed_over: link.handed_over,
             open_limit: RefCell::new(None),
         });
-        let weak = Rc::downgrade(&packs);
-        packs.window.on_open_folders(move || {
-            if let Some(packs) = weak.upgrade() {
-                packs.to_folders();
-            }
-        });
-        let weak = Rc::downgrade(&packs);
-        packs
-            .window
-            .on_query_pressed(move |text, control, alt, _shift, meta| {
-                weak.upgrade().is_some_and(|packs| {
-                    packs.press(KeyPress {
-                        text: text.as_str(),
-                        control,
-                        alt,
-                        meta,
-                    })
-                })
-            });
-        let weak = Rc::downgrade(&packs);
-        packs.window.on_next(move || {
-            if let Some(packs) = weak.upgrade() {
-                packs.move_selection(PackPicker::next);
-            }
-        });
-        let weak = Rc::downgrade(&packs);
-        packs.window.on_previous(move || {
-            if let Some(packs) = weak.upgrade() {
-                packs.move_selection(PackPicker::previous);
-            }
-        });
-        let weak = Rc::downgrade(&packs);
-        packs.window.on_choose(move || {
-            if let Some(packs) = weak.upgrade() {
-                let chosen = packs.with_picker(PackPicker::enter);
-                packs.act(chosen.unwrap_or(Chosen::Nothing));
-            }
-        });
-        let weak = Rc::downgrade(&packs);
-        packs.window.on_toggled(move |row| {
-            if let Some(packs) = weak.upgrade() {
-                packs.toggle(row);
-            }
-        });
-        let weak = Rc::downgrade(&packs);
-        packs.window.on_fold(move || {
-            if let Some(packs) = weak.upgrade() {
-                packs.folded(PackPicker::fold);
-            }
-        });
-        let weak = Rc::downgrade(&packs);
-        packs.window.on_unfold(move || {
-            if let Some(packs) = weak.upgrade() {
-                packs.folded(PackPicker::unfold);
-            }
-        });
-        let weak = Rc::downgrade(&packs);
-        packs.window.on_clicked(move |row| {
-            if let Some(packs) = weak.upgrade() {
-                packs.click(row);
-            }
-        });
-        let weak = Rc::downgrade(&packs);
-        packs.window.on_cancel(move || {
-            if let Some(packs) = weak.upgrade() {
-                packs.close();
-            }
-        });
-        let weak = Rc::downgrade(&packs);
-        packs.window.on_deactivated(move || {
-            if let Some(packs) = weak.upgrade() {
-                packs.left();
-            }
-        });
-        let weak = Rc::downgrade(&packs);
-        packs.window.on_activated(move || {
-            if let Some(packs) = weak.upgrade() {
-                forget_held_modifiers(packs.window.window());
-            }
-        });
-        let weak = Rc::downgrade(&packs);
-        packs.window.window().on_close_requested(move || {
-            if let Some(packs) = weak.upgrade() {
-                packs.close();
-            }
-            // Hidden already, after the keyboard went back - see `close`.
-            slint::CloseRequestResponse::KeepWindowShown
-        });
+        wire(&packs);
         packs
     }
 
@@ -462,14 +373,14 @@ impl Packs {
     fn take_keyboard(self: &Rc<Self>, started: Instant) {
         let handle = window_handle(self.window.window());
         if handle.is_none() && started.elapsed() < HANDLE_WAIT {
-            let weak = Rc::downgrade(self);
-            slint::Timer::single_shot(POLL, move || {
-                if let Some(packs) = weak.upgrade()
-                    && packs.is_open()
-                {
-                    packs.take_keyboard(started);
-                }
-            });
+            slint::Timer::single_shot(
+                POLL,
+                on(self, move |packs| {
+                    if packs.is_open() {
+                        packs.take_keyboard(started);
+                    }
+                }),
+            );
             return;
         }
         self.take_with(handle);
@@ -684,6 +595,33 @@ pub fn forget_held_modifiers(window: &slint::Window) {
 /// a no-op, and `tests/packs_size.rs` says so.
 pub(crate) fn build_before_the_loop(window: &slint::Window) {
     window.dispatch_event(slint::platform::WindowEvent::PointerExited);
+}
+
+/// The callbacks of the window.
+fn wire(packs: &Rc<Packs>) {
+    let window = &packs.window;
+    window.on_open_folders(on(packs, |packs| packs.to_folders()));
+    window.on_query_pressed(on_press(packs, |packs, press| packs.press(press)));
+    window.on_next(on(packs, |packs| packs.move_selection(PackPicker::next)));
+    window.on_previous(on(packs, |packs| {
+        packs.move_selection(PackPicker::previous)
+    }));
+    window.on_choose(on(packs, |packs| {
+        let chosen = packs.with_picker(PackPicker::enter);
+        packs.act(chosen.unwrap_or(Chosen::Nothing));
+    }));
+    window.on_toggled(on_value(packs, |packs, row| packs.toggle(row)));
+    window.on_fold(on(packs, |packs| packs.folded(PackPicker::fold)));
+    window.on_unfold(on(packs, |packs| packs.folded(PackPicker::unfold)));
+    window.on_clicked(on_value(packs, |packs, row| packs.click(row)));
+    window.on_cancel(on(packs, |packs| packs.close()));
+    window.on_deactivated(on(packs, Packs::left));
+    window.on_activated(on(packs, |packs| {
+        forget_held_modifiers(packs.window.window());
+    }));
+    window
+        .window()
+        .on_close_requested(on_frame_close(packs, |packs| packs.close()));
 }
 
 /// Every word that does not change while the window is open.

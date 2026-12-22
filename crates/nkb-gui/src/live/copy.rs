@@ -1,8 +1,7 @@
 //! The palette's Copy buttons (`D98`) and the report block's (`D121`): what a
 //! click asks the worker, what the worker answers, and the word "Copied" a
 //! button says for two seconds after its copy went through - the palette's one
-//! clock, the owner's point 7. Apart from the loop in `live.rs`, which stands
-//! at the ceiling of `D113`.
+//! clock, the owner's point 7.
 
 use std::time::Duration;
 
@@ -12,7 +11,10 @@ use nkb_app::{Message, ValueKey};
 use nkb_core::hotkeys::HotkeyAction;
 use slint::ComponentHandle;
 
-use super::{Carried, Command, ValueBand, View, Worker, in_play};
+use super::command::Command;
+use super::made::in_play;
+use super::view::{ValueBand, View};
+use super::worker::{Carried, Worker};
 use crate::{CopiedButton, Palette, ValueKey as ShownKey};
 
 /// Which Copy button a click came from: the word "Copied" goes back to it.
@@ -101,14 +103,10 @@ impl Worker<'_> {
         let copied = copied_by(std::slice::from_ref(&said), button);
         let playing = in_play(&self.sequence, &key.pack);
         let line = i18n::message(&said, playing, &self.memory.bindings.get());
-        Carried {
-            view: Some(View {
-                copied,
-                ..self.view(vec![line], ValueBand::Keep, None)
-            }),
-            told: None,
-            toggled: None,
-        }
+        Carried::drawn(View {
+            copied,
+            ..self.view(vec![line], ValueBand::Keep, None)
+        })
     }
 
     /// The report block's Copy (`D121`): the action the report shortcut is, so
@@ -172,7 +170,7 @@ pub(super) fn show_copied_for(palette: &Palette, copied: Option<CopyButton>, how
 mod tests {
     use super::super::view::{apply, view_of};
     use super::*;
-    use crate::live::tests::{Registrar, a_palette, a_store, an_outcome, quiet, with_worker};
+    use crate::live::test_kit::{Registrar, a_palette, a_store, an_outcome, quiet, with_worker};
 
     fn key(pack: &str, value: &str) -> ValueKey {
         ValueKey {

@@ -2,8 +2,6 @@
 //! pack reads them afresh, and the palette says what came of it - a pack used
 //! instead of another of the same name each time it is opened, and a folder
 //! that could not be read once, until what is wrong with it changes.
-//!
-//! Out of `live.rs`, which stands at the ceiling of `D113`.
 
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
@@ -13,7 +11,9 @@ use nkb_app::PackCatalogue;
 use nkb_app::advance_sequence::{AdvanceSequence, ChooseError};
 use nkb_app::ports::SettingChange;
 
-use super::{Carried, Memory, Told, Worker};
+use super::command::Told;
+use super::memory::Memory;
+use super::worker::{Carried, Worker};
 
 /// The folders of this run and what the palette last said about them.
 pub(super) struct Folders {
@@ -138,11 +138,7 @@ impl Worker<'_> {
 
 /// The answer to the pack folders window, and nothing for the palette.
 fn told(team: Option<PathBuf>, said: String) -> Carried {
-    Carried {
-        view: None,
-        told: Some(Told::TeamFolder(TeamFolderNews { team, said })),
-        toggled: None,
-    }
+    Carried::told(Told::TeamFolder(TeamFolderNews { team, said }))
 }
 
 /// What opening a pack came to.
@@ -194,7 +190,7 @@ pub(super) fn open_pack(
 mod tests {
     use super::*;
     use crate::live::Command;
-    use crate::live::tests::{Registrar, a_store, with_worker};
+    use crate::live::test_kit::{Registrar, a_store, with_worker};
     use nkb_adapters::SystemClock;
 
     /// What the window was told, from what the worker carried out.

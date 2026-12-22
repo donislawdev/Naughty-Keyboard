@@ -18,7 +18,7 @@
 //! cover three of them, and `cognitive_complexity` is named because it belongs
 //! to neither group - measured 2026-10-08, the generated code gave it 2794
 //! reports. The count of these names in the workspace is frozen in
-//! crates/nkb-cli/tests/shape.rs, so a second allowance cannot appear quietly.
+//! crates/nkb-adapters/tests/shape.rs, so a second allowance cannot appear quietly.
 
 #[allow(
     clippy::all,
@@ -36,6 +36,11 @@ mod generated {
 
 pub use generated::*;
 
+// One run of the palette, from the settings read before its window exists to
+// the place remembered once it closed. Here rather than beside `main.rs`,
+// which only reads the command line.
+pub mod run;
+
 // The bridge between the shortcut thread and the window. It lives in the LIBRARY
 // rather than beside `main.rs` for one reason: in the binary it would be
 // unreachable from a test, and `apply` maps six fields onto six properties -
@@ -48,6 +53,9 @@ pub mod live;
 // mixing the two in one file is how a session ends up calling a Slint method
 // from the wrong side.
 pub mod focus;
+// What a callback of every window below holds: a weak handle to the value the
+// window belongs to, never the value.
+mod callbacks;
 // The system clipboard, for the report block. Here rather than in nkb-adapters
 // because the library behind it must never reach `nkb` - the module says why.
 pub mod clipboard;

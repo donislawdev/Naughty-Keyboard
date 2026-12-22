@@ -37,6 +37,7 @@ use nkb_adapters::{FolderHolds, LentFocus, PackFolders};
 use nkb_app::CatalogueSource;
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
+use crate::callbacks::{on, on_frame_close, on_press, on_value};
 use crate::focus::{HANDLE_WAIT, POLL, window_handle};
 use crate::live::{Command, TeamFolderNews};
 use crate::on_request::{self, Later, Ready, Requested};
@@ -261,14 +262,14 @@ impl Folders {
     fn take_keyboard(self: &Rc<Self>, started: Instant) {
         let handle = window_handle(self.window.window());
         if handle.is_none() && started.elapsed() < HANDLE_WAIT {
-            let weak = Rc::downgrade(self);
-            slint::Timer::single_shot(POLL, move || {
-                if let Some(folders) = weak.upgrade()
-                    && folders.is_open()
-                {
-                    folders.take_keyboard(started);
-                }
-            });
+            slint::Timer::single_shot(
+                POLL,
+                on(self, move |folders| {
+                    if folders.is_open() {
+                        folders.take_keyboard(started);
+                    }
+                }),
+            );
             return;
         }
         if let Err(reason) = self.keyboard.take(handle) {
@@ -477,52 +478,23 @@ impl Folders {
 
 /// The callbacks of the window and the drops of its system window.
 fn wire(folders: &Rc<Folders>) {
-    let weak = Rc::downgrade(folders);
-    folders
-        .window
-        .on_pressed(move |text, _control, _alt, _shift, _meta| {
-            weak.upgrade()
-                .is_some_and(|folders| folders.press(text.as_str()))
-        });
-    let weak = Rc::downgrade(folders);
-    folders.window.on_close_clicked(move || {
-        if let Some(folders) = weak.upgrade() {
-            folders.close();
-        }
-    });
-    let weak = Rc::downgrade(folders);
-    folders.window.on_team_act(move |index| {
-        if let Some(folders) = weak.upgrade() {
-            folders.team_clicked(index);
-        }
-    });
-    let weak = Rc::downgrade(folders);
-    folders.window.on_own_act(move |_| {
-        if let Some(folders) = weak.upgrade() {
-            folders.own_clicked();
-        }
-    });
-    let weak = Rc::downgrade(folders);
-    folders.window.on_deactivated(move || {
-        if let Some(folders) = weak.upgrade() {
-            folders.away.set(true);
-        }
-    });
-    let weak = Rc::downgrade(folders);
-    folders.window.on_activated(move || {
-        if let Some(folders) = weak.upgrade() {
-            folders.away.set(false);
-            forget_held_modifiers(folders.window.window());
-        }
-    });
-    let weak = Rc::downgrade(folders);
-    folders.window.window().on_close_requested(move || {
-        if let Some(folders) = weak.upgrade() {
-            folders.close();
-        }
-        // Hidden already, after the keyboard went back - see `close`.
-        slint::CloseRequestResponse::KeepWindowShown
-    });
+    let window = &folders.window;
+    window.on_pressed(on_press(folders, |folders, press| {
+        folders.press(press.text)
+    }));
+    window.on_close_clicked(on(folders, |folders| folders.close()));
+    window.on_team_act(on_value(folders, |folders, index| {
+        folders.team_clicked(index)
+    }));
+    window.on_own_act(on_value(folders, |folders, _| folders.own_clicked()));
+    window.on_deactivated(on(folders, |folders| folders.away.set(true)));
+    window.on_activated(on(folders, |folders| {
+        folders.away.set(false);
+        forget_held_modifiers(folders.window.window());
+    }));
+    window
+        .window()
+        .on_close_requested(on_frame_close(folders, |folders| folders.close()));
     wire_drops(folders);
 }
 

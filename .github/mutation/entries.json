@@ -96,7 +96,7 @@
       "file": "crates/nkb-gui/src/live/view.rs",
       "find": "    if matches!(\n        sent.arrival,\n        Arrival::Interrupted { .. } | Arrival::InFlight { .. }\n    ) {",
       "replace": "    if false {",
-      "test": "live::tests::a_value_cut_short_is_marked_interrupted_as_a_risk",
+      "test": "live::view::tests::a_value_cut_short_is_marked_interrupted_as_a_risk",
       "runner": "rust:nkb-gui:lib"
     },
     {
@@ -663,7 +663,7 @@
       "file": "crates/nkb-gui/src/live/hold.rs",
       "find": "        self.holding = Holding::Lost(Vec::new());\n        self.needs_entry = false;\n        self.registered.clear();\n        match self.desktop.clone() {",
       "replace": "        self.needs_entry = false;\n        self.registered.clear();\n        match self.desktop.clone() {",
-      "test": "live::tests::a_change_while_held_is_taken_at_once_releasing_the_old_set_first",
+      "test": "live::taking::tests::a_change_while_held_is_taken_at_once_releasing_the_old_set_first",
       "runner": "rust:nkb-gui:lib"
     },
     {
@@ -915,7 +915,7 @@
       "file": "crates/nkb-gui/src/live/view.rs",
       "find": "        Clearing::Line => i18n::label(PaletteLabel::ClearLineFirst),",
       "replace": "        Clearing::Line => i18n::label(PaletteLabel::InsertAtCursor),",
-      "test": "live::tests::a_view_reaches_the_window_field_by_field",
+      "test": "live::view::tests::a_view_reaches_the_window_field_by_field",
       "runner": "rust:nkb-gui:lib"
     },
     {
@@ -996,16 +996,16 @@
       "file": "crates/nkb-gui/src/live/view.rs",
       "find": "        &if view.clipboard_mode_on {",
       "replace": "        &if false {",
-      "test": "live::tests::a_view_reaches_the_window_field_by_field",
+      "test": "live::view::tests::a_view_reaches_the_window_field_by_field",
       "runner": "rust:nkb-gui:lib"
     },
     {
       "id": "M585",
       "why": "the choice of a way of clearing does not reach the sequence - saved, and the next press clears the old way (D101)",
-      "file": "crates/nkb-gui/src/live.rs",
-      "find": "            Command::SetClearing(clearing) => {\n                self.sequence.set_clearing(clearing);",
-      "replace": "            Command::SetClearing(clearing) => {\n",
-      "test": "live::tests::a_click_on_a_way_of_clearing_sets_that_way_and_saves_it_once",
+      "file": "crates/nkb-gui/src/live/worker.rs",
+      "find": "        self.sequence.set_clearing(clearing);",
+      "replace": "        let _ = clearing;",
+      "test": "live::worker::tests::a_click_on_a_way_of_clearing_sets_that_way_and_saves_it_once",
       "runner": "rust:nkb-gui:lib"
     },
     {

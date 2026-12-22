@@ -1,7 +1,6 @@
 //! The presses the palette takes for itself, in front of the sequence, and the
 //! turn between two presses - where a command from the window, or a press the
-//! palette took, ends the wait. Apart from the loop in `live.rs`, so that the
-//! two are found apart and neither file grows past the ceiling of `D113`.
+//! palette took, ends the wait.
 
 use std::cell::Cell;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -13,7 +12,9 @@ use nkb_app::browse_packs::Direction;
 use nkb_app::ports::{GivenShortcut, LiveShortcuts, ShortcutRegistration, Wait};
 use nkb_core::hotkeys::HotkeyAction;
 
-use super::{Carried, Command, ValueBand, Worker};
+use super::command::Command;
+use super::view::ValueBand;
+use super::worker::{Carried, Worker};
 use crate::on_request::MadeWay;
 
 /// Whether the loop goes on: no while the window is closing, and no while a
@@ -149,11 +150,7 @@ impl Worker<'_> {
     /// A press that types a value sent nothing (`OBS-269`): the palette says why.
     pub(super) fn not_sent(&self, why: OwnWindow) -> Carried {
         let line = nkb_adapters::i18n::nothing_sent_for(why).to_owned();
-        Carried {
-            view: Some(self.view(vec![line], ValueBand::Keep, None)),
-            told: None,
-            toggled: None,
-        }
+        Carried::drawn(self.view(vec![line], ValueBand::Keep, None))
     }
 }
 
@@ -270,7 +267,7 @@ mod tests {
             let passed_on = shortcuts.next(Duration::ZERO) == Wait::Pressed(action);
             assert_eq!(
                 taken.get(),
-                crate::live::PALETTE_OWN.contains(&action),
+                crate::live::command::PALETTE_OWN.contains(&action),
                 "{action:?}: the palette takes it in front of the sequence, or not"
             );
             assert_eq!(passed_on, !taken.get(), "{action:?}");

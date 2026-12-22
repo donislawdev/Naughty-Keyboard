@@ -29,6 +29,7 @@ pub use nkb_adapters::about::{facts, shown_address};
 use nkb_adapters::i18n::{self, AboutLabel, Environment, Startup};
 use slint::{ComponentHandle, ModelRc, VecModel};
 
+use crate::callbacks::{on, on_frame_close, on_press};
 use crate::focus::{HANDLE_WAIT, POLL, window_handle};
 use crate::on_request::{self, Later, Ready, Requested};
 use crate::packs::{Keyboard, SystemKeyboard, build_before_the_loop, forget_held_modifiers};
@@ -68,39 +69,16 @@ impl About {
             keyboard,
             say,
         });
-        let weak = Rc::downgrade(&about);
-        about
-            .window
-            .on_pressed(move |text, _control, _alt, _shift, _meta| {
-                weak.upgrade()
-                    .is_some_and(|about| about.press(text.as_str()))
-            });
-        let weak = Rc::downgrade(&about);
-        about.window.on_close_clicked(move || {
-            if let Some(about) = weak.upgrade() {
-                about.close();
-            }
-        });
-        let weak = Rc::downgrade(&about);
-        about.window.on_deactivated(move || {
-            if let Some(about) = weak.upgrade() {
-                about.left();
-            }
-        });
-        let weak = Rc::downgrade(&about);
-        about.window.on_activated(move || {
-            if let Some(about) = weak.upgrade() {
-                forget_held_modifiers(about.window.window());
-            }
-        });
-        let weak = Rc::downgrade(&about);
-        about.window.window().on_close_requested(move || {
-            if let Some(about) = weak.upgrade() {
-                about.close();
-            }
-            // Hidden already, after the keyboard went back - see `close`.
-            slint::CloseRequestResponse::KeepWindowShown
-        });
+        let window = &about.window;
+        window.on_pressed(on_press(&about, |about, press| about.press(press.text)));
+        window.on_close_clicked(on(&about, |about| about.close()));
+        window.on_deactivated(on(&about, About::left));
+        window.on_activated(on(&about, |about| {
+            forget_held_modifiers(about.window.window());
+        }));
+        window
+            .window()
+            .on_close_requested(on_frame_close(&about, |about| about.close()));
         about
     }
 
@@ -183,14 +161,14 @@ impl About {
     fn take_keyboard(self: &Rc<Self>, started: Instant) {
         let handle = window_handle(self.window.window());
         if handle.is_none() && started.elapsed() < HANDLE_WAIT {
-            let weak = Rc::downgrade(self);
-            slint::Timer::single_shot(POLL, move || {
-                if let Some(about) = weak.upgrade()
-                    && about.is_open()
-                {
-                    about.take_keyboard(started);
-                }
-            });
+            slint::Timer::single_shot(
+                POLL,
+                on(self, move |about| {
+                    if about.is_open() {
+                        about.take_keyboard(started);
+                    }
+                }),
+            );
             return;
         }
         self.take_with(handle);

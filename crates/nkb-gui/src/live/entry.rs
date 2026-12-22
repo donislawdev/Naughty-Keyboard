@@ -1,6 +1,5 @@
 //! What the palette does when the tester clicks a link that makes the entry the
-//! desktop wants, or takes it away (`D145` point 68). Kept apart from the loop so that
-//! `live.rs` stays under the ceiling of `D113`.
+//! desktop wants, or takes it away (`D145` point 68).
 //!
 //! # Only a click does this
 //!
@@ -13,7 +12,7 @@
 use nkb_adapters::i18n;
 use nkb_app::ports::EntryNews;
 
-use super::{Carried, Worker};
+use super::worker::{Carried, Worker};
 
 impl Worker<'_> {
     /// The view that says what a click on a link came to.
@@ -37,7 +36,7 @@ impl Worker<'_> {
         Carried {
             view,
             told,
-            toggled: None,
+            ..Carried::default()
         }
     }
 }

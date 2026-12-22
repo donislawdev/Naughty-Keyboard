@@ -1,0 +1,188 @@
+//! What the two threads say to each other: the commands the main thread sends
+//! the worker, and what the worker tells the windows that asked.
+//!
+//! The types only. What each command does is in `worker`, and how a command
+//! waits for the end of a press is in the loop, `live.rs`.
+
+use nkb_adapters::i18n::OwnWindow;
+use nkb_app::browse_packs::Direction;
+use nkb_app::ports::{Clearing, GivenShortcut, ShortcutRegistration};
+use nkb_app::{AdvanceSequence, ShortcutChange, ValueKey};
+use nkb_core::boundary::Limit;
+use nkb_core::hotkeys::{Bindings, HotkeyAction, HotkeyChord};
+
+use super::copy::CopyButton;
+use super::folders::TeamFolderNews;
+
+/// What the main thread asks the worker to do between presses.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Command {
+    /// Open this pack, by identifier, in place of the one in use.
+    Choose(String),
+    /// Make this value the one the next press sends, opening its pack first
+    /// when that is another one - the value window (UX2). By identifiers: the
+    /// value is looked up in the pack the worker holds.
+    ChooseValue { pack: String, value: String },
+    /// Start `pack` again from `value`, its first value - the restart row of
+    /// the value window. Carried out as [`Command::ChooseValue`] is, but the
+    /// value does not become recent: the tester chose a place in the pack,
+    /// not that value (`D106`).
+    Restart { pack: String, value: String },
+    /// Give the palette's shortcuts back to the system - the shortcuts window
+    /// is opening, and a press there must reach it rather than send a value.
+    /// Answered with [`Told::Paused`].
+    Pause,
+    /// Take the shortcuts again, as the settings now give them - the shortcuts
+    /// window closed. The table is computed here, never carried (`D90`).
+    Resume,
+    /// Give `action` this chord, or its default back for `None`. Answered with
+    /// [`Told::Shortcut`].
+    Shortcut {
+        action: HotkeyAction,
+        chord: Option<HotkeyChord>,
+    },
+    /// Put this value on the clipboard for the tester to paste - a Copy button
+    /// (`UX-GUI-003`, `D98`). By identifiers, looked up in the pack the worker
+    /// holds, so the value copied is the one drawn where the tester clicked -
+    /// and which button it was, which says "Copied" when it went (`D121`).
+    Copy(ValueKey, CopyButton),
+    /// Put the report block of the value sent last on the clipboard - the
+    /// block's Copy (`D121`), the action the report shortcut is.
+    CopyReport,
+    /// Turn clipboard mode on - the route switch under the hint bar
+    /// (`UX-GUI-010`, `D99`).
+    UseClipboard,
+    /// Turn clipboard mode off - the same switch, or the button on the
+    /// standing clipboard bar.
+    TurnOffClipboard,
+    /// Collapse the palette, or expand it - the button at the end of the pack
+    /// band (`UX-GUI-004`). What `ToggleVisibility` does, through the same
+    /// switch, so a click and a press cannot disagree about the state.
+    ToggleCompact,
+    /// Remember whether the list of shortcuts at the foot of the palette
+    /// stands open - the state the window already drew after a click on its
+    /// heading (`D123`). Only remembered here, see
+    /// [`super::wire_shortcut_list`].
+    ShortcutList(bool),
+    /// Type values this way from the next press: the line cleared first, or
+    /// the value at the cursor - the clearing switch under the hint bar
+    /// (`UX-GUI-005`, `D101`). The way itself rather than "the other one",
+    /// which the button before the switch sent: two quick clicks on one half
+    /// of a switch that has not redrawn yet then ask twice for the same way,
+    /// where two toggles would have undone each other.
+    SetClearing(Clearing),
+    /// Move the next value one forward without typing - the arrow beside it
+    /// (`D120`). What `SkipValue` does, through the same sequence.
+    Skip,
+    /// Move it one back without typing - the other arrow.
+    Back,
+    /// Open the pack one step along the value window's list, from its first
+    /// value - `NextPack` and `PreviousPack` (`D120`), taken in front of the
+    /// sequence and carried out here, where the pack in use and the settings
+    /// that remember it live.
+    Pack(Direction),
+    /// A press that types a value sent nothing, because a window of the
+    /// palette's own held the keyboard and could not be closed first
+    /// (`OBS-269`): the palette says why. Made by the worker itself, as
+    /// `Pack` is, and carried out between presses.
+    NotSent(OwnWindow),
+    /// The tester closed the welcome window - remember it, so it does not open
+    /// again (`[welcome] done`, UX7, `D103`, `D105`), and start the pack over
+    /// from its first value (`D109`). Here, because the worker owns the
+    /// settings and the sequence for the run.
+    WelcomeDone,
+    /// Make the entry the desktop wants before it gives the program shortcuts, and
+    /// ask it for them again - the link "Enable global shortcuts" (`D145` point 68).
+    /// Carried out only while the desktop has said it does not know the program.
+    EnableEntry,
+    /// Take that entry away again - the link beside it, carried out only for an
+    /// entry this program made.
+    RemoveEntry,
+    /// Make this folder the team folder, or stop using one for `None` - the pack
+    /// folders window (`D175`). Answered with [`Told::TeamFolder`].
+    TeamFolder(Option<std::path::PathBuf>),
+    /// Walk the values made for this limit in place of the pack in use, from
+    /// `start` or from the first - the length limit window (`D178`). Nothing
+    /// of it is remembered: `made` says why.
+    UseLimit { limit: Limit, start: Option<String> },
+}
+
+/// What the worker tells the shortcuts window.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Told {
+    /// The palette's shortcuts are given back, and this is the table the
+    /// window edits, as it stands now.
+    Paused(ShortcutsNow),
+    /// Where a desktop holds the shortcuts: it has answered, or something about
+    /// them changed, while the window is open (`D145` point 70).
+    Given(DesktopNow),
+    /// What came of one [`Command::Shortcut`], and a line when saving it
+    /// failed for a reason not said before.
+    Shortcut {
+        action: HotkeyAction,
+        change: ShortcutChange,
+        not_saved: Option<String>,
+    },
+    /// What came of one [`Command::TeamFolder`] - for the pack folders window.
+    TeamFolder(TeamFolderNews),
+}
+
+/// How the shortcuts window hears what the worker has to tell it.
+pub type Tell = Box<dyn Fn(Told) + Send>;
+
+/// The shortcuts in effect, and how each fared the last time the palette
+/// registered them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ShortcutsNow {
+    /// The table in effect - what the palette registers when the window closes.
+    pub bindings: Bindings,
+    /// Each action with the chord registered for it last time and what the
+    /// system said. Empty when nothing could be registered. A chord here that
+    /// differs from `bindings` has not been registered since it changed, so
+    /// nothing is known about it yet.
+    pub registered: Vec<(HotkeyAction, HotkeyChord, ShortcutRegistration)>,
+    /// `Some` where a desktop holds the shortcuts and the person chooses them
+    /// there: the window shows what it gave and records nothing.
+    pub desktop: Option<DesktopNow>,
+}
+
+/// What a desktop that chooses the shortcuts holds for the palette now.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DesktopNow {
+    /// The shortcuts it gave, as it names them.
+    pub given: Vec<(HotkeyAction, GivenShortcut)>,
+    /// It has been asked and has not answered: a shortcut not given yet is
+    /// waited for, not left out.
+    pub waiting: bool,
+    /// The sentence that stands while the shortcuts are not in hand for a reason
+    /// the person can read about: the wait, the offer to make the entry, or why
+    /// the desktop gave none.
+    pub standing: Option<String>,
+}
+
+/// The palette's own actions: about windows rather than the pack in use, so
+/// `PaletteShortcuts` takes them before the sequence sees them.
+///
+/// `OpenPacks` opens the value window (step 7, K3.2c) through the palette's
+/// `open-packs` callback, and `ToggleVisibility` collapses or expands the
+/// palette (`D83`). `NextPack` and `PreviousPack` open another pack the way
+/// the value window does (`D120`), so the settings remember it - a choice of
+/// the palette's, not a step of the sequence.
+pub(super) const PALETTE_OWN: [HotkeyAction; 4] = [
+    HotkeyAction::OpenPacks,
+    HotkeyAction::ToggleVisibility,
+    HotkeyAction::NextPack,
+    HotkeyAction::PreviousPack,
+];
+
+/// Whether a press of `action` does something in this build: the sequence
+/// carries it out, or the palette does.
+///
+/// The hint bar names exactly these (`UX-GUI-007`). Until UX4 it named four
+/// chosen ones, and two that work - restarting the pack and collapsing the
+/// palette - were found only by reading the shortcuts window or by accident.
+/// The four that do nothing yet stay registered and stay off the bar.
+#[must_use]
+pub fn wired(action: HotkeyAction) -> bool {
+    AdvanceSequence::handles(action) || PALETTE_OWN.contains(&action)
+}

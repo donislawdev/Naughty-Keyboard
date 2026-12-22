@@ -37,7 +37,8 @@
 //! Three ceilings, each with a count of the files near it:
 //!
 //! - the part of a Rust file under `src` before its test module, which is what
-//!   the programs are made of,
+//!   the programs are made of - none of it for a file whose module is declared
+//!   under `#[cfg(test)]`, which is a test module with a file to itself,
 //! - a whole Rust file, its tests included,
 //! - a Slint file, except the gallery. The gallery grows with every component by
 //!   design (it has to show each one in every state), so a ceiling on it would be
@@ -53,6 +54,9 @@
 
 // A failed expectation in a test is a failed test.
 #![allow(clippy::panic, clippy::expect_used)]
+
+#[path = "../../nkb-core/tests/test_files/mod.rs"]
+mod test_files;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -636,6 +640,8 @@ struct Measured {
     product: Vec<(usize, String)>,
     whole: Vec<(usize, String)>,
     slint: Vec<(usize, String)>,
+    /// The files that hold nothing but tests, as their declarations say.
+    only_for_tests: BTreeSet<String>,
 }
 
 fn measure() -> Measured {
@@ -648,16 +654,28 @@ fn measure() -> Measured {
         product: Vec::new(),
         whole: Vec::new(),
         slint: Vec::new(),
+        only_for_tests: BTreeSet::new(),
     };
-    for path in rust {
-        let name = relative(&path);
+    let rust: Vec<(String, String)> = rust
+        .iter()
+        .map(|path| {
+            let name = relative(path);
+            let text = std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{name}: {e}"));
+            (name, text)
+        })
+        .collect();
+    let named: Vec<(&str, &str)> = rust
+        .iter()
+        .map(|(name, text)| (name.as_str(), text.as_str()))
+        .collect();
+    measured.only_for_tests = test_files::only_for_tests(&named);
+    for (name, text) in rust {
         if GENERATED.contains(&name.as_str()) {
             continue;
         }
-        let text = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{name}: {e}"));
         let code = code_lines(&text, Syntax::Rust);
         measured.whole.push((code.len(), name.clone()));
-        if name.contains("/src/") {
+        if name.contains("/src/") && !measured.only_for_tests.contains(&name) {
             let lines: Vec<&str> = text.lines().collect();
             let product = test_module(&lines).map_or(code.len(), |(cfg, _)| {
                 code.iter().filter(|line| **line <= cfg).count()
@@ -954,6 +972,24 @@ fn the_test_module_is_found_after_its_attributes_and_not_at_a_declaration() {
 // The checks over the real tree pass while the tree is in order, so they alone
 // cannot show that each of them would fail. These feed each judgement a case it
 // must refuse.
+
+/// The files the declarations name are really there, and none is measured as the
+/// program: a path built wrong would match no file and change nothing.
+#[test]
+fn a_file_of_nothing_but_tests_is_not_measured_as_the_program() {
+    let measured = measure();
+    assert!(!measured.only_for_tests.is_empty());
+    for file in &measured.only_for_tests {
+        assert!(
+            measured.whole.iter().any(|(_, name)| name == file),
+            "{file} is declared for tests, and no such file was measured"
+        );
+        assert!(
+            measured.product.iter().all(|(_, name)| name != file),
+            "{file} is measured as the program"
+        );
+    }
+}
 
 fn toml(text: &str) -> DocumentMut {
     text.parse().expect("the made-up manifest is valid TOML")

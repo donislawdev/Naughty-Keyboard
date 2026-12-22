@@ -1,7 +1,6 @@
 //! The links under the two switches: the way into the shortcuts window and, where
 //! the desktop gives the shortcuts, the entry it wants before it will (`D145`
-//! point 68). Kept apart from the loop so that `live.rs` stays under the ceiling
-//! of `D113`. The public names are still `nkb_gui::live::<name>`.
+//! point 68). The public names are `nkb_gui::live::<name>`.
 //!
 //! # A list, and the click is an index
 //!

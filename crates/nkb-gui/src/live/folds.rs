@@ -1,7 +1,6 @@
 //! What the palette folds and remembers between runs: the compact switch, which
 //! the worker owns, and the list of shortcuts at its foot, which the window
-//! owns and the worker only saves. Kept apart from the loop so that `live.rs`
-//! stays under the ceiling of `D113`. The public names are still
+//! owns and the worker only saves. The public names are
 //! `nkb_gui::live::<name>`.
 
 use std::cell::Cell;
@@ -11,7 +10,11 @@ use nkb_adapters::i18n::{self, PaletteLabel};
 use nkb_app::ports::{SettingChange, Settings};
 use slint::{ComponentHandle, Weak};
 
-use super::{Carried, Command, Memory, ValueBand, Worker, say_later, set_compact, starts_compact};
+use super::command::Command;
+use super::memory::Memory;
+use super::say_later;
+use super::view::{ValueBand, set_compact};
+use super::worker::{Carried, Worker};
 use crate::Palette;
 
 /// The compact switch and the memory of it, both owned by the worker.
@@ -58,6 +61,13 @@ pub(super) fn draw_toggle(palette: &Weak<Palette>, (compact, line): (bool, Optio
 fn set_compact_later(palette: &Weak<Palette>, compact: bool) {
     // Dropped for the reason `show` gives.
     let _ = palette.upgrade_in_event_loop(move |palette| set_compact(&palette, compact));
+}
+
+/// Whether the palette starts collapsed. One function for both threads, so
+/// the window and the worker cannot start from two different answers.
+#[must_use]
+pub fn starts_compact(settings: &Settings) -> bool {
+    settings.compact.unwrap_or(false)
 }
 
 /// Whether the list of shortcuts starts open: as the tester last left it, and
@@ -115,8 +125,7 @@ impl Worker<'_> {
             .map(|line| self.view(vec![line], ValueBand::Keep, None));
         Carried {
             view,
-            told: None,
-            toggled: None,
+            ..Carried::default()
         }
     }
 }
@@ -129,7 +138,7 @@ impl Worker<'_> {
 )]
 mod tests {
     use super::*;
-    use crate::live::tests::{Registrar, a_palette, a_store, with_worker};
+    use crate::live::test_kit::{Registrar, a_palette, a_store, memory_over, with_worker};
 
     /// `D123`: a first run opens the list, and every run after that opens it
     /// as the tester left it.
@@ -211,5 +220,35 @@ mod tests {
             let second = worker.carry_out(Command::ShortcutList(true));
             assert!(second.view.is_none(), "the same failure was said twice");
         });
+    }
+
+    /// 🔴 The state drawn and the state saved are one value (`D84`): every
+    /// toggle flips it, hands it on and saves the same thing.
+    #[test]
+    fn a_collapse_flips_the_state_and_saves_exactly_the_state_it_draws() {
+        let store = a_store(false);
+        let memory = memory_over(&store);
+        let collapse = Collapse::new(&memory);
+        assert_eq!(collapse.toggle(), (true, None));
+        assert_eq!(collapse.toggle(), (false, None));
+        assert_eq!(
+            *store.saved.borrow(),
+            vec![SettingChange::Compact(true), SettingChange::Compact(false)]
+        );
+    }
+
+    /// A save that fails is said once, and the palette collapses anyway.
+    #[test]
+    fn a_collapse_that_cannot_be_saved_is_said_once_and_still_happens() {
+        let store = a_store(true);
+        let memory = memory_over(&store);
+        let collapse = Collapse::new(&memory);
+        let (compact, line) = collapse.toggle();
+        assert!(compact, "the palette collapsed although the save failed");
+        assert!(
+            line.is_some_and(|line| line.contains("could not be saved to f")),
+            "the first failure is said"
+        );
+        assert_eq!(collapse.toggle(), (false, None), "and only once");
     }
 }

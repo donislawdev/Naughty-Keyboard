@@ -1,6 +1,5 @@
 //! What the worker remembers between commands: the settings of the run, where
-//! they are saved, the shortcuts registered last and the pack folders. Out of
-//! `live.rs`, which stands at the ceiling of `D113`.
+//! they are saved, the shortcuts registered last and the pack folders.
 
 use std::cell::{Cell, RefCell};
 

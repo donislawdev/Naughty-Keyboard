@@ -434,7 +434,7 @@ mod tests {
     use nkb_core::hotkeys::{HotkeyAction, HotkeyChord};
 
     use super::{Answer, Hold};
-    use crate::live::tests::{Registrar, a_store, paused_line, with_worker};
+    use crate::live::test_kit::{Registrar, a_store, paused_line, with_worker};
     use crate::live::{
         Command, DesktopNow, Next, ShortcutLink, ShortcutsNow, Told, legend, next_command, wired,
     };
@@ -888,7 +888,7 @@ mod tests {
     /// Asks a desktop that does not know the program, with `desk` to make the entry.
     fn asked_in_vain(
         worker: &mut crate::live::Worker<'_>,
-        memory: &crate::live::Memory<'_>,
+        memory: &crate::live::memory::Memory<'_>,
         person: &Arc<Person>,
         decide: &Sender<Verdict>,
         desk: &Arc<Desk>,
