@@ -25,6 +25,8 @@
 #[allow(dead_code)]
 mod offscreen;
 
+use offscreen::measure;
+
 use nkb_gui::{HintRow, WelcomeWindow};
 use slint::{ComponentHandle, ModelRc, VecModel};
 
@@ -84,31 +86,6 @@ fn fill(window: &WelcomeWindow) {
     window.set_start_action("Close the welcome and start testing".into());
 }
 
-fn pixel(buffer: &[offscreen::Pixel], x: u32, y: u32) -> (u8, u8, u8) {
-    let p = buffer[(y * WIDTH + x) as usize];
-    (p.r, p.g, p.b)
-}
-
-/// Rows where a run of at least `run` accent pixels stands side by side - a
-/// GROUND of the accent, which an edge or a caret two pixels wide is not.
-fn accent_ground_rows(buffer: &[offscreen::Pixel], height: u32, run: u32) -> Vec<u32> {
-    (0..height)
-        .filter(|&y| {
-            let mut longest = 0;
-            let mut now = 0;
-            for x in 0..WIDTH {
-                if pixel(buffer, x, y) == ACCENT {
-                    now += 1;
-                    longest = longest.max(now);
-                } else {
-                    now = 0;
-                }
-            }
-            longest >= run
-        })
-        .collect()
-}
-
 #[test]
 fn the_welcome_window_keeps_its_promises() {
     let surface = offscreen::start(WIDTH, TALL);
@@ -124,7 +101,7 @@ fn the_welcome_window_keeps_its_promises() {
     // is not the plain surface is where the window ends.
     let height = (0..TALL)
         .rev()
-        .find(|&y| pixel(&picture, 1, y) != SURFACE)
+        .find(|&y| measure::pixel(&picture, WIDTH, 1, y) != SURFACE)
         .map_or(0, |y| y + 1);
     assert!(
         height > 0 && (height as f32) <= FITS,
@@ -133,7 +110,7 @@ fn the_welcome_window_keeps_its_promises() {
     );
 
     // ---- the main action is the one accent ground ---------------------------
-    let grounds = accent_ground_rows(&picture, height, 24);
+    let grounds = measure::ground_rows(&picture, WIDTH, height, ACCENT, 24);
     // A frame in the accent makes two such rows, its top edge and its bottom
     // one - and the primary button HAS a frame in the accent. A ground makes
     // every row above and below the word (twelve, measured at the shipped

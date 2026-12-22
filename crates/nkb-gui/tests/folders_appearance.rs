@@ -20,6 +20,8 @@
 #[allow(dead_code)]
 mod offscreen;
 
+use offscreen::measure;
+
 use nkb_gui::{FolderAction, FolderPlace, FoldersWindow};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
@@ -35,11 +37,6 @@ const GUTTER: u32 = 16;
 /// Copied rather than read, for the reason the palette test gives.
 const ACCENT: (u8, u8, u8) = (0x7A, 0xA2, 0xF7);
 const SURFACE: (u8, u8, u8) = (0x14, 0x16, 0x1A);
-
-fn pixel(buffer: &[offscreen::Pixel], x: u32, y: u32) -> (u8, u8, u8) {
-    let p = buffer[(y * WIDTH + x) as usize];
-    (p.r, p.g, p.b)
-}
 
 fn action(text: &str, enabled: bool, primary: bool) -> FolderAction {
     FolderAction {
@@ -65,35 +62,6 @@ fn place(
         targeted: false,
         actions: ModelRc::new(VecModel::from(actions)),
     }
-}
-
-/// Rows where a run of at least `run` accent pixels stands side by side.
-fn accent_ground_rows(buffer: &[offscreen::Pixel], height: u32, run: u32) -> Vec<u32> {
-    (0..height)
-        .filter(|&y| {
-            let mut longest = 0;
-            let mut now = 0;
-            for x in 0..WIDTH {
-                if pixel(buffer, x, y) == ACCENT {
-                    now += 1;
-                    longest = longest.max(now);
-                } else {
-                    now = 0;
-                }
-            }
-            longest >= run
-        })
-        .collect()
-}
-
-/// Rows on which something is drawn in the right gutter.
-fn inked_gutter(picture: &[offscreen::Pixel], height: u32) -> Vec<u32> {
-    (0..height)
-        .filter(|&y| {
-            let ground = pixel(picture, WIDTH - 1, y);
-            (WIDTH - GUTTER / 2..WIDTH).any(|x| pixel(picture, x, y) != ground)
-        })
-        .collect()
 }
 
 #[test]
@@ -139,20 +107,20 @@ fn the_folders_window_keeps_its_promises() {
 
     let height = (0..TALL)
         .rev()
-        .find(|&y| pixel(&picture, 1, y) != SURFACE)
+        .find(|&y| measure::pixel(&picture, WIDTH, 1, y) != SURFACE)
         .map_or(0, |y| y + 1);
     assert!(
         height > 0 && (height as f32) <= FITS,
         "the folders window is drawn {height} logical pixels tall, more than {FITS}. Look at {}",
         path.display()
     );
-    let inked = inked_gutter(&picture, height);
+    let inked = measure::inked_gutter(&picture, WIDTH, height, GUTTER);
     assert!(
         inked.is_empty(),
         "something is drawn in the right gutter on rows {inked:?}. Look at {}",
         path.display()
     );
-    let grounds = accent_ground_rows(&picture, height, 24);
+    let grounds = measure::ground_rows(&picture, WIDTH, height, ACCENT, 24);
     assert!(
         grounds.len() >= 8,
         "only {} rows of an accent ground - the main action is not on the accent. Look at {}",

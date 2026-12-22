@@ -83,7 +83,7 @@ fn the_general_help_names_every_command_the_dispatcher_accepts() {
         commands.len()
     );
 
-    // The help body: `    println!("  packs             List the packs ...");`
+    // The help body, as on screen: `  packs             List the packs ...`
     let help_body = general_help();
 
     let missing: Vec<&String> = commands

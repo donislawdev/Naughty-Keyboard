@@ -25,6 +25,8 @@
 #[allow(dead_code)]
 mod offscreen;
 
+use offscreen::measure;
+
 use nkb_gui::about::About;
 use nkb_gui::packs::Keyboard;
 use nkb_gui::{AboutWindow, Fact};
@@ -56,31 +58,6 @@ impl Keyboard for Quiet {
     }
 }
 
-fn pixel(buffer: &[offscreen::Pixel], x: u32, y: u32) -> (u8, u8, u8) {
-    let p = buffer[(y * WIDTH + x) as usize];
-    (p.r, p.g, p.b)
-}
-
-/// Rows where a run of at least `run` accent pixels stands side by side - a
-/// ground of the accent, which a frame or an edge is not.
-fn accent_ground_rows(buffer: &[offscreen::Pixel], height: u32, run: u32) -> Vec<u32> {
-    (0..height)
-        .filter(|&y| {
-            let mut longest = 0;
-            let mut now = 0;
-            for x in 0..WIDTH {
-                if pixel(buffer, x, y) == ACCENT {
-                    now += 1;
-                    longest = longest.max(now);
-                } else {
-                    now = 0;
-                }
-            }
-            longest >= run
-        })
-        .collect()
-}
-
 #[test]
 fn the_about_window_keeps_its_promises() {
     let surface = offscreen::start(WIDTH, TALL);
@@ -97,7 +74,7 @@ fn the_about_window_keeps_its_promises() {
     // ---- it fits a small laptop screen -------------------------------------
     let height = (0..TALL)
         .rev()
-        .find(|&y| pixel(&picture, 1, y) != SURFACE)
+        .find(|&y| measure::pixel(&picture, WIDTH, 1, y) != SURFACE)
         .map_or(0, |y| y + 1);
     assert!(
         height > 0 && (height as f32) <= FITS,
@@ -106,7 +83,7 @@ fn the_about_window_keeps_its_promises() {
     );
 
     // ---- the main action is the one accent ground ---------------------------
-    let grounds = accent_ground_rows(&picture, height, 24);
+    let grounds = measure::ground_rows(&picture, WIDTH, height, ACCENT, 24);
     assert!(
         grounds.len() >= 8,
         "only {} rows of an accent ground ({grounds:?}) - the frame of a button, not its \
@@ -122,7 +99,7 @@ fn the_about_window_keeps_its_promises() {
     );
 
     // ---- nothing runs off the right edge ------------------------------------
-    let inked = inked_gutter(&picture, height);
+    let inked = measure::inked_gutter(&picture, WIDTH, height, GUTTER);
     assert!(
         inked.is_empty(),
         "something is drawn in the right gutter on rows {inked:?}. Look at {}",
@@ -141,7 +118,7 @@ fn the_about_window_keeps_its_promises() {
     }])));
     let long = offscreen::draw(&surface, WIDTH, TALL);
     let long_path = offscreen::save(&long, WIDTH, TALL, "about-long-address.png");
-    let inked = inked_gutter(&long, TALL);
+    let inked = measure::inked_gutter(&long, WIDTH, TALL, GUTTER);
     assert!(
         inked.is_empty(),
         "a long address runs into the right gutter on rows {inked:?}. Look at {}",
@@ -152,7 +129,7 @@ fn the_about_window_keeps_its_promises() {
     // ---- the Close button the tester sees closes the window -----------------
     let middle = grounds[grounds.len() / 2];
     let across: Vec<u32> = (0..WIDTH)
-        .filter(|&x| pixel(&picture, x, middle) == ACCENT)
+        .filter(|&x| measure::pixel(&picture, WIDTH, x, middle) == ACCENT)
         .collect();
     let (left, right) = (across[0], across[across.len() - 1]);
     offscreen::click(
@@ -165,15 +142,4 @@ fn the_about_window_keeps_its_promises() {
          Look at {}",
         path.display()
     );
-}
-
-/// Rows on which something is drawn in the right gutter. Within it every row
-/// is one colour, its ground: a letter there is a word that did not wrap.
-fn inked_gutter(picture: &[offscreen::Pixel], height: u32) -> Vec<u32> {
-    (0..height)
-        .filter(|&y| {
-            let ground = pixel(picture, WIDTH - 1, y);
-            (WIDTH - GUTTER / 2..WIDTH).any(|x| pixel(picture, x, y) != ground)
-        })
-        .collect()
 }
