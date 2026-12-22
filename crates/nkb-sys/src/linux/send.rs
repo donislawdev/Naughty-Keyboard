@@ -75,9 +75,8 @@ use crate::linux_rules::{
     give_back_wait, keysym_for, names_an_input_method, next_batch, next_limit, ping_token,
     slots_for_value, stopped_before_batch, stopped_on_the_wire, unanswered, utf16_units,
 };
-use crate::{
-    Chord, Following, SendError, SendOutcome, SendProgress, StopReason, WindowRef, still_in_front,
-};
+use crate::send::still_in_front;
+use crate::{Chord, Following, SendError, SendOutcome, SendProgress, StopReason, WindowRef};
 
 /// Presses the keys that clear a field, each as its own key of the layout, with the server
 /// saying before every chord whether a modifier is in the way (`D145` point 75).

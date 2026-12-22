@@ -1,6 +1,5 @@
 //! Choosing a pack: reading it from the catalogue, checking it and holding it
-//! for the sequence, with where it came from (`D173`). Apart from the loop in
-//! `advance_sequence.rs`, which stands at the edge of the ceiling of `D113`.
+//! for the sequence, with where it came from (`D173`).
 
 use super::{AdvanceSequence, Loaded};
 use crate::load_pack;
@@ -105,6 +104,7 @@ impl AdvanceSequence {
 )]
 mod tests {
     use super::*;
+    use crate::advance_sequence::Message;
     use crate::ports::CatalogueSource;
     use crate::test_support::*;
     use nkb_core::hotkeys::HotkeyAction;
@@ -202,5 +202,66 @@ mod tests {
         }
         assert_eq!(advance.counter(), Some((1, 3)), "the pack in use stays");
         assert_eq!(advance.pack_origin(), Some(&PackOrigin::built_in()));
+    }
+
+    #[test]
+    fn choosing_a_pack_moves_to_ready_with_the_right_total() {
+        let advance = chosen(Risk::Normal);
+        assert_eq!(advance.counter(), Some((0, 3)));
+        assert_eq!(advance.pack_name(), Some("Sample pack"));
+        assert_eq!(advance.pack_id(), Some("sample"));
+    }
+
+    /// The palette chooses packs while it runs. One that is refused must not
+    /// take the tester's place in the pack in use, nor the value the report
+    /// block is about.
+    #[test]
+    fn a_pack_refused_while_running_leaves_the_pack_in_use_its_place_and_its_last_value() {
+        let mut advance = chosen(Risk::Normal);
+        let kit = Kit::ready();
+        let ports = kit.ports();
+        let _ = advance.on_action(HotkeyAction::NextValue, &ports);
+
+        let refused = advance.choose_pack(&FakeSource, &FakeFormat::with_errors(2), "broken");
+        assert_eq!(
+            refused,
+            Err(ChooseError::Refused {
+                errors: 2,
+                origin: PackOrigin::built_in()
+            })
+        );
+        let missing = advance.choose_pack(&MissingSource, &FakeFormat::with_errors(0), "absent");
+        assert_eq!(missing, Err(ChooseError::NotFound));
+
+        assert_eq!(advance.pack_id(), Some("sample"));
+        assert_eq!(advance.counter(), Some((1, 3)), "the place was kept");
+        let report = advance.on_action(HotkeyAction::CopyReport, &ports);
+        assert_eq!(
+            report.messages,
+            vec![Message::ReportCopied {
+                reference: String::from("sample/one")
+            }],
+            "the last value is still the one the report is about"
+        );
+    }
+
+    #[test]
+    fn a_missing_pack_is_reported_not_panicked() {
+        let mut advance = AdvanceSequence::new(Box::new(StoppedClock::default()));
+        let result = advance.choose_pack(&MissingSource, &FakeFormat::with_errors(0), "absent");
+        assert_eq!(result, Err(ChooseError::NotFound));
+    }
+
+    #[test]
+    fn a_pack_with_errors_is_refused_and_says_how_many() {
+        let mut advance = AdvanceSequence::new(Box::new(StoppedClock::default()));
+        let result = advance.choose_pack(&FakeSource, &FakeFormat::with_errors(3), "sample");
+        assert_eq!(
+            result,
+            Err(ChooseError::Refused {
+                errors: 3,
+                origin: PackOrigin::built_in()
+            })
+        );
     }
 }

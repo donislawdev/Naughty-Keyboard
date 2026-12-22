@@ -61,7 +61,7 @@ use std::path::{Path, PathBuf};
 /// The doors, as `crates/<package>/src/<file>` with the number of calls each
 /// may hold: the report block, and the clipboard route of clipboard mode.
 const DOORS: &[(&str, usize)] = &[
-    ("nkb-app/src/advance_sequence.rs", 1),
+    ("nkb-app/src/advance_sequence/report.rs", 1),
     ("nkb-adapters/src/clipboard_delivery.rs", 1),
 ];
 
@@ -80,7 +80,7 @@ const THE_READ: &str = ".read_text(";
 /// The Copy buttons stand in a file of their own since 2026-10-15 - the same
 /// third place, moved, not a fourth (`D133` 5).
 const ROUTE_TAKERS: &[(&str, usize)] = &[
-    ("nkb-app/src/advance_sequence.rs", 2),
+    ("nkb-app/src/advance_sequence/attempt.rs", 2),
     ("nkb-app/src/advance_sequence/copy.rs", 1),
 ];
 

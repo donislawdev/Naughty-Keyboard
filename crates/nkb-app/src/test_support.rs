@@ -662,3 +662,30 @@ impl crate::ports::Clock for MovingClock {
         Day::from_days_since_1970(self.0.load(std::sync::atomic::Ordering::SeqCst))
     }
 }
+
+/// The direct route as it answers for a window with higher privileges: the
+/// clearing goes first, and it refuses before pressing anything.
+pub(crate) fn a_higher_window() -> Kit {
+    let kit = Kit::with_keys(FakeKeys::failing(KeystrokeError::HigherPrivileges));
+    kit.direct.set_target(Some(TargetRef(7)));
+    kit
+}
+
+/// A value of type `next-date`: the last Sunday of October at 02:30, the hour
+/// the autumn clock change repeats in central Europe. The Copy buttons'
+/// tests use it too (`copy.rs`).
+pub(crate) fn a_clock_change(id: &str) -> PackValue {
+    use nkb_core::calendar::Weekday;
+    use nkb_core::next_date::{NextDate, TimeOfDay, Week};
+    let rule = NextDate::new(10, Week::Last, Weekday::Sunday, TimeOfDay::parse("02:30"))
+        .expect("a month of the year");
+    PackValue {
+        definition: nkb_core::value::Definition::NextDate(rule),
+        ..a_value(id, "", None)
+    }
+}
+
+/// A calendar day, for a test that names one.
+pub(crate) fn on_day(year: i32, month: u32, day: u32) -> Day {
+    Day::from_civil(year, month, day).expect("a real day")
+}

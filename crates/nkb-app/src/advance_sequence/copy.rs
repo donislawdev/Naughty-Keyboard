@@ -1,6 +1,5 @@
 //! The palette's Copy buttons (`D98`): a value on the clipboard for the tester
-//! to paste by hand. Apart from the loop in `advance_sequence.rs`, which stands
-//! at the edge of the band of `D113`.
+//! to paste by hand.
 //!
 //! # Which day a copied date is of (`D133` 5)
 //!
@@ -129,7 +128,6 @@ impl AdvanceSequence {
 )]
 mod tests {
     use super::*;
-    use crate::advance_sequence::tests::{a_clock_change, on_day};
     use crate::test_support::*;
     use nkb_core::hotkeys::HotkeyAction;
     use nkb_core::pack::Risk;
