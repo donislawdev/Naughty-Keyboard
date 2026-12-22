@@ -13,10 +13,10 @@ use nkb_app::advance_sequence::ChooseError;
 use nkb_app::ports::{Availability, ValueDelivery};
 use nkb_core::sequence::Delivery;
 
-/// 🔴 The pack the tester picked opens, is remembered, and the value from
-/// the pack before is taken off the screen.
+/// 🔴 The pack the tester picked opens and is remembered, and the value sent
+/// last stays on the screen.
 #[test]
-fn choosing_another_pack_opens_it_remembers_it_and_clears_the_value() {
+fn choosing_another_pack_opens_it_remembers_it_and_keeps_the_value() {
     let store = a_store(false);
     with_worker(&store, &Registrar::default(), true, |worker, _| {
         let view = worker
@@ -32,8 +32,15 @@ fn choosing_another_pack_opens_it_remembers_it_and_clears_the_value() {
         let (done, total) = worker.sequence.counter().expect("a pack is open");
         assert_eq!(done, 0, "a new pack starts at its beginning");
         assert_eq!(view.counter, i18n::counter(0, total));
-        assert!(matches!(view.value, ValueBand::Clear));
+        assert!(
+            matches!(view.value, ValueBand::Keep),
+            "the value sent last stays on screen (UX-GUI-106)"
+        );
         assert!(view.messages.is_empty(), "{:?}", view.messages);
+        assert!(
+            !view.comes_back,
+            "a minimized palette came back for a pack that opened"
+        );
     });
     assert_eq!(
         *store.saved.borrow(),
@@ -63,6 +70,10 @@ fn a_pack_that_cannot_be_opened_changes_nothing_and_says_which() {
                 "no-such-pack",
                 &nkb_adapters::PackFolders::none()
             )]
+        );
+        assert!(
+            view.comes_back,
+            "a minimized palette kept the refusal to itself"
         );
     });
     assert!(
@@ -370,8 +381,8 @@ fn a_value_chosen_in_the_window_becomes_the_next_and_its_pack_opens_first() {
             heading(&other)
         );
         assert!(
-            matches!(other.value, ValueBand::Clear),
-            "the value of the old pack leaves the screen"
+            matches!(other.value, ValueBand::Keep),
+            "the value sent last stays on screen (UX-GUI-106)"
         );
         assert_eq!(
             *store.saved.borrow(),
@@ -388,6 +399,10 @@ fn a_value_chosen_in_the_window_becomes_the_next_and_its_pack_opens_first() {
         assert_eq!(
             gone.messages,
             vec![i18n::value_gone("no-such-value", "Polish locale")]
+        );
+        assert!(
+            gone.comes_back,
+            "a minimized palette kept the reason to itself"
         );
         assert_eq!(heading(&gone), heading(&other), "the next value stayed");
     });

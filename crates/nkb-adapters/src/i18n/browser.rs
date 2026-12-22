@@ -558,18 +558,32 @@ pub fn said(message: &Message) -> String {
             own(BrowserLabel::CounterKept),
             &[("done", &done.to_string()), ("total", &total.to_string())],
         ),
-        Message::ReportFailed { detail } | Message::ClipboardFailed { detail } => fill(
-            own(BrowserLabel::ReportFailed),
-            &[("detail", &failure(detail))],
-        ),
-        Message::CopyFailed { detail } => fill(
-            own(BrowserLabel::CopyFailed),
-            &[("detail", &failure(detail))],
-        ),
+        Message::ReportFailed { detail, .. } | Message::ClipboardFailed { detail } => {
+            report_not_copied(detail)
+        }
+        Message::CopyFailed { detail, .. } => value_not_copied(detail),
         // Every other sentence names no shortcut of the program, so the
         // table it is read against does not matter.
-        other => super::message(other, "", &Bindings::defaults(Convention::Windows)),
+        other => super::message(other, &Bindings::defaults(Convention::Windows)),
     }
+}
+
+/// The browser did not take the report block, in its own words.
+#[must_use]
+pub fn report_not_copied(detail: &str) -> String {
+    fill(
+        pattern_browser_label(BrowserLabel::ReportFailed),
+        &[("detail", &failure(detail))],
+    )
+}
+
+/// The browser did not take a value a Copy button of the panel copies.
+#[must_use]
+pub fn value_not_copied(detail: &str) -> String {
+    fill(
+        pattern_browser_label(BrowserLabel::CopyFailed),
+        &[("detail", &failure(detail))],
+    )
 }
 
 /// The browser's words for a failure, as a sentence of the panel repeats
@@ -586,6 +600,7 @@ fn failure(detail: &str) -> String {
 )]
 mod tests {
     use super::*;
+    use nkb_app::advance_sequence::ValueSource;
     use nkb_core::hotkeys::HotkeyAction;
     use nkb_core::inspect::items_of_utf16;
 
@@ -655,9 +670,11 @@ mod tests {
             },
             Message::ReportFailed {
                 detail: "no focus".to_owned(),
+                source: ValueSource::Pack("whitespace".to_owned()),
             },
             Message::CopyFailed {
                 detail: "no focus".to_owned(),
+                source: ValueSource::Pack("whitespace".to_owned()),
             },
         ] {
             all.push(said(&message));
@@ -810,6 +827,7 @@ mod tests {
             },
             Message::ReportFailed {
                 detail: "no focus".to_owned(),
+                source: ValueSource::Pack("whitespace".to_owned()),
             },
         ] {
             let sentence = said(&message);
@@ -830,7 +848,6 @@ mod tests {
                 &Message::PressedWhileBusy {
                     action: HotkeyAction::NextValue
                 },
-                "",
                 &program
             )
         );

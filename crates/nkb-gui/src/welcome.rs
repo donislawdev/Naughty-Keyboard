@@ -28,6 +28,14 @@
 //! window keeps the welcome open - unlike the pack window, it is not in the
 //! way, and the box is still there to try.
 //!
+//! # The value that arrived is named
+//!
+//! The first value a new tester types is one they did not choose, and what
+//! lands in the box is a line of marks. So under the box stand its name and
+//! what it breaks, in the palette's words (`UX-GUI-104`). The worker says them
+//! after each value typed (`hear`), and the window takes them only while its
+//! box holds the keyboard - otherwise the value went to another window.
+//!
 //! # Closing is remembered by the worker
 //!
 //! `[welcome] done` is one key of the settings file, and the worker owns the
@@ -36,7 +44,7 @@
 //! worker, like every other change, with [`Command::WelcomeDone`].
 
 use std::cell::{Cell, RefCell};
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 use std::sync::mpsc::Sender;
 use std::time::Instant;
 
@@ -53,10 +61,33 @@ use crate::trial::{Trial, TrialKey};
 use crate::{HintRow, WelcomeWindow};
 use nkb_adapters::query::Pressed;
 
+thread_local! {
+    /// The welcome window of THIS thread - the main one - for the worker's word
+    /// about a value to find, as in `shortcuts`.
+    static WINDOW: RefCell<Weak<Welcome>> = const { RefCell::new(Weak::new()) };
+}
+
+/// Hands the value just typed to the welcome window, on the main thread. To
+/// nobody once it has gone, which is every run but the first.
+pub(crate) fn hear(name: &str, breaks: &str) {
+    if let Some(welcome) = WINDOW.with(|slot| slot.borrow().upgrade()) {
+        welcome.typed(name, breaks);
+    }
+}
+
+/// The value in the box, as the palette names it.
+struct Arrived {
+    name: String,
+    breaks: String,
+}
+
 /// The welcome window and the box in it.
 pub struct Welcome {
     window: WelcomeWindow,
     trial: RefCell<Trial>,
+    /// The value typed into the box last, `None` once the box was emptied: what
+    /// a tester types by hand after that is no value of a pack.
+    arrived: RefCell<Option<Arrived>>,
     keyboard: Box<dyn Keyboard>,
     commands: Sender<Command>,
     /// The shortcut that opens the value window, for the third step.
@@ -89,6 +120,7 @@ impl Welcome {
         let welcome = Rc::new(Self {
             window,
             trial: RefCell::new(Trial::default()),
+            arrived: RefCell::new(None),
             keyboard,
             commands,
             open_packs: bindings.chord(HotkeyAction::OpenPacks),
@@ -96,6 +128,7 @@ impl Welcome {
             say,
             appear: RefCell::new(Some(appear)),
         });
+        WINDOW.with(|slot| *slot.borrow_mut() = Rc::downgrade(&welcome));
         welcome.show_box();
         let weak = Rc::downgrade(&welcome);
         welcome
@@ -156,11 +189,11 @@ impl Welcome {
             );
             return;
         }
-        self.open(now.pack.as_deref());
+        self.open(now.pack_name.as_deref());
     }
 
-    /// Opens the window with the keyboard in the box. `pack` is the pack the
-    /// palette is on, when the worker has said so already. A window that does
+    /// Opens the window with the keyboard in the box. `pack` is the name of
+    /// the pack the palette is on, when the worker has said so already. A window that does
     /// not open says so in the palette - and the palette appears, or the run
     /// would show nothing at all.
     pub fn open(self: &Rc<Self>, pack: Option<&str>) {
@@ -243,9 +276,29 @@ impl Welcome {
         }
     }
 
+    /// Names the value that has just been typed into the box - said by the
+    /// worker once the send ended, so it can come before the box has read the
+    /// value's last key. Nothing when another window held the keyboard: the
+    /// value went there.
+    pub fn typed(&self, name: &str, breaks: &str) {
+        if !self.is_open() || !self.window.get_box_has_focus() {
+            return;
+        }
+        *self.arrived.borrow_mut() = Some(Arrived {
+            name: name.to_owned(),
+            breaks: breaks.to_owned(),
+        });
+        self.show_box();
+    }
+
     fn press(&self, key: TrialKey<'_>) -> bool {
         let pressed = self.trial.borrow_mut().press(key);
         if pressed == Pressed::Changed {
+            // Emptied by the clearing recipe or by hand: what comes next is
+            // another text, and the old name must not stand over it.
+            if self.trial.borrow().text().is_empty() {
+                *self.arrived.borrow_mut() = None;
+            }
             self.show_box();
         }
         pressed != Pressed::NotOurs
@@ -273,6 +326,13 @@ impl Welcome {
             )
         };
         self.window.set_box_facts(facts.into());
+        let arrived = self.arrived.borrow();
+        // Not over an empty box, which says that nothing has arrived.
+        let arrived = arrived.as_ref().filter(|_| !trial.text().is_empty());
+        self.window.set_box_named(arrived.is_some());
+        let words = |of: fn(&Arrived) -> &str| arrived.map(of).unwrap_or_default().into();
+        self.window.set_box_value(words(|arrived| &arrived.name));
+        self.window.set_box_breaks(words(|arrived| &arrived.breaks));
     }
 }
 
@@ -286,6 +346,7 @@ fn label(window: &WelcomeWindow, bindings: &Bindings) {
     window.set_box_name(word(WelcomeLabel::BoxName));
     window.set_does_heading(word(WelcomeLabel::DoesHeading));
     window.set_does(word(WelcomeLabel::Does));
+    window.set_clears(i18n::welcome_clears().into());
     window.set_allowed(word(WelcomeLabel::Allowed));
     window.set_ready_heading(word(WelcomeLabel::ReadyHeading));
     window.set_ready(i18n::welcome_ready(None, bindings.chord(HotkeyAction::OpenPacks)).into());

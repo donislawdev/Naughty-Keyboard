@@ -423,8 +423,7 @@ fn the_report_block_is_said_copied_or_absent_and_its_text_is_the_kept_one() {
     assert_eq!(
         copied.said,
         [Said::plain(
-            "Report block for whitespace/trailing-space copied. Paste it into the ticket."
-                .to_owned()
+            "Report block for \"Trailing space\" copied. Paste it into the ticket.".to_owned()
         )]
     );
     assert_eq!(position(&copied), position(&sent));
@@ -438,18 +437,18 @@ fn the_report_block_is_said_copied_or_absent_and_its_text_is_the_kept_one() {
 }
 
 #[test]
-fn a_copy_that_finds_its_value_gone_names_it_and_moves_nothing() {
+fn a_copy_that_finds_its_value_gone_says_so_and_moves_nothing() {
     let sent = press_on(
         &FakeField::keeping_all(),
         HotkeyAction::NextValue,
         Session::default(),
     );
-    let gone = copy_gone(sent.clone(), "whitespace/trailing-space");
+    let gone = copy_gone(sent.clone());
     assert_eq!(
         gone.said,
         [Said::plain(
-            "whitespace/trailing-space is not in the pack in use any more, so nothing was \
-             copied. Click Copy beside the value on screen now."
+            "That value is not in the pack in use any more, so nothing was copied. Click Copy \
+             beside the value on screen now."
                 .to_owned()
         )]
     );

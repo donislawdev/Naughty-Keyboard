@@ -16,8 +16,9 @@
 use std::sync::atomic::AtomicBool;
 
 use nkb_core::calendar::Day;
+use nkb_core::value::Definition;
 
-use super::{AdvanceSequence, Message, Ports};
+use super::{AdvanceSequence, Message, Ports, ValueSource};
 use crate::ports::{DeliveryError, TargetRef};
 
 /// Which band a Copy button stands beside - what decides the day a value of
@@ -41,8 +42,9 @@ impl AdvanceSequence {
     /// By identifiers, as [`Self::choose_next`] takes them, and for a sharper
     /// reason here: the button copies what the tester SAW, and a press handled
     /// between the click and this call may have moved the sequence since. An
-    /// identifier names that value or none. A pack that is not the one in use
-    /// any more names none, and nothing is copied rather than another value.
+    /// identifier names that value or none. A value that is neither in the pack
+    /// in use nor the last one sent is named by none, and nothing is copied
+    /// rather than another value.
     ///
     /// 🔴 Through the clipboard ROUTE, never a door of its own (untouchable rule
     /// 17, `tests/clipboard_has_named_doors.rs`): the value stays out of the
@@ -60,30 +62,21 @@ impl AdvanceSequence {
         from: CopyFrom,
         ports: &Ports<'_>,
     ) -> Message {
-        let reference = format!("{pack}/{value}");
-        let Some(held) = self
-            .loaded
-            .as_ref()
-            .filter(|loaded| loaded.pack.id == pack)
-            .and_then(|loaded| loaded.pack.values.iter().find(|held| held.id == value))
-        else {
-            return Message::CopyGone { reference };
-        };
-        let sent_on = match from {
-            CopyFrom::LastSent => self.sent_on(value),
+        let last = match from {
+            CopyFrom::LastSent => self.last_copied(pack, value),
             CopyFrom::Upcoming => None,
         };
+        let Some(held) = last.or_else(|| self.held_copied(pack, value)) else {
+            return Message::CopyGone;
+        };
+        let name = held.name.to_owned();
         // Measured from the recipe before anything is built, as a send measures
         // it. Unreachable for a pack that loaded, and the send's own sentence if
         // it ever is: the same recipe could not be sent either.
-        let body = held
-            .definition
-            .on(sent_on.unwrap_or_else(|| self.clock.today()));
+        let body = held.definition.on(held.on);
         let built = body.metrics().map(|_| body.materialise());
         let Some(Ok(text)) = built else {
-            return Message::ValueTooLarge {
-                id: held.id.clone(),
-            };
+            return Message::ValueTooLarge { name };
         };
         // Meant for no window: the clipboard takes the value whatever the
         // target says, and the tester pastes it wherever they choose.
@@ -93,31 +86,59 @@ impl AdvanceSequence {
             &AtomicBool::new(false),
             &mut |_| {},
         ) {
-            Ok(_) => Message::ValueCopied { reference },
+            Ok(_) => Message::ValueCopied { name },
             Err(DeliveryError::Busy) => Message::CopyBusy,
-            Err(DeliveryError::CannotCarry { character }) => Message::NotForClipboard {
-                id: held.id.clone(),
-                character,
+            Err(DeliveryError::CannotCarry { character }) => {
+                Message::NotForClipboard { name, character }
+            }
+            Err(DeliveryError::Refused { detail }) => Message::CopyFailed {
+                detail,
+                source: held.source,
             },
-            Err(DeliveryError::Refused { detail }) => Message::CopyFailed { detail },
             // The clipboard route answers none of the others. Said in its own
             // words rather than swallowed, if it ever does.
             Err(other) => Message::CopyFailed {
                 detail: other.to_string(),
+                source: held.source,
             },
         }
     }
 
-    /// The day value `value` of the pack in use went out on, while it is the
-    /// value sent last. `None` once another one went out since - a press
-    /// handled between the click and the copy - and the copy then names the
-    /// date of today, as for any other value.
-    fn sent_on(&self, value: &str) -> Option<Day> {
-        let last = self.last.as_ref()?;
-        let values = &self.loaded.as_ref()?.pack.values;
-        let sent = values.get(last.index.checked_sub(1)?)?;
-        (sent.id == value).then_some(last.on)
+    /// The value sent last, as it went out and on the day it did - also once
+    /// another pack is in use (`UX-GUI-106`). `None` once another one went out
+    /// since, by a press handled between the click and the copy: the value is
+    /// then looked up in the pack in use, as of today, like any other.
+    fn last_copied(&self, pack: &str, value: &str) -> Option<Copied<'_>> {
+        self.last
+            .as_ref()
+            .filter(|last| last.key.pack == pack && last.key.value == value)
+            .map(|last| Copied {
+                name: &last.name,
+                definition: &last.definition,
+                on: last.on,
+                source: last.source.clone(),
+            })
     }
+
+    /// Value `value` of the pack in use, as of today - when that pack is `pack`.
+    fn held_copied(&self, pack: &str, value: &str) -> Option<Copied<'_>> {
+        let loaded = self.loaded.as_ref().filter(|held| held.pack.id == pack)?;
+        let held = loaded.pack.values.iter().find(|held| held.id == value)?;
+        Some(Copied {
+            name: &held.name,
+            definition: &held.definition,
+            on: self.clock.today(),
+            source: loaded.source(),
+        })
+    }
+}
+
+/// A value a Copy button asks for, found: what it is, and of which day.
+struct Copied<'a> {
+    name: &'a str,
+    definition: &'a Definition,
+    on: Day,
+    source: ValueSource,
 }
 
 #[cfg(test)]
@@ -147,7 +168,7 @@ mod tests {
         assert_eq!(
             said,
             Message::ValueCopied {
-                reference: "sample/three".to_owned()
+                name: "Value three".to_owned()
             }
         );
         assert_eq!(
@@ -175,7 +196,7 @@ mod tests {
         assert_eq!(
             report.messages,
             vec![Message::ReportCopied {
-                reference: "sample/one".to_owned()
+                name: "Value one".to_owned()
             }],
             "the report block is still about the value that went out"
         );
@@ -190,7 +211,7 @@ mod tests {
         assert_eq!(
             advance.copy_value("sample", "one", CopyFrom::Upcoming, &kit.ports()),
             Message::ValueCopied {
-                reference: "sample/one".to_owned()
+                name: "Value one".to_owned()
             }
         );
         let outcome = advance.on_action(HotkeyAction::CopyReport, &kit.ports());
@@ -204,16 +225,12 @@ mod tests {
         let kit = Kit::ready();
         assert_eq!(
             advance.copy_value("another", "one", CopyFrom::Upcoming, &kit.ports()),
-            Message::CopyGone {
-                reference: "another/one".to_owned()
-            },
+            Message::CopyGone,
             "a value of the same name in the pack in use is not the value on screen"
         );
         assert_eq!(
             advance.copy_value("sample", "four", CopyFrom::Upcoming, &kit.ports()),
-            Message::CopyGone {
-                reference: "sample/four".to_owned()
-            }
+            Message::CopyGone
         );
         assert_eq!(
             AdvanceSequence::new(Box::new(StoppedClock::default())).copy_value(
@@ -222,9 +239,7 @@ mod tests {
                 CopyFrom::Upcoming,
                 &kit.ports()
             ),
-            Message::CopyGone {
-                reference: "sample/one".to_owned()
-            },
+            Message::CopyGone,
             "no pack at all"
         );
         assert!(kit.by_clipboard.handed.borrow().is_empty());
@@ -242,12 +257,13 @@ mod tests {
                 },
                 Message::CopyFailed {
                     detail: "no display".to_owned(),
+                    source: ValueSource::Pack("sample".to_owned()),
                 },
             ),
             (
                 DeliveryError::CannotCarry { character: '\0' },
                 Message::NotForClipboard {
-                    id: "two".to_owned(),
+                    name: "Value two".to_owned(),
                     character: '\0',
                 },
             ),
@@ -255,6 +271,7 @@ mod tests {
                 DeliveryError::NoTarget,
                 Message::CopyFailed {
                     detail: "no-target".to_owned(),
+                    source: ValueSource::Pack("sample".to_owned()),
                 },
             ),
         ] {
@@ -276,6 +293,30 @@ mod tests {
         let kit = Kit::ready();
         let _ = advance.copy_value("sample", "dst-ambiguous", CopyFrom::Upcoming, &kit.ports());
         assert_eq!(*kit.by_clipboard.handed.borrow(), vec!["2027-10-31 02:30"]);
+    }
+
+    /// `UX-GUI-106`: Copy beside the value sent last copies that value once
+    /// another pack is in use, and the button beside the next value - which
+    /// belongs to the pack in use - still finds it gone.
+    #[test]
+    fn the_last_value_is_copied_after_another_pack_opened() {
+        let mut advance = chosen(Risk::Normal);
+        let kit = Kit::ready();
+        let _ = advance.on_action(HotkeyAction::NextValue, &kit.ports());
+        open_another(&mut advance);
+
+        assert_eq!(
+            advance.copy_value("sample", "one", CopyFrom::LastSent, &kit.ports()),
+            Message::ValueCopied {
+                name: "Value one".to_owned()
+            }
+        );
+        assert_eq!(*kit.by_clipboard.handed.borrow(), vec!["alpha"]);
+        assert_eq!(
+            advance.copy_value("sample", "one", CopyFrom::Upcoming, &kit.ports()),
+            Message::CopyGone
+        );
+        assert_eq!(kit.by_clipboard.handed.borrow().len(), 1);
     }
 
     /// `D133` 5: one value of type `next-date`, copied beside both bands on the

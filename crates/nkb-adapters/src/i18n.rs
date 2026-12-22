@@ -105,9 +105,7 @@ pub use folders::{
     own_folder_not_made, team_folder_kept, team_folder_refused,
 };
 pub use foreign::shown_path;
-pub use limit::{
-    InPlay, LimitLabel, limit_account, limit_label, limit_length, limit_problem, limit_unit,
-};
+pub use limit::{LimitLabel, limit_account, limit_label, limit_length, limit_problem, limit_unit};
 pub use messages::message;
 pub use packs::{
     MatchPlace, PacksLabel, found_in, no_match, pack_problems, pack_refused, pack_unreadable,
@@ -136,7 +134,7 @@ pub use tools::{
     compare_waiting, inspect_empty, lone_surrogate_name, name_column, normalization_line,
     paste_note, too_many_changes, tool_words, tools_label, verdict_pill, verdict_sentence,
 };
-pub use welcome::{WelcomeLabel, welcome_label, welcome_ready, welcome_try_it};
+pub use welcome::{WelcomeLabel, welcome_clears, welcome_label, welcome_ready, welcome_try_it};
 
 /// What one of the ten global actions is called, in the tester's words.
 ///
@@ -373,11 +371,11 @@ mod tests {
             chord(mine.chord(HotkeyAction::RestartPack)),
             chord(mine.chord(HotkeyAction::OpenPacks)),
         );
-        let out = message(&Message::CounterKept { done: 1, total: 2 }, "p", &mine);
+        let out = message(&Message::CounterKept { done: 1, total: 2 }, &mine);
         assert!(out.contains(&nine), "{out}");
         // `UX-GUI-014`: no pack sends the tester to the value window's shortcut.
         assert_eq!(
-            message(&Message::NoPack, "", &mine),
+            message(&Message::NoPack, &mine),
             format!("No pack is chosen, so there is nothing to send. Press {f7} to choose one.")
         );
         let taken = registration(

@@ -122,6 +122,12 @@ pub(crate) fn take_foreground(window: WindowRef) -> Result<(), FocusError> {
     }
 }
 
+/// No route of ours: a handle here is a process, and which of its windows is
+/// minimized is the toolkit's to know. The toolkit brings it back.
+pub(crate) fn show_quietly(_window: WindowRef) -> Result<(), FocusError> {
+    Err(FocusError::Unsupported { system: "macOS" })
+}
+
 /// There is no window menu opened from the keyboard on macOS, so nothing takes
 /// the next key after a shortcut with `Option` and the space bar.
 pub(crate) fn no_keyboard_menu(window: WindowRef) -> Result<(), KeyMenuError> {

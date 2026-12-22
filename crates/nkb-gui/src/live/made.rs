@@ -13,27 +13,18 @@
 
 use nkb_adapters::TomlPackFormat;
 use nkb_adapters::boundary_text::EnglishBoundary;
-use nkb_adapters::i18n::{self, InPlay, PaletteLabel};
-use nkb_app::AdvanceSequence;
+use nkb_adapters::i18n::{self, PaletteLabel};
 use nkb_app::browse_packs::{Direction, neighbour};
 use nkb_core::boundary::Limit;
 
 use super::view::ValueBand;
 use super::worker::{Carried, Worker};
 
-/// What the palette walks, for the sentences that give the command printing
-/// the same thing: the limit of a made set, or the pack by its identifier.
-pub(super) fn in_play<'a>(sequence: &AdvanceSequence, pack: &'a str) -> InPlay<'a> {
-    sequence
-        .made_for()
-        .map_or(InPlay::Pack(pack), InPlay::Limit)
-}
-
 impl Worker<'_> {
     /// Makes the values of `limit` the ones the palette walks, from `start` -
     /// or from the first. The pack the settings remember stays the one opened
-    /// last from the catalogue, and the band of the value sent last is cleared,
-    /// as it is when another pack opens: that value was another set's.
+    /// last from the catalogue, and the value sent last stays on screen, as it
+    /// does when another pack opens.
     pub(super) fn use_limit(&mut self, limit: Limit, start: Option<&str>) -> Carried {
         self.sequence.choose_limit(limit, &EnglishBoundary);
         if let Some(start) = start {
@@ -42,7 +33,7 @@ impl Worker<'_> {
             // the palette shows.
             let _ = self.sequence.choose_next(start);
         }
-        Carried::drawn(self.view(Vec::new(), ValueBand::Clear, None))
+        Carried::drawn(self.view(Vec::new(), ValueBand::Keep, None))
     }
 
     /// The pack one step along the value window's list, opened as a choice
@@ -67,11 +58,7 @@ impl Worker<'_> {
         );
         let view = match other {
             Some(pack) => self.choose(&pack),
-            None => Some(self.view(
-                vec![i18n::label(PaletteLabel::NoOtherPack).to_owned()],
-                ValueBand::Keep,
-                None,
-            )),
+            None => Some(self.failed(vec![i18n::label(PaletteLabel::NoOtherPack).to_owned()])),
         };
         Carried {
             view,
@@ -96,7 +83,7 @@ mod tests {
     use crate::live::test_kit::{Registrar, a_store, with_worker};
     use nkb_adapters::{PackFolders, SystemClock, default_bindings};
     use nkb_app::browse_packs::{PackEntry, list_packs};
-    use nkb_app::{KeptSettings, Message};
+    use nkb_app::{AdvanceSequence, KeptSettings};
     use nkb_core::boundary::{self, Unit};
     use std::cell::{Cell, RefCell};
 
@@ -122,7 +109,7 @@ mod tests {
                 view.counter,
                 i18n::counter(0, boundary::values(limit).len())
             );
-            assert!(matches!(view.value, ValueBand::Clear));
+            assert!(matches!(view.value, ValueBand::Keep));
             assert_eq!(worker.sequence.made_for(), Some(limit));
             assert!(
                 store.saved.borrow().is_empty(),
@@ -260,30 +247,5 @@ mod tests {
         assert_eq!(sequence.made_for(), None);
         assert_eq!(pack, "boundary");
         assert!(matches!(again, PackOpening::Same));
-    }
-
-    #[test]
-    fn a_sentence_about_a_made_set_names_its_command_and_not_a_pack() {
-        let store = a_store(false);
-        with_worker(&store, &Registrar::default(), false, |worker, _| {
-            assert_eq!(
-                in_play(&worker.sequence, &worker.pack),
-                InPlay::Pack(worker.pack.as_str())
-            );
-            let limit = at_most(50, Unit::Bytes);
-            worker.carry_out(Command::UseLimit { limit, start: None });
-            let failed = Message::CopyFailed {
-                detail: "no clipboard".to_owned(),
-            };
-            let said = i18n::message(
-                &failed,
-                in_play(&worker.sequence, &worker.pack),
-                &default_bindings(),
-            );
-            assert_eq!(
-                said,
-                "The value was not copied: no clipboard. The same value is printed by: nkb boundary --max-length 50 --unit bytes"
-            );
-        });
     }
 }

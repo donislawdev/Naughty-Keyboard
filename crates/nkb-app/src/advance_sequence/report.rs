@@ -1,22 +1,40 @@
 //! The report block of the value that went out last, and the shortcut that copies it.
 
 use nkb_core::calendar::Day;
+use nkb_core::pack::PackValue;
 use nkb_core::report::{Arrival, PackFolder, ReportBlock, Target};
 use nkb_core::substitutions::Substitutions;
+use nkb_core::value::Definition;
 
-use super::{AdvanceSequence, Message, Outcome, Ports};
+use super::{AdvanceSequence, Loaded, Message, Outcome, Ports, ValueKey, ValueSource};
 use crate::ports::{CatalogueSource, ClipboardError, History};
 
-/// Which value a report block would describe, and how much of it arrived.
+/// The value that went out last, whole or in part, with everything the palette
+/// is asked about it later: its report block, and its text for the Copy button.
 ///
-/// An index into the held pack rather than a copy of the block: the pack is
-/// loaded once and never re-read under the sequence (`W5`), so the block built
-/// from it on `Ctrl+Alt+B` is the value that went out - and the send itself pays
-/// nothing for a report that is usually never asked for.
+/// Held by itself rather than as a place in the pack in use, because the tester
+/// often writes the ticket after moving on to another pack - and "Last sent"
+/// has to answer for that value then too (`UX-GUI-106`, `D214`). The block is
+/// the one the palette shows beside the value (`D121`), built once, when the
+/// value goes out.
 #[derive(Debug, Clone)]
 pub(super) struct LastSent {
-    /// One-based, like the machine's positions.
-    pub(super) index: usize,
+    pub(super) key: ValueKey,
+    pub(super) name: String,
+    /// What the value is, for a Copy of it once its pack is not in use.
+    pub(super) definition: Definition,
+    /// The day it went out on, so that a copy is of the date that was typed
+    /// even after midnight (`D133`).
+    pub(super) on: Day,
+    /// Where it came from, for the sentence that names the command printing it.
+    pub(super) source: ValueSource,
+    /// `None` when the recipe cannot be built - unreachable for a value that
+    /// was just sent, and said rather than swallowed if it ever is.
+    pub(super) block: Option<ReportBlock>,
+}
+
+/// What the press found out about a value on its way out, for its block.
+pub(super) struct AsSent {
     pub(super) arrival: Arrival,
     /// The text services that could have changed it on its way in (`D139`), so
     /// that the block says what the palette said.
@@ -24,9 +42,44 @@ pub(super) struct LastSent {
     /// Where it was typed, read at the press (`D104`) - `None` when it went to
     /// the clipboard.
     pub(super) target: Option<Target>,
-    /// The day it went out on, so that the block quotes the date that was
-    /// typed even when it is asked for after midnight (`D133`).
+    /// The day it went out on.
     pub(super) on: Day,
+}
+
+impl LastSent {
+    pub(super) fn new(loaded: &Loaded, value: &PackValue, as_sent: AsSent) -> Self {
+        let block = ReportBlock::describe(&loaded.pack, value, as_sent.on, as_sent.arrival)
+            .map(|block| ReportBlock {
+                target: as_sent.target,
+                may_alter: as_sent.may_alter,
+                folder: match loaded.origin.source {
+                    CatalogueSource::BuiltIn => None,
+                    CatalogueSource::Team => Some(PackFolder::Team),
+                    CatalogueSource::Own => Some(PackFolder::Own),
+                },
+                made_for: loaded.made.as_ref().map(|made| made.limit),
+                ..block
+            })
+            .ok();
+        Self {
+            key: ValueKey {
+                pack: loaded.pack.id.clone(),
+                value: value.id.clone(),
+            },
+            name: value.name.clone(),
+            definition: value.definition.clone(),
+            on: as_sent.on,
+            source: loaded.source(),
+            block,
+        }
+    }
+
+    /// The block as the text a tester pastes into a ticket.
+    pub(super) fn text(&self, ports: &Ports<'_>) -> Option<String> {
+        self.block
+            .as_ref()
+            .map(|block| ports.report_text.report_text(block))
+    }
 }
 
 impl AdvanceSequence {
@@ -42,47 +95,29 @@ impl AdvanceSequence {
     /// reported as copied that the clipboard did not take. The block stays in
     /// the system's clipboard history on purpose (`D68`). Values do not (`D71`).
     pub(super) fn copy_report(&self, ports: &Ports<'_>) -> Outcome {
-        let message = match self.last_block() {
+        let message = match &self.last {
             None => Message::NothingToReport,
-            Some(Err(id)) => Message::ValueTooLarge { id },
-            Some(Ok(block)) => {
-                let text = ports.report_text.report_text(&block);
+            Some(LastSent {
+                name, block: None, ..
+            }) => Message::ValueTooLarge { name: name.clone() },
+            Some(LastSent {
+                name,
+                source,
+                block: Some(block),
+                ..
+            }) => {
+                let text = ports.report_text.report_text(block);
                 match ports.clipboard.put_text(&text, History::Keep) {
-                    Ok(()) => Message::ReportCopied {
-                        reference: block.reference,
-                    },
+                    Ok(()) => Message::ReportCopied { name: name.clone() },
                     Err(ClipboardError::Busy) => Message::ReportBusy,
-                    Err(ClipboardError::Failed { detail }) => Message::ReportFailed { detail },
+                    Err(ClipboardError::Failed { detail }) => Message::ReportFailed {
+                        detail,
+                        source: source.clone(),
+                    },
                 }
             }
         };
         self.settled(None, vec![message], false)
-    }
-
-    /// The block for the last value that went out, if one did.
-    ///
-    /// `Err` carries the value's identifier when the recipe cannot be built -
-    /// unreachable for a value that was just sent, and said rather than
-    /// swallowed if it ever is.
-    pub(super) fn last_block(&self) -> Option<Result<ReportBlock, String>> {
-        let last = self.last.as_ref()?;
-        let loaded = self.loaded.as_ref()?;
-        let value = loaded.pack.values.get(last.index.checked_sub(1)?)?;
-        Some(
-            ReportBlock::describe(&loaded.pack, value, last.on, last.arrival)
-                .map(|block| ReportBlock {
-                    target: last.target.clone(),
-                    may_alter: last.may_alter,
-                    folder: match loaded.origin.source {
-                        CatalogueSource::BuiltIn => None,
-                        CatalogueSource::Team => Some(PackFolder::Team),
-                        CatalogueSource::Own => Some(PackFolder::Own),
-                    },
-                    made_for: loaded.made.as_ref().map(|made| made.limit),
-                    ..block
-                })
-                .map_err(|_| value.id.clone()),
-        )
     }
 }
 
@@ -130,7 +165,7 @@ mod tests {
         assert_eq!(
             outcome.messages,
             vec![Message::ReportCopied {
-                reference: "sample/two".to_owned()
+                name: "Value two".to_owned()
             }]
         );
         assert_eq!(*kit.clipboard.puts.borrow(), vec!["report of sample/two"]);
@@ -178,6 +213,48 @@ mod tests {
         );
     }
 
+    /// `UX-GUI-106`, `D214`: a ticket is often written after moving on. The
+    /// block of the last value is the same one before and after another pack
+    /// opens, or the values of a limit, and a failed copy still names the
+    /// command of the pack the value came from.
+    #[test]
+    fn the_report_of_the_last_value_survives_another_pack_and_a_limit() {
+        let mut advance = chosen(Risk::Normal);
+        let kit = Kit::ready();
+        let _ = advance.on_action(HotkeyAction::NextValue, &kit.ports());
+        let shown = kit.text.blocks.borrow()[0].clone();
+
+        open_another(&mut advance);
+        assert_eq!(advance.pack_id(), Some("other"));
+        let copied = advance.on_action(HotkeyAction::CopyReport, &kit.ports());
+        assert_eq!(
+            copied.messages,
+            vec![Message::ReportCopied {
+                name: "Value one".to_owned()
+            }]
+        );
+        assert_eq!(kit.text.blocks.borrow().last(), Some(&shown));
+
+        advance.choose_limit(at_most_fifty_bytes(), &FakeBoundaryText);
+        let _ = advance.on_action(HotkeyAction::CopyReport, &kit.ports());
+        assert_eq!(kit.text.blocks.borrow().last(), Some(&shown));
+
+        let refused = FakeClipboard::failing(ClipboardError::Failed {
+            detail: "no display".to_owned(),
+        });
+        let failed = advance.on_action(
+            HotkeyAction::CopyReport,
+            &Kit::with_clipboard(refused).ports(),
+        );
+        assert_eq!(
+            failed.messages,
+            vec![Message::ReportFailed {
+                detail: "no display".to_owned(),
+                source: ValueSource::Pack("sample".to_owned()),
+            }]
+        );
+    }
+
     #[test]
     fn a_refused_send_leaves_the_report_on_the_value_before_it() {
         // Nothing new reached the field, so the block describes what is there -
@@ -195,7 +272,7 @@ mod tests {
         assert_eq!(
             outcome.messages,
             vec![Message::ReportCopied {
-                reference: "sample/one".to_owned()
+                name: "Value one".to_owned()
             }]
         );
     }
@@ -280,7 +357,8 @@ mod tests {
         assert_eq!(
             outcome.messages,
             vec![Message::ReportFailed {
-                detail: "no display".to_owned()
+                detail: "no display".to_owned(),
+                source: ValueSource::Pack("sample".to_owned()),
             }]
         );
     }
@@ -341,7 +419,7 @@ mod tests {
             Some(&nkb_core::report::typed_of(&typed("2026-10-25 02:30"))),
             "the block quotes what went out, not what would go out now"
         );
-        assert!(advance.start_over());
+        assert!(advance.choose_next("dst-ambiguous"));
         assert_eq!(shown(&advance), preview_of(&typed("2027-10-31 02:30")));
         let _ = advance.on_action(HotkeyAction::NextValue, &kit.ports());
         assert_eq!(

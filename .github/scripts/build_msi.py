@@ -298,6 +298,23 @@ def find_wix(which=shutil.which, run=subprocess.run, home=None):
     return found
 
 
+def field_text(msi, record, field, path):
+    """One field of a record of the installer at `path`, as text. The first
+    call asks for its length, which msi.dll gives without the ending zero."""
+    import ctypes
+    from ctypes import wintypes
+    more_data = 234
+    unreadable = "%s gave a field it cannot read" % os.path.basename(path)
+    size = wintypes.DWORD(0)
+    if msi.MsiRecordGetStringW(record, field, "", ctypes.byref(size)) not in (0, more_data):
+        raise Refused([unreadable])
+    size.value += 1
+    text = ctypes.create_unicode_buffer(size.value)
+    if msi.MsiRecordGetStringW(record, field, text, ctypes.byref(size)) != 0:
+        raise Refused([unreadable])
+    return text.value
+
+
 def database_rows(path, query, fields, table):
     """The rows one query returns from an installer database, each a tuple of
     its fields as text, read through msi.dll. A table the database does not
@@ -319,17 +336,7 @@ def database_rows(path, query, fields, table):
     msi.MsiRecordGetStringW.argtypes = [handle, wintypes.UINT, wintypes.LPWSTR, ctypes.POINTER(wintypes.DWORD)]
     msi.MsiViewClose.argtypes = [handle]
     msi.MsiCloseHandle.argtypes = [handle]
-    no_more_items, more_data, table_missing = 259, 234, 2
-
-    def field_text(record, field):
-        size = wintypes.DWORD(0)
-        if msi.MsiRecordGetStringW(record, field, "", ctypes.byref(size)) not in (0, more_data):
-            raise Refused(["%s gave a field it cannot read" % os.path.basename(path)])
-        size.value += 1
-        text = ctypes.create_unicode_buffer(size.value)
-        if msi.MsiRecordGetStringW(record, field, text, ctypes.byref(size)) != 0:
-            raise Refused(["%s gave a field it cannot read" % os.path.basename(path)])
-        return text.value
+    no_more_items, table_missing = 259, 2
 
     database, view, rows = handle(0), handle(0), []
     try:
@@ -350,7 +357,7 @@ def database_rows(path, query, fields, table):
             if answer != 0:
                 raise Refused(["%s stopped answering %r (%d)" % (os.path.basename(path), query, answer)])
             try:
-                rows.append(tuple(field_text(record, field) for field in range(1, fields + 1)))
+                rows.append(tuple(field_text(msi, record, field, path) for field in range(1, fields + 1)))
             finally:
                 msi.MsiCloseHandle(record)
     finally:

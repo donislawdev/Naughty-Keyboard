@@ -415,8 +415,8 @@ pub fn toggle(kept: &Kept, finding: &Finding, row: usize, today: Day) -> Finding
 /// What a choice in the window leaves, as the program's `choose_value` does.
 ///
 /// A pack other than the one in use opens from its first value and is
-/// remembered, and the value that went out last goes with the pack it came
-/// from. Then the value chosen, if one was, becomes the one the next press
+/// remembered, and the value that went out last stays: a ticket is often
+/// written after moving on (`UX-GUI-106`). Then the value chosen, if one was, becomes the one the next press
 /// types, and the first of the recent values (`D106`). A value the pack does
 /// not hold - a panel drawn before the extension was updated - moves nothing,
 /// is not noted and is said: the next press must not type something the
@@ -441,7 +441,14 @@ pub fn choose(
             pack: Some(pack.to_owned()),
             ..settings
         };
-        (settings, Session::default())
+        let last = session.last;
+        (
+            settings,
+            Session {
+                last,
+                ..Session::default()
+            },
+        )
     };
     let Some(value) = value else {
         return (settings, session);
@@ -649,6 +656,7 @@ mod tests {
         assert!(acted.close);
 
         let (pack, value) = acted.choice.expect("a choice");
+        let went = session.last.clone();
         let (settings, left) = choose(
             settings,
             &no_copy(),
@@ -666,7 +674,8 @@ mod tests {
             }],
             "the value chosen is the first recent one (D106)"
         );
-        assert!(left.last.is_none(), "the last value goes with its pack");
+        assert!(went.is_some());
+        assert_eq!(left.last, went, "the value sent last stays (UX-GUI-106)");
         let held =
             held(&settings, no_copy().catalogue(), left.place.as_ref(), TODAY).expect("a pack");
         assert!(matches!(

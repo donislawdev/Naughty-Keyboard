@@ -7,6 +7,7 @@ use std::sync::{Arc, Mutex};
 use nkb_app::{AdvanceSequence, UpcomingValue, ValueKey};
 use nkb_core::boundary::Limit;
 use nkb_core::hotkeys::{Bindings, HotkeyAction, HotkeyChord};
+use nkb_core::text::{SHOWN_NAME, shown_prose};
 
 /// The pack in use and the value its next press sends, by identifier,
 /// published by the worker for the value window, which marks both and opens on
@@ -22,6 +23,9 @@ pub type InUse = Arc<Mutex<InUseNow>>;
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct InUseNow {
     pub pack: Option<String>,
+    /// What `pack` is called, as a window shows it: for a sentence that names
+    /// it to the tester, who reads the name in every list (`UX-GUI-105`).
+    pub pack_name: Option<String>,
     /// `None` when the next press sends no value: the end of a pack, or no pack.
     pub next: Option<String>,
     /// The restart shortcut of the table in effect, which the window's restart
@@ -63,6 +67,12 @@ pub(super) fn publish(in_use: &InUse, sequence: &AdvanceSequence, bindings: &Bin
         held.pack = match held.made {
             Some(_) => None,
             None => sequence.pack_id().map(str::to_owned),
+        };
+        held.pack_name = match held.made {
+            Some(_) => None,
+            None => sequence
+                .pack_name()
+                .map(|name| shown_prose(name, SHOWN_NAME)),
         };
         held.next = next_id(sequence.upcoming().as_ref());
         held.restart = bindings.named(HotkeyAction::RestartPack);
@@ -108,6 +118,7 @@ mod tests {
             in_use_now(&slot),
             InUseNow {
                 pack: Some(String::from("whitespace")),
+                pack_name: Some(String::from("Whitespace")),
                 next: Some(String::from("trailing-space")),
                 restart: Some(chord("Alt+Shift+F9")),
                 recent: Vec::new(),

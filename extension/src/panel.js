@@ -407,7 +407,7 @@
     ]);
     const session = typeof answer?.session === "string" ? answer.session : last?.session ?? "";
     // No block means no value went out: the background's answer said so.
-    copy(does, "report", "", () => nkb.report_to_copy(session, system));
+    copy(does, "report", () => nkb.report_to_copy(session, system));
   }
 
   /** Hands what the panel asks for to the background, which writes it. */
@@ -420,9 +420,9 @@
    * `does` names says so for a moment. What stops a copy is said by the
    * background, never swallowed: the browser's refusal, or a module that
    * failed - `kind` being what it was, a value or the report block - and
-   * a value `reference` names that is not in the packs any more.
+   * a value that is not in the packs any more.
    */
-  function copy(does, kind, reference, made) {
+  function copy(does, kind, made) {
     let copiedText;
     try {
       copiedText = made();
@@ -431,8 +431,8 @@
       return;
     }
     if (copiedText === undefined) {
-      if (reference) {
-        ask({ gone: reference });
+      if (kind === "copy") {
+        ask({ gone: true });
       }
       return;
     }
@@ -513,10 +513,10 @@
         redraw();
         break;
       case "copy-next":
-        copy(does, "copy", value, () => nkb.value_text(last.packs, last.session, value, today()));
+        copy(does, "copy", () => nkb.value_text(last.packs, last.session, value, today()));
         break;
       case "copy-last":
-        copy(does, "copy", value, () => nkb.last_value_text(last.packs, last.session));
+        copy(does, "copy", () => nkb.last_value_text(last.packs, last.session));
         break;
       case "copy-report":
         copyReport(does).catch(unsaid);

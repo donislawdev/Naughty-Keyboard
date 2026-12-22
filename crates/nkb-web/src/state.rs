@@ -136,7 +136,7 @@ pub struct LastSent {
     /// The day it went out on, counted from 1970-01-01, so that a copy of it
     /// is the date that was typed.
     pub day: i64,
-    /// `pack/value`, the reference the report block and its sentence name.
+    /// `pack/value`, the reference the report block names.
     pub reference: String,
     /// The limit it was made for, when it was made for one: what makes its
     /// text again.

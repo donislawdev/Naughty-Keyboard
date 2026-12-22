@@ -277,8 +277,8 @@ impl Acted {
 
 /// The main action of the window `text` keeps: the session that walks the
 /// values of its limit from the value chosen to start from, as the program's
-/// palette does (`D178`). What went out last goes with what it came from, as
-/// at a choice of another pack. A window whose numbers make no limit changes
+/// palette does (`D178`). What went out last stays, as at a choice of another
+/// pack. A window whose numbers make no limit changes
 /// nothing.
 pub fn choose(session: Session, text: &str, today: Day) -> Session {
     let Some(Use { limit, start }) = Window::read(text).form.chosen() else {
@@ -306,6 +306,7 @@ pub fn choose(session: Session, text: &str, today: Day) -> Session {
             position: held.advance.position(),
             made: Some(limit),
         }),
+        last: session.last,
         ..Session::default()
     }
 }

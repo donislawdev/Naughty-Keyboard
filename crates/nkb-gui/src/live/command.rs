@@ -107,7 +107,7 @@ pub enum Command {
     UseLimit { limit: Limit, start: Option<String> },
 }
 
-/// What the worker tells the shortcuts window.
+/// What the worker tells a window other than the palette.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Told {
     /// The palette's shortcuts are given back, and this is the table the
@@ -125,9 +125,14 @@ pub enum Told {
     },
     /// What came of one [`Command::TeamFolder`] - for the pack folders window.
     TeamFolder(TeamFolderNews),
+    /// A value has just been typed - for the welcome window, which names it
+    /// when it was its own box that took it (`UX-GUI-104`). In the words the
+    /// palette shows them in: the name, and what the value breaks, empty where
+    /// the pack does not say.
+    Typed { name: String, breaks: String },
 }
 
-/// How the shortcuts window hears what the worker has to tell it.
+/// How a window other than the palette hears what the worker has to tell it.
 pub type Tell = Box<dyn Fn(Told) + Send>;
 
 /// The shortcuts in effect, and how each fared the last time the palette

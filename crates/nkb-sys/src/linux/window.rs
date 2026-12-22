@@ -342,6 +342,26 @@ pub(crate) fn take_foreground(window: WindowRef) -> Result<(), FocusError> {
     }
 }
 
+/// Maps the window again, which is how a client brings a minimized window back (ICCCM
+/// 4.1.4), and waits for the manager to show it so. No request to be the active window,
+/// which is the way of the toolkit.
+pub(crate) fn show_quietly(window: WindowRef) -> Result<(), FocusError> {
+    let Windows { server, .. } = windows()?;
+    let id = id_of(window)?;
+    match map_again(&server, id) {
+        Ok(true) => Ok(()),
+        Ok(false) | Err(Lost) => Err(FocusError::StillMinimized),
+    }
+}
+
+/// Asks for the window to be mapped, and answers whether the manager no longer says it is
+/// minimized.
+fn map_again(server: &Server, id: u32) -> Result<bool, Lost> {
+    let minimized = atom(&server.conn, b"_NET_WM_STATE_HIDDEN")?;
+    server.conn.map_window(id)?.check()?;
+    wait_stack(server, id, |_, state| !state.contains(&minimized))
+}
+
 /// Whether `window`, ours, holds the keyboard on X11: the server's input focus is in
 /// its frame - the same read that tells [`hand_back_foreground`] whether there is
 /// anything to give back. `None` on XWayland, for the reason `crate::window` gives, and

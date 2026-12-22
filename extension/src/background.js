@@ -633,10 +633,9 @@ function refusedInPanel({ failed, detail, link }) {
   return sessionChanged(said[failed]);
 }
 
-/** A Copy button found its value gone from the packs: `gone` is the reference
- *  it carries, which the module drew on it. */
-function valueGone({ gone }) {
-  return sessionChanged((nkb, session) => nkb.copy_gone(session, gone));
+/** A Copy button found its value gone from the packs. */
+function valueGone() {
+  return sessionChanged((nkb, session) => nkb.copy_gone(session));
 }
 
 // What the side panel asks for, one line for each: how its message is known,
@@ -654,7 +653,7 @@ const REQUESTS = [
   { is: (asked) => Number.isFinite(asked.found), run: findTaken },
   { is: (asked) => typeof asked.way === "string", run: wayChosen },
   { is: (asked) => ["copy", "report", "page"].includes(asked.failed), run: refusedInPanel },
-  { is: (asked) => typeof asked.gone === "string", run: valueGone },
+  { is: (asked) => asked.gone === true, run: valueGone },
 ];
 
 ext.commands.onCommand.addListener(onCommand);

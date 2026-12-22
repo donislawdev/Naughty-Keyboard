@@ -58,7 +58,7 @@ impl Platform for Headless {
 /// the first call on each. Until 2026-10-10 a global `Once` put it on one
 /// thread only: the others fell to the system's backend, and the second of
 /// them failed to build a palette - measured when two more tests came in.
-pub(super) fn a_palette() -> Palette {
+pub(crate) fn a_palette() -> Palette {
     thread_local! {
         static INSTALLED: Cell<bool> = const { Cell::new(false) };
     }
@@ -112,6 +112,7 @@ pub(super) fn a_sent() -> Sent {
             preview: ValuePreview::Text(nkb_core::preview::preview("ab\u{200B}\u{200B}\u{200B}cd")),
             shape: nkb_core::preview::shape("ab\u{200B}\u{200B}\u{200B}cd"),
         },
+        breaks: Some("Length checks count what nobody sees.".into()),
         utf16_units: 7,
         offensive: true,
         cleared: true,

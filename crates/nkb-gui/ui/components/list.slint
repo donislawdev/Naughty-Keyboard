@@ -9,11 +9,9 @@
 // markup (GUI rule 8).
 
 import { Tokens } from "../tokens.slint";
-import { TextTitle, TextName, TextBody, TextSmallMuted } from "typography.slint";
+import { TextName, TextBody, TextSmallMuted } from "typography.slint";
 import { Pill, ScrollThumb } from "chrome.slint";
 import { Chevron } from "chevron.slint";
-import { Heart } from "heart.slint";
-
 
 // One row, as finished strings and facts.
 //
@@ -105,8 +103,16 @@ export struct PickRow {
 // took that width from the detail line too - which is where the description
 // of a pack now has to be read whole. On the title's line they take width
 // from the title alone, which elides.
+//
+// # What a program that reads the window aloud is told (`UX-GUI-109`)
+//
+// Until 2026-12-22 a row was two loose texts, and only a pointer could choose
+// it. Now it is an item of a list: named by its title, described by what stands
+// beside it, selected or not, folded or not - and chosen by the same callback a
+// click makes. A heading is an item nobody can select.
 component PickRowView inherits Rectangle {
     in property <PickRow> item;
+    in property <int> index;
     in property <bool> selected;
     in property <string> current-label;
     callback clicked();
@@ -114,6 +120,26 @@ component PickRowView inherits Rectangle {
     callback toggled();
     // Asks the list to scroll so that this row is visible.
     callback reveal(length, length);
+
+    accessible-role: list-item;
+    accessible-label: root.item.title;
+    accessible-description: root.item.has-key ? root.item.key : root.item.detail;
+    accessible-enabled: root.item.enabled || root.item.heading;
+    accessible-item-index: root.index;
+    accessible-item-selectable: root.item.enabled;
+    accessible-item-selected: root.selected;
+    accessible-expandable: root.item.foldable;
+    accessible-expanded: root.item.open;
+    accessible-action-default => {
+        if root.item.enabled {
+            root.clicked();
+        }
+    }
+    accessible-action-expand => {
+        if root.item.foldable {
+            root.toggled();
+        }
+    }
 
     // The row is one line: a heading, an action with its key, or a value with
     // what it types at the end of the line. Only a pack is two - its name
@@ -323,6 +349,9 @@ export component PickList inherits Rectangle {
     // A click on the fold mark of a row.
     callback toggled(int);
 
+    accessible-role: list;
+    accessible-item-count: root.rows.length;
+
     // As tall as its rows, or as its empty sentence, when nothing asks for
     // more - so the catalogue shows the whole list. A window that gives it
     // `vertical-stretch` makes it fill the room and scroll inside it.
@@ -339,6 +368,7 @@ export component PickList inherits Rectangle {
 
             for row[index] in root.rows: PickRowView {
                 item: row;
+                index: index;
                 selected: index == root.selected;
                 current-label: root.current-label;
                 clicked => {
@@ -377,122 +407,6 @@ export component PickList inherits Rectangle {
         TextBody {
             text: root.empty-text;
             wrap: word-wrap;
-        }
-    }
-}
-
-// The name of the thing in use, as the way to choose another - the pack's name
-// in the palette, which opens the pack window.
-//
-// `title`: the name is the window's title as well - the palette's header
-// (`WindowHeader { opens: true }`) - and is written in the title role, in the
-// primary colour at rest, like every other window's title. A link elsewhere
-// stays in the body role and the secondary colour.
-//
-//     pointer here     the name - and its mark, when it has one - in the accent,
-//                      like a link
-//     pressed          the same - the pack window opens at once, so there is no
-//                      moment to show a second step in
-//     keyboard here    NEVER, on purpose: the palette refuses the keyboard focus
-//                      (`D62`), so the keyboard's way in is the shortcut the hint
-//                      bar names - and a focus ring that can never show is a
-//                      state the gallery would have to fake
-//     cannot be used   not a state it has: the pack window is how a pack is
-//                      chosen even when none opened
-//
-// A click reaches the palette without activating it (measured, `D62`), so the
-// field under test keeps the keyboard until the pack window takes it itself.
-// The name is elided, like the text it replaces: the counter beside it keeps
-// its place.
-//
-// ⚠️ The first design raised the GROUND under the pointer, as a list row does.
-// With no padding - which alignment demands, see below - the ground hugged the
-// letters and read as a text selection, barely visible in the render. The
-// colour of the letters is what changes now: visible, and the accent holds its
-// contrast even in the dimmed state (`D53`).
-//
-// # The mark after the name (`UX-GUI-015`)
-//
-// With the pointer elsewhere, the name looked like every other line of the
-// palette, so the way to choose another pack by mouse was there and unseen. A
-// name that opens a list to choose from now carries a small downward triangle
-// after its words, at rest as well - the mark a drop-down list wears, in the
-// words' own colour, so it changes with them under the pointer. A shape drawn
-// here rather than a character: a character would be a quoted string, which a
-// view may not hold (`D58`), and its look would depend on the typeface.
-//
-// Only where a click opens a list. The link to the shortcuts window opens a
-// window of settings, not a choice, and carries no mark.
-export component PickerOpener inherits Rectangle {
-    in property <string> text;
-    // What a click does, as UI Automation reads it - the same words the hint
-    // bar gives the shortcut, so a tester and a harness find it by one name.
-    in property <string> action;
-    // The click opens a list to choose from - see the header.
-    in property <bool> chevron;
-    // The window's title - see the header.
-    in property <bool> title;
-    // A heart before the words - the link to the support page (the owner's
-    // point 5, 2026-10-14), in the words' own colour.
-    in property <bool> heart;
-    callback clicked();
-
-    // The words and the mark wear one colour, so the pair reads as one thing.
-    property <color> ink: area.has-hover || area.pressed ? Tokens.accent
-        : root.title ? Tokens.text-primary
-        : Tokens.text-secondary;
-
-    min-width: content.min-width;
-    preferred-width: content.preferred-width;
-    height: content.preferred-height;
-    // Stated, because a fixed height does not say it (`slint.md` 2.29).
-    vertical-stretch: 0;
-    horizontal-stretch: 0;
-
-    accessible-role: button;
-    accessible-label: root.text;
-    accessible-description: root.action;
-    accessible-action-default => {
-        root.clicked();
-    }
-
-    area := TouchArea {
-        mouse-cursor: pointer;
-        clicked => {
-            root.clicked();
-        }
-    }
-
-    // No padding of its own, on purpose: the name stays in the column every
-    // other band of the palette starts in (GUI rule 19). The first render with
-    // `space-1` each side put it four pixels right of the value name below.
-    content := HorizontalLayout {
-        spacing: Tokens.space-1;
-        if root.heart: VerticalLayout {
-            alignment: center;
-            horizontal-stretch: 0;
-            Heart {
-                ink: root.ink;
-            }
-        }
-        if !root.title: TextBody {
-            text: root.text;
-            overflow: elide;
-            color: root.ink;
-        }
-        if root.title: TextTitle {
-            text: root.text;
-            overflow: elide;
-            color: root.ink;
-        }
-        // Centred on the line, and never squeezed: a long name gives way
-        // before the mark does, as it gives way before the counter.
-        if root.chevron: VerticalLayout {
-            alignment: center;
-            horizontal-stretch: 0;
-            Chevron {
-                ink: root.ink;
-            }
         }
     }
 }

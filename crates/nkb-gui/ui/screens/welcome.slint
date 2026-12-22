@@ -14,7 +14,8 @@
 //     header    the window's heading
 //     content   three steps, each a section with its own heading:
 //               1  the box - "Click the box below and press {shortcut}." -
-//                  and what arrived in it, counted as the palette counts
+//                  and what arrived in it: the value's name, what it breaks,
+//                  and its size, counted as the palette counts
 //               2  what the tool does to other windows and what it reads, and
 //                  that it is for systems the tester may test (`product-spec.md`
 //                  10.2 point 3). On Windows there is no permission to grant,
@@ -49,6 +50,7 @@ import {
     WindowHeader,
     WindowFooter,
     QueryField,
+    ArrivedNote,
     SmallButton,
 } from "../components.slint";
 
@@ -62,11 +64,19 @@ export component WelcomeWindow inherits Window {
     in property <string> box-name;
     in property <string> box-before;
     in property <string> box-after;
+    // The value in the box, once one has been typed there: its name and what
+    // it breaks, in the palette's words.
+    in property <bool> box-named;
+    in property <string> box-value;
+    in property <string> box-breaks;
     // What arrived, counted - or that nothing has.
     in property <string> box-facts;
+    // Whether the next value typed lands in the box.
+    out property <bool> box-has-focus: box.has-focus;
     // Step 2.
     in property <string> does-heading;
     in property <string> does;
+    in property <string> clears;
     in property <string> allowed;
     // Step 3.
     in property <string> ready-heading;
@@ -118,9 +128,11 @@ export component WelcomeWindow inherits Window {
                 query-after: root.box-after;
                 accessible-name: root.box-name;
             }
-            TextSmallMuted {
-                text: root.box-facts;
-                wrap: word-wrap;
+            ArrivedNote {
+                named: root.box-named;
+                name: root.box-value;
+                breaks: root.box-breaks;
+                facts: root.box-facts;
             }
         }
 
@@ -130,6 +142,10 @@ export component WelcomeWindow inherits Window {
             }
             TextBody {
                 text: root.does;
+                wrap: word-wrap;
+            }
+            TextBody {
+                text: root.clears;
                 wrap: word-wrap;
             }
             TextBody {

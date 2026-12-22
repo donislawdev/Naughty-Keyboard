@@ -1,0 +1,62 @@
+// What arrived in the welcome window's box: the value's name, what it breaks,
+// and its size (`UX-GUI-104`).
+//
+// # As tall from the first frame as it will ever be
+//
+// The box is empty until the first press, and the sections below it hold what
+// the tester reads next. So the note keeps the room of a named value with
+// `Tokens.breaks-lines` lines of what it breaks whether it shows one or not
+// (GUI rule 3). What it shows hugs the box, and the room left is under it.
+//
+// The heights are measured from the typeface, not written down (GUI rule 14):
+// two lines that are never drawn and stand outside the layout say how tall one
+// line of each role is.
+
+import { Tokens } from "../tokens.slint";
+import { TextName, TextSmallMuted } from "typography.slint";
+
+export component ArrivedNote inherits Rectangle {
+    // Whether what the box holds is a value of a pack, so that it has a name.
+    in property <bool> named;
+    in property <string> name;
+    in property <string> breaks;
+    // What the box holds, counted - or that nothing has arrived. Never empty,
+    // which is why the lines that measure borrow its words.
+    in property <string> facts;
+
+    height: name-line.preferred-height + (Tokens.breaks-lines + 1) * small-line.preferred-height + 2 * column.spacing;
+
+    name-line := TextName {
+        text: root.facts;
+        visible: false;
+        accessible-role: none;
+    }
+    small-line := TextSmallMuted {
+        text: root.facts;
+        visible: false;
+        accessible-role: none;
+    }
+
+    column := VerticalLayout {
+        alignment: start;
+        spacing: Tokens.space-1;
+
+        if root.named: TextName {
+            text: root.name;
+            overflow: elide;
+        }
+        // From the top, for the next band's reason: a sentence taller than its
+        // lines, centred, loses its first line instead of its last.
+        if root.named: TextSmallMuted {
+            text: root.breaks;
+            wrap: word-wrap;
+            overflow: elide;
+            vertical-alignment: top;
+            max-height: Tokens.breaks-lines * small-line.preferred-height;
+        }
+        TextSmallMuted {
+            text: root.facts;
+            overflow: elide;
+        }
+    }
+}

@@ -12,7 +12,6 @@ use nkb_core::hotkeys::HotkeyAction;
 use slint::ComponentHandle;
 
 use super::command::Command;
-use super::made::in_play;
 use super::view::{ValueBand, View};
 use super::worker::{Carried, Worker};
 use crate::{CopiedButton, Palette, ValueKey as ShownKey};
@@ -101,8 +100,7 @@ impl Worker<'_> {
             .sequence
             .copy_value(&key.pack, &key.value, copy_from(button), self.ports);
         let copied = copied_by(std::slice::from_ref(&said), button);
-        let playing = in_play(&self.sequence, &key.pack);
-        let line = i18n::message(&said, playing, &self.memory.bindings.get());
+        let line = i18n::message(&said, &self.memory.bindings.get());
         Carried::drawn(View {
             copied,
             ..self.view(vec![line], ValueBand::Keep, None)
@@ -171,6 +169,7 @@ mod tests {
     use super::super::view::{apply, view_of};
     use super::*;
     use crate::live::test_kit::{Registrar, a_palette, a_store, an_outcome, quiet, with_worker};
+    use nkb_app::advance_sequence::ValueSource;
 
     fn key(pack: &str, value: &str) -> ValueKey {
         ValueKey {
@@ -216,14 +215,10 @@ mod tests {
     /// and on the button clicked.
     #[test]
     fn copied_is_said_on_the_button_clicked_and_only_when_the_clipboard_took_it() {
-        let reference = String::from("whitespace/nbsp");
+        let name = String::from("No-break space");
         let took = [
-            Message::ValueCopied {
-                reference: reference.clone(),
-            },
-            Message::ReportCopied {
-                reference: reference.clone(),
-            },
+            Message::ValueCopied { name: name.clone() },
+            Message::ReportCopied { name },
         ];
         for message in took {
             for button in [CopyButton::Next, CopyButton::Last, CopyButton::Report] {
@@ -234,10 +229,11 @@ mod tests {
             }
         }
         let refused = [
-            Message::CopyGone { reference },
+            Message::CopyGone,
             Message::CopyBusy,
             Message::CopyFailed {
                 detail: String::from("no"),
+                source: ValueSource::Pack(String::from("whitespace")),
             },
             Message::NothingToReport,
             Message::ReportBusy,
@@ -268,7 +264,7 @@ mod tests {
             assert_eq!(
                 view.messages,
                 vec![String::from(
-                    "unicode-text/nbsp is not in the pack in use any more, so nothing was copied. \
+                    "That value is not in the pack in use any more, so nothing was copied. \
                      Click Copy beside the value on screen now."
                 )]
             );
@@ -305,11 +301,11 @@ mod tests {
         let palette = a_palette();
         let bindings = nkb_adapters::default_bindings();
         let outcome = an_outcome(None, Vec::new());
-        let mut view = view_of(&outcome, "whitespace", "whitespace", &quiet(), &bindings);
+        let mut view = view_of(&outcome, "whitespace", &quiet(), &bindings);
         view.copied = Some(CopyButton::Last);
         apply(&palette, view);
         assert_eq!(palette.get_copied(), CopiedButton::Last);
-        let next = view_of(&outcome, "whitespace", "whitespace", &quiet(), &bindings);
+        let next = view_of(&outcome, "whitespace", &quiet(), &bindings);
         apply(&palette, next);
         assert_eq!(palette.get_copied(), CopiedButton::None);
     }

@@ -43,9 +43,11 @@ impl AdvanceSequence {
     /// `D109`). Without it the first real field would get value 3, and values
     /// 1 and 2 would have gone only into the box.
     ///
-    /// What went out last stays: it did go out, into the box, and the report
-    /// block of it is still true. `false` with no pack, an empty one, or while
-    /// a value is in flight - then nothing moved.
+    /// And forgets the value sent last, which went into that box too: "Last
+    /// sent" and the report block are about the field under test, and nothing
+    /// has gone there yet (`UX-GUI-106`, `D214`). `false` with no pack, an
+    /// empty one, or while a value is in flight - then nothing moved, and
+    /// nothing is forgotten.
     pub fn start_over(&mut self) -> bool {
         let Some(first) = self
             .loaded
@@ -55,7 +57,11 @@ impl AdvanceSequence {
         else {
             return false;
         };
-        self.choose_next(&first)
+        let moved = self.choose_next(&first);
+        if moved {
+            self.last = None;
+        }
+        moved
     }
 
     /// What the next press of "next value" will do, with what the palette
@@ -170,10 +176,11 @@ mod tests {
         ));
     }
 
-    /// `D109`: after the welcome window's box, testing starts at value 1 - and
-    /// the value that went into the box is still the last one sent.
+    /// `D109` and `D214`: after the welcome window's box, testing starts at
+    /// value 1 - and with nothing sent yet, because what went into the box did
+    /// not go to the field under test.
     #[test]
-    fn starting_over_makes_value_one_next_and_keeps_the_last_value_sent() {
+    fn starting_over_makes_value_one_next_and_forgets_the_value_tried() {
         let mut advance = chosen(Risk::Normal);
         let kit = Kit::ready();
         let _ = advance.on_action(HotkeyAction::NextValue, &kit.ports());
@@ -188,14 +195,7 @@ mod tests {
             Some(UpcomingValue::Value { index: 1, .. })
         ));
         let block = advance.on_action(HotkeyAction::CopyReport, &kit.ports());
-        assert!(
-            block.messages.iter().any(|message| matches!(
-                message,
-                Message::ReportCopied { reference } if reference == "sample/two"
-            )),
-            "the value that went into the box is still the last one sent: {:?}",
-            block.messages
-        );
+        assert_eq!(block.messages, vec![Message::NothingToReport]);
         assert!(
             !AdvanceSequence::new(Box::new(StoppedClock::default())).start_over(),
             "no pack, nothing to start over"
