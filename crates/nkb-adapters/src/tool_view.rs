@@ -3,6 +3,10 @@
 //! comparison with the rows of its changes - finished words and cells, which
 //! the window only hands to the view.
 //!
+//! The palette's window and the panel of the browser extension show the same
+//! texts the same way, so both take them from here (`D216`), as they take the
+//! list of "Find a value" from `picker.rs`.
+//!
 //! # Only the rows in view
 //!
 //! A box holds up to 65 536 items, each a row of the inspector with a name
@@ -12,11 +16,15 @@
 //! The changes of a comparison are a thousand items at most, so their rows
 //! are made whole.
 
-use nkb_adapters::character_cells::{self, on_mark_base};
-use nkb_adapters::i18n::{self, ToolsLabel};
 use nkb_core::compare::{Comparison, Verdict, compare};
 use nkb_core::inspect::{Described, Item, Row, Summary, rows_in, summary};
 use nkb_core::preview::{MARKER, is_invisible};
+
+use crate::character_cells::{self, on_mark_base};
+use crate::i18n::{self, ToolsLabel};
+
+/// What a cell holds when there is nothing to put in it.
+pub const NO_CELL: &str = "-";
 
 /// One fact beside the boxes: a label and what it says.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -30,6 +38,9 @@ pub struct FactLine {
 pub struct ListRow {
     /// The grapheme the row starts, which text it comes from, or nothing.
     pub lead: String,
+    /// The grapheme the character is in, counting from 1 in its own text: on
+    /// the characters that continue one too, where `lead` holds nothing.
+    pub grapheme: Option<usize>,
     pub shown: String,
     /// `shown` is the marker of a character that cannot be seen.
     pub invisible: bool,
@@ -104,7 +115,7 @@ pub fn inspect_facts(items: &[Item]) -> Vec<FactLine> {
 /// One item of a text as a row, with `lead` in the first column.
 fn list_row(row: &Row, lead: String) -> ListRow {
     let cells = character_cells::cells(&row.what);
-    let dash = || "-".to_owned();
+    let dash = || NO_CELL.to_owned();
     let (shown, invisible) = match &row.what {
         Described::Character {
             character,
@@ -116,6 +127,7 @@ fn list_row(row: &Row, lead: String) -> ListRow {
     };
     ListRow {
         lead,
+        grapheme: row.grapheme,
         shown,
         invisible,
         code_point: cells.code_point.unwrap_or_else(dash),
@@ -152,7 +164,7 @@ pub fn inspect_rows(items: &[Item], first: usize, many: usize) -> Vec<ListRow> {
         .skip(first - from)
         .map(|row| {
             let lead = match row.grapheme {
-                None => "-".to_owned(),
+                None => NO_CELL.to_owned(),
                 Some(cluster) if before == Some(cluster) => String::new(),
                 Some(cluster) => cluster.to_string(),
             };
@@ -287,6 +299,12 @@ mod tests {
         let rows = inspect_rows(&text, 0, 10);
         let leads: Vec<&str> = rows.iter().map(|row| row.lead.as_str()).collect();
         assert_eq!(leads, ["1", "2", "", "3", "4"]);
+        let graphemes: Vec<_> = rows.iter().map(|row| row.grapheme).collect();
+        assert_eq!(
+            graphemes,
+            [Some(1), Some(2), Some(2), Some(3), Some(4)],
+            "a mark names the grapheme it is in"
+        );
         assert_eq!(rows[2].shown, "\u{25CC}\u{301}", "a mark on its circle");
         assert!(rows[3].invisible && rows[4].invisible);
         assert_eq!(rows[3].shown, "\u{2423}");

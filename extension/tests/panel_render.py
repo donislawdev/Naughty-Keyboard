@@ -17,7 +17,9 @@ anyone looking:
 - the typeface values are shown in is the one the extension carries;
 - in a window shorter than the panel, the pack and the next value stay at its
   top and what the tool says at its bottom, as the palette never scrolls them
-  away.
+  away;
+- the Tools window's list is as tall as all its rows while it draws only the ones
+  near the view, and scrolled to its end by a key it draws the last one.
 
 Each measurement is also pointed at what is made to fail it - a frame wider
 than its width with a cut line and no tooltip, the bands taken off their edges -
@@ -111,6 +113,24 @@ document.head.append(style);
 """
 STUCK_STATE = "report-copied"
 
+# The list of the Tools window: how tall it is, how many rows it drew, and which row
+# stands last in view once `End` was pressed in the box.
+CHARACTERS = """
+const list = document.querySelector(".characters");
+const row = list.querySelector(".character").offsetHeight;
+const count = Number(list.querySelector(".character").getAttribute("aria-setsize"));
+const read = { tall: list.scrollHeight, rows: count * row, count,
+  drawn: list.querySelectorAll(".character").length };
+document.querySelector(".query.keyboard").dispatchEvent(new KeyboardEvent("keydown", { key: arguments[0] }));
+list.dispatchEvent(new Event("scroll"));
+const edge = list.getBoundingClientRect().bottom;
+const seen = [...list.querySelectorAll(".character")].filter(
+  (made) => made.getBoundingClientRect().top < edge - 1);
+read.last = Number(seen.at(-1)?.getAttribute("aria-posinset") ?? 0);
+return JSON.stringify(read);
+"""
+CHARACTERS_STATE = "tools-long"
+
 FONT_LOADED = """
 const done = arguments[arguments.length - 1];
 document.fonts.ready.then(() => done(JSON.stringify([...document.fonts]
@@ -175,6 +195,28 @@ def stays_in_view(driver, page):
         raise Red("the bands taken off their edges still measured as at them")
 
 
+def characters_wrong(driver, page, key):
+    """What is wrong with the list of a long text after `key`, or None."""
+    driver.get(page + "?state=" + CHARACTERS_STATE)
+    read = json.loads(driver.execute_script(CHARACTERS, key))
+    if read["drawn"] >= read["count"]:
+        return "every row was drawn, so nothing was measured: %r" % read
+    wrong = []
+    if read["tall"] != read["rows"]:
+        wrong.append("the list is %(tall)s px tall and its rows %(rows)s" % read)
+    if read["last"] != read["count"]:
+        wrong.append("the last row in view is %(last)s of %(count)s" % read)
+    return "; ".join(wrong) or None
+
+
+def scrolls_to_the_last_character(driver, page):
+    wrong = characters_wrong(driver, page, "End")
+    if wrong:
+        raise Red(wrong)
+    if characters_wrong(driver, page, "F5") is None:
+        raise Red("a list nobody scrolled still measured as at its end")
+
+
 def render(browser, driver, page, out, log):
     from selenium.webdriver.common.by import By
 
@@ -201,6 +243,7 @@ def render(browser, driver, page, out, log):
     if problems:
         raise Red("\n  ".join(problems))
     stays_in_view(driver, page)
+    scrolls_to_the_last_character(driver, page)
 
 
 def main(argv=None):

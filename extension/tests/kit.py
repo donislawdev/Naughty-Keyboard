@@ -49,6 +49,17 @@ def until(read, seconds=5.0):
 
 # ---- the screen -----------------------------------------------------------------------
 
+def display_holder(number):
+    """The process number in the lock of display `number`: empty with no lock, and "?" for a
+    lock that cannot be read."""
+    try:
+        return Path("/tmp/.X%d-lock" % number).read_text(encoding="ascii").strip()
+    except FileNotFoundError:
+        return ""
+    except (OSError, UnicodeDecodeError):
+        return "?"
+
+
 def display_taken(number):
     """Whether a running X server holds display `number`.
 
@@ -56,12 +67,9 @@ def display_taken(number):
     when it ends. One that was killed leaves it behind, and Xvfb itself takes
     such a lock for free when the process in it is gone, so this does too.
     """
-    try:
-        holder = Path("/tmp/.X%d-lock" % number).read_text(encoding="ascii").strip()
-    except FileNotFoundError:
+    holder = display_holder(number)
+    if not holder:
         return False
-    except (OSError, UnicodeDecodeError):
-        return True
     return not holder.isdigit() or os.path.exists("/proc/%s" % holder)
 
 
@@ -77,30 +85,40 @@ def stop(processes):
             process.kill()
 
 
+def own_xvfb(number):
+    """Xvfb on display `number`, or nothing when another server took that display first: two
+    tests started together pick the same free number, and the one whose server ends then would
+    take the screen from under the other. The lock says whose the display is."""
+    xvfb = subprocess.Popen(["Xvfb", ":%d" % number, "-screen", "0", "1600x1000x24", "-nolisten", "tcp"],
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for _ in range(50):
+        if xvfb.poll() is not None:
+            return None
+        if display_holder(number) == str(xvfb.pid) \
+                and subprocess.run(["xdotool", "getdisplaygeometry"], capture_output=True).returncode == 0:
+            return xvfb
+        time.sleep(0.1)
+    stop([xvfb])
+    return None
+
+
 def start_screen():
     """Xvfb on the first free display from :91, and openbox on it.
 
     From here on this process points at that display alone: on a desktop where
     another one is set (WSLg, for one), no browser of this test opens on it.
     """
-    for number in range(91, 99):
-        if not display_taken(number):
-            break
-    else:
-        raise NotMeasured("no free display between :91 and :98")
-    display = ":%d" % number
-    xvfb = subprocess.Popen(["Xvfb", display, "-screen", "0", "1600x1000x24", "-nolisten", "tcp"],
-                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     os.environ.pop("WAYLAND_DISPLAY", None)
-    os.environ.update(DISPLAY=display, XDG_SESSION_TYPE="x11", MOZ_ENABLE_WAYLAND="0",
-                      GDK_BACKEND="x11")
-    for _ in range(50):
-        if subprocess.run(["xdotool", "getdisplaygeometry"], capture_output=True).returncode == 0:
+    os.environ.update(XDG_SESSION_TYPE="x11", MOZ_ENABLE_WAYLAND="0", GDK_BACKEND="x11")
+    for number in range(91, 99):
+        if display_taken(number):
+            continue
+        os.environ["DISPLAY"] = ":%d" % number
+        xvfb = own_xvfb(number)
+        if xvfb:
             break
-        time.sleep(0.1)
     else:
-        xvfb.kill()
-        raise NotMeasured("Xvfb did not start on " + display)
+        raise NotMeasured("Xvfb started on no display between :91 and :98")
     manager = subprocess.Popen(["openbox", "--sm-disable"], stdout=subprocess.DEVNULL,
                                stderr=subprocess.DEVNULL)
     time.sleep(0.5)

@@ -549,4 +549,4 @@ other = "Shows the pack in Chrome's side panel. Firefox gives an extension its s
 other = "Opens a page of the extension with no window, which writes to the clipboard when you ask for the report block or click Copy."
 
 [permission_clipboardwrite]
-other = "Lets that page write to the clipboard. The extension never reads the clipboard."
+other = "Lets that page write to the clipboard. It gives no way to read it: a text you paste into the Tools window comes from the browser, with the paste."

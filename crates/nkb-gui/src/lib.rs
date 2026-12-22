@@ -101,8 +101,7 @@ pub mod length_limit;
 // what the window shows of its boxes - both without a window, like the length
 // limit's form - then the window itself, on the main thread, with the one
 // place that reads the clipboard, a paste (`tools/paste.rs`).
-pub mod tool_text;
-pub mod tool_view;
+pub mod tool_keys;
 pub mod tools;
 // How the three windows above that open on request stand on the screen and
 // go away - never minimized, Close as the only button (`OBS-183`, `D137`).

@@ -14,8 +14,9 @@
 //!
 //! # What is decided where
 //!
-//! What a key means and what a box holds are `tool_text`'s, what the window
-//! shows of the boxes is `tool_view`'s, every word is `nkb-adapters::i18n`'s,
+//! What a key means is `tool_keys`', what a box holds is
+//! `nkb_adapters::tool_text`'s, what the window shows of the boxes is
+//! `nkb_adapters::tool_view`'s, every word is `nkb_adapters::i18n`'s,
 //! and the clipboard is read in `tools/paste.rs`, the one place that reads it.
 //! This module moves their answers onto the window.
 //!
@@ -45,9 +46,10 @@ use crate::clipboard::SystemClipboardReader;
 use crate::focus::{HANDLE_WAIT, POLL, window_handle};
 use crate::on_request::{self, Later, Ready, Requested};
 use crate::packs::{Keyboard, SystemKeyboard, build_before_the_loop, forget_held_modifiers};
-use crate::tool_text::{BOX_LIMIT, Meaning, Scroll, ToolText};
-use crate::tool_view::{ListRow, compare_view, inspect_facts, inspect_rows};
+use crate::tool_keys::{Meaning, Scroll};
 use nkb_adapters::query::KeyPress;
+use nkb_adapters::tool_text::{BOX_LIMIT, ToolText};
+use nkb_adapters::tool_view::{ListRow, compare_view, inspect_facts, inspect_rows};
 use paste::{Came, PASTE_WAIT, Reading};
 use shown::{box_text, count, facts, hints, label, list};
 
@@ -268,7 +270,7 @@ impl Tools {
         if into != BoxId::Inspect {
             self.compare_box.set(into);
         }
-        match crate::tool_text::meaning(press) {
+        match crate::tool_keys::meaning(press) {
             Meaning::Type(text) => {
                 let typed = self.text(into).borrow_mut().type_text(text);
                 match typed {

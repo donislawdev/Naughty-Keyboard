@@ -130,9 +130,10 @@ pub use shortcuts::{
 pub use stop::stop_reason;
 pub use substitutions::substitution_names;
 pub use tools::{
-    PasteNote, ToolsLabel, bad_byte_name, box_placeholder, broken_items, change_heading,
-    compare_waiting, inspect_empty, lone_surrogate_name, name_column, normalization_line,
-    paste_note, too_many_changes, tool_words, tools_label, verdict_pill, verdict_sentence,
+    PasteNote, ToolsLabel, bad_byte_name, box_placeholder, box_placeholder_on, broken_items,
+    change_heading, compare_waiting, evened_line_ends, inspect_empty, lone_surrogate_name,
+    name_column, normalization_line, paste_note, too_many_changes, tool_words, tools_label,
+    verdict_pill, verdict_sentence,
 };
 pub use welcome::{WelcomeLabel, welcome_clears, welcome_label, welcome_ready, welcome_try_it};
 

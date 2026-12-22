@@ -48,7 +48,7 @@ pub struct Piece {
 }
 
 impl Piece {
-    fn json(&self) -> String {
+    pub fn json(&self) -> String {
         let object = Object::new().text("text", &self.text);
         if self.mark {
             object.flag("mark", true)
@@ -89,7 +89,7 @@ impl Pill {
         }
     }
 
-    fn json(&self) -> String {
+    pub fn json(&self) -> String {
         Object::new()
             .text("text", &self.text)
             .text_if("tone", self.tone.word())

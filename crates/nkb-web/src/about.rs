@@ -11,7 +11,7 @@
 //! on the tester's click, as for the palette's links.
 
 use nkb_adapters::about;
-use nkb_adapters::i18n::{self, AboutLabel, PaletteLabel};
+use nkb_adapters::i18n::{self, AboutLabel, PaletteLabel, ToolsLabel};
 
 use crate::json::{self, Object};
 use crate::press;
@@ -33,6 +33,7 @@ const FIRST_YEAR: &str = "2026";
 /// What a click on a link hands on, and the value the page of a link is named by.
 const OPEN_PAGE: &str = "open-page";
 const OPEN_ABOUT: &str = "about-open";
+const OPEN_TOOLS: &str = "tools-open";
 const SOURCE: &str = "source";
 const SUPPORT: &str = "support";
 
@@ -47,20 +48,27 @@ pub fn page_of(link: &str) -> Option<&'static str> {
 }
 
 /// The links at the foot of the panel as JSON for its view, in the order the
-/// palette's header has them: the two that open a page, then About. The
-/// drawn heart stands before Donate's words, as in the palette.
+/// palette's header has them: the two that open a page, then Tools and About.
+/// The drawn heart stands before Donate's words, as in the palette.
 #[must_use]
 pub fn links() -> String {
+    let palette = i18n::label;
     json::array([
-        link(PaletteLabel::SourceCodeLink, OPEN_PAGE, SOURCE, false),
-        link(PaletteLabel::DonateLink, OPEN_PAGE, SUPPORT, true),
-        link(PaletteLabel::AboutLink, OPEN_ABOUT, "", false),
+        link(
+            palette(PaletteLabel::SourceCodeLink),
+            OPEN_PAGE,
+            SOURCE,
+            false,
+        ),
+        link(palette(PaletteLabel::DonateLink), OPEN_PAGE, SUPPORT, true),
+        link(i18n::tools_label(ToolsLabel::Link), OPEN_TOOLS, "", false),
+        link(palette(PaletteLabel::AboutLink), OPEN_ABOUT, "", false),
     ])
 }
 
-fn link(label: PaletteLabel, does: &str, value: &str, heart: bool) -> String {
+fn link(label: &str, does: &str, value: &str, heart: bool) -> String {
     let made = Object::new()
-        .text("label", i18n::label(label))
+        .text("label", label)
         .text("does", does)
         .text("value", value);
     if heart {
@@ -159,12 +167,13 @@ mod tests {
     }
 
     #[test]
-    fn the_foot_holds_github_donate_with_its_heart_and_about_in_that_order() {
+    fn the_foot_holds_the_palette_s_links_in_the_palette_s_order() {
         assert_eq!(
             links(),
             concat!(
                 r#"[{"label":"GitHub","does":"open-page","value":"source"},"#,
                 r#"{"label":"Donate","does":"open-page","value":"support","heart":true},"#,
+                r#"{"label":"Tools","does":"tools-open","value":""},"#,
                 r#"{"label":"About","does":"about-open","value":""}]"#
             )
         );

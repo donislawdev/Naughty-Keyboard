@@ -27,6 +27,8 @@ In the words it is held to:
 
 > The extension reads only the field you are typing into, and only when you press one of its shortcuts or click its panel: what the page declares about that field (its kind, its limits, its label), what the field holds just before and after a value goes in, and what the page then says about it. It never reads another field, the text of the page, cookies, or the address past its path, and it never reads what a password field holds. Nothing it reads leaves your browser: it connects to no server, and it writes to the clipboard only when you click Copy or ask for the report block.
 
+Its Tools window works on the text you give it: what you type into its boxes or paste there. The browser hands a pasted text over with the paste, and the extension has no way to read the clipboard by itself.
+
 ## What does the browser extension keep?
 
 Everything it keeps is in the browser's storage for this extension, which no web page can read:
@@ -34,11 +36,11 @@ Everything it keeps is in the browser's storage for this extension, which no web
 - **Until you remove the extension:** its settings, which are the pack, how a value meets the field and the values you chose last in Find a value, and a copy of the packs you imported from a folder.
 - **Until the browser closes:** the place in the pack and the value sent last, with its report block. The report block names the page the value went into, by its address cut to the site and the path, and the field, by its label.
 
-Removing the extension removes all of it. In Firefox the extension also declares, in the way Firefox asks for, that it collects no data. Its use of what it reads adheres to the Chrome Web Store User Data Policy, including the Limited Use requirements: the data serves only the extension's one purpose and goes to nobody. [The extension's page](/docs/browser-extension/) lists every permission it asks for and why.
+What the boxes of its Tools window hold is not kept at all: it is gone when the panel closes. Removing the extension removes the rest. In Firefox the extension also declares, in the way Firefox asks for, that it collects no data. Its use of what it reads adheres to the Chrome Web Store User Data Policy, including the Limited Use requirements: the data serves only the extension's one purpose and goes to nobody. [The extension's page](/docs/browser-extension/) lists every permission it asks for and why.
 
 ## What about the clipboard?
 
-The programs and the extension write to the clipboard only when you ask: the report block, the palette's clipboard mode, and the Copy buttons. The one place that reads it is a box of the palette's Tools window, when you paste into that box. The extension never reads the clipboard.
+The programs and the extension write to the clipboard only when you ask: the report block, the palette's clipboard mode, and the Copy buttons. The one place in the programs that reads it is a box of the palette's Tools window, when you paste into that box. The extension has no permission to read the clipboard. When you paste into a box of its Tools window, the browser gives it that one text, as it does in any page.
 
 ## What does this website collect?
 

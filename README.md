@@ -68,6 +68,9 @@ needs it finds out it exists.
   at and over it, in letters, multi-byte characters and emoji, plus a counterstring that shows where the
   field cut the text. In the palette it is **Length limit** in the value window, on the command line
   `nkb boundary --max-length 50`.
+- **See what is inside a text** - **Tools** in the palette and in the browser extension lists every
+  character of a text you paste, also the invisible ones, with its code point and Unicode name, and says
+  whether two texts that look the same are the same. On the command line it is `nkb tool`.
 - **In the browser too** - an extension for Chrome, Edge and Firefox types the values into a field of a
   web page, on shortcuts with the palette's letters, and shows the pack in the browser's side panel. It
   reads that one field, so it fills in the field's own length limit and says what the field kept of a
@@ -169,6 +172,9 @@ What it reads, in the words it is held to:
 > reads another field, the text of the page, cookies, or the address past its path, and it never reads
 > what a password field holds. Nothing it reads leaves your browser: it connects to no server, and it
 > writes to the clipboard only when you click Copy or ask for the report block.
+
+Its Tools window works on the text you give it: what you type into its boxes or paste there. The browser
+hands a pasted text over with the paste, and the extension has no way to read the clipboard by itself.
 
 What it keeps, and where, is on the
 [privacy page](https://naughtykeyboard.donislawdev.com/privacy/).

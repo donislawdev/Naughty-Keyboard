@@ -33,6 +33,7 @@ use crate::json::Object;
 
 mod own_packs;
 mod states;
+mod tool_texts;
 
 use states::states;
 
@@ -109,6 +110,9 @@ struct State {
     folder: Option<String>,
     /// Whether the About window is open over the panel.
     about: bool,
+    /// The Tools window, when it is open: its model with every row of its
+    /// list, as JSON text.
+    tools: Option<String>,
 }
 
 impl State {
@@ -177,16 +181,25 @@ impl State {
         self.about.then(crate::about_model)
     }
 
+    /// The models of the panel and of the windows open over it, each by its
+    /// name in the file.
+    fn parts(&self) -> Vec<(&'static str, String)> {
+        [
+            ("model", Some(self.model())),
+            ("find", self.find_model()),
+            ("limit", self.limit_model()),
+            ("folder", self.folder_model()),
+            ("about", self.about_model()),
+            ("tools", self.tools.clone()),
+        ]
+        .into_iter()
+        .filter_map(|(name, model)| Some((name, model?)))
+        .collect()
+    }
+
     /// The panel and the window open over it, as the panel draws them.
     fn drawn(&self) -> String {
-        format!(
-            "{}{}{}{}{}",
-            self.model(),
-            self.find_model().unwrap_or_default(),
-            self.limit_model().unwrap_or_default(),
-            self.folder_model().unwrap_or_default(),
-            self.about_model().unwrap_or_default()
-        )
+        self.parts().into_iter().map(|(_, model)| model).collect()
     }
 }
 
@@ -227,31 +240,20 @@ fn file_text(states: &[State]) -> String {
          // file and the module disagree.\n\n\"use strict\";\n\nglobalThis.nkbGalleryStates = {{\n"
     );
     for state in states {
-        let model = ascii(&state.model());
-        let find = state
-            .find_model()
-            .map_or_else(String::new, |find| format!(", \"find\": {}", ascii(&find)));
-        let limit = state.limit_model().map_or_else(String::new, |limit| {
-            format!(", \"limit\": {}", ascii(&limit))
-        });
-        let folder = state.folder_model().map_or_else(String::new, |folder| {
-            format!(", \"folder\": {}", ascii(&folder))
-        });
-        let about = state.about_model().map_or_else(String::new, |about| {
-            format!(", \"about\": {}", ascii(&about))
-        });
-        if [&model, &find, &limit, &folder, &about]
-            .into_iter()
-            .any(|part| quotes_a_semicolon(part))
-        {
+        let parts: Vec<String> = state
+            .parts()
+            .iter()
+            .map(|(name, model)| format!("\"{name}\": {}", ascii(model)))
+            .collect();
+        let parts = parts.join(", ");
+        if quotes_a_semicolon(&parts) {
             out.push_str(
                 "  // prose-punctuation-exempt: the pack's own prose, where a semicolon is allowed (D31)\n",
             );
         }
         let _ = writeln!(
             out,
-            "  \"{}\": {{ \"browser\": \"{}\", \"shortcuts\": {}, \
-             \"model\": {model}{find}{limit}{folder}{about} }},",
+            "  \"{}\": {{ \"browser\": \"{}\", \"shortcuts\": {}, {parts} }},",
             state.name,
             state.browser.word(),
             state.shortcuts(),

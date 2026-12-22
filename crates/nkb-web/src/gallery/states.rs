@@ -7,6 +7,7 @@ use nkb_core::hotkeys::HotkeyAction;
 use nkb_core::identity::ValueKey;
 
 use super::own_packs::own_packs;
+use super::tool_texts::tool_texts;
 use super::{BROWSER, Browser, PAGE, State, TODAY};
 use crate::fake_field::FakeField;
 use crate::field::{About, Declared};
@@ -48,6 +49,7 @@ pub(super) fn state(
         limit: None,
         folder: None,
         about: false,
+        tools: None,
     }
 }
 
@@ -469,6 +471,7 @@ pub(super) fn states() -> Vec<State> {
     ]);
     all.extend(page_answers(&whole.about));
     all.extend(own_packs());
+    all.extend(tool_texts());
     // The About window, opened from its link at the panel's foot.
     all.push(State {
         about: true,

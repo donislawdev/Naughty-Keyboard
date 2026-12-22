@@ -584,4 +584,4 @@ other = "Pokazuje paczkę w panelu bocznym Chrome'a. Firefox daje rozszerzeniu p
 other = "Otwiera stronę rozszerzenia bez okna, która zapisuje schowek, gdy poprosisz o blok do zgłoszenia albo klikniesz Copy."
 
 [permission_clipboardwrite]
-other = "Pozwala tej stronie zapisać schowek. Rozszerzenie nigdy schowka nie czyta."
+other = "Pozwala tej stronie zapisać schowek. Odczytu nie daje: tekst, który wklejasz do okna Tools, oddaje przeglądarka razem z wklejeniem."

@@ -255,6 +255,15 @@ class TheCheck(unittest.TestCase):
                 folder.append(script, "\n%s\n" % reach)
                 self.assertIn("%s reaches navigator" % script, folder.problems(), (script, reach))
 
+    def test_no_script_reads_the_clipboard_but_a_paste_into_the_tools_window(self):
+        for reach in ("navigator.clipboard.readText();", "navigator.clipboard.read();",
+                      "navigator.clipboard?.read();", 'document.execCommand("paste");',
+                      "const held = event.clipboardData;"):
+            for script in ("panel.js", "background.js"):
+                folder = self.folder()
+                folder.append(script, "\n%s\n" % reach)
+                self.assertEqual(len(folder.problems()), 1, (script, reach, folder.problems()))
+
     def test_the_page_with_no_window_is_chromes_alone(self):
         self.assertTrue((self.folder("chrome").path / "offscreen.html").exists())
         firefox = self.folder("firefox").path

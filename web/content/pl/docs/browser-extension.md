@@ -42,6 +42,7 @@ Przycisk rozszerzenia na pasku narzędzi otwiera jego panel: panel boczny w Chro
 - **Find a value**, czyli szukanie jednej wartości we wszystkich paczkach, z wartościami wybranymi ostatnio.
 - **Length limit**, pod Generators, które robi wartości pod limit i podsuwa ten, który deklaruje pole.
 - **Add your own packs**, które otwiera okno Pack folder, a w nim importujesz folder z własnymi paczkami. Otwiera je też **Pack folder** u góry. Przeglądarka najpierw pyta, czy dać rozszerzeniu pliki z tego folderu. Jej pytanie mówi o wysyłaniu, a pliki trafiają tylko do rozszerzenia, wewnątrz przeglądarki. Każdy plik jest sprawdzany regułami [`nkb lint`](/docs/cli/lint/), a rozszerzenie trzyma kopię, więc paczki zostają po zamknięciu przeglądarki.
+- **Tools**, odsyłacz na dole panelu obok GitHub, Donate i About, który otwiera nad panelem dwa narzędzia palety: jedno pokazuje każdy znak wklejonego tekstu, drugie mówi, czy dwa teksty są takie same. Oba opisuje strona [Okno Tools](/docs/tools/).
 - **Shortcuts**, czyli lista akcji z ich kombinacjami, i **Set shortcuts**, które otwiera stronę skrótów przeglądarki.
 
 ## Jakich skrótów używa?
@@ -69,6 +70,8 @@ Co czyta, słowami, których musi się trzymać (po angielsku, tak jak w README)
 > The extension reads only the field you are typing into, and only when you press one of its shortcuts or click its panel: what the page declares about that field (its kind, its limits, its label), what the field holds just before and after a value goes in, and what the page then says about it. It never reads another field, the text of the page, cookies, or the address past its path, and it never reads what a password field holds. Nothing it reads leaves your browser: it connects to no server, and it writes to the clipboard only when you click Copy or ask for the report block.
 
 Po polsku: rozszerzenie czyta tylko pole, w które wpisujesz, i tylko wtedy, gdy naciśniesz jeden z jego skrótów albo klikniesz jego panel. Czyta to, co strona deklaruje o tym polu (rodzaj, limity, etykietę), co pole zawiera tuż przed wpisaniem wartości i tuż po nim oraz co strona potem o niej mówi. Nigdy nie czyta innego pola, tekstu strony, ciasteczek ani adresu poza jego ścieżką i nigdy nie czyta zawartości pola hasła. Nic z tego, co przeczyta, nie opuszcza przeglądarki: nie łączy się z żadnym serwerem, a schowek zapisuje tylko wtedy, gdy klikniesz Copy albo poprosisz o blok do zgłoszenia.
+
+Okno Tools pracuje na tekście, który do niego wpiszesz albo wkleisz. Wklejony tekst oddaje rozszerzeniu przeglądarka razem z wklejeniem, a samo rozszerzenie nie ma jak odczytać schowka.
 
 Co zachowuje i jak długo, mówi strona [Prywatność](/privacy/), a co pilnuje każdej części tej obietnicy, strona [Bezpieczeństwo](/security/).
 

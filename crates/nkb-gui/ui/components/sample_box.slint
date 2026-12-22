@@ -7,7 +7,7 @@
 // The toolkit's text input copies and pastes on its own, and untouchable rule
 // 17 names the places the clipboard is used. So this box, like the query line
 // (`QueryField`), holds no text input: a focus scope hands each key press to
-// Rust, Rust keeps the text (`nkb_gui::tool_text`) and sends back what to draw.
+// Rust, Rust keeps the text (`nkb_adapters::tool_text`) and sends back what to draw.
 // Pasting is Rust's too - `Ctrl+V` or the button asks it, and Rust reads the
 // clipboard through the one door that reads it.
 //

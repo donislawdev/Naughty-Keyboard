@@ -434,8 +434,8 @@ button:focus-visible {
 
 /* ---- The foot and About -------------------------------------------------- */
 
-/* GitHub, Donate and About at the end of the panel's content, the palette's
-   header links: links in the quiet role, which take the accent under the
+/* GitHub, Donate, Tools and About at the end of the panel's content, the
+   palette's header links: links in the quiet role, which take the accent under the
    pointer, the heart before Donate in their ink. */
 .links {
   flex-direction: row;
@@ -694,6 +694,100 @@ button:focus-visible {
 
 .account:empty::before {
   content: "\200b";
+}
+
+/* ---- Tools -------------------------------------------------------------- */
+
+/* The tool, its boxes, what they come to and the list, between the window's
+   head and its keys. The list takes what is left and scrolls by itself. In a
+   panel too short for a few of its rows it all scrolls. */
+.tools-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+.boxed {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+/* A box holds lines, so it is a query line that wraps: a few lines tall at
+   most, scrolled to its end, where the keys type. */
+.query.box {
+  display: block;
+  min-height: var(--sample-height);
+  max-height: calc(var(--sample-height) * 3);
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+.query.box .held {
+  white-space: pre-wrap;
+  unicode-bidi: isolate;
+}
+
+.query.box .caret {
+  display: inline-block;
+}
+
+.query.box .caret::before {
+  content: "\200b";
+}
+
+.characters {
+  flex: 1 0 auto;
+  height: calc(var(--character-row-height) * 6);
+  overflow-y: auto;
+  border-top: var(--hairline) solid var(--border);
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+/* With no row to scroll to, the list is as tall as what it says. */
+.characters:has(.empty) {
+  flex: none;
+  height: auto;
+}
+
+.characters .empty {
+  padding: var(--space-3) var(--space-4);
+}
+
+/* A row of the program's list on two lines, one and a half of its rows tall:
+   what the character looks like beside its code point and its name, and under
+   them the rest. Every row is as tall, so a chunk not drawn yet can be. */
+.character {
+  display: grid;
+  grid-template-columns: var(--column-shown) minmax(0, 1fr);
+  align-content: center;
+  height: calc(var(--character-row-height) * 1.5);
+  padding: 0 var(--space-4);
+  border-bottom: var(--hairline) solid var(--border);
+}
+
+.character.heading {
+  grid-template-columns: minmax(0, 1fr);
+  background: var(--surface-raised);
+}
+
+/* The rows of `CHUNK` in view/tools.js. */
+.chunk:not(.last) {
+  height: calc(var(--character-row-height) * 1.5 * 100);
+}
+
+.glyph {
+  grid-row: 1 / span 2;
+  align-self: center;
+  overflow: hidden;
+  font-size: var(--type-preview);
 }
 
 /* The keys the window takes, at its bottom on the chrome's ground, and the
