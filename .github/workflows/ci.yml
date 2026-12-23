@@ -36,6 +36,11 @@ env:
   CARGO_PROFILE_DEV_DEBUG: "0"
   CARGO_NET_RETRY: "10"
   RUST_BACKTRACE: "1"
+  # The oldest macOS the release builds for (minimum-os in archives.toml). Rust's
+  # own default for an Intel Mac is older, and under it the palette finds a
+  # function in another library than the released one does, which the test of what
+  # it links reads. The other systems do not know this variable.
+  MACOSX_DEPLOYMENT_TARGET: "11.0"
 
 jobs:
   test:
@@ -70,10 +75,12 @@ jobs:
       - name: Lint with Clippy
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
+      # Every test program runs, whatever the ones before it said, because a run
+      # takes long and one red program would hide the next.
       - name: Run the tests
         shell: bash
         run: |
-          cargo test --workspace --locked 2>&1 | tee "$RUNNER_TEMP/test.log"
+          cargo test --workspace --locked --no-fail-fast 2>&1 | tee "$RUNNER_TEMP/test.log"
 
       # The count is printed so that a drop is visible. Tests that silently stop
       # being found would otherwise leave a run that is green and smaller.

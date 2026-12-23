@@ -468,6 +468,15 @@ class RequiredWorkflows(unittest.TestCase):
             with self.subTest(workflow=name):
                 self.assertEqual(bool(pushes), name in release.REQUIRED_WORKFLOWS)
 
+    def test_ci_builds_for_the_oldest_macos_a_release_builds_for(self):
+        # What a program links depends on it, so under another one the tests would
+        # read a program nobody gets.
+        oldest = re.findall(r'(?m)^minimum-os = "([0-9.]+)"$',
+                            read(os.path.join(release.ROOT, ".github", "release", "archives.toml")))
+        self.assertEqual(len(oldest), 1, oldest)
+        self.assertIn('MACOSX_DEPLOYMENT_TARGET: "%s"' % oldest[0],
+                      block(read(os.path.join(WORKFLOWS, "ci.yml")), "env:", 0))
+
 
 if __name__ == "__main__":
     unittest.main()
