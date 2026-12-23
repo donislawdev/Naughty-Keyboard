@@ -34,17 +34,38 @@ Then look at the site's diff before committing it.
 ## Building it
 
 ```
+python web/build_tools.py
 cd web
 hugo --printI18nWarnings --panicOnWarning
 python ../.github/scripts/site_check.py public --config hugo.toml
 ```
+
+The first line builds what the tools on the pages run (below), and needs the WebAssembly target of
+Rust and the `wasm-bindgen` of `Cargo.lock`, as the browser extension does (`extension/README.md`).
 
 The version of Hugo is the one `.github/workflows/site.yml` pins with its digest. The build refuses,
 rather than writing a page with a hole in it, when a page links to a path with no page, a page names
 a value or an option the program does not have, a language file lacks a word, or a translation was
 made from English the program no longer says. `site_check.py` then reads every page it wrote: one
 `h1`, title and description lengths, canonical addresses, `hreflang` that names back, the sitemap,
-every internal link and fragment, and nothing loaded from another host.
+every internal link and fragment, nothing loaded from another host, and no script outside a page with
+a tool.
+
+## The tools on the pages
+
+A page whose front matter names a `webTool` gets one script, and the shortcode `web-tool` puts the
+tool on it. What a tool answers is decided by the program's own code: `crates/nkb-site`, compiled to
+WebAssembly by `build_tools.py` into `target/site-tools/`, which `hugo.toml` mounts. The scripts in
+`assets/js/` only read the boxes and draw the answer, and the words are in `i18n/` like the rest.
+
+Each such page promises that the text is not sent anywhere. The browser keeps that promise, not only
+our script: the page carries a Content-Security-Policy that allows no connection, `site_check.py`
+refuses a page with a script and any other policy, and a test uses every tool in Chrome and in Firefox
+and tries to send a text from it:
+
+```
+python web/tests/tools.py web/public
+```
 
 ## Languages
 

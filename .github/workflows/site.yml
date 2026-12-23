@@ -75,7 +75,7 @@ jobs:
       github.event.workflow_run.head_repository.full_name == github.repository &&
       github.event.workflow_run.head_sha == github.sha)
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 25
     outputs:
       publish: ${{ env.PUBLISH }}
     steps:
@@ -93,6 +93,20 @@ jobs:
           tar -xzf "$RUNNER_TEMP/hugo.tar.gz" -C "$RUNNER_TEMP/hugo" hugo
           "$RUNNER_TEMP/hugo/hugo" version
 
+      # The tools on the pages answer with the program's own code, built for
+      # WebAssembly (web/README.md).
+      - name: set up Rust
+        uses: ./.github/actions/setup-rust
+        with:
+          targets: wasm32-unknown-unknown
+          system-libraries: "false"
+
+      - name: install wasm-bindgen
+        uses: ./.github/actions/setup-wasm-bindgen
+
+      - name: build the tools
+        run: python3 web/build_tools.py
+
       - name: build
         working-directory: web
         run: |
@@ -101,6 +115,16 @@ jobs:
 
       - name: check every page
         run: python3 .github/scripts/site_check.py "$RUNNER_TEMP/public" --config web/hugo.toml
+
+      # Why Chrome's sandbox needs the restriction lifted: the extension job of ci.yml.
+      - name: use every tool in Chrome and in Firefox
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: |
+          sudo sysctl --write kernel.apparmor_restrict_unprivileged_userns=0
+          python3 -m venv "$RUNNER_TEMP/browser-venv"
+          "$RUNNER_TEMP/browser-venv/bin/python" -m pip install --disable-pip-version-check --quiet --requirement extension/tests/requirements.txt
+          "$RUNNER_TEMP/browser-venv/bin/python" web/tests/tools.py "$RUNNER_TEMP/public"
 
       # The pages that were just checked, and no others.
       - name: hand the checked pages over

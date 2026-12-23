@@ -171,6 +171,20 @@ pub fn is_invisible(c: char) -> bool {
     ) || crate::text::is_format_character(c)
 }
 
+/// Whether `c` takes the place of a space without being the ordinary one.
+///
+/// The two Hangul fillers that stand alone are among them: they take a blank cell of
+/// width, which is how they make a name look empty (`D79`). The two conjoining ones,
+/// U+115F and U+1160, sit inside a syllable and are zero-width there.
+#[must_use]
+pub const fn is_unusual_space(c: char) -> bool {
+    matches!(
+        c,
+        '\u{A0}' | '\u{1680}' | '\u{2000}'
+            ..='\u{200A}' | '\u{202F}' | '\u{205F}' | '\u{3000}' | '\u{3164}' | '\u{FFA0}'
+    )
+}
+
 /// Builds the preview: markers for the invisible, elision for the long.
 #[must_use]
 pub fn preview(text: &str) -> Preview {
@@ -389,18 +403,7 @@ pub fn shape(text: &str) -> Vec<ShapeFact> {
             '\u{AD}' => soft_hyphen += 1,
             '\t' => tab += 1,
             '\n' | '\r' | '\u{2028}' | '\u{2029}' => line_break += 1,
-            '\u{A0}'
-            | '\u{1680}'
-            | '\u{2000}'..='\u{200A}'
-            | '\u{202F}'
-            | '\u{205F}'
-            | '\u{3000}'
-            // The two Hangul fillers that stand alone take a blank cell of
-            // width, which is how they make a name look empty (`D79`). The two
-            // conjoining ones, U+115F and U+1160, sit inside a syllable and are
-            // zero-width there, so they fall to the arm below.
-            | '\u{3164}'
-            | '\u{FFA0}' => unusual_space += 1,
+            space if is_unusual_space(space) => unusual_space += 1,
             // The ordinary space is not a fact on its own - it is only worth
             // saying when it sits at an end, which the two facts below cover.
             ' ' => {}

@@ -34,6 +34,8 @@ Test characters that take no space on screen and still make two strings differen
 
 {{< values "whitespace/zwsp-only" "unicode-text/soft-hyphen" "unicode-text/bom-inside" "emoji-complex/zwj-orphan" >}}
 
+To see whether such a character is already in a text you have, paste it into the [invisible character detector](/tools/hidden-characters/).
+
 ## Characters that break storage and layout
 
 Test characters outside the basic plane, which storage configured for a narrow encoding cannot hold, and text that is taller or wider than the line it is drawn on.

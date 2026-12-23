@@ -1,0 +1,10 @@
+{{- /*
+  The tool a page is about, named by webTool in its front matter, which also brings the
+  script (head.html). Under it stands where the tool comes from: the repository.
+*/ -}}
+{{- with .Page.Params.webTool }}
+{{ partial (printf "tools/%s.html" .) $.Page }}
+{{ partial "tools/project.html" $.Page }}
+{{- else }}
+  {{- errorf "%s: no webTool in the front matter, so there is no tool to show" .Position }}
+{{- end }}

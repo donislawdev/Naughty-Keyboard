@@ -85,6 +85,10 @@ publishDir = "public"
   [privacy.youTube]
     disable = true
 
+# Hugo would write a jsconfig.json for code editors into assets/, among the sources.
+[build]
+  noJSConfigInAssets = true
+
 # What the site shows about the program is read from where the program keeps
 # it, so the site never carries a copy that could drift from the original. A
 # mount replaces the default one for its component only, so static/, data/ and
@@ -120,6 +124,12 @@ publishDir = "public"
 [[module.mounts]]
   source = "assets"
   target = "assets"
+
+# What the tools on the pages run, built by build_tools.py. Without it the build stops at
+# the script that imports it.
+[[module.mounts]]
+  source = "../target/site-tools"
+  target = "assets/js/module"
 
 # The social preview is an asset rather than a static file, so its width and
 # height are read from the picture itself.

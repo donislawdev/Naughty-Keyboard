@@ -1,5 +1,9 @@
+{{- /*
+  Closed, because on a phone the open menu is three screens long and stands above the
+  page. On a wide screen the style shows it open beside the page (.sidebar in site.css).
+*/ -}}
 {{- $here := . }}
-<details class="sidebar" open>
+<details class="sidebar">
   <summary>{{ T "nav_docs" }}</summary>
   <div class="sidebar-groups">
     {{- range hugo.Data.menus.sidebar }}

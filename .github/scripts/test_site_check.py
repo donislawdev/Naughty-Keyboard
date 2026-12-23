@@ -131,6 +131,28 @@ class TheCheck(Fixture):
         self.write("docs/index.html", page("docs/", head='<script src="https://cdn.test/a.js"></script>', body='<h2 id="part">x</h2>'))
         self.assert_named("from another host")
 
+    def test_a_page_with_a_script_must_keep_what_is_typed_there(self) -> None:
+        script = '<script type="module" src="/js/tools.js"></script>'
+
+        def head(**changed: str | None) -> str:
+            policy = site_check.TOOL_POLICY | {name.replace("_", "-"): value for name, value in changed.items()}
+            stated = "; ".join(f"{name} {value}" for name, value in policy.items() if value is not None)
+            return f'<meta http-equiv="Content-Security-Policy" content="{stated}">'
+
+        for tags, says in (
+                (script, "runs a script and has no Content-Security-Policy"),
+                (script + head(), "a script stands before the Content-Security-Policy"),
+                (head(connect_src="*") + script, "a tool: connect-src"),
+                (head(form_action=None) + script, "a tool: form-action"),
+                (head() + script, None),
+                ('<script type="application/json">{}</script>', None)):
+            with self.subTest(says=says):
+                read = site_check.Page()
+                read.feed(f"<html><head>{tags}</head></html>")
+                found = site_check.script_problems(read)
+                self.assertEqual(len(found), 0 if says is None else 1, found)
+                self.assertIn(says or "", "".join(found))
+
     def test_a_stylesheet_from_another_host_is_named(self) -> None:
         self.write("docs/index.html", page("docs/", head='<link rel="stylesheet" href="https://fonts.test/a.css">', body='<h2 id="part">x</h2>'))
         self.assert_named("from another host")

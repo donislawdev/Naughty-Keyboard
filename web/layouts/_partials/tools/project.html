@@ -1,0 +1,8 @@
+{{- /* Where a tool comes from, right under it: the repository, and what the program is. */ -}}
+<aside class="card tool-project">
+  <p>{{ T "tool_project" | markdownify }}</p>
+  <p class="actions">
+    <a class="button" href="{{ (index hugo.Data.menus.project 0).url }}">{{ T "tool_project_github" }}</a>
+    <a class="button" href="{{ site.Home.RelPermalink }}">{{ T "tool_project_home" }}</a>
+  </p>
+</aside>

@@ -34,6 +34,8 @@ Przetestuj znaki, które nie zajmują miejsca na ekranie, a mimo to sprawiają, 
 
 {{< values "whitespace/zwsp-only" "unicode-text/soft-hyphen" "unicode-text/bom-inside" "emoji-complex/zwj-orphan" >}}
 
+Czy taki znak jest już w tekście, który masz, sprawdzisz, wklejając go do [wykrywacza niewidocznych znaków](/tools/hidden-characters/).
+
 ## Znaki, które psują zapis i układ
 
 Przetestuj znaki spoza płaszczyzny podstawowej, których nie pomieści zapis ustawiony na wąskie kodowanie, i tekst wyższy albo szerszy niż wiersz, w którym jest rysowany.

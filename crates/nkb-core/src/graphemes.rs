@@ -181,6 +181,13 @@ fn properties(c: char) -> Properties {
     Properties::DEFAULT
 }
 
+/// Whether `character` is a picture that joins into an emoji: the standard's
+/// `Extended_Pictographic`, which rule GB11 is stated in.
+#[must_use]
+pub fn is_pictographic(character: char) -> bool {
+    properties(character).pictographic
+}
+
 /// What the text before a possible boundary has been doing.
 ///
 /// Three of the rules cannot be decided by looking at two neighbouring

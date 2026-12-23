@@ -44,7 +44,9 @@ The programs and the extension write to the clipboard only when you ask: the rep
 
 ## What does this website collect?
 
-The website sets no cookie, runs no script and loads nothing from another site. It is served by GitHub Pages, and GitHub logs the IP address of every visit for security purposes, as [its documentation of GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages) says. That log is GitHub's, and [the GitHub Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) covers it. Links to GitHub and to the donation page take you to other sites, with policies of their own.
+The website sets no cookie and loads nothing from another site. The only pages that run a script are the ones with [a tool](/tools/), such as the invisible character detector. The script checks the text in your browser. It does not send the text anywhere and does not keep it, and the page tells the browser to refuse every connection, so it could not send it.
+
+The website is served by GitHub Pages, and GitHub logs the IP address of every visit for security purposes, as [its documentation of GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages) says. That log is GitHub's, and [the GitHub Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) covers it. Links to GitHub and to the donation page take you to other sites, with policies of their own.
 
 ## Who do I ask?
 

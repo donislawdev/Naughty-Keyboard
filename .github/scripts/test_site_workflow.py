@@ -101,11 +101,15 @@ class Publishing(unittest.TestCase):
 
     def test_the_pages_handed_over_are_the_ones_just_built_and_checked(self):
         names = [re.search(r"name: (.*)", step).group(1).strip() for step in steps(self.build)]
-        self.assertEqual(names[-3:], ["build", "check every page", "hand the checked pages over"])
-        build, check, hand = (step_named(self.build, name) for name in names[-3:])
+        self.assertEqual(names[-5:], ["build the tools", "build", "check every page",
+                                      "use every tool in Chrome and in Firefox",
+                                      "hand the checked pages over"])
+        tools, build, check, use, hand = (step_named(self.build, name) for name in names[-5:])
+        self.assertIn("web/build_tools.py", runs(tools)[0])
         self.assertIn('--destination "$RUNNER_TEMP/public"', runs(build)[0])
         self.assertIn("--printI18nWarnings --panicOnWarning", runs(build)[0])
         self.assertIn('site_check.py "$RUNNER_TEMP/public"', runs(check)[0])
+        self.assertIn('web/tests/tools.py "$RUNNER_TEMP/public"', runs(use)[0])
         self.assertIn("path: ${{ runner.temp }}/public", hand)
         self.assertIn("if: env.PUBLISH == 'true'", hand)
         self.assertIn("uses: actions/upload-pages-artifact@", hand)
@@ -139,10 +143,13 @@ class Permissions(unittest.TestCase):
         self.assertIn("name: github-pages", block(publish, "environment:", 4))
 
     def test_every_action_is_pinned_to_a_commit(self):
-        for line in self.text.splitlines():
-            if re.match(r"^\s*(?:- )?uses:", line):
-                with self.subTest(line=line.strip()):
-                    self.assertRegex(line, PINNED)
+        # An action of this repository comes with the commit that was checked out.
+        found = [line for line in self.text.splitlines() if re.match(r"^\s*(?:- )?uses:", line)]
+        others = [line for line in found if "uses: ./.github/actions/" not in line]
+        self.assertGreater(len(others), 2)
+        for line in others:
+            with self.subTest(line=line.strip()):
+                self.assertRegex(line, PINNED)
 
 
 if __name__ == "__main__":

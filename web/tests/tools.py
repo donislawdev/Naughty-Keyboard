@@ -1,0 +1,288 @@
+"""The tools of the website used in Chrome and in Firefox, without a screen.
+
+    python web/tests/tools.py SITE [--browsers chrome,firefox] [--out DIR]
+
+SITE is the folder Hugo wrote the whole site into. The test serves it from this
+machine and uses every tool on its page, in English and in Polish:
+
+- what each tool answers to its example and to a text typed into it;
+- that the copied text is the one the page promised, read back by pasting it;
+- that a page with a tool sends nothing: no request reaches the server while a
+  text is typed and checked, and a script that tries to send one is refused by
+  the browser. The same script on a page without a tool does reach the server,
+  or the run is red, because a check that sees no request anywhere would call
+  every page quiet;
+- that on a phone the tool stands on the first screen and the page does not
+  scroll sideways.
+
+It saves a picture of every tool at both widths for a person to look at:
+`target/tmp/site-tools/<browser>/`.
+
+Exit 0 when every browser passed, 1 when one was red, 2 when one could not be
+measured (its browser did not start).
+"""
+
+import argparse
+import functools
+import http.server
+import shutil
+import sys
+import tempfile
+import threading
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "extension" / "tests"))
+
+from fields import STARTS  # noqa: E402  the path above is what finds them
+from kit import NotMeasured, Red, wait_for  # noqa: E402
+
+HIDDEN = {"en": "/tools/invisible-character-detector/", "pl": "/pl/narzedzia/niewidoczne-znaki-w-tekscie/"}
+COMPARE = {"en": "/tools/compare-two-texts/", "pl": "/pl/narzedzia/porownaj-dwa-teksty/"}
+LENGTH = {"en": "/guides/character-limit-test-text/", "pl": "/pl/poradniki/tekst-do-testu-limitu-znakow/"}
+NO_TOOL = "/tools/"
+
+ZERO_WIDTH_SPACE = chr(0x200B)
+NO_BREAK_SPACE = chr(0x00A0)
+E_ACUTE = chr(0x00E9)
+COMBINING_ACUTE = chr(0x0301)
+
+PHONE = (375, 812)
+DESKTOP = (1280, 900)
+
+# Asks for an address from inside the page, as a script that wanted to send a text would.
+SENDS = """
+const done = arguments[arguments.length - 1];
+fetch(arguments[0]).then(() => done("sent"), () => done("refused"));
+"""
+
+LOOK = """
+const tool = document.querySelector(".tool").getBoundingClientRect();
+return { top: tool.top + scrollY, wide: document.documentElement.scrollWidth, view: innerWidth };
+"""
+
+
+def serve(folder):
+    """The built site on this machine, and the list of every address asked for."""
+    asked = []
+
+    class Site(http.server.SimpleHTTPRequestHandler):
+        # On Windows the type of a file comes from the registry, and a browser runs no
+        # script that comes under another type.
+        extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, ".js": "text/javascript"}
+
+        def do_GET(self):
+            asked.append(self.path)
+            super().do_GET()
+
+        def log_message(self, *args):
+            """Says nothing: the list is what the test reads."""
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Site, directory=str(folder)))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server, asked
+
+
+class Pages:
+    """One browser on the served site, and what a tool on the open page says."""
+
+    def __init__(self, driver, home, asked, out):
+        self.driver, self.home, self.asked, self.out = driver, home, asked, out
+
+    def open(self, path):
+        """Opens a page and waits until its tool has started."""
+        self.driver.get(self.home + path)
+        loading = self.verdict()
+        if wait_for(lambda: self.driver.execute_script(
+                "return !document.querySelector('[data-tool]') || Boolean(document.querySelector("
+                "'.tool .waiting, .tool .good, .tool .bad, .tool-made:not([hidden])'))"), True) is not True:
+            raise Red("%s: the tool did not start, and says %r" % (path, loading))
+
+    def verdict(self):
+        return self.driver.execute_script("return document.querySelector('.tool-verdict')?.textContent ?? ''")
+
+    def text_of(self, selector):
+        return self.driver.execute_script("return document.querySelector(arguments[0])?.textContent ?? ''", selector)
+
+    def counts(self, selector=".tool .counts"):
+        return self.driver.execute_script(
+            "return [...document.querySelectorAll(arguments[0] + ' li')].map((one) => one.textContent)", selector)
+
+    def press(self, name):
+        self.driver.find_element("css selector", '[data-do="%s"]' % name).click()
+
+    def put(self, text, box=0):
+        """Puts a text in a box the way typing does, with the event the page listens to."""
+        self.driver.execute_script("""
+          const box = document.querySelectorAll(".tool textarea")[arguments[0]];
+          box.value = arguments[1];
+          box.dispatchEvent(new Event("input", { bubbles: true }));""", box, text)
+
+    def choose(self, **values):
+        self.driver.execute_script("""
+          for (const [name, value] of Object.entries(arguments[0])) {
+            document.querySelector(`.tool [name="${name}"]`).value = value;
+          }
+          const length = document.querySelector('.tool [name="length"]');
+          length.dispatchEvent(new Event("input", { bubbles: true }));""", values)
+
+    def pasted_back(self):
+        """What the browser's clipboard holds, read by pasting it into the first box."""
+        from selenium.webdriver.common.keys import Keys
+
+        self.press("clear")
+        box = self.driver.find_element("css selector", ".tool textarea")
+        box.send_keys(Keys.COMMAND if sys.platform == "darwin" else Keys.CONTROL, "v")
+        return self.driver.execute_script("return arguments[0].value", box)
+
+    def picture(self, name):
+        self.out.mkdir(parents=True, exist_ok=True)
+        self.driver.save_screenshot(str(self.out / ("%s.png" % name)))
+
+
+def same(what, found, wanted):
+    if found != wanted:
+        raise Red("%s: %r, and it should be %r" % (what, found, wanted))
+
+
+def says(pages, what, wanted):
+    same(what, wait_for(pages.verdict, wanted), wanted)
+
+
+# ---- each tool ------------------------------------------------------------------------
+
+def hidden_characters(pages):
+    pages.open(HIDDEN["en"])
+    says(pages, "an empty box", "Paste or type a text above. Every character you cannot see in it is listed here.")
+    pages.put("a" + ZERO_WIDTH_SPACE + "b" + NO_BREAK_SPACE + "c")
+    says(pages, "two hidden characters", "2 hidden characters found")
+    same("the text without them", pages.text_of(".tool-clean"), "ab c")
+    pages.press("copy")
+    same("the button after a copy", wait_for(lambda: pages.text_of('[data-do="copy"]'), "Copied"), "Copied")
+    same("the copied text, pasted back", pages.pasted_back(), "ab c")
+    says(pages, "the text it copied, checked again", "No hidden characters in this text.")
+    pages.press("example")
+    same("a message in the hidden characters of the example",
+         wait_for(lambda: pages.text_of(".tool-messages .tool-sample"), "I am hidden"), "I am hidden")
+    pages.open(HIDDEN["pl"])
+    pages.put("x" + ZERO_WIDTH_SPACE * 5)
+    says(pages, "five hidden characters in Polish", "Znaleziono 5 ukrytych znak\u00f3w")
+
+
+def two_texts(pages):
+    pages.open(COMPARE["en"])
+    pages.put("caf" + E_ACUTE)
+    pages.put("caf" + E_ACUTE, box=1)
+    says(pages, "one text twice", "The two texts are the same, character by character.")
+    pages.put("cafe" + COMBINING_ACUTE, box=1)
+    same("one letter written in two ways",
+         wait_for(lambda: pages.verdict().startswith("They are the same letters, written in two ways"), True), True)
+    pages.put("b")
+    says(pages, "two texts", "The two texts are different.")
+    pages.open(COMPARE["pl"])
+    pages.put("ok")
+    pages.put("ok ", box=1)
+    says(pages, "a space at the end, in Polish",
+         "R\u00f3\u017cni\u0105 si\u0119 tylko spacjami albo ko\u0144cami wierszy na pocz\u0105tku lub na ko\u0144cu.")
+
+
+def text_of_length(pages):
+    pages.open(LENGTH["en"])
+    made = functools.partial(pages.text_of, ".tool-made")
+    same("the text made at the start", len(made()), 255)
+    pages.choose(length="12", unit="code-points", fill="counterstring")
+    same("a counterstring of 12", wait_for(made, "*3*5*7*9*12*"), "*3*5*7*9*12*")
+    pages.choose(length="6", unit="bytes", fill="two-byte")
+    same("6 bytes of a two-byte letter", wait_for(lambda: len(made().encode("utf-8")), 6), 6)
+    pages.choose(length="3", unit="bytes", fill="four-byte")
+    same("no emoji of 3 bytes", wait_for(made, ""), "")
+    for wrong in ("", "0", "-1", "1.5", "100001"):
+        pages.choose(length=wrong, unit="bytes", fill="letters")
+        says(pages, "a length of %r" % wrong, "Type a whole number from 1 to 100,000.")
+    pages.open(LENGTH["pl"])
+    same("the Polish page makes its text too", len(made()), 255)
+
+
+# ---- what holds for every tool --------------------------------------------------------
+
+def sends_nothing(pages):
+    """The promise under every tool, and a page where the same question does get out."""
+    for path in [*HIDDEN.values(), *COMPARE.values(), *LENGTH.values()]:
+        pages.open(path)
+        pages.asked.clear()
+        if pages.driver.find_elements("css selector", ".tool textarea"):
+            pages.press("example")
+            pages.put("a secret" + ZERO_WIDTH_SPACE)
+        else:
+            pages.choose(length="77", unit="bytes", fill="letters")
+        same("%s lets a script send a text" % path,
+             pages.driver.execute_async_script(SENDS, "/secret"), "refused")
+        same("%s asked the server while a text was checked" % path, pages.asked, [])
+    pages.driver.get(pages.home + NO_TOOL)
+    pages.asked.clear()
+    pages.driver.execute_async_script(SENDS, "/secret")
+    if pages.asked != ["/secret"]:
+        raise NotMeasured("a page without a tool sent nothing either (%r), so this test sees no request"
+                          % pages.asked)
+
+
+def fits_the_window(pages):
+    for name, (width, height) in (("phone", PHONE), ("desktop", DESKTOP)):
+        pages.driver.set_window_size(width, height)
+        for tool, paths in (("hidden", HIDDEN), ("compare", COMPARE), ("length", LENGTH)):
+            for language, path in paths.items():
+                pages.open(path)
+                look = pages.driver.execute_script(LOOK)
+                if look["wide"] > look["view"]:
+                    raise Red("%s is %d px wide in a window of %d" % (path, look["wide"], look["view"]))
+                if look["top"] > height:
+                    raise Red("%s: the tool starts %d px down, below a screen of %d" % (path, look["top"], height))
+                if pages.driver.find_elements("css selector", '[data-do="example"]'):
+                    pages.press("example")
+                pages.picture("%s-%s-%s" % (tool, language, name))
+
+
+CHECKS = (hidden_characters, two_texts, text_of_length, sends_nothing, fits_the_window)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("site", type=Path)
+    parser.add_argument("--browsers", default="chrome,firefox")
+    parser.add_argument("--out", type=Path, default=ROOT / "target" / "tmp" / "site-tools")
+    args = parser.parse_args(argv)
+    for path in [*HIDDEN.values(), *COMPARE.values(), *LENGTH.values()]:
+        if not (args.site / path.strip("/") / "index.html").is_file():
+            parser.error("%s has no page %s" % (args.site, path))
+    server, asked = serve(args.site)
+    home = "http://127.0.0.1:%d" % server.server_address[1]
+    verdict = 0
+    try:
+        for browser in args.browsers.split(","):
+            work = tempfile.mkdtemp(prefix="nkb-site-tools-")
+            try:
+                driver = STARTS[browser](work)
+                try:
+                    print("%s: %s" % (browser, driver.capabilities.get("browserVersion", "?")), flush=True)
+                    pages = Pages(driver, home, asked, args.out / browser)
+                    for check in CHECKS:
+                        check(pages)
+                        print("%s: %s" % (browser, check.__name__), flush=True)
+                finally:
+                    driver.quit()
+                print("%s: PASS" % browser, flush=True)
+            except Red as red:
+                print("%s: FAIL: %s" % (browser, red), flush=True)
+                verdict = max(verdict, 1)
+            except NotMeasured as why:
+                print("%s: NOT MEASURED: %s" % (browser, why), flush=True)
+                verdict = 2
+            finally:
+                shutil.rmtree(work, ignore_errors=True)
+    finally:
+        server.shutdown()
+    return verdict
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -54,6 +54,19 @@ LOC = re.compile(r"<loc>\s*([^<\s]+)\s*</loc>")
 LOADS = {"script": "src", "img": "src", "iframe": "src", "source": "src", "video": "src", "audio": "src"}
 #: The kinds of `<link>` that load something.
 LOADING_LINKS = {"stylesheet", "icon", "preload", "modulepreload", "manifest", "apple-touch-icon"}
+#: A `<script>` of these types is data and runs nothing.
+DATA_SCRIPTS = {"application/ld+json", "application/json"}
+#: What the policy of a page with a tool says. Under each such tool stands the promise that
+#: a text typed there is not sent anywhere, and with these the browser itself keeps it.
+TOOL_POLICY = {
+    "default-src": "'none'",
+    "script-src": "'self' 'wasm-unsafe-eval'",
+    "style-src": "'self'",
+    "img-src": "'self'",
+    "connect-src": "'none'",
+    "form-action": "'none'",
+    "base-uri": "'none'",
+}
 
 
 class Page(HTMLParser):
@@ -73,6 +86,9 @@ class Page(HTMLParser):
         self.loads: list[str] = []
         self.pictures: list[dict[str, str | None]] = []
         self.structured: list[str] = []
+        self.policy: str | None = None
+        self.scripts = 0
+        self.script_before_policy = False
         self._in_title = False
         self._in_json = False
         self._json = ""
@@ -92,6 +108,8 @@ class Page(HTMLParser):
                 self.description = a.get("content") or ""
             elif a.get("name") == "robots":
                 self.robots = a.get("content") or ""
+            elif (a.get("http-equiv") or "").lower() == "content-security-policy":
+                self.policy = a.get("content") or ""
         elif tag == "link":
             self._link(a)
         elif tag == "a" and a.get("href"):
@@ -99,6 +117,9 @@ class Page(HTMLParser):
         elif tag == "script" and a.get("type") == "application/ld+json":
             self._in_json = True
             self._json = ""
+        if tag == "script" and a.get("type") not in DATA_SCRIPTS:
+            self.scripts += 1
+            self.script_before_policy |= self.policy is None
         if tag in LOADS and a.get(LOADS[tag]):
             self.loads.append(a[LOADS[tag]] or "")
         if tag == "img":
@@ -223,6 +244,22 @@ def structured_problems(page: Page) -> list[str]:
     return found
 
 
+def script_problems(page: Page) -> list[str]:
+    """A page that runs a script is a page with a tool, and its policy lets nothing typed there leave."""
+    if not page.scripts:
+        return []
+    if page.policy is None:
+        return ["runs a script and has no Content-Security-Policy"]
+    found = []
+    if page.script_before_policy:
+        found.append("a script stands before the Content-Security-Policy, which holds only from where it is read")
+    stated = dict(part.split(None, 1) for part in page.policy.split(";") if len(part.split()) > 1)
+    if stated != TOOL_POLICY:
+        differs = sorted(k for k in stated.keys() | TOOL_POLICY.keys() if stated.get(k) != TOOL_POLICY.get(k))
+        found.append(f"a Content-Security-Policy other than the one of a page with a tool: {', '.join(differs)}")
+    return found
+
+
 def page_problems(site: Site, path: Path, page: Page) -> list[str]:
     """Everything wrong with one page on its own."""
     own = site.url_of(path)
@@ -234,7 +271,7 @@ def page_problems(site: Site, path: Path, page: Page) -> list[str]:
         missing = [k for k in ("alt", "width", "height") if picture.get(k) is None]
         if missing:
             found.append(f"the picture {picture.get('src')!r} has no {', '.join(missing)}")
-    return found + structured_problems(page)
+    return found + script_problems(page) + structured_problems(page)
 
 
 def link_problems(site: Site, path: Path, page: Page, read_page) -> list[str]:

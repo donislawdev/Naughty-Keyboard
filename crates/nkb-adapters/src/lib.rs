@@ -19,6 +19,7 @@ pub mod english;
 pub mod focus;
 pub mod fs;
 pub mod i18n;
+pub mod json;
 pub mod keyboard;
 pub mod pack_folder;
 pub mod portal_entry;

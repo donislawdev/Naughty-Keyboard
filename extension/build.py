@@ -401,8 +401,12 @@ def module_environment():
     return env
 
 
-def build_module(work):
-    """Builds the module and its bridge into `work`, and returns `work`."""
+def build_module(work, package="nkb-web", bridge="no-modules"):
+    """Builds the module of `package` and its bridge into `work`, and returns `work`.
+
+    `bridge` is what `wasm-bindgen` calls its target. The website's tools have a module
+    of their own, built from here by `web/build_tools.py`.
+    """
     wanted = locked_version("wasm-bindgen")
     try:
         said = run(["wasm-bindgen", "--version"]).split()
@@ -416,16 +420,17 @@ def build_module(work):
             "  cargo install wasm-bindgen-cli --version %s --locked" % (said[-1], wanted, wanted))
     # Code of ours that only this target compiles is linted by nothing else, so
     # a warning of the compiler here stops the build.
-    done = subprocess.run(["cargo", "build", "-p", "nkb-web", "--target", "wasm32-unknown-unknown",
+    done = subprocess.run(["cargo", "build", "-p", package, "--target", "wasm32-unknown-unknown",
                            "--profile", "extension", "--locked"],
                           cwd=ROOT, capture_output=True, text=True, env=module_environment())
     warnings = [line for line in done.stderr.splitlines() if line.startswith("warning")]
     if done.returncode != 0 or warnings:
         raise BuildError("the module did not build cleanly:\n" + done.stderr)
-    built = ROOT / "target" / "wasm32-unknown-unknown" / "extension" / "nkb_web.wasm"
+    built = ROOT / "target" / "wasm32-unknown-unknown" / "extension" / (
+        package.replace("-", "_") + ".wasm")
     if work.exists():
         shutil.rmtree(work)
-    run(["wasm-bindgen", "--target", "no-modules", "--no-typescript", "--out-dir", str(work),
+    run(["wasm-bindgen", "--target", bridge, "--no-typescript", "--out-dir", str(work),
          str(built)])
     return work
 
@@ -1073,10 +1078,10 @@ def module_problems(module):
     """What the WebAssembly module imports past its bridge, and what it names
     of the machine that built it."""
     if not module.exists():
-        return ["%s is missing" % MODULE]
+        return ["%s is missing" % module.name]
     data = module.read_bytes()
     problems = ["the module imports %s from %s" % (what, where) for where, what in module_imports(data)
-                if where != "./nkb_web_bg.js" or not MODULE_IMPORTS.fullmatch(what)]
+                if where != "./%s.js" % module.stem or not MODULE_IMPORTS.fullmatch(what)]
     return problems + machine_paths(data)
 
 

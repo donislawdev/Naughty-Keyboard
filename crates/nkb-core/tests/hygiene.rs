@@ -1028,11 +1028,12 @@ const ALLOWED_DEPENDENCIES: &[(&str, &[&str])] = &[
             "nkb-core",
             "nkb-app",
             "nkb-adapters",
-            // The bridge to the browser extension's scripts - the one package
-            // that knows JavaScript exists (`D209`).
+            // The bridge to the browser extension's scripts (`D209`).
             "wasm-bindgen",
         ],
     ),
+    // The website's tools: the bridge to their scripts, and nothing the programs do.
+    ("nkb-site", &["nkb-core", "nkb-adapters", "wasm-bindgen"]),
 ];
 
 /// Whether a table header names a table of dependencies this check reads.

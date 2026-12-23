@@ -632,15 +632,15 @@ reaching upwards is a compile error.
 ```
 nkb-cli ---.
 nkb-gui ---+--> nkb-adapters --> nkb-app --> nkb-core
-nkb-web ---'         |
-                     '--> nkb-sys        (the operating system)
+nkb-web ---+         |
+nkb-site --'         '--> nkb-sys        (the operating system)
 ```
 
 `nkb-core` depends on nothing. `nkb-sys` is the only package where `unsafe` compiles. The command line
 links no graphical toolkit at all, and the palette uses [Slint](https://slint.dev/) under its GPL-3.0
 option. Neither program is a reduced version of the other. `nkb-web` is the same layers compiled to
 WebAssembly for the browser extension in `extension/`, which every release builds from the source it
-publishes beside it.
+publishes beside it, and `nkb-site` the same for the tools on the website.
 
 ---
 

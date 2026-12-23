@@ -2775,6 +2775,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "nkb-site"
+version = "0.7.0"
+dependencies = [
+ "nkb-adapters",
+ "nkb-core",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "nkb-sys"
 version = "0.7.0"
 dependencies = [

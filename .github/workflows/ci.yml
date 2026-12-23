@@ -292,7 +292,7 @@ jobs:
       # WebAssembly compiles - the bridge to the objects of a page - is held to
       # the same lints here.
       - name: Clippy for WebAssembly
-        run: cargo clippy -p nkb-web --target wasm32-unknown-unknown --locked -- -D warnings
+        run: cargo clippy -p nkb-web -p nkb-site --lib --target wasm32-unknown-unknown --locked -- -D warnings
 
       # Ubuntu 24.04 keeps user namespaces from every program its AppArmor
       # profiles do not name, and Chrome builds its sandbox from them. The

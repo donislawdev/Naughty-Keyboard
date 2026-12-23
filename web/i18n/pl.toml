@@ -322,6 +322,254 @@ other = "zaczyna się spacją"
 [shape_trailing_space]
 other = "kończy się spacją"
 
+# ---- the tools a page runs ---------------------------------------------------
+
+[nav_tools]
+other = "Narzędzia"
+
+[side_tools]
+other = "Narzędzia online"
+
+[tool_your_text]
+other = "Twój tekst"
+
+[tool_example]
+other = "Przykład"
+
+[tool_clear]
+other = "Wyczyść"
+
+[tool_promise]
+other = "Tekst jest sprawdzany tutaj, w przeglądarce. Nie jest nigdzie wysyłany ani zapisywany."
+
+[tool_no_script]
+other = "To narzędzie wymaga JavaScriptu, a w tej przeglądarce jest on wyłączony. Reszta strony działa bez niego."
+
+[tool_loading]
+other = "Narzędzie się ładuje."
+
+[tool_broken]
+other = "W tej przeglądarce narzędzie się nie uruchomiło. W nowszej zadziała."
+
+[tool_too_long]
+one = "Ten tekst ma {{ .n }} znak, a narzędzie czyta najwyżej {{ .limit }}, więc niczego nie sprawdziło."
+few = "Ten tekst ma {{ .n }} znaki, a narzędzie czyta najwyżej {{ .limit }}, więc niczego nie sprawdziło."
+many = "Ten tekst ma {{ .n }} znaków, a narzędzie czyta najwyżej {{ .limit }}, więc niczego nie sprawdziło."
+other = "Ten tekst ma {{ .n }} znaku, a narzędzie czyta najwyżej {{ .limit }}, więc niczego nie sprawdziło."
+
+[tool_copied]
+other = "Skopiowano"
+
+[tool_copy_refused]
+other = "Przeglądarka na to nie pozwoliła. Tekst jest zaznaczony, więc skopiuj go z klawiatury."
+
+[tool_project]
+other = "To narzędzie pochodzi z **Naughty Keyboard**, darmowego programu o otwartym kodzie, który jednym skrótem wpisuje w dowolne pole trudne dane testowe: ukryte znaki, długie teksty, emoji, daty, których nie ma w kalendarzu."
+
+[tool_project_github]
+other = "Naughty Keyboard na GitHubie"
+
+[tool_project_home]
+other = "Co robi ten program"
+
+[tool_empty_hidden]
+other = "Wklej albo wpisz tekst powyżej. Tutaj pojawi się każdy znak, którego w nim nie widać."
+
+[tool_none_hidden]
+other = "W tym tekście nie ma ukrytych znaków."
+
+[tool_found_hidden]
+one = "Znaleziono {{ .n }} ukryty znak"
+few = "Znaleziono {{ .n }} ukryte znaki"
+many = "Znaleziono {{ .n }} ukrytych znaków"
+other = "Znaleziono {{ .n }} ukrytego znaku"
+
+[tool_count_removed]
+one = "usunięte: {{ .n }}"
+few = "usunięte: {{ .n }}"
+many = "usunięte: {{ .n }}"
+other = "usunięte: {{ .n }}"
+
+[tool_count_replaced]
+one = "zamienione na zwykłą spację albo koniec wiersza: {{ .n }}"
+few = "zamienione na zwykłą spację albo koniec wiersza: {{ .n }}"
+many = "zamienione na zwykłą spację albo koniec wiersza: {{ .n }}"
+other = "zamienione na zwykłą spację albo koniec wiersza: {{ .n }}"
+
+[tool_count_kept]
+one = "zostawione, bo tekst ich potrzebuje: {{ .n }}"
+few = "zostawione, bo tekst ich potrzebuje: {{ .n }}"
+many = "zostawione, bo tekst ich potrzebuje: {{ .n }}"
+other = "zostawione, bo tekst ich potrzebuje: {{ .n }}"
+
+[tool_copy_clean]
+other = "Kopiuj czysty tekst"
+
+[tool_messages]
+other = "Wiadomość zapisana ukrytymi znakami"
+
+[tool_messages_why]
+other = "Tych znaków nie widać na ekranie, ale program, który czyta tekst, także chatbot, potrafi je odczytać. Oto ich treść:"
+
+[tool_message_at]
+one = "Od znaku {{ .n }}"
+few = "Od znaku {{ .n }}"
+many = "Od znaku {{ .n }}"
+other = "Od znaku {{ .n }}"
+
+[tool_where_hidden]
+other = "Gdzie są"
+
+[tool_not_drawn]
+one = "Dalej jest jeszcze {{ .n }} znak. Też został sprawdzony."
+few = "Dalej są jeszcze {{ .n }} znaki. Też zostały sprawdzone."
+many = "Dalej jest jeszcze {{ .n }} znaków. Też zostały sprawdzone."
+other = "Dalej jest jeszcze {{ .n }} znaku. Też zostały sprawdzone."
+
+[tool_what_hidden]
+other = "Co to za znaki"
+
+[tool_col_character]
+other = "Znak"
+
+[tool_col_name]
+other = "Nazwa w Unicode"
+
+[tool_col_count]
+other = "Ile razy"
+
+[tool_col_first]
+other = "Pierwszy na pozycji"
+
+[tool_col_fate]
+other = "W czystym tekście"
+
+[tool_more_rows]
+one = "Pokaż jeszcze {{ .n }}"
+few = "Pokaż jeszcze {{ .n }}"
+many = "Pokaż jeszcze {{ .n }}"
+other = "Pokaż jeszcze {{ .n }}"
+
+[tool_fate_removed]
+other = "usunięty"
+
+[tool_fate_space]
+other = "zwykła spacja"
+
+[tool_fate_line_break]
+other = "zwykły koniec wiersza"
+
+[tool_fate_kept_emoji]
+other = "zostaje, bo potrzebuje go emoji"
+
+[tool_fate_kept_script]
+other = "zostaje, bo tak pisze się to słowo"
+
+[tool_clean]
+other = "Czysty tekst"
+
+[tool_two_texts]
+other = "Dwa teksty"
+
+[tool_first_text]
+other = "Pierwszy tekst"
+
+[tool_second_text]
+other = "Drugi tekst"
+
+[tool_empty_compare]
+other = "Wklej albo wpisz tekst w oba pola. Tutaj pojawi się odpowiedź, czy są takie same, i każdy znak, który je różni."
+
+[tool_verdict_identical]
+other = "Oba teksty są takie same, znak po znaku."
+
+[tool_verdict_same_after_nfc]
+other = "To te same litery zapisane na dwa sposoby: w jednym tekście litera ze znakiem diakrytycznym jest jednym znakiem, w drugim to litera i osobny znak po niej."
+
+[tool_verdict_same_after_nfkc]
+other = "Różnią się tylko postacią niektórych znaków, na przykład szeroką literą zamiast zwykłej albo dwiema literami połączonymi w jeden znak."
+
+[tool_verdict_white_space_at_ends]
+other = "Różnią się tylko spacjami albo końcami wierszy na początku lub na końcu."
+
+[tool_verdict_invisible_characters]
+other = "Różnią się tylko znakami, których nie widać."
+
+[tool_verdict_different]
+other = "Te teksty są różne."
+
+[tool_characters]
+one = "znak"
+few = "znaki"
+many = "znaków"
+other = "znaku"
+
+[tool_same_start]
+one = "Pierwszy znak jest taki sam."
+few = "Pierwsze {{ .n }} znaki są takie same."
+many = "Pierwszych {{ .n }} znaków jest takich samych."
+other = "Pierwszych {{ .n }} znaków jest takich samych."
+
+[tool_where_different]
+other = "Czym się różnią"
+
+[tool_too_different]
+other = "Różnią się w zbyt wielu miejscach, żeby je wypisać."
+
+[tool_nothing_here]
+other = "tu nic nie ma"
+
+[tool_place]
+other = "znak {{ .n }}"
+
+[tool_more_changes]
+one = "Jeszcze {{ .n }} miejsce nie jest tu wypisane."
+few = "Jeszcze {{ .n }} miejsca nie są tu wypisane."
+many = "Jeszcze {{ .n }} miejsc nie jest tu wypisanych."
+other = "Jeszcze {{ .n }} miejsca nie jest tu wypisane."
+
+[tool_example_first]
+other = "Anna Kowalska"
+
+[tool_example_second]
+other = "\u0410nna\u00A0Kowalska"
+
+[tool_length]
+other = "Długość"
+
+[tool_unit]
+other = "Liczona w"
+
+[tool_unit_code_points]
+other = "znakach (punktach kodowych)"
+
+[tool_unit_utf16]
+other = "jednostkach UTF-16, jak maxlength"
+
+[tool_unit_bytes]
+other = "bajtach, w UTF-8"
+
+[tool_unit_graphemes]
+other = "znakach, jak widzi je człowiek"
+
+[tool_fill]
+other = "Rodzaj tekstu"
+
+[tool_copy_text]
+other = "Kopiuj tekst"
+
+[tool_made_text]
+other = "Tekst"
+
+[tool_length_range]
+other = "Wpisz liczbę całkowitą od 1 do {{ .limit }}."
+
+[tool_length_impossible]
+other = "Takiego tekstu nie ma: już jeden znak tego rodzaju jest dłuższy."
+
+[tool_example_hidden]
+other = "Ukryte\u200B znaki siedzą\u00A0na widoku.\U000E004A\U000E0065\U000E0073\U000E0074\U000E0065\U000E006D\U000E0020\U000E0075\U000E006B\U000E0072\U000E0079\U000E0074\U000E0061 Emoji takie jak \U0001F468\u200D\U0001F469\u200D\U0001F467 potrzebuje swoich, więc one zostają. "
+
 # ---- the catalogue -----------------------------------------------------------
 
 [values_count]

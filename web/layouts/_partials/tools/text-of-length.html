@@ -1,0 +1,35 @@
+{{- /* A text of an exact length, in the unit and of the characters asked for. */ -}}
+<div class="card tool" data-tool="text-of-length">
+  {{ partial "tools/words.html" (dict
+    "plain" (slice "tool_broken" "tool_copied" "tool_copy_refused" "tool_length_range" "tool_length_impossible")
+    "counted" (slice "tool_characters" "code_points" "bytes" "utf16_units")
+  ) }}
+  <div class="tool-choices">
+    <label>{{ T "tool_length" }}
+      <input type="number" name="length" value="255" min="1" step="1" inputmode="numeric" autocomplete="off">
+    </label>
+    <label>{{ T "tool_unit" }}
+      <select name="unit" autocomplete="off">
+        {{- range slice "code-points" "utf16" "bytes" "graphemes" }}
+        <option value="{{ . }}">{{ T (printf "tool_unit_%s" (replace . "-" "_")) }}</option>
+        {{- end }}
+      </select>
+    </label>
+    <label>{{ T "tool_fill" }}
+      <select name="fill" autocomplete="off">
+        {{- range slice "counterstring" "letters" "two-byte" "three-byte" "four-byte" "cluster" }}
+        <option value="{{ . }}">{{ T (printf "fill_%s" (replace . "-" "_")) }}</option>
+        {{- end }}
+      </select>
+    </label>
+  </div>
+  <div class="tool-answer">
+    <div role="status">
+      <p class="tool-verdict">{{ T "tool_loading" }}</p>
+      <ul class="counts"></ul>
+    </div>
+    <button type="button" class="button primary" data-do="copy" hidden>{{ T "tool_copy_text" }}</button>
+  </div>
+  <noscript><p class="tool-verdict bad">{{ T "tool_no_script" }}</p></noscript>
+  <div class="tool-sample tool-made" tabindex="0" role="group" aria-label="{{ T "tool_made_text" }}" hidden></div>
+</div>
