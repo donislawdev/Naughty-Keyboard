@@ -116,13 +116,7 @@ impl GeneratorView {
     /// system's keyboard, and kept from then on.
     #[must_use]
     pub fn later(wiring: Wiring, say: Box<dyn Fn(String)>) -> Rc<Later<Self>> {
-        let wiring = RefCell::new(Some(wiring));
-        Later::new(say, move |say| {
-            let Some(wiring) = wiring.borrow_mut().take() else {
-                return Err(slint::PlatformError::Other(String::from(
-                    "the generator window was made twice",
-                )));
-            };
+        Later::wired("the generator window", wiring, say, |wiring, say| {
             Ok(Self::new(
                 GeneratorWindow::new()?,
                 Box::new(SystemKeyboard::default()),

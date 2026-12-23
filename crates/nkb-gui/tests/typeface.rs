@@ -61,12 +61,14 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 use slint::ComponentHandle;
-use slint::platform::software_renderer::{
-    MinimalSoftwareWindow, PremultipliedRgbaColor, RepaintBufferType, TargetPixel,
-};
-use slint::platform::{Platform, PlatformError, WindowAdapter};
+use slint::platform::software_renderer::MinimalSoftwareWindow;
+
+// Not every test draws with everything the harness has.
+#[allow(dead_code)]
+mod offscreen;
 
 use nkb_gui::Gallery;
+use offscreen::{Pixel, draw, start};
 
 fn ui_dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("ui")
@@ -233,49 +235,13 @@ mod ruler_view {
 }
 use ruler_view::Ruler;
 
-#[derive(Clone, Copy, Default, PartialEq, Eq)]
-struct Pixel {
-    r: u8,
-    g: u8,
-    b: u8,
-}
-
-impl TargetPixel for Pixel {
-    fn blend(&mut self, colour: PremultipliedRgbaColor) {
-        let inverse = 255 - colour.alpha;
-        self.r = (u32::from(self.r) * u32::from(inverse) / 255) as u8 + colour.red;
-        self.g = (u32::from(self.g) * u32::from(inverse) / 255) as u8 + colour.green;
-        self.b = (u32::from(self.b) * u32::from(inverse) / 255) as u8 + colour.blue;
-    }
-    fn from_rgb(r: u8, g: u8, b: u8) -> Self {
-        Self { r, g, b }
-    }
-}
-
-struct Headless {
-    window: Rc<MinimalSoftwareWindow>,
-}
-
-impl Platform for Headless {
-    fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, PlatformError> {
-        Ok(self.window.clone())
-    }
-}
-
 const WIDTH: u32 = 900;
 const HEIGHT: u32 = 90;
 
 /// The x of the rightmost inked column, which for a run of identical letters is
 /// a stand-in for how far the text advanced.
 fn ink_reaches(window: &Rc<MinimalSoftwareWindow>) -> u32 {
-    let mut buffer = vec![Pixel::default(); (WIDTH * HEIGHT) as usize];
-    window.request_redraw();
-    slint::platform::update_timers_and_animations();
-    let drew = window.draw_if_needed(|renderer| {
-        renderer.render(&mut buffer, WIDTH as usize);
-    });
-    assert!(drew, "the renderer reported that it had nothing to draw");
-
+    let buffer = draw(window, WIDTH, HEIGHT);
     let background = Pixel { r: 0, g: 0, b: 0 };
     let mut rightmost = 0;
     for y in 0..HEIGHT {
@@ -317,11 +283,7 @@ fn width_spread(
 
 #[test]
 fn the_monospaced_roles_really_do_advance_by_equal_steps() {
-    let window = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
-    slint::platform::set_platform(Box::new(Headless {
-        window: window.clone(),
-    }))
-    .expect("no other platform may be installed in this process");
+    let window = start(WIDTH, HEIGHT);
 
     // Building a screen from ui/all.slint is what registers the imported font
     // with this process. Doing it through the product's own component - rather
@@ -332,7 +294,6 @@ fn the_monospaced_roles_really_do_advance_by_equal_steps() {
     gallery.hide().expect("the gallery must hide again");
 
     let ruler = Ruler::new().expect("the ruler must build");
-    window.set_size(slint::PhysicalSize::new(WIDTH, HEIGHT));
     ruler.show().expect("the ruler must show");
 
     let family = family_named_by_the_dictionary();

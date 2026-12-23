@@ -158,8 +158,7 @@ export function keysBand(keys, on) {
   if (keys.fold.open) {
     const grid = element("dl", "keys");
     for (const row of keys.rows) {
-      const kind = row.unset ? "unset" : row.taken ? "risk" : "";
-      grid.append(element("dt", kind, row.chord), element("dd", "", row.name));
+      grid.append(element("dt", chordKind(row), row.chord), element("dd", "", row.name));
     }
     band.append(grid);
     if (!keys.warning) {
@@ -167,6 +166,14 @@ export function keysBand(keys, on) {
     }
   }
   return band;
+}
+
+/** How a shortcut is drawn: with no keys, with keys the browser takes, or as it is. */
+function chordKind(row) {
+  if (row.unset) {
+    return "unset";
+  }
+  return row.taken ? "risk" : "";
 }
 
 /**

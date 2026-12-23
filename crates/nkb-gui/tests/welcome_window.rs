@@ -18,7 +18,11 @@
 #![allow(clippy::panic, clippy::expect_used)]
 
 #[allow(dead_code)]
+mod keyboard;
+#[allow(dead_code)]
 mod offscreen;
+
+use keyboard::{Recorded, StandIn, tap, type_text};
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -27,7 +31,6 @@ use std::sync::mpsc;
 use nkb_core::hotkeys::HotkeyAction;
 use nkb_gui::WelcomeWindow;
 use nkb_gui::live::Command;
-use nkb_gui::packs::Keyboard;
 use nkb_gui::welcome::Welcome;
 use slint::platform::WindowEvent;
 use slint::{ComponentHandle, Model, SharedString};
@@ -47,42 +50,6 @@ fn release(window: &WelcomeWindow, text: &str) {
     window.window().dispatch_event(WindowEvent::KeyReleased {
         text: SharedString::from(text),
     });
-}
-
-fn tap(window: &WelcomeWindow, text: &str) {
-    press(window, text);
-    release(window, text);
-}
-
-fn type_text(window: &WelcomeWindow, text: &str) {
-    for c in text.chars() {
-        tap(window, &c.to_string());
-    }
-}
-
-#[derive(Default)]
-struct Recorded {
-    calls: RefCell<Vec<&'static str>>,
-}
-
-struct Shared(Rc<Recorded>);
-
-impl Keyboard for Shared {
-    fn remember(&self) {
-        self.0.calls.borrow_mut().push("remember");
-    }
-    fn take(&self, _window: Option<u64>) -> Result<(), String> {
-        self.0.calls.borrow_mut().push("take");
-        Ok(())
-    }
-    fn give_back(&self, _window: Option<u64>) -> Result<(), String> {
-        self.0.calls.borrow_mut().push("give back");
-        Ok(())
-    }
-}
-
-fn calls(keyboard: &Rc<Recorded>) -> Vec<&'static str> {
-    std::mem::take(&mut *keyboard.calls.borrow_mut())
 }
 
 /// The chord of `action` in the default table of the system the test runs on -
@@ -110,7 +77,7 @@ fn the_welcome_window_takes_a_value_and_remembers_it_was_closed() {
     let record = Rc::clone(&appeared);
     let welcome = Welcome::new(
         built,
-        Box::new(Shared(Rc::clone(&keyboard))),
+        Box::new(StandIn(Rc::clone(&keyboard))),
         asks,
         &bindings,
         Box::new(move |line| heard.borrow_mut().push(line)),
@@ -147,7 +114,7 @@ fn the_welcome_window_takes_a_value_and_remembers_it_was_closed() {
         )
     );
     assert_eq!(
-        calls(&keyboard),
+        keyboard.taken(),
         vec!["remember"],
         "remembered before showing - taken once the window has a handle"
     );
@@ -214,7 +181,7 @@ fn the_welcome_window_takes_a_value_and_remembers_it_was_closed() {
     window.invoke_start();
     assert!(!welcome.is_open());
     assert!(!window.window().is_visible());
-    assert_eq!(calls(&keyboard), vec!["give back"]);
+    assert_eq!(keyboard.taken(), vec!["give back"]);
     assert_eq!(
         *appeared.borrow(),
         vec![true],
@@ -223,7 +190,7 @@ fn the_welcome_window_takes_a_value_and_remembers_it_was_closed() {
     assert_eq!(worker.try_recv(), Ok(Command::WelcomeDone));
     // A second close is nothing at all.
     welcome.close();
-    assert!(calls(&keyboard).is_empty());
+    assert!(keyboard.taken().is_empty());
     assert!(worker.try_recv().is_err());
     assert_eq!(appeared.borrow().len(), 1, "the palette appears once");
 }
@@ -235,7 +202,7 @@ fn closing_the_palette_hides_the_welcome_without_remembering_it() {
     let (asks, worker) = mpsc::channel();
     let welcome = Welcome::new(
         WelcomeWindow::new().expect("the welcome window must build"),
-        Box::new(Shared(Rc::clone(&keyboard))),
+        Box::new(StandIn(Rc::clone(&keyboard))),
         asks,
         &nkb_adapters::default_bindings(),
         Box::new(|_| {}),
@@ -250,7 +217,7 @@ fn closing_the_palette_hides_the_welcome_without_remembering_it() {
             default_chord(HotkeyAction::OpenPacks)
         )
     );
-    let _ = calls(&keyboard);
+    let _ = keyboard.taken();
 
     welcome.dismiss();
     assert!(!welcome.is_open());
@@ -259,5 +226,5 @@ fn closing_the_palette_hides_the_welcome_without_remembering_it() {
         worker.try_recv().is_err(),
         "a tester who closed the palette has not closed the welcome"
     );
-    assert!(calls(&keyboard).is_empty());
+    assert!(keyboard.taken().is_empty());
 }

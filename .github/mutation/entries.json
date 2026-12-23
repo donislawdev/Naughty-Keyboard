@@ -1909,7 +1909,7 @@
       "id": "M1018",
       "why": "time-zones lies in packs/ and the program does not carry it - the list in built_in.rs has to agree with the folder both ways",
       "file": "crates/nkb-adapters/src/built_in.rs",
-      "find": "    (\"time-zones\", include_str!(\"../../../packs/time-zones.toml\")),\n",
+      "find": "    \"time-zones\",\n",
       "replace": "",
       "test": "built_in::tests::the_list_holds_exactly_what_the_packs_folder_holds",
       "runner": "rust:nkb-adapters:lib"

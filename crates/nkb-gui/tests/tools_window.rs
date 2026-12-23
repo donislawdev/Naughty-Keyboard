@@ -12,9 +12,12 @@
 #![allow(clippy::panic, clippy::expect_used)]
 
 #[allow(dead_code)]
+mod keyboard;
+#[allow(dead_code)]
 mod offscreen;
 
-use std::cell::RefCell;
+use keyboard::{Recorded, StandIn};
+
 use std::collections::VecDeque;
 use std::rc::Rc;
 use std::sync::mpsc::{self, Receiver};
@@ -23,31 +26,9 @@ use std::time::{Duration, Instant};
 
 use nkb_app::ports::{ClipboardReader, PasteError};
 use nkb_core::inspect::Item;
-use nkb_gui::packs::Keyboard;
 use nkb_gui::tools::{BoxId, Tools};
 use nkb_gui::{Fact, ToolsWindow};
 use slint::Model;
-
-#[derive(Default)]
-struct Recorded {
-    keyboard: RefCell<Vec<&'static str>>,
-}
-
-struct Keys(Rc<Recorded>);
-
-impl Keyboard for Keys {
-    fn remember(&self) {
-        self.0.keyboard.borrow_mut().push("remember");
-    }
-    fn take(&self, _window: Option<u64>) -> Result<(), String> {
-        self.0.keyboard.borrow_mut().push("take");
-        Ok(())
-    }
-    fn give_back(&self, _window: Option<u64>) -> Result<(), String> {
-        self.0.keyboard.borrow_mut().push("give back");
-        Ok(())
-    }
-}
 
 type Read = Result<Vec<Item>, PasteError>;
 
@@ -95,7 +76,7 @@ fn opened() -> Opened {
     let clipboard = Arc::new(Clipboard::default());
     let tools = Tools::new(
         ToolsWindow::new().expect("the Tools window must build"),
-        Box::new(Keys(Rc::clone(&keyboard))),
+        Box::new(StandIn(Rc::clone(&keyboard))),
         Arc::clone(&clipboard) as Arc<dyn ClipboardReader>,
         Box::new(|line| panic!("nothing is said in the palette: {line}")),
     );
@@ -164,7 +145,7 @@ fn the_inspector_shows_what_is_typed_and_pasted_and_the_keyboard_goes_back() {
         "graphemes: 0, code points: 0, bytes: 0, UTF-16 units: 0"
     );
     assert_eq!(
-        *keyboard.keyboard.borrow(),
+        *keyboard.calls.borrow(),
         ["remember"],
         "remembered before showing - taken once the window has a handle, \
          which a window without a screen never has"
@@ -274,7 +255,7 @@ fn the_inspector_shows_what_is_typed_and_pasted_and_the_keyboard_goes_back() {
         false
     ));
     assert!(!tools.is_open());
-    assert_eq!(*keyboard.keyboard.borrow(), ["remember", "give back"]);
+    assert_eq!(*keyboard.calls.borrow(), ["remember", "give back"]);
     assert!(
         !press(window, BoxId::Inspect, "c", true),
         "a key the window does not take travels on"
@@ -348,7 +329,7 @@ fn the_comparison_waits_for_both_texts_then_gives_its_verdict() {
     window.invoke_deactivated();
     assert!(tools.is_open());
     tools.close();
-    assert_eq!(*keyboard.keyboard.borrow(), ["remember"]);
+    assert_eq!(*keyboard.calls.borrow(), ["remember"]);
 }
 
 /// Draws the window until what it reports of its lists settles: a drawing

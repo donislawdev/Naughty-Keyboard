@@ -7,8 +7,8 @@
 
 use crate::json::Json;
 use crate::sent_notes::text_counts;
-use crate::tool::rows::{Cells, cells, padded, row_json, unicode};
-use nkb_adapters::english::{listed, plural};
+use crate::tool::rows::{Cells, cells, not_counted, padded, row_json, unicode};
+use nkb_adapters::english::plural;
 use nkb_adapters::i18n::verdict_sentence;
 use nkb_core::compare::{Change, Comparison, MOST_EDITS, Verdict};
 use nkb_core::inspect::{Item, Row, Summary, summary};
@@ -47,19 +47,8 @@ fn counts_lines(which: &str, counted: &Summary) -> Vec<String> {
             counted.utf16_units,
         )
     )];
-    let mut apart = Vec::new();
-    if counted.bad_bytes > 0 {
-        let verb = if counted.bad_bytes == 1 { "is" } else { "are" };
-        apart.push(format!(
-            "{} that {verb} not UTF-8",
-            plural(counted.bad_bytes, "byte")
-        ));
-    }
-    if counted.lone_surrogates > 0 {
-        apart.push(plural(counted.lone_surrogates, "lone surrogate"));
-    }
-    if !apart.is_empty() {
-        lines.push(format!("The {which} text also holds {}.", listed(&apart)));
+    if let Some(apart) = not_counted(counted) {
+        lines.push(format!("The {which} text also holds {apart}."));
     }
     lines
 }

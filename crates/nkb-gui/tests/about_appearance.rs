@@ -23,12 +23,14 @@
 #![allow(clippy::panic, clippy::expect_used)]
 
 #[allow(dead_code)]
+mod keyboard;
+#[allow(dead_code)]
 mod offscreen;
 
+use keyboard::StandIn;
 use offscreen::measure;
 
 use nkb_gui::about::About;
-use nkb_gui::packs::Keyboard;
 use nkb_gui::{AboutWindow, Fact};
 use slint::{ComponentHandle, ModelRc, VecModel};
 
@@ -45,25 +47,12 @@ const GUTTER: u32 = 16;
 const ACCENT: (u8, u8, u8) = (0x7A, 0xA2, 0xF7);
 const SURFACE: (u8, u8, u8) = (0x14, 0x16, 0x1A);
 
-/// A keyboard that is always there.
-struct Quiet;
-
-impl Keyboard for Quiet {
-    fn remember(&self) {}
-    fn take(&self, _window: Option<u64>) -> Result<(), String> {
-        Ok(())
-    }
-    fn give_back(&self, _window: Option<u64>) -> Result<(), String> {
-        Ok(())
-    }
-}
-
 #[test]
 fn the_about_window_keeps_its_promises() {
     let surface = offscreen::start(WIDTH, TALL);
     let about = About::new(
         AboutWindow::new().expect("the About window must build"),
-        Box::new(Quiet),
+        Box::new(StandIn::default()),
         Box::new(|line| panic!("the window said {line:?}")),
     );
     about.open();

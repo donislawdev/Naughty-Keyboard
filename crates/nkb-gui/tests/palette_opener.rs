@@ -62,20 +62,26 @@ fn brightness(p: offscreen::Pixel) -> u32 {
     u32::from(p.r) + u32::from(p.g) + u32::from(p.b)
 }
 
+/// The box the pixels of `hits` occupy. With none there is no box, and the test
+/// ends with `drawn`, which says what had to be on the picture.
+fn box_around(hits: &[(u32, u32)], drawn: &str) -> Ink {
+    let xs = hits.iter().map(|&(x, _)| x);
+    let ys = hits.iter().map(|&(_, y)| y);
+    Ink {
+        left: xs.clone().min().expect(drawn),
+        right: xs.max().expect(drawn),
+        top: ys.clone().min().expect(drawn),
+        bottom: ys.max().expect(drawn),
+    }
+}
+
 fn ink(buffer: &[offscreen::Pixel]) -> Ink {
     let ground = brightness(buffer[(4 * WIDTH + WIDTH / 2) as usize]);
     let hits: Vec<(u32, u32)> = (0..40)
         .flat_map(|y| (0..WIDTH / 2).map(move |x| (x, y)))
         .filter(|&(x, y)| brightness(buffer[(y * WIDTH + x) as usize]) > ground + 60)
         .collect();
-    let xs = hits.iter().map(|&(x, _)| x);
-    let ys = hits.iter().map(|&(_, y)| y);
-    Ink {
-        left: xs.clone().min().expect("the pack's name is drawn"),
-        right: xs.max().expect("the pack's name is drawn"),
-        top: ys.clone().min().expect("the pack's name is drawn"),
-        bottom: ys.max().expect("the pack's name is drawn"),
-    }
+    box_around(&hits, "the pack's name is drawn")
 }
 
 /// Pixels of the accent's hue inside the name's box - the letters' own ink.
@@ -529,12 +535,5 @@ fn added(before: &[offscreen::Pixel], after: &[offscreen::Pixel]) -> Ink {
             (a.r, a.g, a.b) != (b.r, b.g, b.b)
         })
         .collect();
-    let xs = hits.iter().map(|&(x, _)| x);
-    let ys = hits.iter().map(|&(_, y)| y);
-    Ink {
-        left: xs.clone().min().expect("the link's words are drawn"),
-        right: xs.max().expect("the link's words are drawn"),
-        top: ys.clone().min().expect("the link's words are drawn"),
-        bottom: ys.max().expect("the link's words are drawn"),
-    }
+    box_around(&hits, "the link's words are drawn")
 }

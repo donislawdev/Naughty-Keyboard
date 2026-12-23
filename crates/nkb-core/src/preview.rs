@@ -128,6 +128,25 @@ pub enum ShapeFact {
     TrailingSpace,
 }
 
+impl ShapeFact {
+    /// The fact's name as the documents of the program and the website write it, and how
+    /// many characters it is about - none when it is about where a space stands.
+    #[must_use]
+    pub const fn name_and_count(self) -> (&'static str, Option<usize>) {
+        match self {
+            Self::ZeroWidth(n) => ("zero-width", Some(n)),
+            Self::BidiControl(n) => ("bidi-control", Some(n)),
+            Self::SoftHyphen(n) => ("soft-hyphen", Some(n)),
+            Self::UnusualSpace(n) => ("unusual-space", Some(n)),
+            Self::Tab(n) => ("tab", Some(n)),
+            Self::LineBreak(n) => ("line-break", Some(n)),
+            Self::OtherControl(n) => ("other-control", Some(n)),
+            Self::LeadingSpace => ("leading-space", None),
+            Self::TrailingSpace => ("trailing-space", None),
+        }
+    }
+}
+
 /// Whether `c` has no visible glyph of its own, so the preview must stand in.
 ///
 /// Deliberately NOT "is it whitespace". `U+00A0` is whitespace and needs marking.

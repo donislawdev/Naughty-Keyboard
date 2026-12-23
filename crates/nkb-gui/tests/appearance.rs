@@ -51,50 +51,13 @@
 // A failed expectation in a test is a failed test.
 #![allow(clippy::panic, clippy::expect_used)]
 
-// For the palette's width alone: the gallery is as wide as the palette.
+// Not every test draws with everything the harness has.
 #[allow(dead_code)]
 mod offscreen;
 
-use std::rc::Rc;
-
-use slint::platform::software_renderer::{
-    MinimalSoftwareWindow, PremultipliedRgbaColor, RepaintBufferType, TargetPixel,
-};
-use slint::platform::{Platform, PlatformError, WindowAdapter};
-
 use nkb_gui::Gallery;
+use offscreen::{draw, save, start};
 use slint::ComponentHandle;
-
-/// One pixel of the target buffer. Slint blends into it, we read it back.
-#[derive(Clone, Copy, Default, PartialEq, Eq)]
-struct Pixel {
-    r: u8,
-    g: u8,
-    b: u8,
-}
-
-impl TargetPixel for Pixel {
-    fn blend(&mut self, colour: PremultipliedRgbaColor) {
-        let inverse = 255 - colour.alpha;
-        self.r = (u32::from(self.r) * u32::from(inverse) / 255) as u8 + colour.red;
-        self.g = (u32::from(self.g) * u32::from(inverse) / 255) as u8 + colour.green;
-        self.b = (u32::from(self.b) * u32::from(inverse) / 255) as u8 + colour.blue;
-    }
-
-    fn from_rgb(r: u8, g: u8, b: u8) -> Self {
-        Self { r, g, b }
-    }
-}
-
-struct Headless {
-    window: Rc<MinimalSoftwareWindow>,
-}
-
-impl Platform for Headless {
-    fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, PlatformError> {
-        Ok(self.window.clone())
-    }
-}
 
 const WIDTH: u32 = offscreen::PALETTE_WIDTH;
 /// Taller than the catalogue. 1280 until 2026-10-07, when the switch, the
@@ -114,27 +77,11 @@ const WIDTH: u32 = offscreen::PALETTE_WIDTH;
 /// the form of the generator window came in (`D217`, 6853 px here).
 const HEIGHT: u32 = 7200;
 
-fn draw(window: &Rc<MinimalSoftwareWindow>) -> Vec<Pixel> {
-    let mut buffer = vec![Pixel::default(); (WIDTH * HEIGHT) as usize];
-    window.request_redraw();
-    slint::platform::update_timers_and_animations();
-    let drew = window.draw_if_needed(|renderer| {
-        renderer.render(&mut buffer, WIDTH as usize);
-    });
-    assert!(drew, "the renderer reported that it had nothing to draw");
-    buffer
-}
-
 #[test]
 fn the_gallery_renders_off_screen_and_renders_the_same_way_twice() {
-    let window = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
-    slint::platform::set_platform(Box::new(Headless {
-        window: window.clone(),
-    }))
-    .expect("no other platform may be installed in this process");
+    let window = start(WIDTH, HEIGHT);
 
     let gallery = Gallery::new().expect("the gallery must build");
-    window.set_size(slint::PhysicalSize::new(WIDTH, HEIGHT));
     gallery.show().expect("the gallery must show");
 
     // The software window here draws at a scale of one, so the catalogue's
@@ -146,8 +93,8 @@ fn the_gallery_renders_off_screen_and_renders_the_same_way_twice() {
          would fall below the edge unseen. Raise HEIGHT."
     );
 
-    let first = draw(&window);
-    let second = draw(&window);
+    let first = draw(&window, WIDTH, HEIGHT);
+    let second = draw(&window, WIDTH, HEIGHT);
 
     // 🔴 The ink count is not a nicety. An all-background buffer compares equal
     // to itself perfectly well, so without this the determinism assertion above
@@ -168,22 +115,6 @@ fn the_gallery_renders_off_screen_and_renders_the_same_way_twice() {
          support does not work"
     );
 
-    // Written where a person - or a session - can look at it. Inside target/,
-    // which is ignored by git, because a test may not leave artefacts in the
-    // working tree.
-    let out_dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("appearance");
-    std::fs::create_dir_all(&out_dir).expect("the output folder must be creatable");
-    let path = out_dir.join("gallery.png");
-
-    let mut bytes = Vec::with_capacity(first.len() * 3);
-    for pixel in &first {
-        bytes.push(pixel.r);
-        bytes.push(pixel.g);
-        bytes.push(pixel.b);
-    }
-    let image = image::RgbImage::from_raw(WIDTH, HEIGHT, bytes)
-        .expect("the buffer must match the declared size");
-    image.save(&path).expect("the picture must be writable");
-
+    let path = save(&first, WIDTH, HEIGHT, "gallery.png");
     println!("gallery rendered to {}", path.display());
 }

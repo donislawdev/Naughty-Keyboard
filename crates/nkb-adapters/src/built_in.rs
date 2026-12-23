@@ -27,6 +27,13 @@
 //! and not listed here would ship as a file nobody can load, and a line here
 //! naming a file that is gone would not compile.
 
+/// Each pack named, with the contents of its file.
+macro_rules! carried {
+    ($($id:literal),+ $(,)?) => {
+        &[$(($id, include_str!(concat!("../../../packs/", $id, ".toml")))),+]
+    };
+}
+
 /// Every pack the tool carries, as `(identifier, file contents)`.
 ///
 /// The identifier is the file name without its extension, which `E010` requires
@@ -36,105 +43,38 @@
 /// catalogue a deliberate release order - whitespace first, because it hits the
 /// most common and cheapest-to-fix class of bug - and alphabetical sorting would
 /// silently discard that. Add a pack where it belongs, not at the end.
-pub const BUILT_IN_PACKS: &[(&str, &str)] = &[
-    ("whitespace", include_str!("../../../packs/whitespace.toml")),
-    (
-        "unicode-text",
-        include_str!("../../../packs/unicode-text.toml"),
-    ),
-    (
-        "length-bombs",
-        include_str!("../../../packs/length-bombs.toml"),
-    ),
-    (
-        "magic-values",
-        include_str!("../../../packs/magic-values.toml"),
-    ),
-    (
-        "numbers-extreme",
-        include_str!("../../../packs/numbers-extreme.toml"),
-    ),
-    (
-        "dates-impossible",
-        include_str!("../../../packs/dates-impossible.toml"),
-    ),
-    (
-        "export-breakers",
-        include_str!("../../../packs/export-breakers.toml"),
-    ),
-    ("locale-pl", include_str!("../../../packs/locale-pl.toml")),
-    // `injections` comes here in the catalogue's order, when it ships.
-    (
-        "filenames-paths",
-        include_str!("../../../packs/filenames-paths.toml"),
-    ),
-    (
-        "look-alike-pairs",
-        include_str!("../../../packs/look-alike-pairs.toml"),
-    ),
-    (
-        "emoji-complex",
-        include_str!("../../../packs/emoji-complex.toml"),
-    ),
-    (
-        "encoding-mojibake",
-        include_str!("../../../packs/encoding-mojibake.toml"),
-    ),
-    (
-        "pasted-from-word",
-        include_str!("../../../packs/pasted-from-word.toml"),
-    ),
-    (
-        "emails-urls",
-        include_str!("../../../packs/emails-urls.toml"),
-    ),
-    (
-        "names-identity",
-        include_str!("../../../packs/names-identity.toml"),
-    ),
-    ("time-zones", include_str!("../../../packs/time-zones.toml")),
-    (
-        "currency-separators",
-        include_str!("../../../packs/currency-separators.toml"),
-    ),
+pub const BUILT_IN_PACKS: &[(&str, &str)] = carried![
+    "whitespace",
+    "unicode-text",
+    "length-bombs",
+    "magic-values",
+    "numbers-extreme",
+    "dates-impossible",
+    "export-breakers",
+    "locale-pl",
+    "filenames-paths",
+    "look-alike-pairs",
+    "emoji-complex",
+    "encoding-mojibake",
+    "pasted-from-word",
+    "emails-urls",
+    "names-identity",
+    "time-zones",
+    "currency-separators",
     // `size-endurance` comes here in the catalogue's order, when it ships.
-    (
-        "pseudolocalization",
-        include_str!("../../../packs/pseudolocalization.toml"),
-    ),
-    (
-        "json-payloads",
-        include_str!("../../../packs/json-payloads.toml"),
-    ),
-    ("injections", include_str!("../../../packs/injections.toml")),
-    ("passwords", include_str!("../../../packs/passwords.toml")),
-    (
-        "search-queries",
-        include_str!("../../../packs/search-queries.toml"),
-    ),
-    (
-        "digits-non-latin",
-        include_str!("../../../packs/digits-non-latin.toml"),
-    ),
-    (
-        "case-folding",
-        include_str!("../../../packs/case-folding.toml"),
-    ),
-    (
-        "sorting-order",
-        include_str!("../../../packs/sorting-order.toml"),
-    ),
-    ("versions", include_str!("../../../packs/versions.toml")),
-    ("usernames", include_str!("../../../packs/usernames.toml")),
-    ("scunthorpe", include_str!("../../../packs/scunthorpe.toml")),
-    (
-        "range-pairs",
-        include_str!("../../../packs/range-pairs.toml"),
-    ),
-    (
-        "log-forging",
-        include_str!("../../../packs/log-forging.toml"),
-    ),
+    "pseudolocalization",
+    "json-payloads",
+    "injections",
+    "passwords",
+    "search-queries",
+    "digits-non-latin",
+    "case-folding",
+    "sorting-order",
+    "versions",
+    "usernames",
+    "scunthorpe",
+    "range-pairs",
+    "log-forging",
 ];
 
 #[cfg(test)]

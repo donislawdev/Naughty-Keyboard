@@ -24,8 +24,11 @@
 
 // The shared harness carries helpers this test does not use.
 #[allow(dead_code)]
+mod keyboard;
+#[allow(dead_code)]
 mod offscreen;
 
+use keyboard::{StandIn, tap, tap_key};
 use offscreen::measure;
 
 use std::cell::{Cell, RefCell};
@@ -38,14 +41,13 @@ use nkb_app::ports::ShortcutRegistration;
 use nkb_core::hotkeys::{ChordRisk, HotkeyAction, HotkeyChord, Refusal, Refused};
 use nkb_gui::ShortcutsWindow;
 use nkb_gui::live::{ShortcutsNow, Told};
-use nkb_gui::packs::Keyboard;
 use nkb_gui::shortcuts::{Shortcuts, SystemKeys};
 use slint::platform::software_renderer::{RepaintBufferType, SoftwareRenderer};
 use slint::platform::{
     Key, LayoutConstraints, Platform, PlatformError, Renderer, WindowAdapter, WindowEvent,
     WindowProperties,
 };
-use slint::{ComponentHandle, LogicalSize, PhysicalSize, SharedString};
+use slint::{LogicalSize, PhysicalSize};
 
 /// The dictionary's values, copied rather than read for the reason the other
 /// render tests give: a test that reads the value it checks cannot fail.
@@ -115,19 +117,6 @@ impl Platform for Headless {
     }
 }
 
-/// A keyboard that is always there.
-struct Quiet;
-
-impl Keyboard for Quiet {
-    fn remember(&self) {}
-    fn take(&self, _window: Option<u64>) -> Result<(), String> {
-        Ok(())
-    }
-    fn give_back(&self, _window: Option<u64>) -> Result<(), String> {
-        Ok(())
-    }
-}
-
 /// The system's answer about the chord held, as the test dictates it.
 struct Dictated(Rc<RefCell<ChordHeld>>);
 
@@ -138,23 +127,6 @@ impl SystemKeys for Dictated {
     fn keep_menu_shut(&self, _window: Option<u64>) -> Result<(), String> {
         Ok(())
     }
-}
-
-fn tap(window: &ShortcutsWindow, text: &str) {
-    for event in [
-        WindowEvent::KeyPressed {
-            text: SharedString::from(text),
-        },
-        WindowEvent::KeyReleased {
-            text: SharedString::from(text),
-        },
-    ] {
-        window.window().dispatch_event(event);
-    }
-}
-
-fn tap_key(window: &ShortcutsWindow, key: Key) {
-    tap(window, SharedString::from(key).as_str());
 }
 
 fn chord(text: &str) -> HotkeyChord {
@@ -206,7 +178,7 @@ fn the_shortcuts_window_asks_for_the_room_its_rows_and_sentences_need() {
     let (ask, _commands) = mpsc::channel();
     let shortcuts = Shortcuts::new(
         ShortcutsWindow::new().expect("the shortcuts window must build"),
-        Box::new(Quiet),
+        Box::new(StandIn::default()),
         Box::new(Dictated(Rc::clone(&held))),
         ask,
         Box::new(|_| {}),
