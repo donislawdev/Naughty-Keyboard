@@ -1,11 +1,11 @@
-# Rules for `cargo deny`, run by .github/workflows/supply-chain.yml.
+# Rules for `cargo deny`, run by .github/workflows/checks.yml.
 #
 # Four questions are asked of the dependency tree, and the workflow keeps the
 # first of them apart from the other three on purpose:
 #
 #   advisories  is a crate in the tree named in a published vulnerability report?
 #               This one depends on a database that changes without any change
-#               here, so it runs as its own job and also once a week.
+#               here, so it runs as its own step and also once a week.
 #   licenses    is every licence in the tree one this project may ship under?
 #   bans        is a crate present that must not be, or present where it must not be?
 #   sources     does every crate come from the registry we expect?

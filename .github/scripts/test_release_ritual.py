@@ -440,18 +440,25 @@ class TheExtension(unittest.TestCase):
         self.assertEqual(order, sorted(order))
         self.assertNotIn("release.py extension --tag", self.job)
 
-    def test_a_change_to_how_the_extension_is_built_runs_the_release_on_its_pull_request(self):
+    def test_every_pull_request_builds_the_archives_from_the_source_twice(self):
+        # Not by starting this workflow, which builds both programs for every
+        # system: the job of CI that has the tools already asks the same question.
+        job = jobs(read(os.path.join(WORKFLOWS, "ci.yml")))["extension"]
+        order = [job.index(marker) for marker in
+                 ("release.py extension-source", 'release.py extension-from-source --tag "$TAG" --dir "$DIST"\n',
+                  '--dir "$DIST" --compare')]
+        self.assertEqual(order, sorted(order))
+        self.assertNotIn("continue-on-error", job)
         pull = block(block(self.text, "on:", 0), "pull_request:", 2)
         for path in ("extension/build.py", ".github/actions/setup-wasm-bindgen/**"):
-            self.assertIn('"%s"' % path, pull)
+            self.assertNotIn(path, pull)
 
 
 class RequiredWorkflows(unittest.TestCase):
     def test_every_workflow_a_release_waits_for_runs_on_every_push_to_main(self):
         # A workflow that does not run on a push to main never has a run on the
         # commit a tag points at, and a release would wait for it for good.
-        self.assertEqual(release.REQUIRED_WORKFLOWS, ("ci.yml", "supply-chain.yml", "semgrep.yml",
-                                                      "workflow-lint.yml", "osv-scanner.yml"))
+        self.assertEqual(release.REQUIRED_WORKFLOWS, ("ci.yml", "checks.yml"))
         for name in release.REQUIRED_WORKFLOWS:
             with self.subTest(workflow=name):
                 on = block(read(os.path.join(WORKFLOWS, name)), "on:", 0)

@@ -50,8 +50,6 @@ on:
       - ".github/release/**"
       - ".github/actions/setup-rust/**"
       - ".cargo/**"
-      - ".github/actions/setup-wasm-bindgen/**"
-      - "extension/build.py"
   workflow_dispatch:
 
 permissions:
