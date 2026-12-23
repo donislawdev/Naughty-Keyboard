@@ -2,8 +2,8 @@
 // head and the keys at its foot, the keyboard kept where it can be used, and a
 // drawing that leaves the list where it was scrolled to.
 //
-// "Find a value", the length limit, the pack folder and About are windows of
-// the program drawn in the panel, one at a time.
+// "Find a value", the length limit, the pack folder, Tools and About are
+// windows of the program drawn in the panel, one at a time.
 
 import { element, foundAgain, line } from "./parts.js";
 
@@ -81,11 +81,13 @@ export function closeOnEscape(made, close) {
 /**
  * A click on `made` anywhere but a button, a row or a line that holds the
  * keyboard leaves the keyboard on the line `holder()` gives, as a click on the
- * program's window does: there is nothing else in it to type into.
+ * program's window does: there is nothing else in it to type into. A text a
+ * tester may select to copy, the facts and the characters of the Tools window,
+ * hears the click as the browser means it.
  */
 export function keepKeyboardOn(made, holder) {
   made.addEventListener("mousedown", (event) => {
-    if (!event.target.closest("button, .pick, .query")) {
+    if (!event.target.closest("button, .pick, .query, .facts, .characters")) {
       event.preventDefault();
       holder()?.focus({ preventScroll: true });
     }

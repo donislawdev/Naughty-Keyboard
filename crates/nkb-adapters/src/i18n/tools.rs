@@ -135,7 +135,11 @@ pub fn tools_label(label: ToolsLabel) -> &'static str {
 
 /// The paste key as the keyboard of this system names it.
 const fn paste_key() -> ToolsLabel {
-    match CONVENTION {
+    paste_key_on(CONVENTION)
+}
+
+const fn paste_key_on(convention: Convention) -> ToolsLabel {
+    match convention {
         Convention::MacOs => ToolsLabel::KeyPasteMacOs,
         Convention::Windows | Convention::Linux => ToolsLabel::KeyPaste,
     }
@@ -204,6 +208,8 @@ pub fn verdict_sentence(verdict: Verdict) -> &'static str {
 enum ToolsLine {
     /// What the empty box invites, with the paste key of this system.
     Placeholder,
+    /// What the browser did to the line ends of a paste, in the extension.
+    EvenedLineEnds,
     /// The head of the name column, with the version of the standard.
     ColumnName,
     BadBytes,
@@ -241,6 +247,9 @@ enum ToolsLine {
 fn pattern_tools_line(line: ToolsLine) -> &'static str {
     match line {
         ToolsLine::Placeholder => "Type here, or paste with {key}",
+        ToolsLine::EvenedLineEnds => {
+            "Firefox on Windows and macOS makes every line end of a paste an LF, so an LF here may have been a CR LF or a CR in the text you copied."
+        }
         ToolsLine::ColumnName => "name, Unicode {version}",
         ToolsLine::BadBytes => "bytes that are not UTF-8: {count}",
         ToolsLine::LoneSurrogates => "lone surrogates: {count}",
@@ -280,10 +289,24 @@ fn pattern_tools_line(line: ToolsLine) -> &'static str {
 /// What the empty box invites, with the paste key of this system.
 #[must_use]
 pub fn box_placeholder() -> String {
+    box_placeholder_on(CONVENTION)
+}
+
+/// The same with the paste key of `convention`'s system: the extension's
+/// module is one build for every system, and hears which one it runs on.
+#[must_use]
+pub fn box_placeholder_on(convention: Convention) -> String {
     fill(
         pattern_tools_line(ToolsLine::Placeholder),
-        &[("key", tools_label(ToolsLabel::KeyPaste))],
+        &[("key", pattern_tools_label(paste_key_on(convention)))],
     )
+}
+
+/// What stands under a box of the extension's window that holds a paste whose
+/// line ends the browser changed before it handed the text over.
+#[must_use]
+pub fn evened_line_ends() -> &'static str {
+    pattern_tools_line(ToolsLine::EvenedLineEnds)
 }
 
 /// The head of the name column: `name, Unicode 17.0.0`.
@@ -487,6 +510,14 @@ mod tests {
         assert_eq!(
             box_placeholder(),
             format!("Type here, or paste with {paste}")
+        );
+        assert_eq!(
+            box_placeholder_on(Convention::MacOs),
+            "Type here, or paste with Command+V"
+        );
+        assert_eq!(
+            box_placeholder_on(Convention::Linux),
+            "Type here, or paste with Ctrl+V"
         );
     }
 

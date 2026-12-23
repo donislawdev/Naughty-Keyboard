@@ -4,12 +4,12 @@
 //! answers onto the view (`D113`, the size of a file).
 
 use nkb_adapters::i18n::{self, PacksLabel, ToolsLabel};
+use nkb_adapters::tool_text::ToolText;
+use nkb_adapters::tool_view::{FactLine, ListRow, columns};
 use nkb_app::Tool;
 use nkb_core::preview::PREVIEW_LIMIT;
 use slint::{ModelRc, VecModel};
 
-use crate::tool_text::ToolText;
-use crate::tool_view::{FactLine, ListRow, columns};
 use crate::{BoxText, BoxWords, CharacterRow, Fact, HintRow, PickRow, ToolsWindow};
 
 /// A count as the view takes it.

@@ -11,30 +11,8 @@
 //! hiding, and a tester who goes to another window finds it closed, with the
 //! keyboard left where they put it (`OBS-147`).
 //!
-//! # The value window gives way once this one holds the keyboard, not before
-//!
-//! The tester has just pressed Enter and is about to type a number. Wherever
-//! the keyboard is meanwhile, the digits go - and a hidden window that held the
-//! foreground has the system give it to the next window in line, which is the
-//! application under test. So the value window stays, holding the keyboard,
-//! through both waits of the opening:
-//!
-//! 1. The window is made at its first opening (R23, `D167`), and that opening
-//!    waits for the window's graphics context - a tenth of a second and more.
-//!    Had the value window closed at the Enter, the digits typed in that wait
-//!    went into the field under test (`OBS-148`).
-//! 2. Showing this window and taking the keyboard come after it. 🔴 Had the
-//!    value window hidden first, the application under test held the foreground
-//!    until this window took it: measured with `tools/okno-paczek.ps1`, scene
-//!    `pospiech`, 2026-11-12. On a debug build from 120-160 ms after the Enter
-//!    to 300 ms, and five digits of about fifty in the field. On a release
-//!    build from 27 ms to 78 ms, and one digit (`OBS-248`).
-//!
-//! So the value window hands over the keyboard it lent just before this one
-//! shows ([`Wiring::hand_keyboard_over`]) - showing it makes the value window
-//! inactive, and an inactive one closes - and hides only once this one has
-//! taken the keyboard, or could not ([`Wiring::give_way`]). Hidden then, it is
-//! not the active window, and the foreground stays where it is.
+//! The value window gives way to it once it holds the keyboard, not before -
+//! `value_window.rs` says why, with the measurements.
 //!
 //! # What is decided here, and what is not
 //!
@@ -58,8 +36,8 @@ use crate::callbacks::{on, on_frame_close, on_press, on_value};
 use crate::focus::{HANDLE_WAIT, POLL, window_handle};
 use crate::live::{Command, InUse, in_use_now};
 use crate::on_request::{self, Later, Ready, Requested};
-use crate::pack_folders::HandedOver;
 use crate::packs::{Keyboard, SystemKeyboard, build_before_the_loop, forget_held_modifiers};
+use crate::value_window::ValueWindow;
 use crate::{HintRow, LimitWindow, PickRow};
 use nkb_adapters::limit_form::{Bound, LimitForm, Opening, ValueLine};
 use nkb_adapters::query::{KeyPress, Pressed};
@@ -73,16 +51,9 @@ pub struct Wiring {
     pub commands: Sender<Command>,
     /// What the palette walks now: a limit in use is what the window opens on.
     pub in_use: InUse,
-    /// The keyboard the value window lent, handed over just before this window
-    /// shows.
-    pub handed_over: HandedOver,
     pub suggested: Suggested,
-    /// Has the value window hand over the keyboard it lent, just before this
-    /// one shows - see the module header.
-    pub hand_keyboard_over: Box<dyn Fn()>,
-    /// Has the value window close, once this one has taken the keyboard or
-    /// could not - see the module header.
-    pub give_way: Box<dyn Fn()>,
+    /// The value window, which opens this one and gives way to it.
+    pub value_window: ValueWindow,
 }
 
 /// The length limit window and what it shows while it is open.
@@ -92,9 +63,6 @@ pub struct LengthLimit {
     form: RefCell<Option<LimitForm>>,
     keyboard: Box<dyn Keyboard>,
     wiring: Wiring,
-    /// Set by an opening the value window stays up for, until it gives way:
-    /// once, whatever ends the opening.
-    value_window_up: Cell<bool>,
     /// Puts a line in the palette's message band.
     say: Box<dyn Fn(String)>,
 }
@@ -116,7 +84,6 @@ impl LengthLimit {
             form: RefCell::new(None),
             keyboard,
             wiring,
-            value_window_up: Cell::new(false),
             say,
         });
         wire(&limit);
@@ -163,9 +130,7 @@ impl LengthLimit {
     /// opening to the next (`D178`).
     pub fn open(self: &Rc<Self>) {
         if !self.is_open() {
-            (self.wiring.hand_keyboard_over)();
-            self.value_window_up.set(true);
-            match self.wiring.handed_over.take() {
+            match self.wiring.value_window.hands_over() {
                 Some(lent) => self.keyboard.take_over(lent),
                 None => self.keyboard.remember(),
             }
@@ -182,7 +147,7 @@ impl LengthLimit {
         }
         if let Err(error) = on_request::bring_up(self.window.window()) {
             *self.form.borrow_mut() = None;
-            self.value_window_gives_way();
+            self.wiring.value_window.gives_way();
             (self.say)(i18n::startup_failure(
                 Startup::WindowFailed,
                 &error.to_string(),
@@ -203,7 +168,7 @@ impl LengthLimit {
         }
         let _ = self.window.hide();
         *self.form.borrow_mut() = None;
-        self.value_window_gives_way();
+        self.wiring.value_window.gives_way();
     }
 
     /// The window stopped being the active one: the tester is elsewhere. It
@@ -213,7 +178,7 @@ impl LengthLimit {
             return;
         }
         *self.form.borrow_mut() = None;
-        self.value_window_gives_way();
+        self.wiring.value_window.gives_way();
         on_request::hide_once_left(
             self,
             |limit| !limit.is_open(),
@@ -236,28 +201,19 @@ impl LengthLimit {
         if self.is_open() {
             self.take_keyboard(started);
         } else {
-            self.value_window_gives_way();
+            self.wiring.value_window.gives_way();
         }
     }
 
     /// Takes the keyboard for `handle`, and says so when the system keeps it
     /// elsewhere - the digits would go to the application under test. Then,
-    /// and not before, the value window gives way (the module header). Public
+    /// and not before, the value window gives way (`value_window.rs`). Public
     /// so a test with no window handle to wait for reaches the same code.
     pub fn take_with(&self, handle: Option<u64>) {
         if let Err(reason) = self.keyboard.take(handle) {
             (self.say)(i18n::environment(Environment::LimitFocusNotTaken, &reason));
         }
-        self.value_window_gives_way();
-    }
-
-    /// Has the value window close, if this opening left it up: once, and
-    /// whatever ended the opening - the keyboard taken, the window that could
-    /// not show, or closed before it got a handle - so it never stays behind.
-    fn value_window_gives_way(&self) {
-        if self.value_window_up.replace(false) {
-            (self.wiring.give_way)();
-        }
+        self.wiring.value_window.gives_way();
     }
 
     fn with_form<T>(&self, act: impl FnOnce(&mut LimitForm) -> T) -> Option<T> {

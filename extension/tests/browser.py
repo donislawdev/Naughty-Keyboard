@@ -80,6 +80,12 @@ What it requires:
   the imported pack is not offered any more. The folder picker does not open
   on a screen with no monitor, so the test answers it through ChromeDriver
   with the browser's own dialog held back.
+- in Chrome, Tools at the panel's foot opens the Tools window over the panel. A
+  text put on the clipboard by `xclip` and pasted with the keyboard is listed
+  character by character as it was there - a CR LF as its two characters and a
+  character nobody sees by its name, held against a list written here. A key
+  types after it, the comparison of two pasted texts says what they differ
+  in, Esc closes the window, and opened again it still holds the texts.
 
 The many cases of the field adapter run in fields.py, without the extension:
 here the content script runs in the extension's own world, which is what these
@@ -696,6 +702,113 @@ def panel_links(driver, panel, log):
     return problems
 
 
+# The Tools window: the code points its list shows, the verdict of a comparison, what
+# the boxes hold and which of them has the keyboard.
+TOOLS = """
+const all = (selector) => [...document.querySelectorAll(selector)].map((made) => made.textContent);
+return {
+  title: document.querySelector('.finder header .title')?.textContent ?? '',
+  points: all('.character .mono.small'),
+  names: all('.character:not(.heading) .said'),
+  verdict: document.querySelector('.tools-body .pill')?.textContent ?? '',
+  boxes: all('.query.box .held'),
+  keyboard: document.activeElement?.dataset?.value ?? '',
+  note: document.querySelector('.finder .status .said')?.textContent ?? '',
+  risks: all('.boxed .risk'),
+};
+"""
+# What the test pastes, and the code points and one name it must come to.
+PASTED = "a" + chr(13) + chr(10) + chr(0x200B) + chr(0x301)
+PASTED_POINTS = ["U+0061", "U+000D", "U+000A", "U+200B", "U+0301"]
+PASTED_NAME = "ZERO WIDTH SPACE"
+# What a box shows in place of a space.
+SPACE = chr(0x2423)
+# As many code points as a box holds, and how long the panel may take to compare two of them and
+# draw them: past that the tester sees a panel that does not answer.
+FULL_BOX = 65536
+MOST_SECONDS = 3.0
+
+
+def tools_opened(driver, panel):
+    """The panel with its Tools window open, from the link at its foot."""
+    driver.get(panel)
+    bring_to_front("Naughty Keyboard")
+    link = '[data-does="tools-open"]'
+    until(lambda: driver.execute_script("return Boolean(document.querySelector(arguments[0]))", link))
+    click_at_foot(driver, link)
+    return until(lambda: driver.execute_script(TOOLS)["title"])
+
+
+def text_tools(driver, clipboard, panel, log):
+    """In Chrome: the Tools window, with pastes from the system's clipboard. What went
+    wrong, one sentence each."""
+    page_tab = driver.current_window_handle
+    driver.switch_to.new_window("tab")
+    panel_tab = driver.current_window_handle
+    problems = []
+
+    def read(name, wanted):
+        wait_for(lambda: driver.execute_script(TOOLS)[name], wanted)
+        return driver.execute_script(TOOLS)
+
+    def expect(what, got, wanted):
+        log("%s: %r" % (what, got))
+        if got != wanted:
+            problems.append("%s: %r, not %r" % (what, got, wanted))
+
+    try:
+        expect("Tools at the panel's foot opens", tools_opened(driver, panel), "Tools")
+        expect("the keyboard is in the box", driver.execute_script(TOOLS)["keyboard"], "text")
+        clipboard.put(PASTED)
+        xdo("key", "ctrl+v")
+        seen = read("points", PASTED_POINTS)
+        expect("a paste is listed as it was copied", seen["points"], PASTED_POINTS)
+        if PASTED_NAME not in seen["names"]:
+            problems.append("the list names no %s: %r" % (PASTED_NAME, seen["names"]))
+        xdo("type", "x")
+        expect("a key types after it", read("points", PASTED_POINTS + ["U+0078"])["points"],
+               PASTED_POINTS + ["U+0078"])
+        driver.find_element("css selector", '[data-does="tools-tool"][data-value="1"]').click()
+        clipboard.put("same")
+        xdo("key", "ctrl+v")
+        read("boxes", ["same", ""])
+        driver.find_element("css selector", '.query.box[data-value="second"]').click()
+        clipboard.put("same ")
+        xdo("key", "ctrl+v")
+        expect("two texts that differ in a space at the end",
+               read("verdict", "white space at the ends")["verdict"], "white space at the ends")
+        xdo("key", "Escape")
+        back = wait_for(lambda: driver.execute_script(KEYBOARD_ON), "tools-open")
+        expect("Esc closes it, the keyboard on", driver.execute_script(KEYBOARD_ON) if not back else back,
+               "tools-open")
+        xdo("key", "Return")
+        expect("opened again it holds the texts", read("boxes", ["same", "same" + SPACE])["boxes"],
+               ["same", "same" + SPACE])
+        # The most work there is: two full boxes with nothing in common.
+        for at, letters in enumerate(("0123456789abcdef", "ghijklmnopqrstuv")):
+            driver.find_element("css selector", '[data-does="tools-clear"][data-value="%d"]' % at).click()
+            wait_for(lambda: driver.execute_script(TOOLS)["boxes"][at], "")
+            clipboard.put(letters * (FULL_BOX // len(letters)))
+            started = time.monotonic()
+            xdo("key", "ctrl+v")
+            held = until(lambda: driver.execute_script(TOOLS)["boxes"][at], 20)
+            took = time.monotonic() - started
+            log("full box %d, compared: drawn in %.1f s" % (at + 1, took))
+            if not held or took > MOST_SECONDS:
+                problems.append("a full box %d took %.1f s to draw and holds %r" % (at + 1, took, held[:20]))
+        clipboard.put("one more")
+        xdo("key", "ctrl+v")
+        note = until(lambda: driver.execute_script(TOOLS)["note"])
+        log("a paste into a full box: %r" % note)
+        if "The box is full" not in note:
+            problems.append("a paste into a full box said %r" % note)
+    finally:
+        driver.switch_to.window(panel_tab)
+        driver.close()
+        driver.switch_to.window(page_tab)
+    return problems
+
+
 def packs_stepped(driver, keys, first, second, log):
     """Next pack and previous pack, pressed on the second page. Each opens its
     pack from the first value, so the press after it types that value: the
@@ -1152,6 +1265,9 @@ PADDING_LINES = 10_500
 # of them in place of a built-in pack.
 IMPORTED_STATE = "packs: 2 \N{MIDDLE DOT} used instead of another pack: 1"
 
+# The row of "Find a value" that opens the pack folder window.
+OWN_PACKS_ROW = '.pick[data-kind="own-packs"]'
+
 # What the panel shows of the pack folder window.
 FOLDER = """
 const shown = document.querySelector('.finder[role="dialog"]');
@@ -1188,17 +1304,17 @@ def team_folder(where):
     return folder
 
 
-def folder_window(driver, panel):
-    """The panel with the pack folder window open: from the pack's name, the
-    head of "Find a value" and its link."""
+def folder_window(driver, panel, way='[data-does="folder-open"]'):
+    """The panel with the pack folder window open: from the pack's name, "Find
+    a value" and `way` - the button in its head, or `OWN_PACKS_ROW`."""
     from selenium.webdriver.common.by import By
 
     driver.get(panel)
     bring_to_front("Naughty Keyboard")
     until(lambda: driver.find_elements(By.CSS_SELECTOR, ".opener"))
     driver.find_element(By.CSS_SELECTOR, ".opener").click()
-    until(lambda: driver.find_elements(By.CSS_SELECTOR, '[data-does="folder-open"]'))
-    driver.find_element(By.CSS_SELECTOR, '[data-does="folder-open"]').click()
+    until(lambda: driver.find_elements(By.CSS_SELECTOR, way))
+    driver.find_element(By.CSS_SELECTOR, way).click()
     return wait_for(lambda: driver.execute_script(FOLDER)["heading"], "Pack folder")
 
 
@@ -1216,7 +1332,7 @@ def timed_press(driver, keys):
 
 def folder_imported(driver, panel, page, keys, log):
     """The tester's own folder of packs, in Chrome: the pack folder window opens
-    from the head of "Find a value", the folder picked for its Import button is
+    from the row above the packs in "Find a value", the folder picked for its Import button is
     read - its pack files only, not the folder inside it - with what `nkb lint`
     says of the pack that does not load, a value of the imported pack found in
     "Find a value" is the one the next press in a page types, the copy costs
@@ -1239,8 +1355,8 @@ def folder_imported(driver, panel, page, keys, log):
         before = field_value(driver, FIELD_ID)
         took, got = timed_press(driver, keys)
         log("a press before the import: %.2f s to type %r" % (took, got))
-        if folder_window(driver, panel) != "Pack folder":
-            return ["the link in the head of Find a value opened no pack folder window: %r"
+        if folder_window(driver, panel, OWN_PACKS_ROW) != "Pack folder":
+            return ["the row of Find a value opened no pack folder window: %r"
                     % driver.execute_script(FOLDER)]
         driver.execute_cdp_cmd("Page.setInterceptFileChooserDialog", {"enabled": True})
         driver.find_element(By.CSS_SELECTOR, '[data-does="folder-import"]').click()
@@ -1403,6 +1519,7 @@ def run_chromium(name, start, folder, pages, packs, clipboard, log):
         problems += report_copied(driver, keys, clipboard, pack, pages[1], log)
         problems += panel_copies(driver, clipboard, pack, panel, log)
         problems += panel_links(driver, panel, log)
+        problems += text_tools(driver, clipboard, panel, log)
         problems += panel_that_cannot_draw(driver, panel, log)
         problems += packs_stepped(driver, keys, pack, second, log)
         problems += panel_toggles(driver, keys, log)

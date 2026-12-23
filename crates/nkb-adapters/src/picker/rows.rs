@@ -7,6 +7,7 @@ use super::PackPicker;
 use super::choices::{PackChoice, ValueChoice};
 use super::haystack::words_of;
 use super::listed::{Item, Section};
+use super::own_packs;
 
 /// The pill at the end of a row.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -33,6 +34,8 @@ pub enum RowKind {
     /// The row that opens the length limit window: one line, with what it is
     /// for at the end where a value has what it types.
     Limit,
+    /// The row that opens the window the tester's own packs are added in.
+    OwnPacks,
 }
 
 /// A row as the window draws it: finished strings and facts, no toolkit type.
@@ -77,6 +80,7 @@ impl PackPicker {
         let tree = words.is_empty();
         let row = match item {
             Item::Limit => self.limit.row(self.query.as_str()),
+            Item::OwnPacks => own_packs::row(),
             Item::Heading(section) => heading_row(section),
             Item::RecentFold => self.recent_fold_row(),
             Item::Pack(at) => self.pack_row(at, words),

@@ -15,7 +15,7 @@ The lines down to the first `[[values]]` describe the pack, and each `[[values]]
 
 ## How do I make my first pack?
 
-1. **Open your own folder.** In the palette, press {{< kbd "Alt+Shift+Space" >}} to open the value window, click **Pack folders** at the top, and then **Create and open** beside your own folder. The folder opens in your file manager.
+1. **Open your own folder.** In the palette, press {{< kbd "Alt+Shift+Space" >}} to open the value window, click **Add your own packs** in its list, and then **Create and open** beside your own folder. The folder opens in your file manager.
 2. **Put a template in it.** Download {{< template-link "first-pack" >}} into that folder, or one of the other [pack templates](/docs/pack-templates/).
 3. **Open the file in a text editor**, such as Notepad, TextEdit or a code editor. A word processor saves formatting the program cannot read.
 4. **Make it yours.** Give the pack its own `id` and rename the file to match, so `checkout.toml` holds `id = "checkout"`. Then replace the example values with your own.
@@ -209,7 +209,7 @@ Run `nkb fmt untidy.toml`. It lines the equals signs up and puts the fields in o
 
 ## Can my team share packs?
 
-Yes. Keep the pack files in a folder your team shares, for example a `qa-packs` folder in the repository of the application you test. Each tester points the palette at it once: **Pack folders** in the value window, then **Choose folder**, or drop the folder on that window. [The palette](/docs/palette/#can-it-offer-packs-of-my-own-or-of-my-team) says more about the window.
+Yes. Keep the pack files in a folder your team shares, for example a `qa-packs` folder in the repository of the application you test. Each tester points the palette at it once: **Add your own packs** in the value window, then **Choose folder**, or drop the folder on that window. [The palette](/docs/palette/#can-it-offer-packs-of-my-own-or-of-my-team) says more about the window.
 
 A team folder on a network share that does not answer in {{< format "folder_wait_seconds" >}} seconds is skipped, with a sentence that says so, and the other packs keep working. In a pipeline, `--team-folder` names the folder for one run, so a build can check the packs and use them:
 

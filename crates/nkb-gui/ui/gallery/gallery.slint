@@ -379,11 +379,12 @@ export component Gallery inherits Window {
         // search lists it, with its pack beside it - then the same list with
         // nothing in it.
         PickList {
-            selected: 4;
+            selected: 5;
             current-label: "in use";
             rows: [
                 { title: "Recent (2)", heading: true, single-line: true, enabled: true, tree: true, foldable: true },
                 { title: "Packs", heading: true, single-line: true, tree: true },
+                { title: "Add your own packs", detail: "Use packs from a folder, yours or your team's.", enabled: true, tree: true, adds: true, detail-wraps: true },
                 { title: "Whitespace", detail: "Characters that take up space, or claim to, and are impossible to see in a form.", current: true, enabled: true, tree: true, foldable: true, open: true, detail-wraps: true },
                 { title: "Restart pack", key: "Alt+Shift+0", has-key: true, single-line: true, enabled: true, tree: true, child: true },
                 { title: "Trailing space", detail: "Kowalski_", badge: "next", has-badge: true, badge-current: true, enabled: true, tree: true, child: true, detail-mono: true },
@@ -648,6 +649,7 @@ export component Gallery inherits Window {
             SmallButton { text: "Close the palette"; action: "Close the palette"; cross: true; enabled: false; }
             Cross { }
             Cross { ink: Tokens.accent; }
+            Cross { ink: Tokens.accent; plus: true; }
         }
 
         Hairline {}

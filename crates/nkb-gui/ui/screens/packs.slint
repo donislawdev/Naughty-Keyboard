@@ -42,7 +42,7 @@ import {
     Tokens,
     TextBody,
     TextSmallMuted,
-    PickerOpener,
+    SmallButton,
     HintRow,
     HintBar,
     WindowFrame,
@@ -130,7 +130,7 @@ export component PacksWindow inherits Window {
                             text: root.summary;
                         }
                     }
-                    PickerOpener {
+                    SmallButton {
                         text: root.folders-link;
                         action: root.folders-link-action;
                         clicked => {

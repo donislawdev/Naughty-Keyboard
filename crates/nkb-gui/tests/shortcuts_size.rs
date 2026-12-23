@@ -26,6 +26,8 @@
 #[allow(dead_code)]
 mod offscreen;
 
+use offscreen::measure;
+
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 use std::sync::mpsc;
@@ -159,49 +161,6 @@ fn chord(text: &str) -> HotkeyChord {
     HotkeyChord::parse(text).expect("a chord the test writes reads")
 }
 
-fn pixel(buffer: &[offscreen::Pixel], width: u32, x: u32, y: u32) -> (u8, u8, u8) {
-    let p = buffer[(y * width + x) as usize];
-    (p.r, p.g, p.b)
-}
-
-/// The rows between the header and the footer, found by their ground - the
-/// same measure as `shortcuts_appearance.rs`.
-fn content(buffer: &[offscreen::Pixel], width: u32, height: u32) -> std::ops::Range<u32> {
-    let plain = |y: u32| pixel(buffer, width, 1, y) == SURFACE;
-    let top = (0..height)
-        .find(|&y| plain(y))
-        .expect("the window has a content area");
-    let bottom = (top..height)
-        .find(|&y| !plain(y))
-        .expect("the footer stands below the content");
-    top..bottom
-}
-
-/// Bands of rows holding anything but the surface, inside the content.
-fn ink_bands(
-    buffer: &[offscreen::Pixel],
-    width: u32,
-    rows: std::ops::Range<u32>,
-) -> Vec<std::ops::Range<u32>> {
-    let inked = |y: u32| (2..width - 2).any(|x| pixel(buffer, width, x, y) != SURFACE);
-    let mut bands = Vec::new();
-    let mut start = None;
-    for y in rows.clone() {
-        match (inked(y), start) {
-            (true, None) => start = Some(y),
-            (false, Some(from)) => {
-                bands.push(from..y);
-                start = None;
-            }
-            _ => {}
-        }
-    }
-    if let Some(from) = start {
-        bands.push(from..rows.end);
-    }
-    bands
-}
-
 /// Pixels of the scroll thumb in the strip at the content's right edge.
 /// Rows at the window's bottom edge with nothing drawn on them: the status
 /// band's own padding. A sentence longer than the room kept for it runs into
@@ -210,15 +169,15 @@ const BOTTOM_PADDING: u32 = 4;
 
 /// Whether row `y` is one colour from one side to the other, inside the frame.
 fn blank_row(buffer: &[offscreen::Pixel], width: u32, y: u32) -> bool {
-    let first = pixel(buffer, width, 2, y);
-    (2..width - 2).all(|x| pixel(buffer, width, x, y) == first)
+    let first = measure::pixel(buffer, width, 2, y);
+    (2..width - 2).all(|x| measure::pixel(buffer, width, x, y) == first)
 }
 
 /// How many rows the selected row's outline spans: from the first row with its
 /// colour to the last.
 fn outline(buffer: &[offscreen::Pixel], width: u32, rows: std::ops::Range<u32>) -> u32 {
     let drawn: Vec<u32> = rows
-        .filter(|&y| (0..width).any(|x| pixel(buffer, width, x, y) == ACCENT))
+        .filter(|&y| (0..width).any(|x| measure::pixel(buffer, width, x, y) == ACCENT))
         .collect();
     match (drawn.first(), drawn.last()) {
         (Some(first), Some(last)) => last - first + 1,
@@ -228,7 +187,7 @@ fn outline(buffer: &[offscreen::Pixel], width: u32, rows: std::ops::Range<u32>) 
 
 fn thumb(buffer: &[offscreen::Pixel], width: u32, rows: std::ops::Range<u32>) -> usize {
     rows.flat_map(|y| ((width - 24)..width).map(move |x| (x, y)))
-        .filter(|&(x, y)| pixel(buffer, width, x, y) == THUMB)
+        .filter(|&(x, y)| measure::pixel(buffer, width, x, y) == THUMB)
         .count()
 }
 
@@ -296,14 +255,14 @@ fn the_shortcuts_window_asks_for_the_room_its_rows_and_sentences_need() {
     adapter.resize(width, height);
     let open = adapter.draw();
     let open_path = offscreen::save(&open, width, height, "shortcuts-preferred.png");
-    let area = content(&open, width, height);
+    let area = measure::content(&open, width, height, SURFACE);
     assert_eq!(
         thumb(&open, width, area.clone()),
         0,
         "at the size it asks for, the list scrolls. Look at {}",
         open_path.display()
     );
-    let last_row = ink_bands(&open, width, area)
+    let last_row = measure::ink_bands(&open, width, area, SURFACE)
         .last()
         .cloned()
         .expect("the list draws rows");
@@ -393,7 +352,7 @@ fn the_shortcuts_window_asks_for_the_room_its_rows_and_sentences_need() {
             height,
             &format!("shortcuts-preferred-{name}.png"),
         );
-        let area = content(buffer, width, height);
+        let area = measure::content(buffer, width, height, SURFACE);
         let messages = window.get_messages();
         assert!(
             (height - BOTTOM_PADDING..height).all(|y| blank_row(buffer, width, y)),
@@ -408,7 +367,7 @@ fn the_shortcuts_window_asks_for_the_room_its_rows_and_sentences_need() {
             path.display()
         );
         assert!(
-            ink_bands(buffer, width, area).contains(&last_row),
+            measure::ink_bands(buffer, width, area, SURFACE).contains(&last_row),
             "with the {name} under the list, the last row no longer stands at {last_row:?} - \
              the list moved ({} lines said). Look at {}",
             slint::Model::row_count(&messages),
@@ -444,7 +403,7 @@ fn the_shortcuts_window_asks_for_the_room_its_rows_and_sentences_need() {
     }
     let scrolled = adapter.draw();
     let path = offscreen::save(&scrolled, width, short_height, "shortcuts-short.png");
-    let area = content(&scrolled, width, short_height);
+    let area = measure::content(&scrolled, width, short_height, SURFACE);
     assert!(
         thumb(&scrolled, width, area.clone()) > 0,
         "the list is cut by the room and shows no thumb. Look at {}",
@@ -452,7 +411,7 @@ fn the_shortcuts_window_asks_for_the_room_its_rows_and_sentences_need() {
     );
     // The selected row whole: its outline as tall as at full height, where
     // the first row is selected and nothing scrolls.
-    let open_area = content(&open, width, height);
+    let open_area = measure::content(&open, width, height, SURFACE);
     let whole = outline(&open, width, open_area.clone());
     let seen = outline(&scrolled, width, area.clone());
     assert!(

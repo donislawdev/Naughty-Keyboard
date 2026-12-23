@@ -32,6 +32,9 @@
 //! value the next one, as the shortcut does (`Sequence::restart` and
 //! `set_next(1)` reach one position).
 //!
+//! First under the heading of the packs stands the row that adds the
+//! tester's own (`own_packs.rs`).
+//!
 //! Every entry `list_packs` returns is a pack row, including a pack that is
 //! present and refused, and one whose file would not open. Those two stay in
 //! the list, faded, not choosable and not foldable: a pack that vanished from a
@@ -46,12 +49,16 @@ use super::PackPicker;
 use super::choices::Empty;
 use super::haystack::words_of;
 use super::limit::Place;
+use super::own_packs;
 
 /// What a row of the list is, by index into the packs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Item {
     /// The row that opens the length limit window (`D178`), above the packs.
     Limit,
+    /// The row that opens the window the tester's own packs are added in,
+    /// first among the packs.
+    OwnPacks,
     Heading(Section),
     /// The fold of the values chosen last.
     RecentFold,
@@ -125,6 +132,7 @@ impl PackPicker {
         }
         if !self.packs.is_empty() {
             listed.push(Item::Heading(Section::Packs));
+            listed.push(Item::OwnPacks);
         }
         let in_use = self.in_use_index();
         for (at, pack) in self.packs.iter().enumerate() {
@@ -139,7 +147,8 @@ impl PackPicker {
         listed
     }
 
-    /// What the words find: the values from every pack, then the packs.
+    /// What the words find: the values from every pack, then the packs, then
+    /// the row that adds the tester's own.
     fn found(&self, words: &[String]) -> Vec<Item> {
         let mut values = Vec::new();
         let mut packs = Vec::new();
@@ -152,6 +161,9 @@ impl PackPicker {
             if pack.haystack.matches(words) {
                 packs.push(Item::Pack(at));
             }
+        }
+        if self.empty.is_none() && own_packs::found_by(words) {
+            packs.push(Item::OwnPacks);
         }
         let mut listed = under(Section::Found, values);
         listed.extend(under(Section::Packs, packs));

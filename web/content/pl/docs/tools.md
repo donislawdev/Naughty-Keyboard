@@ -8,9 +8,11 @@ lead: "Wklejasz tekst i widzisz każdy jego znak, albo wklejasz dwa i widzisz, c
 
 ## Jak je otworzyć?
 
-Kliknij **Tools** w nagłówku okna wartości. Okno Tools otwiera się obok palety i nie stoi na wierzchu, więc możesz kliknąć w innej aplikacji, skopiować tam tekst i wrócić, żeby go wkleić. ✕ albo {{< kbd "Escape" >}} je zamyka.
+W palecie kliknij **Tools** w nagłówku okna wartości. Okno Tools otwiera się obok palety i nie stoi na wierzchu, więc możesz kliknąć w innej aplikacji, skopiować tam tekst i wrócić, żeby go wkleić. ✕ albo {{< kbd "Escape" >}} je zamyka.
 
 Po lewej stoją dwa narzędzia, **Inspect a text** i **Compare two texts**. {{< kbd "Ctrl+Tab" >}} przechodzi do następnego, a {{< kbd "Ctrl+Shift+Tab" >}} do poprzedniego, na macOS {{< kbd "Control+Tab" >}} i {{< kbd "Control+Shift+Tab" >}}.
+
+Panel boczny [rozszerzenia przeglądarki](/docs/browser-extension/) ma te same dwa narzędzia, pod **Tools** na dole. [Co jest tam inaczej](#czy-w-rozszerzeniu-przeglądarki-jest-tak-samo), mówi sekcja niżej.
 
 ## Jak wpisać tekst?
 
@@ -45,9 +47,17 @@ Lista pod werdyktem pokazuje, gdzie teksty się różnią: każdy znak wyjęty z
 
 ## Czy okno czyta mój schowek?
 
-Tylko gdy wklejasz do pola, klawiszem albo przyciskiem **Paste**. To jedyne miejsce, w którym Naughty Keyboard czyta schowek, jak mówi [strona o bezpieczeństwie](/security/). Na Windows tekst jest czytany tak, jak trzyma go schowek, więc samotny surogat trafia na listę taki, jaki jest, a nie jako znak zastępczy.
+Tylko gdy wklejasz do pola, klawiszem albo przyciskiem **Paste**. To jedyne miejsce, w którym paleta czyta schowek, jak mówi [strona o bezpieczeństwie](/security/). Na Windows tekst jest czytany tak, jak trzyma go schowek, więc samotny surogat trafia na listę taki, jaki jest, a nie jako znak zastępczy.
 
 Schowek jest czytany poza oknem, więc program, który go trzyma, nie zamrozi okna. Wklejenie, które trwa dłużej niż dziesiątą część sekundy, mówi o tym w wierszu na dole, a gdy schowek trzyma inny program, nic nie zostaje wklejone i wiersz prosi o ponowne wklejenie za chwilę.
+
+## Czy w rozszerzeniu przeglądarki jest tak samo?
+
+Narzędzia, nazwy i werdykty są te same. Okno otwiera się nad panelem bocznym, w jednej kolumnie, i trzy rzeczy są inne:
+
+- **Wklejasz tylko klawiszem**, {{< kbd "Ctrl+V" >}} albo {{< kbd "Command+V" >}}. Przycisk **Paste** wymagałby uprawnienia do odczytu schowka, a rozszerzenie o nie nie prosi.
+- **Pola trzymają tekst do zamknięcia panelu.** Zamknięcie samego okna go zostawia, jak w palecie.
+- **W Firefoksie na Windows i macOS wklejony tekst traci rodzaj końców wiersza.** Firefox zamienia każdy z nich na LF, zanim tekst zobaczy strona albo rozszerzenie, więc LF na liście mógł być w skopiowanym tekście jako CR LF albo CR. Okno mówi o tym pod polem. W Chrome i Edge oraz w Firefoksie na Linuksie lista pokazuje końce wierszy tak, jak je skopiowano, tak samo paleta na każdym systemie.
 
 ## Czy skrypt może zrobić to samo?
 

@@ -57,6 +57,12 @@
   // Whether the About window is open, from its link at the panel's foot. The
   // module writes its words at every drawing.
   let aboutOpen = false;
+  // Whether the Tools window is open, from its link at the panel's foot, and
+  // the module's object that holds the texts of its boxes: made at the first
+  // opening and kept until the panel closes, so the texts stay when the window
+  // closes over them. They stand in its memory and nowhere else.
+  let toolsOpen = false;
+  let tools = null;
   // The copy of the tester's folder, read once while the panel is open: it
   // is the largest text the extension keeps, and it changes only at an
   // import, which the panel hears.
@@ -147,7 +153,14 @@
     const shown = folder === null ? null
       : { ...JSON.parse(nkb.folder_model(last.packs)), news: folder.news };
     const about = aboutOpen ? JSON.parse(nkb.about_model()) : null;
-    view.render(root, { ...last.model, find, limit, folder: shown, about }, on);
+    view.render(root,
+      { ...last.model, find, limit, folder: shown, about, tools: toolsOpen ? toolsModel() : null }, on);
+  }
+
+  /** The Tools window, and the way to the rows of its list the view draws. */
+  function toolsModel() {
+    return { ...JSON.parse(tools.model()),
+      rowsFrom: (first, many) => JSON.parse(tools.rows(first, many)) };
   }
 
   /** For the browser's console: a failure with no place of its own in the
@@ -197,6 +210,7 @@
         limiting = null;
         folder = null;
         aboutOpen = false;
+        toolsOpen = false;
         view.render(root, broken(error, commands), on);
       }
     }
@@ -216,6 +230,11 @@
     // The row of the length limit: its window opens in place of this one.
     if (typeof done.limiting === "string") {
       limiting = done.limiting;
+    }
+    // The row that adds the tester's own packs: the pack folder window opens
+    // over this one, as its button in the head opens it.
+    if (done.folder) {
+      folder = { news: null };
     }
     redraw();
     return done.taken;
@@ -250,6 +269,55 @@
       default:
         return false;
     }
+  }
+
+  /** What the panel's Tools window hears: true when a key was its own. */
+  function inTools(does, value) {
+    if (does === "tools-open" && last) {
+      tools ??= new nkb.ToolsWindow(last.where[0], last.where[1]);
+      toolsOpen = true;
+      redraw();
+      return true;
+    }
+    if (!toolsOpen) {
+      return false;
+    }
+    let taken = true;
+    if (does === "tools-key") {
+      const done = JSON.parse(tools.key(String(value?.key ?? ""), value?.modifiers ?? []));
+      taken = done.taken;
+      toolsOpen = !done.close;
+    } else if (does === "tools-click") {
+      tools.click(String(value?.part ?? ""), value?.at ?? 0);
+    } else if (does === "tools-close") {
+      toolsOpen = false;
+    }
+    if (taken) {
+      redraw();
+    }
+    return taken;
+  }
+
+  /**
+   * A paste while the Tools window is open: its text, one UTF-16 code unit at
+   * a time, for the box with the keyboard. The browser hands it over with the
+   * tester's own paste, so the extension needs no permission to read the
+   * clipboard and never does. The document hears it, not the box: Firefox says
+   * a paste on the page's body where a script gave the box the focus.
+   */
+  function pasted(event) {
+    if (!toolsOpen) {
+      return;
+    }
+    event.preventDefault();
+    const given = event.clipboardData?.getData("text/plain") ?? "";
+    // What is past this would not fit a box and decides nothing.
+    const units = new Uint16Array(Math.min(given.length, nkb.ToolsWindow.paste_reach()));
+    for (let at = 0; at < units.length; at += 1) {
+      units[at] = given.charCodeAt(at);
+    }
+    tools.paste(units);
+    redraw();
   }
 
   /** What the panel's "Find a value" hears: true when a key was its own. */
@@ -483,6 +551,9 @@
     if (String(does).startsWith("limit-")) {
       return inLimit(does, value);
     }
+    if (String(does).startsWith("tools-")) {
+      return inTools(does, value);
+    }
     switch (does) {
       case "open-packs":
         // The pack's name opens "Find a value", on the pack in use.
@@ -571,8 +642,8 @@
    * or stays where it stands when it is open, and the background hears that
    * the request was taken. `request` is the time of the press, or nothing, and
    * `opening` the text the window opens with: the length limit of the field
-   * the shortcut was pressed in, which an open window takes too. The length
-   * limit window gives way to it.
+   * the shortcut was pressed in, which an open window takes too. Every other
+   * window gives way to it.
    */
   function requested(request, opening) {
     if (!Number.isFinite(request)) {
@@ -582,6 +653,8 @@
     finding = finding === null || !nkb ? fresh : nkb.find_reopened(finding, fresh);
     limiting = null;
     folder = null;
+    aboutOpen = false;
+    toolsOpen = false;
     ask({ found: request });
     redraw();
   }
@@ -605,6 +678,7 @@
   ext.storage.session.get([FIND, OPENING])
     .then((kept) => requested(kept[FIND], kept[OPENING]), () => {});
   ext.commands.onChanged?.addListener(draw);
+  document.addEventListener("paste", pasted);
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) {
       draw();

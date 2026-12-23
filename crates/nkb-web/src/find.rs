@@ -207,6 +207,7 @@ fn row_json(row: &Row, selected: bool) -> String {
         RowKind::Value => "value",
         RowKind::Restart => "restart",
         RowKind::Limit => "limit",
+        RowKind::OwnPacks => "own-packs",
     };
     json::Object::new()
         .text("kind", kind)
@@ -305,12 +306,16 @@ pub struct Acted {
     /// The row of the length limit was chosen: the text of the limit window
     /// it opens, with the limit the row offered typed in ([`limit::opened`]).
     pub limiting: Option<String>,
+    /// The row that adds the tester's own packs was chosen: the pack folder
+    /// window opens over this one, which stays where it stands.
+    pub folder: bool,
 }
 
 impl Acted {
     /// What `chosen` comes to in the window `picker` is now, which offered
     /// the limit it names.
     fn of(picker: &PackPicker, field: Option<Limit>, chosen: Chosen) -> Self {
+        let folder = chosen == Chosen::OwnPacks;
         let (choice, close, limiting) = match chosen {
             Chosen::Pack(pack) => (Some((pack, None)), true, None),
             Chosen::Value { pack, value } | Chosen::Restart { pack, value } => {
@@ -318,7 +323,7 @@ impl Acted {
             }
             Chosen::InUse => (None, true, None),
             Chosen::Limit { .. } => (None, true, Some(limit::opened(picker.limit_offered()))),
-            Chosen::Folded | Chosen::Nothing => (None, false, None),
+            Chosen::OwnPacks | Chosen::Folded | Chosen::Nothing => (None, false, None),
         };
         Self {
             finding: at(picker, field),
@@ -326,6 +331,7 @@ impl Acted {
             close,
             taken: true,
             limiting,
+            folder,
         }
     }
 
@@ -336,12 +342,14 @@ impl Acted {
             close: false,
             taken,
             limiting: None,
+            folder: false,
         }
     }
 
     /// As JSON text: `finding`, the text to keep, `choose` with `pack` and
-    /// `value` or null, `close`, `taken`, and `limiting` - the text of the
-    /// length limit window to open - where the row of the limit was chosen.
+    /// `value` or null, `close`, `taken`, `limiting` - the text of the length
+    /// limit window to open - where the row of the limit was chosen, and
+    /// `folder`, whether the pack folder window opens.
     pub fn json(&self) -> String {
         let choose = self.choice.as_ref().map(|(pack, value)| {
             json::Object::new()
@@ -355,6 +363,7 @@ impl Acted {
             .flag("close", self.close)
             .flag("taken", self.taken)
             .text_if("limiting", self.limiting.as_deref())
+            .flag("folder", self.folder)
             .close()
     }
 }
@@ -523,7 +532,17 @@ mod tests {
     }
 
     fn keys(settings: &Settings, session: &Session, pressed: &[&str]) -> Acted {
-        let mut acted = Acted::stays(Finding::default(), false);
+        keys_from(settings, session, Finding::default(), pressed)
+    }
+
+    /// Where keys pressed one after another leave the window from `finding` on.
+    fn keys_from(
+        settings: &Settings,
+        session: &Session,
+        finding: Finding,
+        pressed: &[&str],
+    ) -> Acted {
+        let mut acted = Acted::stays(finding, false);
         for &one in pressed {
             acted = key(
                 &built_in(settings, session),
@@ -603,21 +622,13 @@ mod tests {
         };
         let settings = Settings::default();
         let session = Session::default();
-        // The row stands first: one row up from the pack in use, past its
-        // heading.
-        let acted = key(
-            &built_in(&settings, &session),
-            &finding,
-            "ArrowUp",
-            &none(),
-            TODAY,
-        );
-        let acted = key(
-            &built_in(&settings, &session),
-            &acted.finding,
-            "Enter",
-            &none(),
-            TODAY,
+        // The row stands first: up from the pack in use, past the row that
+        // adds packs and the heading of the packs.
+        let acted = keys_from(
+            &settings,
+            &session,
+            finding.clone(),
+            &["ArrowUp", "ArrowUp", "Enter"],
         );
         assert!(acted.close && acted.choice.is_none());
         assert_eq!(acted.limiting, Some(limit::opened(field)));
@@ -634,6 +645,21 @@ mod tests {
         );
         assert_eq!(down.limiting, None);
         assert!(!down.json().contains("limiting"));
+    }
+
+    /// The row that adds the tester's own packs opens the pack folder window
+    /// over this one, which stays where it stands and chooses nothing.
+    #[test]
+    fn the_row_of_own_packs_opens_the_pack_folder_window_over_this_one() {
+        let settings = Settings::default();
+        let session = Session::default();
+        let acted = keys(&settings, &session, &["ArrowUp", "Enter"]);
+        assert!(acted.folder && acted.taken && !acted.close);
+        assert!(acted.choice.is_none() && acted.limiting.is_none());
+        assert!(acted.json().contains("\"folder\":true"), "{}", acted.json());
+        let up = keys(&settings, &session, &["ArrowUp"]);
+        assert!(!up.folder);
+        assert!(up.json().contains("\"folder\":false"), "{}", up.json());
     }
 
     #[test]

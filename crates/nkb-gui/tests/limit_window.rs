@@ -28,6 +28,7 @@ use nkb_gui::LimitWindow;
 use nkb_gui::length_limit::{LengthLimit, Suggested, Wiring};
 use nkb_gui::live::{self, Command, InUse};
 use nkb_gui::packs::Keyboard;
+use nkb_gui::value_window::ValueWindow;
 use slint::platform::WindowEvent;
 use slint::{ComponentHandle, Model, SharedString};
 
@@ -116,16 +117,18 @@ fn wired() -> Opened {
         Wiring {
             commands: sent,
             in_use: std::sync::Arc::clone(&in_use),
-            handed_over: Rc::default(),
             suggested: Rc::clone(&suggested),
-            hand_keyboard_over: Box::new({
-                let record = Rc::clone(&record);
-                move || record.borrow_mut().push("hand over")
-            }),
-            give_way: Box::new({
-                let record = Rc::clone(&record);
-                move || record.borrow_mut().push("give way")
-            }),
+            value_window: ValueWindow::new(
+                Rc::default(),
+                Box::new({
+                    let record = Rc::clone(&record);
+                    move || record.borrow_mut().push("hand over")
+                }),
+                Box::new({
+                    let record = Rc::clone(&record);
+                    move || record.borrow_mut().push("give way")
+                }),
+            ),
         },
         Box::new(|line| panic!("the window said {line:?} in the palette")),
     );

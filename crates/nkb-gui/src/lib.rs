@@ -90,17 +90,18 @@ pub mod about;
 // file manager (`D175`). It stays open when the tester goes elsewhere, so a
 // folder can be dropped on it - the module says why.
 pub mod pack_folders;
+// The value window as the windows it opens see it: the keyboard it hands over
+// to them, and when it gives way.
+pub mod value_window;
 // The length limit window, on the main thread: what the form with no window
 // (`nkb_adapters::limit_form`) decides moved onto the window, opened from the
-// value window's first row, which gives way to it and hands it the keyboard it
-// lent (`D178`).
+// value window's first row (`D178`).
 pub mod length_limit;
 // The Tools window (`D207`): a box with what a key press means in it, and
 // what the window shows of its boxes - both without a window, like the length
 // limit's form - then the window itself, on the main thread, with the one
 // place that reads the clipboard, a paste (`tools/paste.rs`).
-pub mod tool_text;
-pub mod tool_view;
+pub mod tool_keys;
 pub mod tools;
 // How the three windows above that open on request stand on the screen and
 // go away - never minimized, Close as the only button (`OBS-183`, `D137`).

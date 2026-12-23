@@ -13,6 +13,12 @@ Changes wait under Unreleased until a release, which then gets a dated section o
 - The side panel of the browser extension has **GitHub**, **Donate** and **About** at its foot, as
   the palette has in its header. GitHub and Donate open the page in a new tab, and About shows the
   version, the author, the licence and the addresses of the website and the source code.
+- **Tools** in the side panel of the browser extension, a link at its foot: the palette's two tools, one
+  that names every character of a text you paste and one that says whether two texts are the same. In
+  Firefox on Windows and macOS every line end of a paste arrives as an LF, and the window says so.
+- **Add your own packs**, a row of its own above the packs in **Find a value**, opens the window where
+  you point Naughty Keyboard at a folder of your packs or your team's. It is there in the palette and
+  in the browser extension, and **Pack folders** in the header is a button now.
 
 ### Changed
 

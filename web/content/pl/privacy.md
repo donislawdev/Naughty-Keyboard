@@ -30,6 +30,8 @@ Słowami, których musi się trzymać (po angielsku, tak jak w README):
 
 Po polsku: rozszerzenie czyta tylko pole, w które wpisujesz, i tylko wtedy, gdy naciśniesz jeden z jego skrótów albo klikniesz jego panel. Czyta to, co strona deklaruje o tym polu (rodzaj, limity, etykietę), co pole zawiera tuż przed wpisaniem wartości i tuż po nim oraz co strona potem o niej mówi. Nigdy nie czyta innego pola, tekstu strony, ciasteczek ani adresu poza jego ścieżką i nigdy nie czyta zawartości pola hasła. Nic z tego, co przeczyta, nie opuszcza przeglądarki: nie łączy się z żadnym serwerem, a schowek zapisuje tylko wtedy, gdy klikniesz Copy albo poprosisz o blok do zgłoszenia.
 
+Okno Tools pracuje na tekście, który do niego wpiszesz albo wkleisz. Wklejony tekst oddaje rozszerzeniu przeglądarka razem z wklejeniem, a samo rozszerzenie nie ma jak odczytać schowka.
+
 ## Co zachowuje rozszerzenie przeglądarki?
 
 Wszystko, co zachowuje, leży w pamięci przeglądarki przeznaczonej dla tego rozszerzenia, której żadna strona WWW nie przeczyta:
@@ -37,11 +39,11 @@ Wszystko, co zachowuje, leży w pamięci przeglądarki przeznaczonej dla tego ro
 - **Do usunięcia rozszerzenia:** jego ustawienia, czyli paczka, sposób, w jaki wartość spotyka pole, i wartości wybrane ostatnio w Find a value, oraz kopia paczek zaimportowanych z folderu.
 - **Do zamknięcia przeglądarki:** miejsce w paczce i ostatnio wysłana wartość z jej blokiem do zgłoszenia. Blok nazywa stronę, na którą poszła wartość, adresem przyciętym do witryny i ścieżki, oraz pole, jego etykietą.
 
-Usunięcie rozszerzenia usuwa to wszystko. W Firefoksie rozszerzenie deklaruje też, w sposób, o który prosi Firefox, że nie zbiera żadnych danych. Sposób, w jaki używa tego, co czyta, jest zgodny z zasadami Chrome Web Store User Data Policy, w tym z wymaganiami Limited Use: dane służą wyłącznie jedynemu celowi rozszerzenia i nie trafiają do nikogo. Każde uprawnienie, o które prosi, i powód wymienia strona [Rozszerzenie przeglądarki](/docs/browser-extension/).
+Tego, co jest w polach okna Tools, rozszerzenie nie zachowuje wcale: tekst znika razem z zamknięciem panelu. Usunięcie rozszerzenia usuwa całą resztę. W Firefoksie rozszerzenie deklaruje też, w sposób, o który prosi Firefox, że nie zbiera żadnych danych. Sposób, w jaki używa tego, co czyta, jest zgodny z zasadami Chrome Web Store User Data Policy, w tym z wymaganiami Limited Use: dane służą wyłącznie jedynemu celowi rozszerzenia i nie trafiają do nikogo. Każde uprawnienie, o które prosi, i powód wymienia strona [Rozszerzenie przeglądarki](/docs/browser-extension/).
 
 ## A schowek?
 
-Programy i rozszerzenie zapisują schowek tylko wtedy, gdy o to poprosisz: blok do zgłoszenia, tryb schowka palety i przyciski Copy. Jedyne miejsce, które go czyta, to pole okna Tools palety, gdy do niego wklejasz. Rozszerzenie nigdy schowka nie czyta.
+Programy i rozszerzenie zapisują schowek tylko wtedy, gdy o to poprosisz: blok do zgłoszenia, tryb schowka palety i przyciski Copy. Jedyne miejsce w programach, które go czyta, to pole okna Tools palety, gdy do niego wklejasz. Rozszerzenie nie ma uprawnienia do odczytu schowka. Gdy wklejasz do pola jego okna Tools, przeglądarka daje mu ten jeden tekst, tak jak każdej stronie.
 
 ## Co zbiera ta strona WWW?
 

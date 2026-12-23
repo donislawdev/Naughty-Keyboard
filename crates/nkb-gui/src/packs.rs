@@ -88,7 +88,8 @@ use crate::callbacks::{on, on_frame_close, on_press, on_value};
 use crate::focus::{HANDLE_WAIT, POLL, window_handle};
 use crate::live::{Command, InUse};
 use crate::on_request;
-use crate::pack_folders::{FolderLink, HandedOver, SharedFolders};
+use crate::pack_folders::{FolderLink, SharedFolders};
+use crate::value_window::HandedOver;
 use crate::{HintRow, PacksWindow, PickRow};
 use nkb_adapters::picker::{Chosen, Folding, PackPicker, Row, RowKind};
 use nkb_adapters::query::{KeyPress, Pressed};
@@ -118,8 +119,8 @@ pub trait Keyboard {
     /// Why it could not be given back.
     fn give_back(&self, window: Option<u64>) -> Result<(), String>;
     /// Hands over who was remembered, to another window that takes the keyboard
-    /// from this one - the pack folders window, opened by this window's link
-    /// (`D175`). Nothing is remembered here afterwards.
+    /// from this one (`value_window.rs`). Nothing is remembered here
+    /// afterwards.
     fn pass_on(&self) -> Option<LentFocus> {
         None
     }
@@ -279,21 +280,17 @@ impl Packs {
         *self.shown.borrow_mut() = None;
     }
 
-    /// What opens the pack folders window from this one's link.
+    /// What opens the pack folders window from this one's button and row.
     pub fn set_open_folders(&self, open: Box<dyn Fn()>) {
         *self.open_folders.borrow_mut() = Some(open);
     }
 
-    /// The link to the pack folders window: the keyboard this window lent goes
-    /// over to that one, so closing it gives the keyboard back to the field
-    /// under test, and this window closes without handing anything back.
+    /// The button and the row of the pack folders window: ask for it, and stay
+    /// up until it has taken the keyboard, as [`Self::to_limit`] does.
     fn to_folders(&self) {
         let Some(open) = self.open_folders.borrow_mut().take() else {
             return;
         };
-        self.handed_over.set(self.keyboard.pass_on());
-        *self.shown.borrow_mut() = None;
-        let _ = self.window.hide();
         open();
         *self.open_folders.borrow_mut() = Some(open);
     }
@@ -314,9 +311,10 @@ impl Packs {
         *self.open_limit.borrow_mut() = Some(open);
     }
 
-    /// Hands the keyboard this window lent over to the length limit window,
-    /// which calls this just before it shows: closing that one gives the
-    /// keyboard back to the field under test. This window stays up.
+    /// Hands the keyboard this window lent over to the window it opened - the
+    /// length limit's or the pack folders' - which calls this just before it
+    /// shows: closing that one gives the keyboard back to the field under test.
+    /// This window stays up.
     ///
     /// Before that window shows, because showing it makes this one inactive,
     /// and an inactive window closes (`left`). A window the tester left while
@@ -328,14 +326,14 @@ impl Packs {
         }
     }
 
-    /// Gives way to the length limit window, which calls this once it has
-    /// taken the keyboard, or could not: this window closes without handing
-    /// anything back - it handed the keyboard over - and hides.
+    /// Gives way to the window it opened, which calls this once it has taken
+    /// the keyboard, or could not: this window closes without handing anything
+    /// back - it handed the keyboard over - and hides.
     ///
     /// 🔴 Not before. Hidden while it held the foreground, it had the system
     /// give the foreground to the application under test until the other
     /// window took it, and the digits typed then went into the field under
-    /// test (`OBS-248`, the length limit module's header). Nor at the Enter
+    /// test (`OBS-248`, `value_window.rs`). Nor at the Enter
     /// that asked for the other window: that one is made at its first opening,
     /// and the wait is longer still (`OBS-148`).
     pub fn give_way(&self) {
@@ -461,6 +459,7 @@ impl Packs {
             Chosen::Value { pack, value } => self.hand_over(Command::ChooseValue { pack, value }),
             Chosen::Restart { pack, value } => self.hand_over(Command::Restart { pack, value }),
             Chosen::Limit { most } => self.to_limit(most),
+            Chosen::OwnPacks => self.to_folders(),
         }
     }
 
@@ -683,7 +682,8 @@ fn pick_row(row: &Row) -> PickRow {
         open: row.fold == Some(true),
         // What a pack is for is read whole (point 6). What a value types is
         // a preview, in the typeface of values (point 5).
-        detail_wraps: row.kind == RowKind::Pack,
+        detail_wraps: matches!(row.kind, RowKind::Pack | RowKind::OwnPacks),
+        adds: row.kind == RowKind::OwnPacks,
         detail_mono: row.kind == RowKind::Value,
         aside: row
             .aside

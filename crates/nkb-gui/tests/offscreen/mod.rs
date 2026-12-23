@@ -6,6 +6,8 @@
 //! per process, so every test that renders has to be its own binary, and a
 //! harness copied into each of those binaries is a harness that drifts.
 
+pub mod measure;
+
 use std::rc::Rc;
 
 use slint::platform::software_renderer::{

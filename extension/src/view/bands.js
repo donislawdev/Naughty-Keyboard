@@ -170,9 +170,8 @@ export function keysBand(keys, on) {
 }
 
 /**
- * The project's links at the foot of the panel - GitHub, Donate and About,
- * the palette's header links but Tools - in the order the module gives
- * them. In a panel as narrow as the palette at its narrowest the header has
+ * The links at the foot of the panel - GitHub, Donate, Tools and About, the
+ * palette's header links - in the order the module gives them. In a panel as narrow as the palette at its narrowest the header has
  * no room for them, so they close the panel's content instead.
  */
 export function linksBand(links, on) {

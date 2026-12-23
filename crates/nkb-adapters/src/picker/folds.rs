@@ -76,7 +76,7 @@ impl PackPicker {
         let parent = match item {
             Item::Value { pack, .. } | Item::Restart(pack) => Item::Pack(pack),
             Item::Recent { .. } => Item::RecentFold,
-            Item::Limit | Item::Heading(_) | Item::RecentFold | Item::Pack(_) => {
+            Item::Limit | Item::OwnPacks | Item::Heading(_) | Item::RecentFold | Item::Pack(_) => {
                 return Folding::Nothing;
             }
         };
@@ -99,6 +99,7 @@ impl PackPicker {
                 }
             }
             Item::Limit
+            | Item::OwnPacks
             | Item::Heading(_)
             | Item::Value { .. }
             | Item::Recent { .. }

@@ -40,7 +40,8 @@ The extension's button in the toolbar opens its panel, the side panel in Chrome 
 - **Last sent.** The value that went out last, what the field kept of it and what the page said, with **Copy** for the value and for the report block.
 - **Find a value**, to search every pack for one value, with the values you chose last.
 - **Length limit**, under Generators, which makes values for a limit and offers the one the field declares.
-- **Pack folder**, which imports a folder of your own packs. The browser asks first whether to let the extension have the files of that folder. Its question speaks of uploading, and the files go only to the extension, inside the browser. Every file is checked with the rules of [`nkb lint`](/docs/cli/lint/), and the extension keeps a copy, so the packs stay after the browser closes.
+- **Add your own packs**, which opens the Pack folder window, where you import a folder of your own packs. **Pack folder** at the top opens it too. The browser asks first whether to let the extension have the files of that folder. Its question speaks of uploading, and the files go only to the extension, inside the browser. Every file is checked with the rules of [`nkb lint`](/docs/cli/lint/), and the extension keeps a copy, so the packs stay after the browser closes.
+- **Tools**, a link at the foot of the panel beside GitHub, Donate and About, which opens the two tools of the palette over the panel: one shows every character of a text you paste, the other says whether two texts are the same. [The Tools window](/docs/tools/) describes both.
 - **Shortcuts**, the list of every action with its chord, and **Set shortcuts**, which opens the browser's page for them.
 
 ## Which shortcuts does it use?
@@ -66,6 +67,8 @@ An action marked as not available yet does nothing when you press its chord, and
 What it reads, in the words it is held to:
 
 > The extension reads only the field you are typing into, and only when you press one of its shortcuts or click its panel: what the page declares about that field (its kind, its limits, its label), what the field holds just before and after a value goes in, and what the page then says about it. It never reads another field, the text of the page, cookies, or the address past its path, and it never reads what a password field holds. Nothing it reads leaves your browser: it connects to no server, and it writes to the clipboard only when you click Copy or ask for the report block.
+
+Its Tools window works on the text you give it: what you type into its boxes or paste there. The browser hands a pasted text over with the paste, and the extension has no way to read the clipboard by itself.
 
 [Privacy](/privacy/) says what it keeps and for how long, and [Security](/security/) what holds each part of this promise.
 

@@ -202,6 +202,12 @@ IMPORTS = {"background.js": ['"%s"' % BRIDGE]}
 IMPORT_CALL = re.compile(r"\bimportScripts\s*\(\s*([^)]*?)\s*\)")
 IMPORT_WORD = re.compile(r"\bimportScripts\b")
 IMPORT_TEST = re.compile(r"\btypeof\s+importScripts\b")
+# The ways a script reads the clipboard by itself, which none of the extension's
+# has, and how many times each reads what the browser hands over with a paste
+# of the tester's own: the panel once, for a box of its Tools window.
+CLIPBOARD_READ = re.compile(r"""\breadText\b|\bclipboard\s*(?:\?\.|\.)\s*read\b|\bexecCommand\(\s*["'`]paste""")
+PASTES = {"panel.js": 1}
+PASTE_DATA = re.compile(r"\bclipboardData\b")
 # `import ... from "./view/parts.js";` loads a part of the panel's view. Only
 # written so, at the start of a line, and only from a file of the extension. An
 # `import(` or an `export ... from` would load a script this does not see. A
@@ -996,7 +1002,7 @@ def chrome_shortcut_problems(found):
 
 def reach_problems(name, text):
     """What the script or the page `name` reaches past what is registered for
-    it: the network, a page of the browser's, another script."""
+    it: the network, a page of the browser's, another script, the clipboard."""
     problems = ["%s names %r" % (name, match.group(0)) for match in NO_NETWORK.finditer(text)]
     calls = len(re.findall(r"\bfetch\s*\(", text))
     if calls != FETCHES.get(name, 0):
@@ -1006,6 +1012,12 @@ def reach_problems(name, text):
     if opened != TABS_OPENED.get(name, 0):
         problems.append("%s opens a tab %d times, and %d are registered"
                         % (name, opened, TABS_OPENED.get(name, 0)))
+    problems.extend("%s reads the clipboard with %r" % (name, match.group(0))
+                    for match in CLIPBOARD_READ.finditer(text))
+    pasted = len(PASTE_DATA.findall(text))
+    if pasted != PASTES.get(name, 0):
+        problems.append("%s reads a paste %d times, and %d are registered"
+                        % (name, pasted, PASTES.get(name, 0)))
     imports = IMPORT_CALL.findall(text)
     if imports != IMPORTS.get(name, []):
         problems.append("%s loads %r with importScripts, and %r is registered"

@@ -39,6 +39,7 @@ mod folds;
 mod haystack;
 mod limit;
 mod listed;
+mod own_packs;
 mod rows;
 mod stance;
 #[cfg(test)]
@@ -146,13 +147,15 @@ impl PackPicker {
     /// Where the selection stands when the window opens: the pack in use,
     /// where Enter out of habit only closes - never on a value, where it would
     /// move the tester's place. While a limit is in use, its row - and
-    /// otherwise never that row while a pack can be chosen: the window is
-    /// opened for a pack far more often than for a limit.
+    /// otherwise never that row, nor the one that adds the tester's own packs,
+    /// while a pack can be chosen: the window is opened for a pack far more
+    /// often than for either.
     fn select_on_opening(&mut self) {
         let limit = self.visible.iter().position(|&at| at == Item::Limit);
         let first_pack = || {
-            (0..self.visible.len())
-                .find(|&at| self.visible[at] != Item::Limit && self.enabled_at(at))
+            (0..self.visible.len()).find(|&at| {
+                !matches!(self.visible[at], Item::Limit | Item::OwnPacks) && self.enabled_at(at)
+            })
         };
         self.selected = limit
             .filter(|_| self.limit.in_use())
@@ -262,7 +265,9 @@ impl PackPicker {
         find(item).or_else(|| match item {
             Item::Value { pack, .. } | Item::Restart(pack) => find(Item::Pack(pack)),
             Item::Recent { .. } => find(Item::RecentFold),
-            Item::Limit | Item::Heading(_) | Item::RecentFold | Item::Pack(_) => None,
+            Item::Limit | Item::OwnPacks | Item::Heading(_) | Item::RecentFold | Item::Pack(_) => {
+                None
+            }
         })
     }
 
@@ -271,6 +276,7 @@ impl PackPicker {
             Item::Heading(_) => false,
             Item::Pack(at) => self.packs[at].enabled,
             Item::Limit
+            | Item::OwnPacks
             | Item::RecentFold
             | Item::Value { .. }
             | Item::Recent { .. }
@@ -354,8 +360,9 @@ mod tests {
         assert_eq!(rows[2].kind, RowKind::Heading, "only the packs section");
         assert_eq!(
             picker.selected(),
-            Some(3),
-            "the first pack, past its heading - not the row of the limit above it"
+            Some(4),
+            "the first pack, past its heading and the row that adds packs - not the row of the \
+             limit above them"
         );
     }
 
@@ -386,13 +393,13 @@ mod tests {
         let mut picker = shipped(None);
         assert_eq!(
             picker.selected(),
-            Some(3),
-            "the first pack, under its heading"
+            Some(4),
+            "the first pack, under its heading and the row that adds packs"
         );
         assert_eq!(picker.click(2), Chosen::Nothing);
         assert_eq!(
             picker.selected(),
-            Some(3),
+            Some(4),
             "a click on a heading moves nothing"
         );
         assert_eq!(
@@ -400,6 +407,8 @@ mod tests {
             Folding::Nothing,
             "a heading does not fold"
         );
+        picker.previous();
+        assert_eq!(picker.selected(), Some(3), "the row that adds packs");
         picker.previous();
         assert_eq!(
             picker.selected(),
@@ -423,40 +432,43 @@ mod tests {
         let titles: Vec<&str> = rows.iter().map(|row| row.title.as_str()).collect();
         assert_eq!(
             titles.len(),
-            8,
-            "the limit's heading and row, a heading and five packs, nothing vanished: {titles:?}"
+            9,
+            "the limit's heading and row, a heading, the row that adds packs and five packs, \
+             nothing vanished: {titles:?}"
         );
-        assert_eq!((titles[4], titles[7]), ("broken", "gone"));
-        assert!(!rows[4].enabled && !rows[7].enabled);
+        assert_eq!((titles[5], titles[8]), ("broken", "gone"));
+        assert!(!rows[5].enabled && !rows[8].enabled);
         assert_eq!(
-            rows[4].fold, None,
+            rows[5].fold, None,
             "a pack that does not load does not fold"
         );
-        assert_eq!(rows[4].detail, "broken, does not load");
+        assert_eq!(rows[5].detail, "broken, does not load");
         assert_eq!(
-            rows[4].badge,
+            rows[5].badge,
             Some(Badge {
                 text: String::from("problems: 3"),
                 risky: true,
                 current: false
             })
         );
-        assert_eq!(rows[7].detail, "gone, cannot be read");
-        assert_eq!(picker.toggle(4), Folding::Nothing);
+        assert_eq!(rows[8].detail, "gone, cannot be read");
+        assert_eq!(picker.toggle(5), Folding::Nothing);
 
-        assert_eq!(picker.selected(), Some(3));
+        assert_eq!(picker.selected(), Some(4));
         picker.next();
-        assert_eq!(picker.selected(), Some(5), "the refused row is skipped");
+        assert_eq!(picker.selected(), Some(6), "the refused row is skipped");
         picker.next();
         picker.next();
         assert_eq!(
             picker.selected(),
-            Some(6),
+            Some(7),
             "the unreadable last row is skipped and the selection stays"
         );
         picker.previous();
         picker.previous();
-        assert_eq!(picker.selected(), Some(3), "skipped on the way up too");
+        assert_eq!(picker.selected(), Some(4), "skipped on the way up too");
+        picker.previous();
+        assert_eq!(picker.selected(), Some(3), "the row that adds packs");
         picker.previous();
         assert_eq!(
             picker.selected(),

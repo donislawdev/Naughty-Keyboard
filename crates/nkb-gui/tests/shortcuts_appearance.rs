@@ -23,6 +23,8 @@
 #[allow(dead_code)]
 mod offscreen;
 
+use offscreen::measure;
+
 use nkb_gui::{HintRow, Marker, PickRow, ShortcutsWindow};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
@@ -135,56 +137,10 @@ fn fill(window: &ShortcutsWindow) {
     ]));
 }
 
-fn pixel(buffer: &[offscreen::Pixel], width: u32, x: u32, y: u32) -> (u8, u8, u8) {
-    let p = buffer[(y * width + x) as usize];
-    (p.r, p.g, p.b)
-}
-
-/// The rows of the buffer between the header and the footer - where the ground
-/// at the window's left edge is the plain surface. The chrome bands stand on a
-/// ground of their own, so this finds the content without knowing its offsets.
-fn content(buffer: &[offscreen::Pixel], width: u32, height: u32) -> std::ops::Range<u32> {
-    let plain = |y: u32| pixel(buffer, width, 1, y) == SURFACE;
-    let top = (0..height)
-        .find(|&y| plain(y))
-        .expect("the window has a content area");
-    let bottom = (top..height)
-        .find(|&y| !plain(y))
-        .expect("the footer stands below the content");
-    top..bottom
-}
-
-/// Bands of rows holding anything but the surface, left to right inside the
-/// content's padding - one band per drawn line of the list when the intro and
-/// the messages are empty.
-fn ink_bands(
-    buffer: &[offscreen::Pixel],
-    width: u32,
-    rows: std::ops::Range<u32>,
-) -> Vec<std::ops::Range<u32>> {
-    let inked = |y: u32| (2..width - 2).any(|x| pixel(buffer, width, x, y) != SURFACE);
-    let mut bands = Vec::new();
-    let mut start = None;
-    for y in rows.clone() {
-        match (inked(y), start) {
-            (true, None) => start = Some(y),
-            (false, Some(from)) => {
-                bands.push(from..y);
-                start = None;
-            }
-            _ => {}
-        }
-    }
-    if let Some(from) = start {
-        bands.push(from..rows.end);
-    }
-    bands
-}
-
 fn rightmost_ink(buffer: &[offscreen::Pixel], width: u32, band: &std::ops::Range<u32>) -> u32 {
     band.clone()
         .flat_map(|y| (0..width).map(move |x| (x, y)))
-        .filter(|&(x, y)| pixel(buffer, width, x, y) != SURFACE)
+        .filter(|&(x, y)| measure::pixel(buffer, width, x, y) != SURFACE)
         .map(|(x, _)| x)
         .max()
         .expect("an ink band holds ink")
@@ -198,7 +154,7 @@ fn count(
     colour: (u8, u8, u8),
 ) -> usize {
     rows.flat_map(|y| columns.clone().map(move |x| (x, y)))
-        .filter(|&(x, y)| pixel(buffer, width, x, y) == colour)
+        .filter(|&(x, y)| measure::pixel(buffer, width, x, y) == colour)
         .count()
 }
 
@@ -214,7 +170,7 @@ fn warm(buffer: &[offscreen::Pixel], width: u32, height: u32) -> usize {
     (0..height)
         .flat_map(|y| (0..width).map(move |x| (x, y)))
         .filter(|&(x, y)| {
-            let (r, _, b) = pixel(buffer, width, x, y);
+            let (r, _, b) = measure::pixel(buffer, width, x, y);
             i32::from(r) - i32::from(b) > WARM
         })
         .count()
@@ -239,8 +195,8 @@ fn the_shortcuts_window_keeps_its_promises() {
     window.set_selected(-1);
     let bare = offscreen::draw(&surface, WIDTH, TALL);
     let bare_path = offscreen::save(&bare, WIDTH, TALL, "shortcuts-bare.png");
-    let area = content(&bare, WIDTH, TALL);
-    let single = ink_bands(&bare, WIDTH, area.clone());
+    let area = measure::content(&bare, WIDTH, TALL, SURFACE);
+    let single = measure::ink_bands(&bare, WIDTH, area.clone(), SURFACE);
     assert_eq!(
         single.len(),
         10,
@@ -273,7 +229,7 @@ fn the_shortcuts_window_keeps_its_promises() {
         let pill_end = single[at]
             .clone()
             .flat_map(|y| (0..WIDTH).map(move |x| (x, y)))
-            .filter(|&(x, y)| pixel(&bare, WIDTH, x, y) == tint)
+            .filter(|&(x, y)| measure::pixel(&bare, WIDTH, x, y) == tint)
             .map(|(x, _)| x)
             .max()
             .unwrap_or(0);
@@ -321,7 +277,12 @@ fn the_shortcuts_window_keeps_its_promises() {
     // lines stand further apart, a title and its detail are two bands of ink
     // with the ground between them - measured under WSL, 18 bands for ten
     // rows. Ten detail lines push the end down by at least eight pixels each.
-    let two = ink_bands(&double, WIDTH, content(&double, WIDTH, TALL));
+    let two = measure::ink_bands(
+        &double,
+        WIDTH,
+        measure::content(&double, WIDTH, TALL, SURFACE),
+        SURFACE,
+    );
     let single_end = single.last().map_or(0, |band| band.end);
     let double_end = two.last().map_or(0, |band| band.end);
     assert!(
@@ -365,8 +326,18 @@ fn the_shortcuts_window_keeps_its_promises() {
     // A list must hold still: the pill that appears when recording starts
     // leaves every row below exactly where it was. Compared on renders with
     // nothing else said, so only the rows are in the content.
-    let settled = ink_bands(&selected, WIDTH, content(&selected, WIDTH, TALL));
-    let moved = ink_bands(&recording, WIDTH, content(&recording, WIDTH, TALL));
+    let settled = measure::ink_bands(
+        &selected,
+        WIDTH,
+        measure::content(&selected, WIDTH, TALL, SURFACE),
+        SURFACE,
+    );
+    let moved = measure::ink_bands(
+        &recording,
+        WIDTH,
+        measure::content(&recording, WIDTH, TALL, SURFACE),
+        SURFACE,
+    );
     assert!(
         settled.len() == moved.len() && settled[1..] == moved[1..],
         "the recording pill moved the rows below it: {:?} became {:?}. Look at {}",

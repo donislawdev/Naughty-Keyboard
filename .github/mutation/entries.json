@@ -3774,9 +3774,9 @@
     {
       "id": "M1858",
       "why": "the value window gives way as soon as it hands the keyboard over, before the limit window shows and takes it - the application under test holds the foreground meanwhile and the digits typed then go into its field (OBS-248)",
-      "file": "crates/nkb-gui/src/length_limit.rs",
-      "find": "            self.value_window_up.set(true);\n",
-      "replace": "            self.value_window_up.set(true);\n            self.value_window_gives_way();\n",
+      "file": "crates/nkb-gui/src/value_window.rs",
+      "find": "        self.up.set(true);\n",
+      "replace": "        self.up.set(true);\n        self.gives_way();\n",
       "test": "a_limit_is_typed_with_the_keyboard_alone_and_its_values_go_to_the_palette",
       "runner": "rust:nkb-gui:limit_window"
     },

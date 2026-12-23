@@ -43,13 +43,17 @@ All three stores.
 > - It writes the bug report. One more shortcut copies a report block with
 >   the value written so that someone else can type it back, how large it is,
 >   and what the field kept.
+> - Tools looks inside a text: paste one to see every character of it, also
+>   the invisible ones, with its code point and Unicode name, or paste two to
+>   see whether they are the same and where they differ.
 > - Find a value searches every pack, and Pack folder imports packs of your
 >   own, each checked by the same rules as the nkb lint command.
 >
 > What it reads: only the field you are typing into, and only when you press
 > one of its shortcuts or click its panel. It never reads another field, the
 > text of the page, cookies, or the address past its path, and it never reads
-> what a password field holds. Nothing it reads leaves your browser: it
+> what a password field holds. The Tools window works on the text you type or
+> paste into it, and keeps none of it. Nothing it reads leaves your browser: it
 > connects to no server, has no account and collects nothing.
 >
 > Use it only on software you are allowed to test.
@@ -105,7 +109,9 @@ three only.
   It writes the report block or a value when the user asks for it.
 - **clipboardWrite.** Lets that page write the report block or a value to the
   clipboard when the user presses the shortcut for the report block or clicks
-  Copy. The extension never reads the clipboard.
+  Copy. The extension asks for no clipboardRead and has no way to read the
+  clipboard by itself: a text the user pastes into a box of its Tools window
+  comes from the browser with the paste, as in any page.
 
 ## Remote code
 
@@ -120,7 +126,8 @@ Chrome Web Store: "No, I am not using remote code."
 
 Chrome Web Store, the first group of checkboxes: **Website content**. The
 extension reads the one field the user types into, and the page's message
-about it, in the browser only. It transmits nothing.
+about it, in the browser only. A text the user pastes into the Tools window
+stays in the panel until it closes. It transmits nothing.
 
 The three certifications: the extension does not sell or transfer user data
 to third parties, does not use it for anything unrelated to its single

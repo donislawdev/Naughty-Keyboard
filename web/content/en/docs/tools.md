@@ -7,9 +7,11 @@ lead: "Paste a text to see every character in it, or paste two to see whether th
 
 ## How do I open it?
 
-Click **Tools** in the header of the value window. The Tools window opens beside the palette and does not stay on top, so you can click into another application, copy a text there, and come back to paste it. ✕ or {{< kbd "Escape" >}} closes it.
+In the palette, click **Tools** in the header of the value window. The Tools window opens beside the palette and does not stay on top, so you can click into another application, copy a text there, and come back to paste it. ✕ or {{< kbd "Escape" >}} closes it.
 
 On the left are the two tools, **Inspect a text** and **Compare two texts**. {{< kbd "Ctrl+Tab" >}} moves to the next one and {{< kbd "Ctrl+Shift+Tab" >}} to the one before, on macOS {{< kbd "Control+Tab" >}} and {{< kbd "Control+Shift+Tab" >}}.
+
+The side panel of [the browser extension](/docs/browser-extension/) has the same two tools, under **Tools** at its foot. [What differs there](#is-it-the-same-in-the-browser-extension) stands below.
 
 ## How do I put a text in?
 
@@ -44,9 +46,17 @@ The list below shows where the texts differ: each character taken out of the fir
 
 ## Does it read my clipboard?
 
-Only when you paste into a box, with the key or with **Paste**. That is the one place where Naughty Keyboard reads the clipboard, as the [security page](/security/) says. On Windows the text is read the way the clipboard holds it, so a lone surrogate reaches the list as it is, not as a replacement character.
+Only when you paste into a box, with the key or with **Paste**. That is the one place where the palette reads the clipboard, as the [security page](/security/) says. On Windows the text is read the way the clipboard holds it, so a lone surrogate reaches the list as it is, not as a replacement character.
 
 The clipboard is read away from the window, so a program that holds it cannot freeze the window. A paste that takes longer than a tenth of a second says so in the line at the bottom, and when another program holds the clipboard, nothing is pasted and the line asks you to paste again in a moment.
+
+## Is it the same in the browser extension?
+
+The tools, the names and the verdicts are the same. The window opens over the side panel, in one column, and three things differ:
+
+- **You paste with the key only**, {{< kbd "Ctrl+V" >}} or {{< kbd "Command+V" >}}. A **Paste** button would need a permission to read the clipboard, and the extension does not ask for one.
+- **The boxes keep their text until the panel closes.** Closing only the window keeps it, as in the palette.
+- **In Firefox on Windows and macOS a paste loses the kind of its line ends.** Firefox makes each of them an LF before a page or an extension sees the text, so an LF in the list may have been a CR LF or a CR in the text you copied. The window says so under the box. In Chrome and Edge, and in Firefox on Linux, the list shows the line ends as they were copied, and so does the palette on every system.
 
 ## Can a script do the same?
 

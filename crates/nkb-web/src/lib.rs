@@ -16,8 +16,9 @@
 //! calls each by its name here, unchanged, so one search finds both the
 //! function and every call of it. Each takes and returns plain values -
 //! strings, numbers and arrays of numbers, and JSON text where an answer has
-//! parts - and one object, the field of the page a press types into
-//! ([`field::PageField`]).
+//! parts - and two objects: the field of the page a press types into, which a
+//! script hands in ([`field::PageField`]), and the Tools window, which a
+//! script makes and asks ([`ToolsWindow`]).
 //!
 //! # What the extension keeps, it keeps as text of this module
 //!
@@ -57,6 +58,7 @@ mod model;
 mod packs;
 mod press;
 mod state;
+mod tools;
 mod view;
 
 use nkb_adapters::TomlPackFormat;
@@ -78,6 +80,7 @@ use imported::Packs;
 use nkb_adapters::i18n::browser::FieldRefusal;
 use press::Pressed;
 use state::{Kept, Session, Settings, Way};
+pub use tools::ToolsWindow;
 use view::{PanelState, Shortcuts};
 
 /// One typing into the page's field `field`, the way a press types, and what

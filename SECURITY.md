@@ -152,6 +152,9 @@ words the README and the website use:
 > what a password field holds. Nothing it reads leaves your browser: it connects to no server, and it
 > writes to the clipboard only when you click Copy or ask for the report block.
 
+Its Tools window works on the text you give it: what you type into its boxes or paste there. That text
+stays in the panel's memory until the panel closes, and is written nowhere.
+
 In scope is the extension typing into a page or a field you did not press its shortcut in, reading more
 than that, reaching the network, or doing something because a page asked it to. What holds each part:
 
@@ -172,9 +175,11 @@ than that, reaching the network, or doing something because a page asked it to. 
   registers, each for the extension's own module.
 - **Pages cannot steer it.** It takes messages only from its own pages: no page and no other extension
   can send it one, and its script in a page sends none.
-- **The clipboard.** It writes the report block or one value when you ask, and never reads the
-  clipboard. In Chrome and Edge a page of its own with no window does the writing, which is what the
-  `offscreen` and `clipboardWrite` permissions are for.
+- **The clipboard.** It writes the report block or one value when you ask. In Chrome and Edge a page of
+  its own with no window does the writing, which is what the `offscreen` and `clipboardWrite` permissions
+  are for. It asks for no permission to read the clipboard. A box of its Tools window gets the text you
+  paste into it from the browser, with the paste, and the build stops on a script that would read the
+  clipboard in any other way.
 - **What it keeps.** Its settings, which are the pack, how a value meets the field and the values you
   chose last in "Find a value", and the packs you imported stay in the browser's storage for this
   extension until you remove it. The place in the pack and the value sent last, with its report block,
