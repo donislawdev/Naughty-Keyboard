@@ -48,6 +48,10 @@ macos-icon = "crates/nkb-gui/assets/edamame.icns"
 # palette links each system's own graphics libraries and cannot be cross
 # compiled from one machine.
 #
+# `tried-on` names a second image, for a platform whose programs its builder cannot
+# start. The release then starts them in phase B, on the Mac that signs them, and
+# phase D starts the published ones on that image.
+#
 # Linux is built on the oldest Ubuntu image GitHub still offers, because a
 # program linked against a C library runs on that version of it and newer ones
 # only. Ubuntu 22.04 carries glibc 2.35. When GitHub retires the image, the next
@@ -63,12 +67,17 @@ runner = "windows-latest"
 # told it through MACOSX_DEPLOYMENT_TARGET and the bundle through
 # LSMinimumSystemVersion, both from this one line. 11.0 is the first macOS that
 # runs on Apple silicon, the only Mac this project builds for.
+#
+# The builder is an Intel Mac. The compiler of either Mac builds for both, and GitHub
+# hands out its Apple silicon machines too rarely to wait for one: on 2026-12-23 a
+# release stood for hours, while an Intel machine came within seconds.
 [[platforms]]
 os = "macos"
 arch = "arm64"
 target = "aarch64-apple-darwin"
 format = "tar.gz"
-runner = "macos-latest"
+runner = "macos-26-intel"
+tried-on = "macos-latest"
 minimum-os = "11.0"
 
 [[platforms]]

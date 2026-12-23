@@ -329,6 +329,9 @@ class Workflow(unittest.TestCase):
         self.assertEqual(re.findall(r"uses: (\S+)", self.jobs["build"]),
                          re.findall(r"uses: (\S+)", self.release["build"]))
         self.assertGreaterEqual(len(runs(self.jobs["build"])), 4)
+        # A builder may be another processor than the program it builds for.
+        for job in (self.jobs["build"], self.release["build"]):
+            self.assertIn("targets: ${{ matrix.target }}", job)
 
     def test_the_systems_and_the_archives_come_from_the_plan(self):
         build, share = self.jobs["build"], self.jobs["share"]
@@ -337,7 +340,7 @@ class Workflow(unittest.TestCase):
         self.assertIn("include: ${{ fromJSON(needs.plan.outputs.archives) }}", share)
         for job in (build, share):
             self.assertIn("fail-fast: false", job)
-        for runner in ("windows-latest", "macos-latest", "ubuntu-22.04"):
+        for runner in ("windows-latest", "macos-latest", "macos-26-intel", "ubuntu-22.04"):
             self.assertNotIn(runner, build)
 
     def test_the_build_is_kept_a_day_under_a_name_that_says_it_is_unchecked(self):

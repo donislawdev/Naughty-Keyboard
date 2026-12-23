@@ -96,7 +96,7 @@ jobs:
   programs:
     name: run what ${{ matrix.os }} downloads
     needs: which
-    runs-on: ${{ matrix.runner }}
+    runs-on: ${{ matrix.tried-on }}
     timeout-minutes: 20
     strategy:
       fail-fast: false

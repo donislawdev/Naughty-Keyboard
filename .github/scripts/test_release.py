@@ -105,8 +105,10 @@ class Plans(unittest.TestCase):
 
     def test_each_platform_is_built_once_on_its_runner(self):
         platforms = release.platforms_of(contents.load_archives())
-        self.assertEqual([(p["os"], p["runner"]) for p in platforms],
-                         [("windows", "windows-latest"), ("macos", "macos-latest"), ("linux", "ubuntu-22.04")])
+        self.assertEqual([(p["os"], p["runner"], p["tried-on"]) for p in platforms],
+                         [("windows", "windows-latest", "windows-latest"),
+                          ("macos", "macos-26-intel", "macos-latest"),
+                          ("linux", "ubuntu-22.04", "ubuntu-22.04")])
 
     def test_an_output_with_a_line_break_is_refused_and_the_rest_are_written(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -546,6 +548,16 @@ class Trying(Folder):
         problems = release.tried_programs(archive, VERSION, self.lay_out(archive), ["packs/whitespace.toml"],
                                           self.nkb())
         self.assertEqual(problems, [])
+
+    def test_a_machine_that_cannot_start_a_program_still_checks_the_rest(self):
+        archive = archive_for("linux")
+
+        def run(command, **_):
+            self.fail("started %r" % (command,))
+
+        self.assertEqual(release.tried_programs(archive, VERSION, self.lay_out(archive), [], run, start=False), [])
+        stray = release.tried_programs(archive, VERSION, self.lay_out(archive, "stray.txt"), [], run, start=False)
+        self.assertTrue(any("should hold" in p for p in stray), stray)
 
     def test_a_wrong_version_line_is_a_problem(self):
         archive = archive_for("linux")

@@ -27,7 +27,9 @@ quiet otherwise, measured on the owner's Mac for another project on 2026-08-28:
   * a certificate that is not the pinned one, read back out of the signed bundle;
   * a notarisation that came back anything but Accepted;
   * a ticket that did not staple, a bundle that does not verify strictly, and a
-    bundle Gatekeeper rejects when Gatekeeper is on.
+    bundle Gatekeeper rejects when Gatekeeper is on;
+  * a command line program that does not start. GitHub builds the programs on an
+    Intel Mac, which cannot start them, so this is the first time one runs.
 
 Nothing here changes directory. A relative path given to a script that changes
 directory names something else afterwards, and on the first release of the
@@ -43,6 +45,8 @@ import tarfile
 import tempfile
 
 IDENTITY_KIND = "Developer ID Application"
+# The palette has no way to end without a window, so only this one is started.
+COMMAND_LINE = "nkb.app"
 KEYCHAIN = os.path.expanduser("~/Library/Keychains/login.keychain-db")
 INBOX = ".app.tar"
 OUTBOX = ".app.signed.tar"
@@ -151,6 +155,17 @@ def must(done, what):
         raise Refused("%s (exit %d):\n%s" % (what, done.returncode, (done.stdout + done.stderr).strip()))
 
 
+def started(app, run=subprocess.run):
+    """The version line of the command line program in a bundle, run from it."""
+    program = os.path.join(app, "Contents", "MacOS", os.path.basename(app)[:-len(".app")])
+    done = ask([program, "--version"], run)
+    must(done, "%s does not start on this Mac" % os.path.basename(app))
+    line = done.stdout.strip()
+    if not line.startswith("nkb "):
+        raise Refused("%s started and said %r in place of its version" % (os.path.basename(app), line))
+    return line
+
+
 def sign_bundle(app, sha1, pin, profile, work, run=subprocess.run):
     name = os.path.basename(app)
     # The hardened runtime is what notarisation asks for, and the timestamp is
@@ -184,6 +199,8 @@ def sign_bundle(app, sha1, pin, profile, work, run=subprocess.run):
         say("%s notarised, stapled, and Gatekeeper accepts it" % name)
     else:
         say("%s notarised and stapled. Gatekeeper is off on this Mac, so it was not asked" % name)
+    if name == COMMAND_LINE:
+        say("%s starts on this Mac and says %s" % (name, started(app, run)))
 
 
 # --------------------------------------------------------------------------- #

@@ -161,7 +161,7 @@ class Commands(unittest.TestCase):
         self.assertIn("include: ${{ fromJSON(needs.check.outputs.platforms) }}", build)
         self.assertIn("runs-on: ${{ matrix.runner }}", build)
         self.assertIn("fail-fast: false", build)
-        for runner in ("windows-latest", "macos-latest", "ubuntu-22.04"):
+        for runner in ("windows-latest", "macos-latest", "macos-26-intel", "ubuntu-22.04"):
             self.assertNotIn(runner, build)
 
     def test_the_commit_is_checked_before_anything_is_built(self):
@@ -331,9 +331,9 @@ class PhaseD(unittest.TestCase):
     def test_the_systems_come_from_archives_toml_and_each_is_checked_where_it_runs(self):
         programs = self.jobs["programs"]
         self.assertIn("include: ${{ fromJSON(needs.which.outputs.platforms) }}", programs)
-        self.assertIn("runs-on: ${{ matrix.runner }}", programs)
+        self.assertIn("runs-on: ${{ matrix.tried-on }}", programs)
         self.assertIn("fail-fast: false", programs)
-        for runner in ("windows-latest", "macos-latest", "ubuntu-22.04"):
+        for runner in ("windows-latest", "macos-latest", "macos-26-intel", "ubuntu-22.04"):
             self.assertNotIn(runner, programs)
         order = [programs.index(marker) for marker in
                  ("verify_release.py fetch", "Expand-Archive", "tar -xzf", "verify_release.py programs")]
@@ -386,7 +386,7 @@ class TheInstaller(unittest.TestCase):
         self.assertIn("name: build-${{ needs.check.outputs.installer-os }}", fetch)
         for output in ("installer-os", "installer-runner"):
             self.assertIn("%s: ${{ steps.plan.outputs.%s }}" % (output, output), self.jobs["check"])
-        for runner in ("windows-latest", "macos-latest", "ubuntu-22.04"):
+        for runner in ("windows-latest", "macos-latest", "macos-26-intel", "ubuntu-22.04"):
             self.assertNotIn(runner, self.job)
 
     def test_it_installs_the_wix_build_msi_builds_with_and_asks_the_machine_with_try_installer(self):

@@ -468,7 +468,8 @@ class Mac(Folder):
                     sign_macos.check_profile("p", run)
                 self.assertIn(says, str(caught.exception))
 
-    def mac(self, certificate=b"the pinned certificate", notary="  status: Accepted\n", gatekeeper="assessments enabled"):
+    def mac(self, certificate=b"the pinned certificate", notary="  status: Accepted\n", gatekeeper="assessments enabled",
+            starts=(0, "nkb 1.2.3\n", "")):
         """A Mac that answers every command of sign_bundle, and keeps what it was asked."""
         asked = []
 
@@ -482,20 +483,23 @@ class Mac(Folder):
                 return subprocess.CompletedProcess(command, 0, notary, "")
             if command[:2] == ["spctl", "--status"]:
                 return subprocess.CompletedProcess(command, 0, gatekeeper, "")
+            if command[1:] == ["--version"]:
+                return subprocess.CompletedProcess(command, *starts)
             return subprocess.CompletedProcess(command, 0, "", "")
 
         run.asked = asked
         return run
 
-    def sign(self, run):
+    def sign(self, run, app="nkb.app"):
         pin = hashlib.sha256(b"the pinned certificate").hexdigest()
-        upload = os.path.join(self.root, "nkb.app.notarise.zip")
+        upload = os.path.join(self.root, app + ".notarise.zip")
         open(upload, "w").close()
-        sign_macos.sign_bundle("/w/nkb.app", "SHA1", pin, "profile", self.root, run)
+        sign_macos.sign_bundle("/w/" + app, "SHA1", pin, "profile", self.root, run)
 
     def test_a_bundle_is_signed_checked_notarised_stapled_and_shown_to_gatekeeper(self):
         run = self.mac()
         self.sign(run)
+        self.assertEqual(run.asked.pop(), [os.path.join("/w/nkb.app", "Contents", "MacOS", "nkb"), "--version"])
         firsts = [" ".join(c[:3]) for c in run.asked]
         self.assertEqual(firsts, ["codesign --force --options", "codesign -d --extract-certificates=" + firsts[1].split("=", 1)[1],
                                   "codesign --verify --strict", "ditto -c -k", "xcrun notarytool submit",
@@ -508,6 +512,21 @@ class Mac(Folder):
                 with self.assertRaises(sign_macos.Refused) as caught:
                     self.sign(run)
                 self.assertIn(says, str(caught.exception))
+
+    def test_a_command_line_program_that_does_not_start_is_not_handed_back(self):
+        for starts, says in (((126, "", "Bad CPU type in executable"), "does not start on this Mac"),
+                             ((0, "", ""), "in place of its version")):
+            with self.subTest(says=says):
+                with self.assertRaises(sign_macos.Refused) as caught:
+                    self.sign(self.mac(starts=starts))
+                self.assertIn(says, str(caught.exception))
+
+    def test_the_program_that_is_started_is_the_command_line_one_of_the_release(self):
+        names = {release.program_file(a) + ".app": a.package for a in release.archives_for(contents.MACOS)}
+        self.assertEqual(names[sign_macos.COMMAND_LINE], "nkb-cli")
+        run = self.mac()
+        self.sign(run, "nkb-gui.app")
+        self.assertFalse([c for c in run.asked if "--version" in c])
 
     def test_gatekeeper_is_asked_only_when_it_is_on(self):
         run = self.mac(gatekeeper="assessments disabled")

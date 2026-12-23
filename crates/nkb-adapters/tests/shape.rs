@@ -354,7 +354,7 @@ fn ci_asks_for_both_scopes_on_every_system_and_pins_them_on_windows() {
 
     // And the job that holds the step runs on the three systems.
     assert!(
-        workflow.contains("os: [ubuntu-latest, windows-latest, macos-latest]"),
+        workflow.contains("os: [ubuntu-latest, windows-latest, macos-26-intel]"),
         "the test job no longer runs on all three systems"
     );
 }
