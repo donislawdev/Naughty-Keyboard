@@ -339,6 +339,7 @@ fn in_browser(result: &FieldResult, way: Way, pressed: &Pressed<'_>) -> InBrowse
         failed: typed.failed.clone(),
         transform: about.transform.clone(),
         said: typed.said.clone(),
+        no_answer: typed.no_answer,
     }
 }
 
@@ -493,7 +494,7 @@ fn shown(sent: &Sent, result: &FieldResult, way: Way, page: &str) -> SentValue {
     if sent.facts.warnings > 0 {
         pills.push(Pill::new(&warnings(sent.facts.warnings), Tone::Risk));
     }
-    if way == Way::Replace && !result.typed.set {
+    if way == Way::Replace && !result.typed.set && !result.typed.no_answer {
         pills.push(Pill::new(
             browser_label(BrowserLabel::Replaced),
             Tone::Plain,
@@ -522,6 +523,14 @@ fn shown(sent: &Sent, result: &FieldResult, way: Way, page: &str) -> SentValue {
 /// browser's own checks say.
 fn kept_shown(result: &FieldResult) -> KeptShown {
     let typed = &result.typed;
+    if typed.no_answer {
+        return KeptShown {
+            pill: Pill::new(browser_label(BrowserLabel::NoAnswer), Tone::Risk),
+            sentence: browser_label(BrowserLabel::NoAnswerSentence).to_owned(),
+            notes: Vec::new(),
+            page: String::new(),
+        };
+    }
     let (pill, sentence, mut notes) = match &result.kept {
         Some(kept) => {
             let (text, risk) = kept_pill(kept);

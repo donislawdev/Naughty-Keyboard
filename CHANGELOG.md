@@ -8,6 +8,14 @@ Changes wait under Unreleased until a release, which then gets a dated section o
 
 ## [Unreleased]
 
+### Fixed
+
+- Browser extension: when a page hangs on the value you typed into it, shows a message of its own or
+  is closed, **Last sent** and the report block now keep that value and say **no answer**, and the
+  shortcuts go on working in your other tabs. Before, the panel said **Nothing sent yet** and every
+  shortcut waited until the page responded. If the page responds later, the side panel shows what the
+  field kept.
+
 ## [0.7.0] - 2026-12-23
 
 Naughty Keyboard now makes test values for a range, such as a number from 1 to 100 or a date from

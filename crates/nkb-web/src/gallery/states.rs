@@ -240,6 +240,33 @@ fn page_answers(about: &About) -> [State; 2] {
     ]
 }
 
+/// A value that went to a page which gave no answer, and the next press on
+/// that page while it is still silent.
+fn silent_page() -> [State; 2] {
+    let left = crate::press_unanswered(
+        Vec::new(),
+        HotkeyAction::NextValue.id(),
+        vec![PAGE.to_owned(), BROWSER.to_owned()],
+        TODAY,
+    );
+    [
+        state(
+            "page-no-answer",
+            Browser::Chrome,
+            ("", &left),
+            &["last", "report"],
+            "The page gave no answer after this value was sent",
+        ),
+        state(
+            "refused-page-silent",
+            Browser::Firefox,
+            ("", &crate::refused(&left, "page-silent", "")),
+            &["last"],
+            "The page is not answering, so nothing was typed",
+        ),
+    ]
+}
+
 /// Settings that remember the values chosen last in "Find a value": one of the
 /// pack in use and two of others, the most recent first.
 fn recent_settings() -> String {
@@ -531,6 +558,7 @@ pub(super) fn states() -> Vec<State> {
     ]);
     all.extend(generators(fresh, &first));
     all.extend(page_answers(&whole.about));
+    all.extend(silent_page());
     all.extend(own_packs());
     all.extend(tool_texts());
     // The About window, opened from its link at the panel's foot.

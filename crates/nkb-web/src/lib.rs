@@ -60,6 +60,7 @@ mod press;
 mod rule;
 mod state;
 mod tools;
+mod unanswered;
 mod view;
 
 use nkb_adapters::TomlPackFormat;
@@ -143,6 +144,31 @@ pub fn press(
 ) -> String {
     let part = |place: usize| at.get(place).map_or("", String::as_str);
     press_with(texts(&kept), action, field, (part(0), part(1)), today)
+}
+
+/// The press `press` runs, as the background keeps it when the page gave no
+/// answer to it: the value went to the page and nothing more is known
+/// (`unanswered.rs`). It takes what [`press`] takes, without the field.
+#[wasm_bindgen]
+#[must_use]
+pub fn press_unanswered(kept: Vec<String>, action: &str, at: Vec<String>, today: i32) -> String {
+    let part = |place: usize| at.get(place).map_or("", String::as_str);
+    let at = (part(0), part(1));
+    press_with(texts(&kept), action, &unanswered::SilentPage, at, today)
+}
+
+/// The session `session` once the page answered after all: `left` is what
+/// [`press_unanswered`] left, and `answer` what the press on the page left.
+/// Nothing where another value went out since.
+#[wasm_bindgen]
+#[must_use]
+pub fn late_answer_kept(session: &str, left: &str, answer: &str) -> Option<String> {
+    unanswered::late(
+        Session::read(session),
+        &Session::read(left),
+        Session::read(answer),
+    )
+    .map(|kept| kept.write())
 }
 
 /// Whether the extension's shortcut `action` types a value into the page's

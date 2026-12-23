@@ -72,6 +72,9 @@ pub struct Typed {
     /// What the page says of the field as the value went in: marked invalid,
     /// its error message, its description (`answer.rs`).
     pub said: PageSaid,
+    /// Whether the page gave no answer at all: then nothing above was read
+    /// (`unanswered.rs`).
+    pub no_answer: bool,
 }
 
 /// What the field is called and how the page shows it, read before a value
@@ -292,6 +295,7 @@ pub fn word_of(refusal: &FieldRefusal) -> (&'static str, String) {
         FieldRefusal::NotGranted => ("not-granted", String::new()),
         FieldRefusal::Module { detail } => ("module", detail.clone()),
         FieldRefusal::NoTab => ("no-tab", String::new()),
+        FieldRefusal::PageSilent => ("page-silent", String::new()),
     }
 }
 
@@ -308,6 +312,7 @@ pub fn refusal_of(word: &str, detail: &str) -> FieldRefusal {
         "not-granted" => FieldRefusal::NotGranted,
         "module" => FieldRefusal::Module { detail },
         "no-tab" => FieldRefusal::NoTab,
+        "page-silent" => FieldRefusal::PageSilent,
         _ => FieldRefusal::NoField,
     }
 }
@@ -429,6 +434,7 @@ impl Field for PageField {
             // Read last: a page that checks the value as it arrives has
             // answered by now.
             said: crate::answer::read(&self.answer(), None),
+            no_answer: false,
         }
     }
 }
@@ -670,6 +676,7 @@ mod tests {
             ("no-access", FieldRefusal::NoAccess),
             ("not-granted", FieldRefusal::NotGranted),
             ("no-tab", FieldRefusal::NoTab),
+            ("page-silent", FieldRefusal::PageSilent),
             ("no-field", FieldRefusal::NoField),
             ("something-new", FieldRefusal::NoField),
         ] {
@@ -699,6 +706,7 @@ mod tests {
                 detail: "no memory".to_owned(),
             },
             FieldRefusal::NoTab,
+            FieldRefusal::PageSilent,
         ] {
             let (word, detail) = word_of(&refusal);
             assert_eq!(refusal_of(word, &detail), refusal);

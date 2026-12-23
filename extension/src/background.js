@@ -179,6 +179,31 @@ async function pressedIn(tab) {
   return front;
 }
 
+// How long a page may take to answer a press before the extension goes on
+// without it: as long as the program waits for a window before it says that the
+// window does not answer (`D95`). A page that hangs on the value just typed, or
+// that shows a message and waits for a click, never answers at all, and before
+// this limit it held every later press as well, in every tab.
+const PAGE_WAIT_MS = 5000;
+
+// How long a page may take to answer a question the press can do without: what
+// it says of the field now, which rule the field declares. The panel waits as
+// long before it copies the report block (panel.js).
+const QUESTION_WAIT_MS = 1000;
+
+/** What `inTime` gives for an answer that did not come in time. */
+const NO_ANSWER = Symbol("no-answer");
+
+/** What `answer` gives, or `NO_ANSWER` once `ms` milliseconds passed without
+ *  it. What was asked still runs: only the waiting ends. */
+function inTime(answer, ms) {
+  let timer;
+  const late = new Promise((resolve) => {
+    timer = setTimeout(resolve, ms, NO_ANSWER);
+  });
+  return Promise.race([answer, late]).finally(() => clearTimeout(timer));
+}
+
 /** Whether the extension's scripts already run in the tab's top frame. */
 async function loaded(tabId) {
   const [first] = await ext.scripting.executeScript({
@@ -199,10 +224,9 @@ async function ensureLoaded(tabId) {
   }
 }
 
-/** Runs `func` with `args` in the tab, once the extension's scripts are
- *  there, and gives what it answered. Each `func` only calls the scripts. */
+/** Runs `func` with `args` in the tab, where the extension's scripts already
+ *  are, and gives what it answered. Each `func` only calls the scripts. */
 async function inTab(tabId, func, args) {
-  await ensureLoaded(tabId);
   const [first] = await ext.scripting.executeScript({ target: { tabId }, func, args });
   return first?.result;
 }
@@ -211,27 +235,77 @@ async function inTab(tabId, func, args) {
  * A press of a shortcut that types: run in the tab, beside the field. A page
  * the browser keeps from every extension (its own pages, the store) ends in
  * the refusal, and so does a page whose grant has gone.
+ *
+ * The page is asked in two steps, because the two silences differ. One that
+ * does not answer before the press is asked for got no value, and the press is
+ * never sent, so nothing is typed when it wakes up. One that goes silent after
+ * that has most likely got the value: it is kept as sent, with no answer.
  */
 async function typedIn(nkb, texts, action, tab) {
   const front = await pressedIn(tab);
   if (front?.id === undefined) {
     return nkb.refused(texts.session, "no-tab", "");
   }
+  let at;
   try {
     const address = front.url ?? (await ext.tabs.get(front.id)).url ?? "";
-    const answer = await inTab(front.id, (...given) => globalThis.nkbField.press(...given),
-      [inOrder(texts), action, pageOf(address), await browserNamed(), today()]);
-    if (typeof answer?.session === "string") {
-      if (answer.typed === true) {
-        typedTab = front.id;
-        askLater(front.id);
-      }
-      return answer.session;
+    at = [pageOf(address), await browserNamed()];
+    if (await inTime(ensureLoaded(front.id), PAGE_WAIT_MS) === NO_ANSWER) {
+      return nkb.refused(texts.session, "page-silent", "");
     }
-    return nkb.refused(texts.session, answer?.refused ?? "no-access", answer?.detail ?? "");
   } catch (error) {
     return nkb.refused(texts.session, "no-access", String(error?.message ?? error));
   }
+  return pressedOnPage(nkb, front.id, [inOrder(texts), action, at, today()]);
+}
+
+/**
+ * The press on the page of the tab `tabId`, where the extension's scripts
+ * already are: the session it leaves. `given` is what the module's press
+ * takes, without the field. A page that closed under the press or
+ * answers nothing leaves the value as sent, with no answer (`press_unanswered`
+ * in crates/nkb-web), and an answer that comes later is kept then.
+ */
+async function pressedOnPage(nkb, tabId, given) {
+  const press = inTab(tabId, (...all) => globalThis.nkbField.press(...all), given);
+  const answer = await inTime(press, PAGE_WAIT_MS).catch(() => undefined);
+  if (typeof answer?.session === "string") {
+    typedOn(tabId, answer);
+    return answer.session;
+  }
+  if (typeof answer?.refused === "string") {
+    return nkb.refused(given[0][2], answer.refused, answer.detail ?? "");
+  }
+  const left = nkb.press_unanswered(...given);
+  if (answer === NO_ANSWER) {
+    press.then((late) => lateAnswerKept(tabId, left, late)).catch(() => {});
+  }
+  return left;
+}
+
+/** Remembers the tab a value went into, and asks its page again soon. */
+function typedOn(tabId, answer) {
+  if (answer.typed === true) {
+    typedTab = tabId;
+    askLater(tabId);
+  }
+}
+
+/** Keeps what the page of the tab `tabId` answered after the wait for it had
+ *  ended, in the place of `left`, the session kept without an answer. */
+function lateAnswerKept(tabId, left, late) {
+  return inTurn(async () => {
+    if (typeof late?.session !== "string") {
+      return;
+    }
+    const nkb = await loadModule();
+    const { session } = await kept();
+    const now = nkb.late_answer_kept(session, left, late.session);
+    if (now !== undefined) {
+      await keepSession(now);
+      typedOn(tabId, late);
+    }
+  });
 }
 
 // How long after a value goes in the page is asked again what it says of the
@@ -250,18 +324,15 @@ let typedTab;
  * only where that value is still the last that went out (`answer_kept` in
  * crates/nkb-web) - or `session` as it was. Only a page whose scripts already
  * run is asked: none are put into a page to ask it, and a page the extension
- * may no longer reach answers nothing.
+ * may no longer reach, or one that does not answer in time, answers nothing.
  */
 async function pageAnswered(nkb, tabId, session) {
   if (tabId === undefined) {
     return session;
   }
   try {
-    const [first] = await ext.scripting.executeScript({
-      target: { tabId },
-      func: () => globalThis.nkbField?.pageAnswer(),
-    });
-    const answered = first?.result;
+    const answered = await inTime(inTab(tabId, () => globalThis.nkbField?.pageAnswer(), []),
+      QUESTION_WAIT_MS);
     return typeof answered === "string" ? nkb.answer_kept(session, answered) ?? session : session;
   } catch {
     return session;
@@ -492,7 +563,9 @@ function openPanel(tab) {
  * The text "Find a value" opens with, from the field of the page the shortcut
  * was pressed in: the rule it declares, which the row of that rule's generator
  * offers (`find_opened_on` in crates/nkb-web). Empty where the page is
- * not one the extension may read - the browser's own pages, a grant gone.
+ * not one the extension may read - the browser's own pages, a grant gone -
+ * and where it does not answer in time, so the window opens beside a page that
+ * hangs.
  */
 async function fieldOpening(tab) {
   try {
@@ -500,7 +573,8 @@ async function fieldOpening(tab) {
     if (front?.id === undefined) {
       return "";
     }
-    const text = await inTab(front.id, () => globalThis.nkbField.findOpening(), []);
+    const text = await inTime(ensureLoaded(front.id)
+      .then(() => inTab(front.id, () => globalThis.nkbField.findOpening(), [])), QUESTION_WAIT_MS);
     return typeof text === "string" ? text : "";
   } catch {
     return "";
