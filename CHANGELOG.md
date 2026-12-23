@@ -53,6 +53,9 @@ extension gets the palette's two text tools, and its **Copy** buttons work again
 - A minimized palette comes back with `Alt+Shift+H`, and by itself when a press typed nothing, so
   the reason is on the screen. Before, the shortcut only folded it out of sight. The keyboard stays
   in the application you test.
+- On Linux with GNOME on Wayland, the palette could stop clearing the field once one of its windows,
+  such as **Find a value**, had closed with the mouse over it. Each value was then added to the one
+  before, until you started the palette again.
 - A screen reader reads the rows of Find a value as a list, with the row that is chosen.
 - In Firefox in a language other than English, some shortcuts of the extension opened a menu and
   typed nothing, `Alt+Shift+N` in Polish for example. The extension now takes a free key instead when

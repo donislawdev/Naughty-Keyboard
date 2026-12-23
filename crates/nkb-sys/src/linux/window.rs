@@ -256,6 +256,11 @@ fn holds_the_keyboard(server: &Server, window: u32) -> Result<bool, Lost> {
     Ok(holds_keyboard(&state, focused, input, window))
 }
 
+/// Whether the server's own input focus is on `window`: the window it sends the keys to.
+fn has_the_focus(server: &Server, window: u32) -> Result<bool, Lost> {
+    Ok(server.conn.get_input_focus()?.reply()?.focus == window)
+}
+
 /// Giving the keyboard back on XWayland. A client of the X server cannot name the
 /// application of Wayland that had it, and cannot give it to that application either, so
 /// there is no call to make. What is read is whether a window that must never hold the
@@ -288,7 +293,7 @@ fn hand_back_on_xwayland(server: &Server, window: u32) -> Result<(), FocusError>
 ///
 /// The focus stays where it is, so nobody is told anything by this request.
 fn leave_to_nobody(server: &Server, window: u32) -> Result<(), Lost> {
-    if server.conn.get_input_focus()?.reply()?.focus == window {
+    if has_the_focus(server, window)? {
         server
             .conn
             .set_input_focus(InputFocus::NONE, window, x11rb::CURRENT_TIME)?
@@ -361,9 +366,14 @@ pub(crate) fn take_foreground(window: WindowRef) -> Result<(), FocusError> {
     // the top-level window found now is not the one the focus will be reported in: the
     // verdict is asked of the window each time (`OBS-221`, a window that held the keyboard
     // was said not to).
+    //
+    // The verdict is the server's focus and not the manager's word for it, which may come
+    // first: the caller hides the window that had the keyboard as soon as this answers,
+    // and hidden with the focus still on it, that window is told that it has it again
+    // (`leave_to_nobody`, `OBS-283`).
     let ready = |front: Option<u32>| match display {
         Display::X11 => front == Some(frame),
-        Display::XWayland => holds_the_keyboard(&server, id).unwrap_or(false),
+        Display::XWayland => has_the_focus(&server, id).unwrap_or(false),
     };
     if bring_to_front(&server, id, ready) {
         Ok(())
