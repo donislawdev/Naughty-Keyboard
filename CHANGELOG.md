@@ -8,6 +8,12 @@ Changes wait under Unreleased until a release, which then gets a dated section o
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-23
+
+Naughty Keyboard now makes test values for a range, such as a number from 1 to 100 or a date from
+1 January to 31 December, and whole email and web addresses of an exact length. The browser
+extension gets the palette's two text tools, and its **Copy** buttons work again.
+
 ### Added
 
 - **Number range** and **Date range** beside **Length limit** in **Find a value**, in the palette and
@@ -591,7 +597,8 @@ a later release may still change it, and its notes will say how.
   statements of how it was built and of what each archive holds, which `gh attestation verify` checks.
   The README shows the commands.
 
-[Unreleased]: https://github.com/donislawdev/Naughty-Keyboard/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/donislawdev/Naughty-Keyboard/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/donislawdev/Naughty-Keyboard/releases/tag/v0.7.0
 [0.6.0]: https://github.com/donislawdev/Naughty-Keyboard/releases/tag/v0.6.0
 [0.4.0]: https://github.com/donislawdev/Naughty-Keyboard/releases/tag/v0.4.0
 [0.3.0]: https://github.com/donislawdev/Naughty-Keyboard/releases/tag/v0.3.0

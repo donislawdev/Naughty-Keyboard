@@ -2725,7 +2725,7 @@ dependencies = [
 
 [[package]]
 name = "nkb-adapters"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "nkb-app",
  "nkb-core",
@@ -2735,14 +2735,14 @@ dependencies = [
 
 [[package]]
 name = "nkb-app"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "nkb-core",
 ]
 
 [[package]]
 name = "nkb-cli"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "embed-resource",
  "nkb-adapters",
@@ -2753,11 +2753,11 @@ dependencies = [
 
 [[package]]
 name = "nkb-core"
-version = "0.6.0"
+version = "0.7.0"
 
 [[package]]
 name = "nkb-gui"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "arboard",
  "clipboard-win",
@@ -2776,7 +2776,7 @@ dependencies = [
 
 [[package]]
 name = "nkb-sys"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "rustix 1.1.6",
  "windows-sys 0.101.0",
@@ -2786,7 +2786,7 @@ dependencies = [
 
 [[package]]
 name = "nkb-web"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "nkb-adapters",
  "nkb-app",
