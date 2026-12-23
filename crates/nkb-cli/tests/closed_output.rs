@@ -361,17 +361,17 @@ fn no_package_writes_with_a_macro_that_panics() {
         }
     }
 
-    // Literals, not counts derived from what they check: 89 source files and
-    // 159 safe writes when this was written. Fewer means the scan stopped
-    // reading where the writing happens, which would look exactly like a
-    // clean workspace.
+    // Literals, not counts derived from what they check: more than 80 source
+    // files, and 33 safe writes since every help is one text written at once
+    // (2026-12-23). Fewer means the scan stopped reading where the writing
+    // happens, which would look exactly like a clean workspace.
     assert!(
         files.len() >= 80,
         "the scan read only {} source files",
         files.len()
     );
     assert!(
-        safe >= 150,
+        safe >= 25,
         "the scan saw only {safe} uses of {SAFE_WRITERS:?} - it went blind or the writers were renamed"
     );
     assert!(

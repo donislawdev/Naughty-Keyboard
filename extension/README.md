@@ -191,5 +191,7 @@ the next presses type. Then, in Chrome, it imports a folder of packs through
 the panel's pack folder window - the test answers the browser's folder picker
 itself, as the picker does not open on a screen with no monitor - checks what
 the window says of a pack that does not load, types a value of an imported
-pack in a fresh page and forgets the folder again. The `extension` job of CI
-runs all four.
+pack in a fresh page and forgets the folder again. In the panel's Tools window
+it pastes with a real press of Ctrl+V, reads the list of characters against
+what was on the clipboard, compares two texts that fill both boxes, and pastes
+into a box that is full. The `extension` job of CI runs all four.
