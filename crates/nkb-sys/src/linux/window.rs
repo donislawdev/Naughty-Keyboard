@@ -68,7 +68,7 @@ use super::stream::Conn;
 use crate::WindowRef;
 use crate::linux_rules::Refusal;
 use crate::linux_window_rules::{
-    StillHeld, Stood, hand_back, holds_keyboard, is_aside, is_back, is_frameless,
+    GivenBack, StillHeld, Stood, hand_back, holds_keyboard, is_aside, is_back, is_frameless,
 };
 use crate::window::{FocusError, KeyMenuError, StackingError};
 
@@ -256,6 +256,11 @@ fn holds_the_keyboard(server: &Server, window: u32) -> Result<bool, Lost> {
     Ok(holds_keyboard(&state, focused, input, window))
 }
 
+/// Whether the server's own input focus is on `window`: the window it sends the keys to.
+fn has_the_focus(server: &Server, window: u32) -> Result<bool, Lost> {
+    Ok(server.conn.get_input_focus()?.reply()?.focus == window)
+}
+
 /// Giving the keyboard back on XWayland. A client of the X server cannot name the
 /// application of Wayland that had it, and cannot give it to that application either, so
 /// there is no call to make. What is read is whether a window that must never hold the
@@ -264,7 +269,37 @@ fn hand_back_on_xwayland(server: &Server, window: u32) -> Result<(), FocusError>
     let still = |_: Lost| FocusError::StillForeground;
     let holds = holds_the_keyboard(server, window).map_err(still)?;
     let frameless = has_no_frame(server, window).map_err(still)?;
-    hand_back(holds, frameless).map_err(|StillHeld| FocusError::StillForeground)
+    match hand_back(holds, frameless) {
+        Err(StillHeld) => Err(FocusError::StillForeground),
+        Ok(GivenBack::NotHeld) => Ok(()),
+        Ok(GivenBack::ByHiding) => {
+            // A server that does not take it leaves the focus as it was, and the palette
+            // says so itself when it then cannot tell which field has the keyboard.
+            let _ = leave_to_nobody(server, window);
+            Ok(())
+        }
+    }
+}
+
+/// Has the server give the focus to nobody once `window`, which holds it, is hidden.
+///
+/// A compositor sets the focus so that it goes to whatever the mouse is over when the
+/// window with it goes. With the mouse over that very window, the server tells the window
+/// that it lost the focus and then, already hidden, that it has it again. winit 0.30.13
+/// takes the second for a real one, so the hidden window stood on the accessibility bus
+/// with the focus for as long as the palette ran, beside the field under test, and no
+/// field was cleared any more. Measured 2026-12-23 on GNOME 50, the events of every
+/// window recorded as the server sent them.
+///
+/// The focus stays where it is, so nobody is told anything by this request.
+fn leave_to_nobody(server: &Server, window: u32) -> Result<(), Lost> {
+    if has_the_focus(server, window)? {
+        server
+            .conn
+            .set_input_focus(InputFocus::NONE, window, x11rb::CURRENT_TIME)?
+            .check()?;
+    }
+    Ok(())
 }
 
 /// Writes the hints and the request, and answers whether the server holds the hints.
@@ -331,9 +366,14 @@ pub(crate) fn take_foreground(window: WindowRef) -> Result<(), FocusError> {
     // the top-level window found now is not the one the focus will be reported in: the
     // verdict is asked of the window each time (`OBS-221`, a window that held the keyboard
     // was said not to).
+    //
+    // The verdict is the server's focus and not the manager's word for it, which may come
+    // first: the caller hides the window that had the keyboard as soon as this answers,
+    // and hidden with the focus still on it, that window is told that it has it again
+    // (`leave_to_nobody`, `OBS-283`).
     let ready = |front: Option<u32>| match display {
         Display::X11 => front == Some(frame),
-        Display::XWayland => holds_the_keyboard(&server, id).unwrap_or(false),
+        Display::XWayland => has_the_focus(&server, id).unwrap_or(false),
     };
     if bring_to_front(&server, id, ready) {
         Ok(())

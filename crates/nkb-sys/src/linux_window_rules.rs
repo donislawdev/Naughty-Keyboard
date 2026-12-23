@@ -50,6 +50,15 @@ pub(crate) fn is_frameless(extents: Option<[u32; 4]>) -> bool {
     extents.is_none_or(|extents| extents.iter().all(|edge| *edge == 0))
 }
 
+/// How the keyboard leaves a window that gives it back on XWayland.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum GivenBack {
+    /// The window does not hold it, so there is nothing to do.
+    NotHeld,
+    /// The window holds it and loses it by being hidden.
+    ByHiding,
+}
+
 /// The keyboard is held by a window that must not hold it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct StillHeld;
@@ -60,11 +69,11 @@ pub(crate) struct StillHeld;
 /// is the palette, which was made to never hold it, so that is the failure to report. One
 /// that holds it and has a frame took it to be used, and it is the compositor that
 /// returns the keyboard when the window is hidden (`OBS-221`).
-pub(crate) fn hand_back(holds: bool, frameless: bool) -> Result<(), StillHeld> {
-    if holds && frameless {
-        Err(StillHeld)
-    } else {
-        Ok(())
+pub(crate) fn hand_back(holds: bool, frameless: bool) -> Result<GivenBack, StillHeld> {
+    match (holds, frameless) {
+        (false, _) => Ok(GivenBack::NotHeld),
+        (true, true) => Err(StillHeld),
+        (true, false) => Ok(GivenBack::ByHiding),
     }
 }
 
@@ -206,10 +215,10 @@ mod tests {
     }
 
     #[test]
-    fn nothing_else_is_a_failure_to_give_back() {
+    fn only_a_window_that_holds_the_keyboard_loses_it_by_being_hidden() {
         // Holding nothing, whatever the frame, and holding it as a window that is used.
-        assert_eq!(hand_back(false, true), Ok(()));
-        assert_eq!(hand_back(false, false), Ok(()));
-        assert_eq!(hand_back(true, false), Ok(()));
+        assert_eq!(hand_back(false, true), Ok(GivenBack::NotHeld));
+        assert_eq!(hand_back(false, false), Ok(GivenBack::NotHeld));
+        assert_eq!(hand_back(true, false), Ok(GivenBack::ByHiding));
     }
 }
