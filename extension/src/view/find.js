@@ -78,7 +78,7 @@ function rowLines(spec) {
     const types = line("mono preview line", spec.detail);
     types.dir = "ltr";
     lines.push(types);
-  } else if (["pack", "limit", "own-packs"].includes(spec.kind) && spec.detail) {
+  } else if (["pack", "generator", "own-packs"].includes(spec.kind) && spec.detail) {
     lines.push(element("div", "small wrap line", spec.detail));
   }
   if (spec.aside) {
@@ -89,7 +89,7 @@ function rowLines(spec) {
 
 /**
  * One row of the list. A pack is its name over what it is for, read whole,
- * and so is the row of the length limit, over the limit it offers.
+ * and so is the row of a generator, over the rule it offers.
  * A value is its name over what it types: the panel is narrower than the
  * program's window, so what a value types has a line of its own, as it does
  * in the band of the next value, and so has the pack it was found in.

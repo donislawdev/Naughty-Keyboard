@@ -57,11 +57,11 @@ mod tests {
     fn the_row_stands_first_among_the_packs_and_opens_its_window() {
         let mut picker = shipped(Some("whitespace"));
         let rows = picker.rows();
-        assert_eq!(rows[2].title, "Packs");
-        assert_eq!(rows[3].kind, RowKind::OwnPacks);
-        assert_eq!(rows[3].title, "Add your own packs");
-        assert_eq!(rows[4].kind, RowKind::Pack);
-        assert!(rows[3].enabled && rows[3].tree && !rows[3].current);
+        assert_eq!(rows[4].title, "Packs");
+        assert_eq!(rows[5].kind, RowKind::OwnPacks);
+        assert_eq!(rows[5].title, "Add your own packs");
+        assert_eq!(rows[6].kind, RowKind::Pack);
+        assert!(rows[5].enabled && rows[5].tree && !rows[5].current);
         assert_eq!(
             selected_row(&picker).title,
             "Whitespace",
@@ -69,8 +69,8 @@ mod tests {
         );
         picker.previous();
         assert_eq!(picker.enter(), Chosen::OwnPacks, "one step up, and Enter");
-        assert_eq!(picker.click(3), Chosen::OwnPacks);
-        assert_eq!(picker.toggle(3), Folding::Nothing);
+        assert_eq!(picker.click(5), Chosen::OwnPacks);
+        assert_eq!(picker.toggle(5), Folding::Nothing);
         assert_eq!(picker.fold(), Folding::Nothing);
         assert_eq!(picker.unfold(), Folding::Nothing);
     }

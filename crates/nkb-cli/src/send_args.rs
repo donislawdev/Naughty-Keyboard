@@ -1,21 +1,21 @@
-//! What `nkb send` was asked to do, read from its arguments: a pack or a
-//! limit, which of its values, how long to wait and whether to clear the field
-//! first.
+//! What `nkb send` was asked to do, read from its arguments: a pack or the
+//! rule of a field, which of its values, how long to wait and whether to clear
+//! the field first.
 //!
 //! A wrong call is said here, on standard error, and comes back as the code to
 //! end with, so the rest of the command starts from a call that is right. The
-//! parts of a limit are read by the reader `nkb boundary` reads them with
-//! (`limit_args`).
+//! parts of a rule are read by the reader `nkb boundary` reads them with
+//! (`rule_args`).
 
 use std::io::Write;
 
 use nkb_adapters::boundary_text::command;
 use nkb_app::Clearing;
-use nkb_core::boundary::{Limit, values};
+use nkb_core::boundary::{FieldRule, values};
 
 use crate::exit::ExitCode;
 use crate::help::print_send_help;
-use crate::limit_args::{LimitOption, LimitWishes, Refusal, see_help};
+use crate::rule_args::{Refusal, RuleOption, RuleWishes, see_help};
 
 /// The name of this command, for the sentences that send a person to its help.
 pub(crate) const COMMAND: &str = "send";
@@ -25,8 +25,8 @@ pub(crate) const COMMAND: &str = "send";
 enum SendSwitch {
     Index,
     Delay,
-    /// A part of a limit, read by the reader `nkb boundary` reads it with.
-    Limit(LimitOption),
+    /// A part of a rule, read by the reader `nkb boundary` reads it with.
+    Rule(RuleOption),
 }
 
 impl SendSwitch {
@@ -36,7 +36,7 @@ impl SendSwitch {
         match self {
             Self::Index => "--index",
             Self::Delay => "--delay",
-            Self::Limit(option) => option.option(),
+            Self::Rule(option) => option.option(),
         }
     }
 }
@@ -46,8 +46,8 @@ impl SendSwitch {
 pub(crate) enum Source<'a> {
     /// A pack, by the name the person typed.
     Pack(&'a str),
-    /// The values made for a limit (`D178`).
-    Limit(Limit),
+    /// The values made for a rule (`D178`).
+    Rule(FieldRule),
 }
 
 /// What `nkb send` was asked to do, read from its arguments.
@@ -65,7 +65,7 @@ struct Words<'a> {
     position: Option<u64>,
     delay_seconds: u64,
     clearing: Clearing,
-    limit: LimitWishes,
+    rule: RuleWishes,
     expecting: Option<SendSwitch>,
 }
 
@@ -88,7 +88,7 @@ pub(crate) fn send_args(args: &[String]) -> Result<SendArgs<'_>, ExitCode> {
         position: None,
         delay_seconds: 3,
         clearing: Clearing::Keep,
-        limit: LimitWishes::default(),
+        rule: RuleWishes::default(),
         expecting: None,
     };
     for arg in args {
@@ -103,8 +103,8 @@ impl<'a> Words<'a> {
         if let Some(which) = self.expecting.take() {
             return self.after(which, arg);
         }
-        if let Some(option) = LimitOption::of(arg) {
-            self.expecting = Some(SendSwitch::Limit(option));
+        if let Some(option) = RuleOption::of(arg) {
+            self.expecting = Some(SendSwitch::Rule(option));
             return Ok(());
         }
         match arg {
@@ -135,9 +135,9 @@ impl<'a> Words<'a> {
 
     /// Takes the word a switch was waiting for.
     fn after(&mut self, which: SendSwitch, arg: &str) -> Result<(), ExitCode> {
-        if let SendSwitch::Limit(option) = which {
+        if let SendSwitch::Rule(option) = which {
             return self
-                .limit
+                .rule
                 .take(option, Some(arg), COMMAND)
                 .map_err(|lines| say_refused(&lines));
         }
@@ -158,10 +158,10 @@ impl<'a> Words<'a> {
     /// What the words came to, once every one was read.
     fn settled(mut self) -> Result<SendArgs<'a>, ExitCode> {
         if let Some(which) = self.expecting {
-            if let SendSwitch::Limit(option) = which {
+            if let SendSwitch::Rule(option) = which {
                 // The reader's own sentence for an option with nothing after it.
                 return Err(self
-                    .limit
+                    .rule
                     .take(option, None, COMMAND)
                     .map_or_else(|lines| say_refused(&lines), |()| ExitCode::Usage));
             }
@@ -174,7 +174,7 @@ impl<'a> Words<'a> {
         let position = match (wanted, self.position) {
             (_, Some(position)) => position,
             (Source::Pack(_), None) => 1,
-            (Source::Limit(limit), None) => return Err(say_index_needed(limit)),
+            (Source::Rule(rule), None) => return Err(say_index_needed(rule)),
         };
         Ok(SendArgs {
             wanted,
@@ -184,24 +184,24 @@ impl<'a> Words<'a> {
         })
     }
 
-    /// The pack named, or the limit given - one of the two, never both.
+    /// The pack named, or the rule given - one of the two, never both.
     fn source(&self) -> Result<Source<'a>, ExitCode> {
-        match (self.pack, self.limit.any()) {
+        match (self.pack, self.rule.any()) {
             (Some(_), true) => Err(say_refused(&[
-                "name a pack or give a limit, not both.".to_owned(),
+                "name a pack or give the rule of a field, not both.".to_owned(),
                 see_help(COMMAND),
             ])),
             (Some(name), false) => Ok(Source::Pack(name)),
             (None, true) => self
-                .limit
+                .rule
                 .settled(COMMAND)
-                .map(Source::Limit)
+                .map(Source::Rule)
                 .map_err(|lines| say_refused(&lines)),
             (None, false) => {
                 let mut err = crate::output::err();
                 let _ = writeln!(
                     err,
-                    "nkb send: name a pack, or give a limit with --max-length or --min-length."
+                    "nkb send: name a pack, or give the rule of a field, such as --max-length 50."
                 );
                 let _ = writeln!(err, "Run 'nkb packs' to see what there is.");
                 Err(ExitCode::Usage)
@@ -210,17 +210,17 @@ impl<'a> Words<'a> {
     }
 }
 
-/// A limit with no `--index`: how many values there are, and the command that
+/// A rule with no `--index`: how many values there are, and the command that
 /// lists them.
-fn say_index_needed(limit: Limit) -> ExitCode {
+fn say_index_needed(rule: FieldRule) -> ExitCode {
     say_refused(&[
         format!(
-            "--index is needed with a limit, which gives {} values.",
-            values(limit).len()
+            "--index says which value to type: this rule gives {} of them.",
+            values(rule).len()
         ),
         format!(
             "`{}` lists them in that order, counting from 1.",
-            command(limit)
+            command(rule)
         ),
     ])
 }

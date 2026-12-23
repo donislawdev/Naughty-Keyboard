@@ -20,14 +20,14 @@
 //! `choices.rs` makes the packs into what the list offers, `listed.rs` says
 //! which rows stand in it and `haystack.rs` what a query is matched in.
 //! `folds.rs` opens and closes, `choosing.rs` says what Enter comes to,
-//! `rows.rs` words the rows, `limit.rs` holds the row of the length limit and
-//! `stance.rs` the whole place as data. The tests of each stand beside it.
+//! `rows.rs` words the rows, `generators.rs` holds the rows of the generators
+//! and `stance.rs` the whole place as data. The tests of each stand beside it.
 
 use std::collections::BTreeSet;
 
 use nkb_app::browse_packs::Listing;
 use nkb_app::ports::SourceError;
-use nkb_core::boundary::Limit;
+use nkb_core::boundary::FieldRule;
 use nkb_core::calendar::Day;
 use nkb_core::identity::ValueKey;
 
@@ -36,8 +36,8 @@ use crate::query::{KeyPress, Pressed, Query};
 mod choices;
 mod choosing;
 mod folds;
+mod generators;
 mod haystack;
-mod limit;
 mod listed;
 mod own_packs;
 mod rows;
@@ -49,7 +49,7 @@ pub use choices::PackChoices;
 use choices::{Empty, PackChoice};
 pub use choosing::Chosen;
 pub use folds::Folding;
-use limit::LimitRow;
+use generators::GeneratorRows;
 use listed::Item;
 pub use rows::{Badge, Row, RowKind};
 pub use stance::Stance;
@@ -77,8 +77,8 @@ pub struct PackPicker {
     recent_open: bool,
     /// The packs whose values stand under them, by index.
     open: BTreeSet<usize>,
-    /// The row above the packs that opens the length limit window.
-    limit: LimitRow,
+    /// The rows above the packs that open the generator window.
+    generators: GeneratorRows,
 }
 
 impl PackPicker {
@@ -114,7 +114,7 @@ impl PackPicker {
             recent: Vec::new(),
             recent_open: false,
             open: BTreeSet::new(),
-            limit: LimitRow::new(None),
+            generators: GeneratorRows::new(None),
         };
         picker.filter();
         picker.select_on_opening();
@@ -133,12 +133,12 @@ impl PackPicker {
         self
     }
 
-    /// The same picker while the palette walks the values made for a limit
+    /// The same picker while the palette walks the values made for a rule
     /// (`D178`): no pack is in use then, and the window opens on the row of
-    /// the limit, which says which one.
+    /// the generator that made them, which names the rule.
     #[must_use]
-    pub fn with_limit(mut self, made: Option<Limit>) -> Self {
-        self.limit = LimitRow::new(made);
+    pub fn with_rule(mut self, made: Option<FieldRule>) -> Self {
+        self.generators = GeneratorRows::new(made);
         self.filter();
         self.select_on_opening();
         self
@@ -146,19 +146,22 @@ impl PackPicker {
 
     /// Where the selection stands when the window opens: the pack in use,
     /// where Enter out of habit only closes - never on a value, where it would
-    /// move the tester's place. While a limit is in use, its row - and
-    /// otherwise never that row, nor the one that adds the tester's own packs,
-    /// while a pack can be chosen: the window is opened for a pack far more
-    /// often than for either.
+    /// move the tester's place. While a rule is in use, the row of its
+    /// generator - and otherwise never such a row, nor the one that adds the
+    /// tester's own packs, while a pack can be chosen: the window is opened
+    /// for a pack far more often than for either.
     fn select_on_opening(&mut self) {
-        let limit = self.visible.iter().position(|&at| at == Item::Limit);
+        let in_use = self
+            .generators
+            .in_use()
+            .and_then(|generator| self.position_of(Item::Generator(generator)));
         let first_pack = || {
             (0..self.visible.len()).find(|&at| {
-                !matches!(self.visible[at], Item::Limit | Item::OwnPacks) && self.enabled_at(at)
+                !matches!(self.visible[at], Item::Generator(_) | Item::OwnPacks)
+                    && self.enabled_at(at)
             })
         };
-        self.selected = limit
-            .filter(|_| self.limit.in_use())
+        self.selected = in_use
             .or_else(|| self.position_of_in_use())
             .or_else(first_pack)
             .or_else(|| self.first_enabled());
@@ -208,10 +211,11 @@ impl PackPicker {
     fn requery(&mut self) {
         let kept = self.selected_item();
         self.filter();
-        // A number is most likely a limit: its row is the one Enter takes,
-        // whatever else the digits find (`D178`).
-        let suggested = LimitRow::suggested(self.query.as_str())
-            .and_then(|_| self.visible.iter().position(|&at| at == Item::Limit));
+        // A number is most likely the limit from a specification: the first
+        // generator that reads it is the row Enter takes, whatever else the
+        // digits find (`D178`).
+        let suggested = generators::suggested(self.query.as_str())
+            .and_then(|generator| self.position_of(Item::Generator(generator)));
         self.selected = suggested
             .or_else(|| kept.and_then(|item| self.position_or_parent(item)))
             .or_else(|| self.first_enabled());
@@ -261,21 +265,26 @@ impl PackPicker {
     /// the row it stands under. A selection that survives the query being
     /// erased lands on the pack of the value it was on, not on the top.
     fn position_or_parent(&self, item: Item) -> Option<usize> {
-        let find = |wanted: Item| self.visible.iter().position(|&at| at == wanted);
-        find(item).or_else(|| match item {
-            Item::Value { pack, .. } | Item::Restart(pack) => find(Item::Pack(pack)),
-            Item::Recent { .. } => find(Item::RecentFold),
-            Item::Limit | Item::OwnPacks | Item::Heading(_) | Item::RecentFold | Item::Pack(_) => {
-                None
-            }
+        self.position_of(item).or_else(|| match item {
+            Item::Value { pack, .. } | Item::Restart(pack) => self.position_of(Item::Pack(pack)),
+            Item::Recent { .. } => self.position_of(Item::RecentFold),
+            Item::Generator(_)
+            | Item::OwnPacks
+            | Item::Heading(_)
+            | Item::RecentFold
+            | Item::Pack(_) => None,
         })
+    }
+
+    fn position_of(&self, wanted: Item) -> Option<usize> {
+        self.visible.iter().position(|&at| at == wanted)
     }
 
     fn enabled_at(&self, position: usize) -> bool {
         match self.visible[position] {
             Item::Heading(_) => false,
             Item::Pack(at) => self.packs[at].enabled,
-            Item::Limit
+            Item::Generator(_)
             | Item::OwnPacks
             | Item::RecentFold
             | Item::Value { .. }
@@ -296,8 +305,7 @@ impl PackPicker {
     }
 
     fn position_of_in_use(&self) -> Option<usize> {
-        let at = self.in_use_index()?;
-        self.visible.iter().position(|&item| item == Item::Pack(at))
+        self.position_of(Item::Pack(self.in_use_index()?))
     }
 
     fn selected_item(&self) -> Option<Item> {
@@ -326,9 +334,11 @@ mod tests {
         let rows = picker.rows();
         assert_eq!(rows[0].kind, RowKind::Heading);
         assert_eq!(rows[0].title, "Generators");
-        assert_eq!(rows[1].kind, RowKind::Limit, "the limit's row stands first");
-        assert_eq!(rows[2].kind, RowKind::Heading);
-        assert_eq!(rows[2].title, "Packs");
+        for row in &rows[1..4] {
+            assert_eq!(row.kind, RowKind::Generator, "a generator's row is gone");
+        }
+        assert_eq!(rows[4].kind, RowKind::Heading);
+        assert_eq!(rows[4].title, "Packs");
         assert!(
             of_kind(&picker, RowKind::Value).is_empty(),
             "no value is spread out on opening"
@@ -357,12 +367,12 @@ mod tests {
     fn a_pack_not_in_the_list_starts_on_the_first_that_can_be_chosen() {
         let picker = shipped(Some("no-such-pack"));
         let rows = picker.rows();
-        assert_eq!(rows[2].kind, RowKind::Heading, "only the packs section");
+        assert_eq!(rows[4].kind, RowKind::Heading, "only the packs section");
         assert_eq!(
             picker.selected(),
-            Some(4),
-            "the first pack, past its heading and the row that adds packs - not the row of the \
-             limit above them"
+            Some(6),
+            "the first pack, past its heading and the row that adds packs - not a row of the \
+             generators above them"
         );
     }
 
@@ -393,36 +403,38 @@ mod tests {
         let mut picker = shipped(None);
         assert_eq!(
             picker.selected(),
-            Some(4),
+            Some(6),
             "the first pack, under its heading and the row that adds packs"
         );
-        assert_eq!(picker.click(2), Chosen::Nothing);
+        assert_eq!(picker.click(4), Chosen::Nothing);
         assert_eq!(
             picker.selected(),
-            Some(4),
+            Some(6),
             "a click on a heading moves nothing"
         );
         assert_eq!(
-            picker.toggle(2),
+            picker.toggle(4),
             Folding::Nothing,
             "a heading does not fold"
         );
         picker.previous();
-        assert_eq!(picker.selected(), Some(3), "the row that adds packs");
+        assert_eq!(picker.selected(), Some(5), "the row that adds packs");
         picker.previous();
         assert_eq!(
             picker.selected(),
-            Some(1),
+            Some(3),
             "the heading is skipped on the way to the row above it"
         );
-        picker.previous();
+        for _ in 0..3 {
+            picker.previous();
+        }
         assert_eq!(
             picker.selected(),
             Some(1),
             "the heading of the generators is skipped too, and there is no wrap"
         );
         picker.next();
-        assert_eq!(picker.selected(), Some(3), "skipped on the way down too");
+        assert_eq!(picker.selected(), Some(2), "the next generator");
     }
 
     #[test]
@@ -432,49 +444,51 @@ mod tests {
         let titles: Vec<&str> = rows.iter().map(|row| row.title.as_str()).collect();
         assert_eq!(
             titles.len(),
-            9,
-            "the limit's heading and row, a heading, the row that adds packs and five packs, \
+            11,
+            "the heading and three rows of the generators, a heading, the row that adds packs and five packs, \
              nothing vanished: {titles:?}"
         );
-        assert_eq!((titles[5], titles[8]), ("broken", "gone"));
-        assert!(!rows[5].enabled && !rows[8].enabled);
+        assert_eq!((titles[7], titles[10]), ("broken", "gone"));
+        assert!(!rows[7].enabled && !rows[10].enabled);
         assert_eq!(
-            rows[5].fold, None,
+            rows[7].fold, None,
             "a pack that does not load does not fold"
         );
-        assert_eq!(rows[5].detail, "broken, does not load");
+        assert_eq!(rows[7].detail, "broken, does not load");
         assert_eq!(
-            rows[5].badge,
+            rows[7].badge,
             Some(Badge {
                 text: String::from("problems: 3"),
                 risky: true,
                 current: false
             })
         );
-        assert_eq!(rows[8].detail, "gone, cannot be read");
-        assert_eq!(picker.toggle(5), Folding::Nothing);
+        assert_eq!(rows[10].detail, "gone, cannot be read");
+        assert_eq!(picker.toggle(7), Folding::Nothing);
 
-        assert_eq!(picker.selected(), Some(4));
+        assert_eq!(picker.selected(), Some(6));
         picker.next();
-        assert_eq!(picker.selected(), Some(6), "the refused row is skipped");
+        assert_eq!(picker.selected(), Some(8), "the refused row is skipped");
         picker.next();
         picker.next();
         assert_eq!(
             picker.selected(),
-            Some(7),
+            Some(9),
             "the unreadable last row is skipped and the selection stays"
         );
         picker.previous();
         picker.previous();
-        assert_eq!(picker.selected(), Some(4), "skipped on the way up too");
+        assert_eq!(picker.selected(), Some(6), "skipped on the way up too");
         picker.previous();
-        assert_eq!(picker.selected(), Some(3), "the row that adds packs");
-        picker.previous();
-        assert_eq!(
-            picker.selected(),
-            Some(1),
-            "the heading is skipped, and the row of the limit is the top"
-        );
+        assert_eq!(picker.selected(), Some(5), "the row that adds packs");
+        for generator in [3, 2, 1, 1] {
+            picker.previous();
+            assert_eq!(
+                picker.selected(),
+                Some(generator),
+                "the heading is skipped, and the first generator is the top"
+            );
+        }
     }
 
     #[test]

@@ -1,7 +1,8 @@
-//! `nkb boundary` - the values that test the limit a field states.
+//! `nkb boundary` - the values that test the rule a field states: how long its
+//! text may be, which numbers it takes or which days (`D177`, `D217`).
 //!
-//! The one command that reads no pack: its values are made from two numbers
-//! and a unit (`nkb_core::boundary`). It touches no file and no clock, so it
+//! The one command that reads no pack: its values are made from the rule
+//! itself (`nkb_core::boundary`). It touches no file and no clock, so it
 //! calls the core directly, and the only ways it can end are a success, a
 //! wrong call and an answer that could not be written.
 
@@ -10,10 +11,9 @@ mod output;
 use crate::emit_output::{EmitFormat, Form};
 use crate::exit::ExitCode;
 use crate::help::print_boundary_help;
-use crate::limit_args::{LimitOption, LimitWishes, Refusal, see_help};
 use crate::output::{is_open, out};
-use nkb_adapters::english::listed;
-use nkb_core::boundary::{Limit, values};
+use crate::rule_args::{Refusal, RuleOption, RuleWishes, see_help};
+use nkb_core::boundary::{FieldRule, values};
 use output::Shape;
 use std::io::Write;
 
@@ -23,7 +23,7 @@ const COMMAND: &str = "boundary";
 /// An option of this command that takes a word after it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Awaited {
-    Limit(LimitOption),
+    Rule(RuleOption),
     Format,
 }
 
@@ -32,14 +32,14 @@ impl Awaited {
         if option == "--format" {
             return Some(Self::Format);
         }
-        LimitOption::of(option).map(Self::Limit)
+        RuleOption::of(option).map(Self::Rule)
     }
 }
 
 /// What was asked for, as far as the arguments said.
 #[derive(Debug, Default, PartialEq, Eq)]
 struct Wishes {
-    limit: LimitWishes,
+    rule: RuleWishes,
     format: Option<EmitFormat>,
     form: Option<Form>,
     base64: bool,
@@ -49,18 +49,18 @@ struct Wishes {
 #[derive(Debug, PartialEq, Eq)]
 enum Asked {
     Help,
-    Values(Limit, Shape),
+    Values(FieldRule, Shape),
 }
 
 impl Wishes {
     /// Takes the word after an option. An option given twice is refused
-    /// rather than settled quietly, as `limit_args` refuses a part of the
-    /// limit given twice.
+    /// rather than settled quietly, as `rule_args` refuses a part of the rule
+    /// given twice.
     fn take(&mut self, awaited: Awaited, word: Option<&str>) -> Result<(), Refusal> {
-        let Awaited::Limit(option) = awaited else {
+        let Awaited::Rule(option) = awaited else {
             return self.take_format(word);
         };
-        self.limit.take(option, word, COMMAND)
+        self.rule.take(option, word, COMMAND)
     }
 
     fn take_format(&mut self, word: Option<&str>) -> Result<(), Refusal> {
@@ -89,15 +89,15 @@ impl Wishes {
         Ok(())
     }
 
-    /// The limit and the shape these wishes come to.
+    /// The rule and the shape these wishes come to.
     fn settled(self) -> Result<Asked, Refusal> {
-        let limit = self.limit.settled(COMMAND)?;
+        let rule = self.rule.settled(COMMAND)?;
         let shape = Shape {
             format: self.format.unwrap_or(EmitFormat::Json),
             form: self.form,
             base64: self.base64,
         };
-        Ok(Asked::Values(limit, shape))
+        Ok(Asked::Values(rule, shape))
     }
 }
 
@@ -126,41 +126,39 @@ fn not_an_option(word: &str) -> Refusal {
     if word.starts_with('-') {
         return [format!("unknown option '{word}'"), see_help(COMMAND)];
     }
-    let options: Vec<&str> = [LimitOption::Max, LimitOption::Min]
-        .into_iter()
-        .map(LimitOption::option)
-        .collect();
     [
         format!("'{word}' is not an option, and this command takes no name."),
-        format!("A limit is given with {}.", listed(&options)),
+        "The rule of a field is given with options, as in: nkb boundary --max-length 50".to_owned(),
     ]
 }
 
-/// `nkb boundary [--max-length N] [--min-length N] [--unit U] [--format F]`
+/// `nkb boundary [--max-length N] [--min-length N] [--unit U] [--content C]`,
+/// the same with the options of a range of numbers or of days, and `[--format
+/// F]` for each.
 ///
 /// Values go to standard output and the account of them to standard error, as
 /// with `nkb emit`. Nothing here can fail but the call itself and the writing.
 pub(crate) fn boundary(args: &[String]) -> ExitCode {
     let mut err = crate::output::err();
-    let (limit, shape) = match asked(args) {
+    let (rule, shape) = match asked(args) {
         Ok(Asked::Help) => {
             print_boundary_help();
             return ExitCode::Ok;
         }
-        Ok(Asked::Values(limit, shape)) => (limit, shape),
+        Ok(Asked::Values(rule, shape)) => (rule, shape),
         Err(lines) => {
             let _ = writeln!(err, "nkb boundary: {}", lines[0]);
             let _ = writeln!(err, "{}", lines[1]);
             return ExitCode::Usage;
         }
     };
-    let values = values(limit);
+    let values = values(rule);
     // The account first, counted from the recipes: it is what a person reads
     // before deciding whether to let the rest arrive.
     for note in output::notes(&values, shape) {
         let _ = writeln!(err, "nkb boundary: {note}");
     }
-    output::write(limit, &values, shape, |piece| {
+    output::write(rule, &values, shape, |piece| {
         out!("{piece}");
         is_open()
     });
@@ -175,7 +173,7 @@ pub(crate) fn boundary(args: &[String]) -> ExitCode {
 )]
 mod tests {
     use super::*;
-    use nkb_core::boundary::Unit;
+    use nkb_core::boundary::{Limit, Unit};
 
     fn read(words: &[&str]) -> Result<Asked, Refusal> {
         let args: Vec<String> = words.iter().map(|&word| word.to_owned()).collect();
@@ -191,7 +189,7 @@ mod tests {
 
     fn taken(words: &[&str]) -> (Limit, Shape) {
         match read(words) {
-            Ok(Asked::Values(limit, shape)) => (limit, shape),
+            Ok(Asked::Values(FieldRule::Length(limit), shape)) => (limit, shape),
             other => panic!("{words:?} came to {other:?}"),
         }
     }
@@ -270,7 +268,7 @@ mod tests {
 
     #[test]
     fn a_call_without_a_bound_or_with_the_bounds_crossed_is_refused() {
-        assert!(refused(&[]).starts_with("give the limit of the field"));
+        assert!(refused(&[]).starts_with("give the rule of the field"));
         assert!(refused(&["--unit", "bytes"]).starts_with("give the limit of the field"));
         assert_eq!(
             refused(&["--min-length", "51", "--max-length", "50"]),
@@ -326,7 +324,28 @@ mod tests {
         assert_eq!(
             refused(&["50"]),
             "'50' is not an option, and this command takes no name. | \
-             A limit is given with --max-length and --min-length."
+             The rule of a field is given with options, as in: nkb boundary --max-length 50"
+        );
+    }
+
+    /// The other two rules are read here as `nkb send` reads them, beside the
+    /// options of this command alone.
+    #[test]
+    fn a_range_of_numbers_and_of_days_take_the_same_shapes() {
+        for words in [
+            &["--min-number", "-5", "--format", "csv", "--max-number", "5"][..],
+            &["--raw", "--min-date", "2026-01-01", "--format", "csv"],
+        ] {
+            match read(words) {
+                Ok(Asked::Values(rule, shape)) => {
+                    assert!(!matches!(rule, FieldRule::Length(_)), "{words:?}");
+                    assert_eq!(shape.format, EmitFormat::Csv);
+                }
+                other => panic!("{words:?} came to {other:?}"),
+            }
+        }
+        assert!(
+            refused(&["--max-length", "5", "--max-number", "5"]).contains("two different rules")
         );
     }
 }

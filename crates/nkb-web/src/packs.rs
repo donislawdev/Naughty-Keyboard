@@ -45,7 +45,7 @@ pub fn step(
     direction: Direction,
     today: Day,
 ) -> (Settings, Session) {
-    // From values made for a limit, which stand above the packs, the step
+    // From values made for a rule, which stand above the packs, the step
     // goes to the first pack or the last, as the program's does (`D178`).
     let current = held(&settings, packs.catalogue(), session.place.as_ref(), today)
         .filter(|held| held.made.is_none())

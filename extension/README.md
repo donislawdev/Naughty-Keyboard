@@ -16,8 +16,9 @@ and keeps is in the main [README](../README.md#the-browser-extension).
   content script, which runs a press that types in the page, keeps the field
   the value went into and reads what the page says of it again when the
   background asks - half a second after the press and when the report block is
-  copied - and, at the press of "Find a value", reads the length limit the
-  field declares, the side panel: its view (`panel-view.js`, with the bands and
+  copied - and, at the press of "Find a value", reads the rule the field
+  declares (`maxlength` and `minlength`, or the `min`, `max` and `step` of a
+  number field and the `min` and `max` of a date field), the side panel: its view (`panel-view.js`, with the bands and
   the windows of the panel in `view/`), which draws a model of finished text and
   holds no logic, its controller (`panel.js`),
   which also reads the pack files of a folder the tester imports, and its
@@ -185,9 +186,9 @@ page that checks after a pause in the typing said half a second after the
 press, in the panel and in the block its Copy puts on the clipboard, opens and
 closes the panel with its
 shortcut, and types a query into the panel's "Find a value", whose choice is
-the value the next press types. On a field that declares `maxlength`, "Find a
-value" offers that limit, and the values of its length limit window are what
-the next presses type. Then, in Chrome, it imports a folder of packs through
+the value the next press types. On a field that declares `maxlength` and on one
+that declares `min` and `max`, "Find a value" offers that rule, and the values
+of the generator window it opens are what the next presses type. Then, in Chrome, it imports a folder of packs through
 the panel's pack folder window - the test answers the browser's folder picker
 itself, as the picker does not open on a screen with no monitor - checks what
 the window says of a pack that does not load, types a value of an imported

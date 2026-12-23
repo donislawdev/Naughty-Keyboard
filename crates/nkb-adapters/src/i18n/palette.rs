@@ -666,7 +666,7 @@ pub fn pair_half(half: PairHalf) -> &'static str {
 /// Which side of its limit a made value is on, in the words the palette
 /// writes beside it (`D178`).
 #[must_use]
-pub fn limit_side(within: bool) -> &'static str {
+pub(super) fn limit_side(within: bool) -> &'static str {
     pattern_palette_label(if within {
         PaletteLabel::InsideLimit
     } else {

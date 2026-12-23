@@ -74,8 +74,8 @@ source = "0790ecc25541"
 text = "Jedna wartość na wiersz. Wartość z podziałem wiersza odrzuca i nazywa, zamiast po cichu ją rozdzielić"
 
 [boundary.summary]
-source = "cd4b610097c1"
-text = "tworzy wartości, które testują limit długości pola"
+source = "31d00d7a165c"
+text = "tworzy wartości, które testują regułę, jaką deklaruje pole"
 
 [boundary.options.--max-length]
 source = "291d939176f1"
@@ -105,6 +105,38 @@ text = "Koduje wartości dla kanałów, które psują tekst"
 source = "9014c4c690f2"
 text = "Pokazuje tę pomoc i kończy kodem 0"
 
+[boundary.options.--date-format]
+source = "b5d5fd53ebf9"
+text = "Jak zapisane są wartości: iso jako 2026-12-31 (domyślnie), dotted jako 31.12.2026, day-first jako 31/12/2026 albo month-first jako 12/31/2026"
+
+[boundary.options.--max-date]
+source = "291f3b6abed8"
+text = "Ostatni dzień, zapisany tak samo"
+
+[boundary.options.--min-date]
+source = "466d0475873a"
+text = "Pierwszy dzień, który przyjmuje pole, na przykład 2026-12-31"
+
+[boundary.options.--decimal-separator]
+source = "588de51595a9"
+text = "Znak dziesiętny, z którym zapisane są wartości (domyślnie: dot, czyli kropka)"
+
+[boundary.options.--step]
+source = "9298d9a591b6"
+text = "Krok między dwiema liczbami, które przyjmuje pole"
+
+[boundary.options.--max-number]
+source = "e3d553dfe8f8"
+text = "Największa liczba, zapisana tak samo"
+
+[boundary.options.--min-number]
+source = "879164cf16df"
+text = "Najmniejsza liczba, którą przyjmuje pole, na przykład -5 albo 0.01, z kropką jako znakiem dziesiętnym"
+
+[boundary.options.--content]
+source = "10d392655dea"
+text = "Co przyjmuje pole: dowolny tekst, adres e-mail albo adres strony (domyślnie: text)"
+
 [boundary.fills.letters]
 source = "1bd3e67f1a40"
 text = "Litera a"
@@ -129,6 +161,22 @@ text = "Emoji o czterech bajtach i dwóch jednostkach UTF-16 (U+1F600)"
 source = "e08381552ece"
 text = "Emoji rodziny: dla oka jeden znak, a pięć punktów kodowych"
 
+[boundary.fills.url-two-byte]
+source = "5f846ab34d83"
+text = "To samo z literami o dwóch bajtach w ścieżce (U+0142)"
+
+[boundary.fills.url]
+source = "de6be27e71d3"
+text = "Adres strony w domenie example.com, dla --content url"
+
+[boundary.fills.local-part]
+source = "eb0a204a1fdc"
+text = "Adres e-mail z 64 albo 65 znakami przed małpą, gdzie standard pozwala na 64"
+
+[boundary.fills.email]
+source = "fb7ee08dbef0"
+text = "Adres e-mail w domenie example.com, dla --content email"
+
 [boundary.units.graphemes]
 source = "41cf535ece63"
 text = "Znaki tak, jak liczy je człowiek. Jednostka domyślna"
@@ -146,8 +194,8 @@ source = "16e2c01f5586"
 text = "Bajty UTF-8"
 
 [boundary.formats.json]
-source = "ac90f4ed8372"
-text = "Obie postacie każdej wartości, z jej wypełnieniem, długością, tym, czy mieści się w limicie, i rozmiarem we wszystkich czterech jednostkach. Format domyślny"
+source = "ed54df3adf39"
+text = "Reguła i obie postacie każdej wartości, z jej wypełnieniem i długością, liczbą albo dniem, z tym, czy pole ją przyjmuje, i z rozmiarem we wszystkich czterech jednostkach. Format domyślny"
 
 [boundary.formats.csv]
 source = "3100d014020c"
@@ -162,8 +210,8 @@ source = "d12d3637abc8"
 text = "wpisuje jedną wartość w pole z fokusem"
 
 [send.options.--index]
-source = "f4dc12b851be"
-text = "która wartość, licząc od 1 w kolejności paczki (domyślnie: 1) albo w kolejności, w jakiej nkb boundary wypisuje wartości limitu (wtedy wymagane). Kolejność wartości to kolejność testowania."
+source = "065338beab30"
+text = "która wartość, licząc od 1 w kolejności paczki (domyślnie: 1) albo w kolejności, w jakiej nkb boundary wypisuje wartości reguły (wtedy wymagane). Kolejność wartości to kolejność testowania."
 
 [send.options.--max-length]
 source = "bc87f1a10501"
@@ -192,6 +240,38 @@ text = "Czyta paczki zespołu z tego folderu zamiast z folderu wskazanego w plik
 [send.options.--help]
 source = "9014c4c690f2"
 text = "Pokazuje tę pomoc i kończy kodem 0"
+
+[send.options.--date-format]
+source = "93f3202d0303"
+text = "jak wpisana jest wartość: iso (domyślnie), dotted, day-first albo month-first"
+
+[send.options.--max-date]
+source = "74b0dac13e48"
+text = "ostatni dzień, zapisany tak samo"
+
+[send.options.--min-date]
+source = "c8ef2aa52cc8"
+text = "pierwszy dzień, który przyjmuje pole, na przykład 2026-12-31"
+
+[send.options.--decimal-separator]
+source = "1ed339649cb0"
+text = "znak dziesiętny, z którym wpisana jest wartość: dot (domyślnie) albo comma. Liczby w opcjach mają kropkę"
+
+[send.options.--step]
+source = "da8ea7a4ac12"
+text = "krok między dwiema liczbami, które przyjmuje pole"
+
+[send.options.--max-number]
+source = "e0b5708524e7"
+text = "największa liczba"
+
+[send.options.--min-number]
+source = "f3f458ebf72f"
+text = "najmniejsza liczba, którą przyjmuje pole, na przykład -5 albo 0.01"
+
+[send.options.--content]
+source = "75f97c712e48"
+text = "co przyjmuje pole: text (domyślnie), email albo url"
 
 [lint.summary]
 source = "1e86d09d7664"

@@ -5,8 +5,8 @@
 //
 // It holds the press of a shortcut that types: the module's press, run once
 // over the field with the focus through the field adapter (field.js), and the
-// press of "Find a value", which reads the length limit that field declares and
-// nothing it holds. It keeps nothing: the background hands it what the
+// press of "Find a value", which reads the rule that field declares - its
+// length, its numbers or its days - and nothing it holds. It keeps nothing: the background hands it what the
 // extension keeps and stores what comes back.
 
 "use strict";
@@ -113,7 +113,7 @@
 
   /**
    * The press of "Find a value" on this page: the text the window opens with,
-   * offering the length limit the field with the focus declares. Empty where
+   * offering the rule the field with the focus declares. Empty where
    * the module did not load: the window then opens as it does anywhere.
    */
   async function findOpening() {

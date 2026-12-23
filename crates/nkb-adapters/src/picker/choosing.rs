@@ -1,10 +1,8 @@
 //! Choosing: what Enter and a click come to.
 
-use nkb_core::boundary::Limit;
-
 use super::PackPicker;
-use super::limit::LimitRow;
 use super::listed::Item;
+use crate::generator_form::Opening;
 
 /// What Enter (or a click) comes to.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -22,9 +20,9 @@ pub enum Chosen {
     /// chosen would put it - but no value the tester chose, so it does not
     /// become recent (`D106`).
     Restart { pack: String, value: String },
-    /// The length limit window, opening with `most` typed when the query was
-    /// that number (`D178`).
-    Limit { most: Option<u32> },
+    /// The generator window, opening on what the row offered: the rule the
+    /// query reads as, the field's own, or the one in use (`D178`).
+    Generator(Opening),
     /// The window the tester's own packs are added in: the pack folders window
     /// of the program, the pack folder window of the extension.
     OwnPacks,
@@ -64,9 +62,10 @@ impl PackPicker {
                         value: first.id.clone(),
                     })
             }
-            Some(Item::Limit) => Chosen::Limit {
-                most: LimitRow::suggested(self.query.as_str()).and_then(Limit::max),
-            },
+            Some(Item::Generator(generator)) => Chosen::Generator(Opening {
+                generator,
+                rule: self.rule_offered(generator),
+            }),
             Some(Item::OwnPacks) => Chosen::OwnPacks,
             // A heading is never selected, so this is "nothing selected".
             Some(Item::Heading(_) | Item::RecentFold) | None => Chosen::Nothing,
@@ -168,10 +167,10 @@ mod tests {
     #[test]
     fn a_click_on_a_row_that_cannot_be_chosen_chooses_nothing() {
         let mut picker = mixed();
-        assert_eq!(picker.click(5), Chosen::Nothing);
-        assert_eq!(picker.selected(), Some(4), "and moves nothing");
+        assert_eq!(picker.click(7), Chosen::Nothing);
+        assert_eq!(picker.selected(), Some(6), "and moves nothing");
         assert_eq!(picker.click(100), Chosen::Nothing);
         assert_eq!(picker.toggle(100), Folding::Nothing);
-        assert_eq!(picker.click(6), Chosen::Pack(String::from("unicode-text")));
+        assert_eq!(picker.click(8), Chosen::Pack(String::from("unicode-text")));
     }
 }

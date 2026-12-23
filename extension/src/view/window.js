@@ -2,7 +2,7 @@
 // head and the keys at its foot, the keyboard kept where it can be used, and a
 // drawing that leaves the list where it was scrolled to.
 //
-// "Find a value", the length limit, the pack folder, Tools and About are
+// "Find a value", the generators, the pack folder, Tools and About are
 // windows of the program drawn in the panel, one at a time.
 
 import { element, foundAgain, line } from "./parts.js";

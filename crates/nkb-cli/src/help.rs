@@ -47,29 +47,44 @@ nkb send - type one value into the focused field
 
 Usage:
   nkb send <pack> [--index N] [--delay S] [--clear] [--team-folder <folder>]
-  nkb send [--max-length N] [--min-length N] [--unit U] --index N
-           [--delay S] [--clear]
+  nkb send [--max-length N] [--min-length N] [--unit U] [--content C]
+           --index N [--delay S] [--clear]
+  nkb send [--min-number X] [--max-number X] [--step X]
+           [--decimal-separator S] --index N [--delay S] [--clear]
+  nkb send [--min-date D] [--max-date D] [--date-format F]
+           --index N [--delay S] [--clear]
 
 Put one value into whatever field has the keyboard focus: a value of a
-pack, or one of the values nkb boundary makes for a length limit.
+pack, or one of the values nkb boundary makes for the rule of a field.
 
 {THREE_PLACES}
 
-A limit takes the place of the pack. Its values are the ones nkb boundary
-prints for the same limit, in the same order, and --index says which one,
-so it is needed. After the value the command says whether a field that
-keeps to the limit should take it.
+A rule takes the place of the pack: how long a text may be, which numbers
+the field takes or which days. Its values are the ones nkb boundary prints
+for the same options, in the same order, and --index says which one, so it
+is needed. After the value the command says whether a field that keeps to
+the rule should take it.
 
 Options:
   --index N      which value, counting from 1 in the pack's own order
                  (default: 1), or in the order nkb boundary prints the
-                 values of a limit (needed then). The order of values is
+                 values of a rule (needed then). The order of values is
                  the order of testing.
   --max-length N  the most the field takes, from 1 to 100000: type a value
                  made for this limit instead of a value of a pack
   --min-length N  the least the field takes, from 1 to 100000
   --unit U       what the limit is counted in: graphemes (the default),
                  code-points, utf16 or bytes
+  --content C    what the field takes: text (the default), email or url
+  --min-number X  the least number the field takes, such as -5 or 0.01
+  --max-number X  the most
+  --step X       the step between two numbers the field takes
+  --decimal-separator S  the decimal sign the value is typed with: dot
+                 (the default) or comma. The numbers here take a dot
+  --min-date D   the first day the field takes, written as 2026-12-31
+  --max-date D   the last day, written the same way
+  --date-format F  how the value is typed: iso (the default), dotted,
+                 day-first or month-first
   --delay S      seconds to wait first, so you can focus the target
                  (default: 3). Use 0 when something else focuses it.
   --clear        press Home, Shift+End, Delete first, clearing the current
@@ -129,16 +144,35 @@ Options:
 pub(crate) fn print_boundary_help() {
     outln!(
         "\
-nkb boundary - make the values that test the length limit of a field
+nkb boundary - make the values that test the rule a field states
 
 Usage:
   nkb boundary [--max-length N] [--min-length N]
                [--unit graphemes|code-points|utf16|bytes]
+               [--content text|email|url]
+               [--format json|csv|lines] [--escaped|--raw] [--base64]
+  nkb boundary [--min-number X] [--max-number X] [--step X]
+               [--decimal-separator dot|comma]
+               [--format json|csv|lines] [--escaped|--raw] [--base64]
+  nkb boundary [--min-date D] [--max-date D]
+               [--date-format iso|dotted|day-first|month-first]
                [--format json|csv|lines] [--escaped|--raw] [--base64]
 
-Give the limit the field states and get the values worth trying: nothing,
-then one under, exactly at and one over each bound. Every length comes in
-six fills, because \"50 characters\" is a different number in each unit.
+Give the rule the field states and get the values worth trying: nothing,
+then just under, exactly at and just over each bound. One run answers one
+rule: how long a text may be, which numbers the field takes or which days.
+
+A length comes in six fills, because \"50 characters\" is a different number
+in each unit. For a field that checks what it is given, --content email or
+url makes addresses of exactly those lengths instead.
+
+A range of numbers also gets zero, the other sign, a number between two
+steps and one number written other ways: zeros in front, a plus, a power
+of ten, the other decimal sign. Without --step, one step is one unit of
+the last place the bounds are written with.
+
+A range of days also gets 29 February when it has one, a day that is in no
+calendar, and one day written other ways.
 
 Fills:
   letters        The letter a
@@ -149,6 +183,11 @@ Fills:
   three-byte     A sign of three bytes (U+20AC)
   four-byte      An emoji of four bytes and two UTF-16 units (U+1F600)
   cluster        A family emoji: one character to the eye, five code points
+  email          An e-mail address at example.com, for --content email
+  local-part     An e-mail address with 64 or 65 characters before the at
+                 sign, where the standard allows 64
+  url            A web address at example.com, for --content url
+  url-two-byte   The same with letters of two bytes in its path (U+0142)
 
 Units:
   graphemes    Characters as a person counts them. The default
@@ -163,23 +202,37 @@ padded with the letter a in front, and the limit falls inside the last
 character of the value one over it.
 
 Values go to standard output and the account of what came out goes to
-standard error. \"within\" says whether the length of a value is inside the
-limit and nothing more: a required field still refuses the empty value.
+standard error. \"within\" says what the rule alone decides: whether the field
+takes the value. It is null, an empty cell in CSV, where the rule does not
+say, as with 1e2 for 100. A required field still refuses the empty value.
 
 Formats:
-  json     Both forms of every value, with its fill, its length, whether it
-           is within the limit and its size in all four units. The default
+  json     The rule and both forms of every value, with its fill and length,
+           its number or its day, whether the field takes it and its size
+           in all four units. The default
   csv      One row per value, with the same columns. Escaped by default
   lines    One value per line. The empty value is an empty line
 
 Options:
-      --max-length N  The most the field takes, from 1 to 100000
-      --min-length N  The least the field takes, from 1 to 100000
-      --unit          What the limit is counted in (default: graphemes)
-      --escaped       Print values as a pack file stores them
-      --raw           Print values literally
-      --base64        Encode values, for channels that damage text
-  -h, --help          Show this help and exit with 0"
+      --max-length N       The most the field takes, from 1 to 100000
+      --min-length N       The least the field takes, from 1 to 100000
+      --unit               What the limit is counted in (default: graphemes)
+      --content            What the field takes (default: text)
+      --min-number X       The least number the field takes, such as -5 or
+                           0.01, with a dot as the decimal sign
+      --max-number X       The most, written the same way
+      --step X             The step between two numbers the field takes
+      --decimal-separator  The decimal sign the values are written with
+                           (default: dot)
+      --min-date D         The first day the field takes, as 2026-12-31
+      --max-date D         The last day, written the same way
+      --date-format        How the values are written: iso as 2026-12-31 (the
+                           default), dotted as 31.12.2026, day-first as
+                           31/12/2026 or month-first as 12/31/2026
+      --escaped            Print values as a pack file stores them
+      --raw                Print values literally
+      --base64             Encode values, for channels that damage text
+  -h, --help               Show this help and exit with 0"
     );
 }
 
@@ -216,7 +269,7 @@ Commands:
   packs             List the packs this build can offer
   show <pack>       Print one pack in full
   emit <pack>       Print a pack's values for a script or a file
-  boundary          Make the values that test the length limit of a field
+  boundary          Make the values that test the rule a field states
   send              Type one value into the focused field
   lint <file>       Check a pack file against the format rules
   fmt <file>        Rewrite a pack file in canonical shape

@@ -8,7 +8,7 @@ use nkb_adapters::i18n::OwnWindow;
 use nkb_app::browse_packs::Direction;
 use nkb_app::ports::{Clearing, GivenShortcut, ShortcutRegistration};
 use nkb_app::{AdvanceSequence, ShortcutChange, ValueKey};
-use nkb_core::boundary::Limit;
+use nkb_core::boundary::FieldRule;
 use nkb_core::hotkeys::{Bindings, HotkeyAction, HotkeyChord};
 
 use super::copy::CopyButton;
@@ -101,10 +101,13 @@ pub enum Command {
     /// Make this folder the team folder, or stop using one for `None` - the pack
     /// folders window (`D175`). Answered with [`Told::TeamFolder`].
     TeamFolder(Option<std::path::PathBuf>),
-    /// Walk the values made for this limit in place of the pack in use, from
-    /// `start` or from the first - the length limit window (`D178`). Nothing
-    /// of it is remembered: `made` says why.
-    UseLimit { limit: Limit, start: Option<String> },
+    /// Walk the values made for this rule in place of the pack in use, from
+    /// `start` or from the first - the generator window (`D178`). Nothing of
+    /// it is remembered: `made` says why.
+    UseMade {
+        rule: FieldRule,
+        start: Option<String>,
+    },
 }
 
 /// What the worker tells a window other than the palette.

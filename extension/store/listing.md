@@ -15,8 +15,8 @@ Firefox Add-ons, 250 characters at most.
 
 > Types test values that break software into the field you are in, one
 > shortcut at a time: invisible characters, emoji, overlong names, dates that
-> do not exist, numbers at their limits. Offers the field's own length limit
-> and says what the field kept.
+> do not exist, numbers at their limits. Offers values for the field's own
+> limits and says what the field kept.
 
 ## Description
 
@@ -34,9 +34,10 @@ All three stores.
 > - Alt+Shift+N types the next value of the pack, and the side panel shows
 >   the pack, the value that comes next and what it breaks. Where the
 >   browser leaves a shortcut unset, the panel opens the page to set it once.
-> - It knows the field's limit. A field that declares a maximum length gets
+> - It knows the field's limits. A field that declares a maximum length gets
 >   values made for it, one under, at and one over the limit, in characters
->   that weigh differently in bytes.
+>   that weigh differently in bytes. A number or a date field that declares
+>   its least and its most gets the values around them.
 > - It says what happened. After a value goes in, it reads the field back and
 >   says whether the field kept it whole, cut it, trimmed it or changed it,
 >   and what the page said about it.

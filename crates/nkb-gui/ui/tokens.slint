@@ -208,20 +208,20 @@ export global Tokens {
     // content, bound for the same reason. A path longer than its line breaks
     // inside itself.
     out property <length> folders-width: 480px;
-    // The length limit window (`D178`): as wide as the value window opens,
+    // The generator window (`D178`, `D217`): as wide as the value window opens,
     // because its rows are that window's rows - a name, and a length at the
-    // right edge - and its switch holds four units side by side. The height is
-    // bound as well, unlike the other bound windows: the list is made again at
-    // every digit and scrolls inside the window, so the window must not be as
-    // tall as a list that changes under the tester's hands. Tall enough for
-    // seven values above the keys, and under the 720 a small laptop screen
-    // leaves a window.
-    out property <length> limit-width: 520px;
-    out property <length> limit-height: 640px;
-    // A line that takes a number of six digits - the largest limit - with room
-    // for the mark after it. Not the window's width: a line as wide as the
-    // window says "a sentence goes here".
-    out property <length> limit-number-width: 96px;
+    // right edge - and its switches hold four units or four dates side by
+    // side. The height is bound as well, unlike the other bound windows: the
+    // list is made again at every digit and scrolls inside the window, so the
+    // window must not be as tall as a list that changes under the tester's
+    // hands. Tall enough for six values above the keys, and under the 720 a
+    // small laptop screen leaves a window.
+    out property <length> generator-width: 520px;
+    out property <length> generator-height: 640px;
+    // A line that takes a number or a day: room for a price in the millions or
+    // for `2026-12-31`, with the mark after it. Not the window's width: a line
+    // as wide as the window says "a sentence goes here".
+    out property <length> generator-line-width: 144px;
     // The Tools window (`D207`): the list of tools at the left, the tool at the
     // right. The tester resizes it, like the value window, so it has a size to
     // open at and a least size. Wide enough at the start for a character's

@@ -28,7 +28,7 @@ Sprawdź granicę między pustym a wypełnionym. Pole, które przycina spacje po
 
 ## Długość i limity
 
-Sprawdź jeden znak poniżej limitu, sam limit i jeden znak ponad, a potem wartość daleko za nim. Sprawdź też, czy limit liczy znaki, czy bajty: w UTF-8 litera spoza ASCII to jeden znak i co najmniej dwa bajty.
+Sprawdź jeden znak poniżej limitu, sam limit i jeden znak ponad, a potem wartość daleko za nim. Sprawdź też, czy limit liczy znaki, czy bajty: w UTF-8 litera spoza ASCII to jeden znak i co najmniej dwa bajty. Tekst o dokładnej długości, gotowy do skopiowania, ma strona [Tekst do testu limitu znaków](/character-limit-test-text/).
 
 {{< values "length-bombs/len-255" "length-bombs/len-256" "length-bombs/bytes-vs-chars" "length-bombs/len-65535" >}}
 
@@ -46,13 +46,13 @@ Sprawdź słowa, które dla programu gdzieś między polem a bazą danych znacz�
 
 ## Liczby
 
-Sprawdź granice typu liczbowego, wartość ujemną tam, gdzie nikt jej nie przewidział, i liczby zapisane tak, jak zapisuje się je w innym kraju.
+Sprawdź najmniejszą i największą liczbę, jaką przyjmuje pole, i liczby tuż za nimi, granice typu liczbowego, wartość ujemną tam, gdzie nikt jej nie przewidział, i liczby zapisane tak, jak zapisuje się je w innym kraju. Wartości dla granic Twojego pola zrobi [nkb boundary](/docs/cli/boundary/#jak-przetestować-zakres-liczb).
 
 {{< values "numbers-extreme/minus-one" "numbers-extreme/comma-decimal" "numbers-extreme/int32-max-plus-one" "numbers-extreme/js-safe-plus-one" >}}
 
 ## Daty
 
-Sprawdź daty, które nie istnieją, daty, które da się odczytać na dwa sposoby, i lata spoza zwykłego zakresu.
+Sprawdź pierwszy i ostatni dzień, jaki przyjmuje pole, i dni tuż za nimi, daty, które nie istnieją, daty, które da się odczytać na dwa sposoby, i lata spoza zwykłego zakresu. Wartości dla zakresu Twojego pola zrobi [nkb boundary](/docs/cli/boundary/#jak-przetestować-zakres-dat).
 
 {{< values "dates-impossible/feb-30" "dates-impossible/feb-29-non-leap" "dates-impossible/ambiguous-day-month" "dates-impossible/year-10000" >}}
 

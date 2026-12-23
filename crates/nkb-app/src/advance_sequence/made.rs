@@ -1,4 +1,5 @@
-//! A set of values made for a limit, held where a pack is held (`D178`).
+//! A set of values made for a rule of a field, held where a pack is held
+//! (`D178`, `D217`).
 //!
 //! A specification says "at most 50 characters", and the tester wants the
 //! values that test that sentence under the same shortcut that walks a pack.
@@ -12,32 +13,36 @@
 //!
 //! A flag beside the pack held, never its identifier: a pack in a folder may
 //! be called `boundary` too. The flag carries what a file cannot say - the
-//! limit, and for each value whether its length is inside it - and the report
-//! block takes the limit from it, so a ticket gives the command that makes the
+//! rule, and for each value what a field that keeps to it does - and the report
+//! block takes the rule from it, so a ticket gives the command that makes the
 //! same values rather than a pack version nobody can look up.
 
-use nkb_core::boundary::Limit;
+use nkb_core::boundary::{FieldRule, Generator, Side};
 use nkb_core::sequence::Event;
 
-use super::{AdvanceSequence, Loaded, ValueSource};
+use super::{AdvanceSequence, Loaded, RuleSide, ValueSource};
 use crate::made_set::MadeSet;
 use crate::ports::{BoundaryText, PackOrigin};
 
 /// What a set was made for, beside the pack that holds its values.
 #[derive(Debug)]
 pub(super) struct Made {
-    pub(super) limit: Limit,
-    /// Whether each value's length is inside the limit, in the order of the
-    /// values.
-    within: Vec<bool>,
+    pub(super) rule: FieldRule,
+    /// What a field that keeps to the rule does with each value, in the order
+    /// of the values.
+    sides: Vec<Side>,
 }
 
 impl Loaded {
-    /// Whether value `index`, counted from one, is inside the limit the set
-    /// was made for. `None` for a pack of the catalogue.
-    pub(super) fn within(&self, index: usize) -> Option<bool> {
+    /// The side of the rule the set was made for that value `index`, counted
+    /// from one, is on. `None` for a pack of the catalogue.
+    pub(super) fn side(&self, index: usize) -> Option<RuleSide> {
         let made = self.made.as_ref()?;
-        made.within.get(index.checked_sub(1)?).copied()
+        let side = *made.sides.get(index.checked_sub(1)?)?;
+        Some(RuleSide {
+            generator: Generator::of(made.rule),
+            side,
+        })
     }
 
     /// Where the values come from, for a sentence that names the command
@@ -46,28 +51,28 @@ impl Loaded {
     pub(super) fn source(&self) -> ValueSource {
         self.made.as_ref().map_or_else(
             || ValueSource::Pack(self.pack.id.clone()),
-            |made| ValueSource::Limit(made.limit),
+            |made| ValueSource::Rule(made.rule),
         )
     }
 }
 
 impl AdvanceSequence {
-    /// The limit the values in use were made for, when the tool made them.
+    /// The rule the values in use were made for, when the tool made them.
     #[must_use]
-    pub fn made_for(&self) -> Option<Limit> {
-        self.loaded.as_ref()?.made.as_ref().map(|made| made.limit)
+    pub fn made_for(&self) -> Option<FieldRule> {
+        self.loaded.as_ref()?.made.as_ref().map(|made| made.rule)
     }
 
-    /// Makes the values that answer `limit` and chooses them, moving the
+    /// Makes the values that answer `rule` and chooses them, moving the
     /// sequence to `ready` as a chosen pack does.
     ///
-    /// Cannot fail: a [`Limit`] is checked where it is made, and the values
+    /// Cannot fail: a [`FieldRule`] is checked where it is made, and the values
     /// come from the core, not from a file. Like a chosen pack it starts at
     /// the first value and keeps the value sent last.
     ///
     /// ⚠️ Called only between actions, as [`Self::choose_pack`] is.
-    pub fn choose_limit(&mut self, limit: Limit, text: &dyn BoundaryText) {
-        let (limit, pack, within) = MadeSet::new(limit, text).into_parts();
+    pub fn choose_rule(&mut self, rule: FieldRule, text: &dyn BoundaryText) {
+        let (rule, pack, sides) = MadeSet::new(rule, text).into_parts();
         let total = pack.values.len();
         self.loaded = Some(Loaded {
             pack,
@@ -75,7 +80,7 @@ impl AdvanceSequence {
             // The tool carries it, as it carries a built-in pack, and it
             // overrides nothing.
             origin: PackOrigin::built_in(),
-            made: Some(Made { limit, within }),
+            made: Some(Made { rule, sides }),
         });
         self.sequence = self.sequence.apply(Event::PackChosen { total }).sequence;
     }
@@ -96,9 +101,17 @@ mod tests {
     use nkb_core::boundary;
     use nkb_core::hotkeys::HotkeyAction;
 
+    /// `side` of the limit every test here makes its values for.
+    fn of_the_limit(side: Side) -> Option<RuleSide> {
+        Some(RuleSide {
+            generator: Generator::Length,
+            side,
+        })
+    }
+
     fn made() -> AdvanceSequence {
         let mut advance = AdvanceSequence::new(Box::new(StoppedClock::default()));
-        advance.choose_limit(at_most_fifty_bytes(), &FakeBoundaryText);
+        advance.choose_rule(at_most_fifty_bytes(), &FakeBoundaryText);
         advance
     }
 
@@ -108,13 +121,13 @@ mod tests {
         let values = boundary::values(at_most_fifty_bytes());
         assert_eq!(advance.counter(), Some((0, values.len())));
         assert_eq!(advance.pack_id(), Some(MADE_SET_ID));
-        assert_eq!(advance.pack_name(), Some("set for bytes"));
+        assert_eq!(advance.pack_name(), Some("set for a length"));
         assert_eq!(advance.made_for(), Some(at_most_fifty_bytes()));
         let Some(UpcomingValue::Value {
             index,
             name,
             key,
-            within,
+            side,
             ..
         }) = advance.upcoming()
         else {
@@ -126,7 +139,7 @@ mod tests {
             (key.pack.as_str(), key.value.as_str()),
             ("boundary", "empty")
         );
-        assert_eq!(within, Some(true));
+        assert_eq!(side, of_the_limit(Side::Accepted));
     }
 
     #[test]
@@ -136,18 +149,18 @@ mod tests {
         let mut advance = made();
         let kit = Kit::ready();
         for value in boundary::values(at_most_fifty_bytes()) {
-            let Some(UpcomingValue::Value { within, .. }) = advance.upcoming() else {
+            let Some(UpcomingValue::Value { side, .. }) = advance.upcoming() else {
                 panic!("{} is upcoming", value.id());
             };
             assert_eq!(
-                within,
-                Some(value.within()),
+                side,
+                of_the_limit(value.side()),
                 "{} before it goes",
                 value.id()
             );
             let outcome = advance.on_action(HotkeyAction::NextValue, &kit.ports());
             let sent = outcome.sent.expect("a ready route takes every value");
-            assert_eq!(sent.within, Some(value.within()), "{} sent", value.id());
+            assert_eq!(sent.side, of_the_limit(value.side()), "{} sent", value.id());
             assert_eq!(sent.key.value, value.id());
             assert_eq!(
                 kit.direct.handed.borrow().last().map(String::as_str),
@@ -189,13 +202,13 @@ mod tests {
             .choose_pack(&FakeSource, &FakeFormat::of(pack), "sample")
             .expect("a scripted pack with no errors loads");
         assert_eq!(advance.made_for(), None);
-        let Some(UpcomingValue::Value { within, .. }) = advance.upcoming() else {
+        let Some(UpcomingValue::Value { side, .. }) = advance.upcoming() else {
             panic!("the pack's first value is upcoming");
         };
-        assert_eq!(within, None);
+        assert_eq!(side, None);
         let kit = Kit::ready();
         let outcome = advance.on_action(HotkeyAction::NextValue, &kit.ports());
-        assert_eq!(outcome.sent.expect("sent").within, None);
+        assert_eq!(outcome.sent.expect("sent").side, None);
         let _ = advance.on_action(HotkeyAction::CopyReport, &kit.ports());
         assert_eq!(kit.text.blocks.borrow()[0].made_for, None);
     }
@@ -215,7 +228,7 @@ mod tests {
             advance.copy_value(MADE_SET_ID, "empty", CopyFrom::LastSent, &refused.ports()),
             Message::CopyFailed {
                 detail: "no display".to_owned(),
-                source: ValueSource::Limit(at_most_fifty_bytes()),
+                source: ValueSource::Rule(at_most_fifty_bytes()),
             }
         );
     }

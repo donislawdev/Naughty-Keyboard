@@ -600,7 +600,7 @@ mod tests {
         Date, Delivered, Following, TargetRef, TranslationCheck, TranslationTarget,
     };
     use crate::test_support::FakeBoundaryText;
-    use nkb_core::boundary::{self, Limit, Unit};
+    use nkb_core::boundary::{self, FieldRule, Limit, Unit};
     use nkb_core::keys::KeyChord;
     use nkb_core::lint::{LintProblem, RuleCode};
     use nkb_core::pack::Risk;
@@ -1240,9 +1240,9 @@ mod tests {
                 panic!("a made set reads no pack");
             }
         }
-        let limit = Limit::new(Unit::Bytes, None, Some(4)).expect("in range");
-        let set = MadeSet::new(limit, &FakeBoundaryText);
-        let values = boundary::values(limit);
+        let rule = FieldRule::Length(Limit::new(Unit::Bytes, None, Some(4)).expect("in range"));
+        let set = MadeSet::new(rule, &FakeBoundaryText);
+        let values = boundary::values(rule);
         let made = |position| SendRequest {
             wanted: Wanted::Made(&set),
             ..request(position, Clearing::Keep)

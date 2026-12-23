@@ -10,7 +10,7 @@ use slint::{ComponentHandle, PlatformError};
 use super::palette::say_in;
 use crate::about::About;
 use crate::callbacks::on;
-use crate::length_limit::{self, LengthLimit};
+use crate::generator::{self, GeneratorView};
 use crate::live::{self, Command, InUse};
 use crate::on_request::{InTheWay, Later, in_the_way_of_a_value};
 use crate::pack_folders::{self, FolderLink, Folders};
@@ -28,8 +28,8 @@ use crate::{HeaderLinkKind, PacksWindow, Palette, header_links};
 /// window holds a graphics context from the moment it is made (R23, `D167`).
 pub(super) struct Windows {
     packs: Rc<Packs>,
-    /// The length limit window (`D178`).
-    length_limit: Rc<Later<LengthLimit>>,
+    /// The generator window (`D178`, `D217`).
+    generator: Rc<Later<GeneratorView>>,
     /// The pack folders window (`D175`).
     pack_folders: Rc<Later<Folders>>,
     /// The one window the worker's answers about shortcuts are delivered to
@@ -61,7 +61,7 @@ impl Windows {
             link.clone(),
         );
         let windows = Self {
-            length_limit: length_limit_window(palette, &packs, asks, in_use, &link),
+            generator: generator_window(palette, &packs, asks, &link),
             pack_folders: pack_folders_window(palette, &packs, asks, link, store),
             packs,
             shortcuts: Shortcuts::later(asks.clone(), say_in(palette)),
@@ -80,7 +80,7 @@ impl Windows {
         self.about.close();
         self.tools.close();
         self.pack_folders.close();
-        self.length_limit.close();
+        self.generator.close();
     }
 
     /// What on the palette opens which window: the name of the pack, the link
@@ -118,11 +118,11 @@ impl Windows {
 
     /// The windows a press that types a value closes first, when they hold the
     /// keyboard, so the value goes to the field the tester was in and never into
-    /// a window of ours (`OBS-269`). The length limit and folders windows before
+    /// a window of ours (`OBS-269`). The generator and folders windows before
     /// the value window, whose keyboard they take over.
     fn stand_aside_for_a_value(&self) {
         in_the_way_of_a_value(vec![
-            Rc::clone(&self.length_limit) as Rc<dyn InTheWay>,
+            Rc::clone(&self.generator) as Rc<dyn InTheWay>,
             Rc::clone(&self.pack_folders) as _,
             Rc::clone(&self.packs) as _,
             Rc::clone(&self.about) as _,
@@ -156,33 +156,31 @@ fn pack_folders_window(
     folders
 }
 
-/// The length limit window, opened by the first row of the value window. Its
+/// The generator window, opened by the first rows of the value window. Its
 /// values go to the worker, which holds the sequence.
-fn length_limit_window(
+fn generator_window(
     palette: &Palette,
     packs: &Rc<Packs>,
     asks: &Sender<Command>,
-    in_use: &InUse,
     link: &FolderLink,
-) -> Rc<Later<LengthLimit>> {
-    let suggested = length_limit::Suggested::default();
-    let limit = LengthLimit::later(
-        length_limit::Wiring {
+) -> Rc<Later<GeneratorView>> {
+    let asked = generator::Asked::default();
+    let window = GeneratorView::later(
+        generator::Wiring {
             commands: asks.clone(),
-            in_use: Arc::clone(in_use),
-            suggested: Rc::clone(&suggested),
+            asked: Rc::clone(&asked),
             value_window: value_window(packs, Rc::clone(&link.handed_over)),
         },
         say_in(palette),
     );
-    packs.set_open_limit(Box::new({
-        let limit = Rc::clone(&limit);
-        move |most| {
-            suggested.set(most);
-            limit.open();
+    packs.set_open_generator(Box::new({
+        let window = Rc::clone(&window);
+        move |opening| {
+            asked.set(Some(opening));
+            window.open();
         }
     }));
-    limit
+    window
 }
 
 /// The value window as a window it opens sees it, handing its keyboard over in

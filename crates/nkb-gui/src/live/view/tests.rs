@@ -11,7 +11,10 @@ use crate::live::copy::copy_command;
 use crate::live::test_kit::{
     a_palette, a_sent, an_outcome, on, quiet, quiet_sent, sent_of, value_key,
 };
-use nkb_app::advance_sequence::Message;
+use nkb_app::advance_sequence::{Message, RuleSide};
+use nkb_core::boundary::{Generator, Side};
+use nkb_core::pack::PairHalf;
+use nkb_core::report::Arrival;
 use slint::Model;
 
 /// 🔴 The reason this module exists at all, and why it is ONE test.
@@ -634,28 +637,44 @@ fn a_value_on_the_clipboard_is_marked_so_in_place_of_cleared() {
     );
 }
 
-/// `D178`: a value made for a limit says which side of the limit its length
-/// is on - after the risk, before the pair, and never as a risk itself.
+/// `D178`: a value made for a rule says which side of the rule it is on -
+/// after the risk, before the pair, and never as a risk itself. Of a limit the
+/// words are about the length, and of a range about what the field does.
 #[test]
-fn a_value_made_for_a_limit_says_which_side_of_the_limit_it_is_on() {
+fn a_value_made_for_a_rule_says_which_side_of_the_rule_it_is_on() {
+    let of = |generator, side| Some(RuleSide { generator, side });
     let said = |text: &str, risky| (text.to_owned(), risky);
     assert_eq!(
-        next_markers(false, Some(true), &[]),
+        next_markers(false, of(Generator::Length, Side::Accepted), &[]),
         [said("inside the limit", false)]
     );
     assert_eq!(
-        next_markers(true, Some(false), &[PairHalf::First]),
+        next_markers(
+            true,
+            of(Generator::Length, Side::Refused),
+            &[PairHalf::First]
+        ),
         [
             said("offensive", true),
             said("outside the limit", false),
             said("pair 1 of 2", false)
         ]
     );
+    for (side, words) in [
+        (Side::Accepted, "allowed"),
+        (Side::Refused, "not allowed"),
+        (Side::Depends, "depends on the field"),
+    ] {
+        assert_eq!(
+            next_markers(false, of(Generator::Number, side), &[]),
+            [said(words, false)]
+        );
+    }
     assert_eq!(next_markers(false, None, &[]), []);
 
     // The value that went out says what it said before it went.
     let outside = Sent {
-        within: Some(false),
+        side: of(Generator::Length, Side::Refused),
         ..quiet_sent()
     };
     assert!(markers_of(&outside).contains(&said("outside the limit", false)));
@@ -1007,7 +1026,7 @@ fn the_next_value_names_its_half_of_each_pair_after_its_risk() {
         offensive,
         breaks: None,
         halves,
-        within: None,
+        side: None,
     };
     // `None` would be a band with no value - compared, not unwrapped.
     let markers = |offensive, halves| {

@@ -267,7 +267,7 @@ PAGE_MEMBERS = frozenset({
     "answerOf", "put_into", "page_answered", "deref", "isConnected", "isTrusted", "now", "round",
     # The extension and its module: the press, over the field the adapter
     # hands it, and the press of "Find a value", which asks the module only
-    # for the length limit the field declares.
+    # for the rule the field declares.
     "browser", "chrome", "runtime", "getURL", "arrayBuffer", "then", "press", "pageField",
     "nkbField", "nkbFieldAdapter", "find_opened_on",
     # The scripts' own objects: a field found, a refusal, an error's words, the
@@ -339,7 +339,7 @@ CSS_CLASS = re.compile(r"\.([A-Za-z][\w-]*)")
 # Where Cargo keeps the source of a crate it downloaded, in a path a crate's
 # panic message names.
 CRATE_SOURCE = re.compile(rb"registry[\\/]src[\\/]")
-# A class or a selector that only hooks an element - `limit-list`, `.pick`,
+# A class or a selector that only hooks an element - `generator-list`, `.pick`,
 # `button` - rather than a word: a dot in front, a hyphen inside, or the name
 # of an element the panel draws.
 CLASS_LIKE = re.compile(r"\.?[a-z][a-z0-9]*(?:-[a-z0-9]+)+|\.[a-z][a-z0-9]*|button|input|div|span")

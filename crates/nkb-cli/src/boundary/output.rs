@@ -15,16 +15,26 @@
 //! The JSON here is a third contract beside the linter's and the one of `nkb
 //! emit`, with a `schema` that moves on its own. The values have no pack, so
 //! none of the pack's fields are here, and they have what a catalogue value
-//! does not: the limit they answer, their length in its unit, whether that
-//! length is inside it, and their size in all four units. `value` and
-//! `escaped` are named as `nkb emit` names them, so a script that reads those
-//! two reads both documents.
+//! does not: the rule they answer, what each stands for in it - a length, a
+//! number or a day - whether the field takes it, and their size in all four
+//! units. `value` and `escaped` are named as `nkb emit` names them, so a
+//! script that reads those two reads both documents.
+//!
+//! # One document for three rules
+//!
+//! The rule stands in front of the values under its own name - `limit`,
+//! `number_range` or `date_range` - so a script knows which one it reads, and
+//! a value has what that rule is about (`D217`). `within` is null where the
+//! rule does not decide: a field may take 1e2 for 100 or refuse it.
 
 use crate::emit_output::{EmitFormat, Form, csv_cell, encode_base64, not_a_formula};
 use crate::json::Json;
 use nkb_adapters::boundary_text::value_name;
 use nkb_adapters::english::plural;
-use nkb_core::boundary::{BoundaryValue, Limit};
+use nkb_core::boundary::{
+    DateNotation, DateRange, Decimal, FieldRule, Limit, MadeValue, NumberRange, Separator,
+};
+use nkb_core::calendar::Day;
 use nkb_core::text::LiteralText;
 
 /// Version of the JSON THIS command prints. An axis of its own: it says
@@ -32,7 +42,9 @@ use nkb_core::text::LiteralText;
 /// only when a member is removed or changes its meaning.
 const SCHEMA: i64 = 1;
 
-const CSV_HEADER: &str = "id,name,value,fill,length,within,graphemes,code_points,utf16_units,bytes";
+/// The columns of every value before the ones its rule is about, and after.
+const CSV_BEFORE: &str = "id,name,value";
+const CSV_AFTER: &str = "within,graphemes,code_points,utf16_units,bytes";
 
 /// How the values are to come out.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -44,7 +56,7 @@ pub(super) struct Shape {
 
 /// What standard error is told before the first value: how much is coming,
 /// counted from the recipes, so it is said before anything is built.
-pub(super) fn notes(values: &[BoundaryValue], shape: Shape) -> Vec<String> {
+pub(super) fn notes(values: &[MadeValue], shape: Shape) -> Vec<String> {
     let mut code_points = 0usize;
     let mut bytes = 0usize;
     for value in values {
@@ -67,15 +79,15 @@ pub(super) fn notes(values: &[BoundaryValue], shape: Shape) -> Vec<String> {
 /// Writes the values through `put`, piece by piece. `put` answers whether
 /// there is still somebody to write for, and the first no ends the work.
 pub(super) fn write(
-    limit: Limit,
-    values: &[BoundaryValue],
+    rule: FieldRule,
+    values: &[MadeValue],
     shape: Shape,
     mut put: impl FnMut(&str) -> bool,
 ) {
     let form = shape.form.unwrap_or_else(|| shape.format.default_form());
     let opening = match shape.format {
-        EmitFormat::Json => Json::open_stream(&head(limit), "values"),
-        EmitFormat::Csv => format!("{CSV_HEADER}\n"),
+        EmitFormat::Json => Json::open_stream(&head(rule), "values"),
+        EmitFormat::Csv => format!("{CSV_BEFORE},{},{CSV_AFTER}\n", own_columns(rule)),
         EmitFormat::Lines => String::new(),
     };
     if !opening.is_empty() && !put(&opening) {
@@ -97,21 +109,109 @@ pub(super) fn write(
     }
 }
 
-/// The members in front of the values: which document this is, and the limit
+/// The members in front of the values: which document this is, and the rule
 /// the values answer.
-fn head(limit: Limit) -> Vec<(String, Json)> {
-    let bound = |bound: Option<u32>| bound.map_or(Json::Null, |n| Json::Number(i64::from(n)));
+fn head(rule: FieldRule) -> Vec<(String, Json)> {
+    let (name, members) = match rule {
+        FieldRule::Length(limit) => ("limit", limit_members(limit)),
+        FieldRule::Number(range) => ("number_range", number_members(range)),
+        FieldRule::Date(range) => ("date_range", date_members(range)),
+    };
     vec![
         ("schema".to_owned(), Json::Number(SCHEMA)),
-        (
-            "limit".to_owned(),
-            Json::Object(vec![
-                ("unit".to_owned(), Json::text(limit.unit().id())),
-                ("min".to_owned(), bound(limit.min())),
-                ("max".to_owned(), bound(limit.max())),
-            ]),
-        ),
+        (name.to_owned(), object(members)),
     ]
+}
+
+fn object(members: Vec<(&str, Json)>) -> Json {
+    Json::Object(
+        members
+            .into_iter()
+            .map(|(name, member)| (name.to_owned(), member))
+            .collect(),
+    )
+}
+
+fn limit_members(limit: Limit) -> Vec<(&'static str, Json)> {
+    let bound = |bound: Option<u32>| bound.map_or(Json::Null, |n| Json::Number(i64::from(n)));
+    vec![
+        ("content", Json::text(limit.content().id())),
+        ("unit", Json::text(limit.unit().id())),
+        ("min", bound(limit.min())),
+        ("max", bound(limit.max())),
+    ]
+}
+
+/// Numbers as text, with a dot: twenty digits and ten places are more than a
+/// JSON number keeps in most languages that read one.
+fn number_members(range: NumberRange) -> Vec<(&'static str, Json)> {
+    let bound = |number: Option<Decimal>| maybe_text(number.map(plain_number));
+    vec![
+        ("min", bound(range.min())),
+        ("max", bound(range.max())),
+        ("step", bound(range.step())),
+        ("decimal_separator", Json::text(range.separator().id())),
+    ]
+}
+
+fn date_members(range: DateRange) -> Vec<(&'static str, Json)> {
+    let bound = |day: Option<Day>| maybe_text(day.map(plain_day));
+    vec![
+        ("min", bound(range.first())),
+        ("max", bound(range.last())),
+        ("date_format", Json::text(range.notation().id())),
+    ]
+}
+
+fn maybe_text(text: Option<String>) -> Json {
+    text.map_or(Json::Null, Json::Text)
+}
+
+fn plain_number(number: Decimal) -> String {
+    number.written(Separator::Dot)
+}
+
+fn plain_day(day: Day) -> String {
+    DateNotation::Iso.written(day)
+}
+
+/// The columns that say what a value stands for in `rule`. The members of the
+/// same names are in the JSON document ([`own_members`]).
+const fn own_columns(rule: FieldRule) -> &'static str {
+    match rule {
+        FieldRule::Length(_) => "fill,length",
+        FieldRule::Number(_) => "number",
+        FieldRule::Date(_) => "day",
+    }
+}
+
+/// What a value stands for in its rule: what it is filled with and how long it
+/// is, or the number or the day whatever way it is written. Null for the empty
+/// value, which stands for none.
+fn own_members(value: &MadeValue) -> Vec<(&'static str, Json)> {
+    match value {
+        MadeValue::Length(value) => vec![
+            (
+                "fill",
+                maybe_text(value.fill().map(|fill| fill.id().to_owned())),
+            ),
+            ("length", Json::Number(i64::from(value.length()))),
+        ],
+        MadeValue::Number(value) => vec![("number", maybe_text(value.number().map(plain_number)))],
+        MadeValue::Date(value) => vec![("day", maybe_text(value.day().map(plain_day)))],
+    }
+}
+
+/// `own_members` as the cells of a row: nothing where the document has null.
+fn own_cells(value: &MadeValue) -> Vec<String> {
+    own_members(value)
+        .into_iter()
+        .map(|(_, member)| match member {
+            Json::Text(text) => text,
+            Json::Number(number) => number.to_string(),
+            _ => String::new(),
+        })
+        .collect()
 }
 
 /// One value built: the text as it would arrive in a field, and the same text
@@ -122,7 +222,7 @@ struct Text {
 }
 
 impl Text {
-    fn of(value: &BoundaryValue) -> Self {
+    fn of(value: &MadeValue) -> Self {
         let literal = value.materialise();
         let escaped = LiteralText::new(literal.clone())
             .escape()
@@ -144,56 +244,59 @@ impl Text {
     }
 }
 
-fn as_json(value: &BoundaryValue, text: &Text, base64: bool) -> Json {
+fn as_json(value: &MadeValue, text: &Text, base64: bool) -> Json {
     let sizes = value.sizes();
-    Json::Object(vec![
-        ("id".to_owned(), Json::text(value.id())),
-        ("name".to_owned(), Json::text(value_name(value))),
+    let mut members = vec![
+        ("id", Json::text(value.id())),
+        ("name", Json::text(value_name(value))),
         // Both forms, always, as in `nkb emit`.
+        ("value", Json::Text(text.body(Form::Literal, base64))),
+        ("escaped", Json::Text(text.body(Form::Escaped, base64))),
+    ];
+    members.extend(own_members(value));
+    members.extend([
         (
-            "value".to_owned(),
-            Json::Text(text.body(Form::Literal, base64)),
+            "within",
+            value.side().within().map_or(Json::Null, Json::Bool),
         ),
-        (
-            "escaped".to_owned(),
-            Json::Text(text.body(Form::Escaped, base64)),
-        ),
-        (
-            "fill".to_owned(),
-            value
-                .fill()
-                .map_or(Json::Null, |fill| Json::text(fill.id())),
-        ),
-        ("length".to_owned(), Json::Number(i64::from(value.length()))),
-        ("within".to_owned(), Json::Bool(value.within())),
-        ("graphemes".to_owned(), Json::count(sizes.graphemes)),
-        ("code_points".to_owned(), Json::count(sizes.code_points)),
-        ("utf16_units".to_owned(), Json::count(sizes.utf16_units)),
-        ("bytes".to_owned(), Json::count(sizes.bytes)),
-    ])
+        ("graphemes", Json::count(sizes.graphemes)),
+        ("code_points", Json::count(sizes.code_points)),
+        ("utf16_units", Json::count(sizes.utf16_units)),
+        ("bytes", Json::count(sizes.bytes)),
+    ]);
+    object(members)
 }
 
-fn csv_row(value: &BoundaryValue, text: &Text, form: Form, base64: bool) -> String {
+fn csv_row(value: &MadeValue, text: &Text, form: Form, base64: bool) -> String {
     let sizes = value.sizes();
     let body = text.body(form, base64);
-    let row = [
+    let mut row = vec![
         value.id(),
         value_name(value),
-        // No value here starts like a formula today. The same door as `nkb
-        // emit` all the same, so a fill added later cannot be the first to.
+        // A negative number starts like a formula, and one with a plus in
+        // front does too: the same door as in `nkb emit`.
         if form == Form::Escaped && !base64 {
             not_a_formula(&body)
         } else {
             body
         },
-        value.fill().map_or("", |fill| fill.id()).to_owned(),
-        value.length().to_string(),
-        value.within().to_string(),
-        sizes.graphemes.to_string(),
-        sizes.code_points.to_string(),
-        sizes.utf16_units.to_string(),
-        sizes.bytes.to_string(),
     ];
+    row.extend(own_cells(value));
+    row.push(
+        value
+            .side()
+            .within()
+            .map_or_else(String::new, |within| within.to_string()),
+    );
+    row.extend(
+        [
+            sizes.graphemes,
+            sizes.code_points,
+            sizes.utf16_units,
+            sizes.bytes,
+        ]
+        .map(|size| size.to_string()),
+    );
     let cells: Vec<String> = row.iter().map(|cell| csv_cell(cell)).collect();
     format!("{}\n", cells.join(","))
 }
@@ -206,10 +309,24 @@ fn csv_row(value: &BoundaryValue, text: &Text, form: Form, base64: bool) -> Stri
 )]
 mod tests {
     use super::*;
-    use nkb_core::boundary::{Sizes, Unit, values};
+    use nkb_core::boundary::{Content, Sizes, Unit, date, values};
 
-    fn limit(unit: Unit, min: Option<u32>, max: Option<u32>) -> Limit {
-        Limit::new(unit, min, max).expect("a limit in range")
+    fn limit(unit: Unit, min: Option<u32>, max: Option<u32>) -> FieldRule {
+        FieldRule::Length(Limit::new(unit, min, max).expect("a limit in range"))
+    }
+
+    fn numbers(min: &str, max: &str, separator: Separator) -> FieldRule {
+        let number = |text: &str| Decimal::parse(text).ok();
+        FieldRule::Number(
+            NumberRange::new(number(min), number(max), None, separator).expect("a range"),
+        )
+    }
+
+    fn days(first: &str, last: &str, notation: DateNotation) -> FieldRule {
+        FieldRule::Date(
+            DateRange::new(date::parse_day(first), date::parse_day(last), notation)
+                .expect("a range"),
+        )
     }
 
     fn shape(format: EmitFormat) -> Shape {
@@ -220,9 +337,9 @@ mod tests {
         }
     }
 
-    fn written(limit: Limit, shape: Shape) -> String {
+    fn written(rule: FieldRule, shape: Shape) -> String {
         let mut out = String::new();
-        write(limit, &values(limit), shape, |piece| {
+        write(rule, &values(rule), shape, |piece| {
             out.push_str(piece);
             true
         });
@@ -254,8 +371,8 @@ mod tests {
         );
         assert!(
             document.starts_with(
-                "{\n  \"schema\": 1,\n  \"limit\": {\n    \"unit\": \"bytes\",\n    \"min\": 3,\n    \
-                 \"max\": 50\n  },\n  \"values\": [\n    {\n      \"id\": \"empty\","
+                "{\n  \"schema\": 1,\n  \"limit\": {\n    \"content\": \"text\",\n    \
+                 \"unit\": \"bytes\",\n    \"min\": 3,\n    \"max\": 50\n  },\n  \"values\": [\n    {\n      \"id\": \"empty\","
             ),
             "{document}"
         );
@@ -308,7 +425,10 @@ mod tests {
         let asked = limit(Unit::Bytes, None, Some(50));
         let csv = written(asked, shape(EmitFormat::Csv));
         let rows: Vec<&str> = csv.lines().collect();
-        assert_eq!(rows[0], CSV_HEADER);
+        assert_eq!(
+            rows[0],
+            "id,name,value,fill,length,within,graphemes,code_points,utf16_units,bytes"
+        );
         assert_eq!(rows.len(), values(asked).len() + 1);
         assert_eq!(rows[1], "empty,Empty value,,,0,true,0,0,0,0");
         let over = format!(
@@ -316,6 +436,77 @@ mod tests {
             "\u{0142}".repeat(25)
         );
         assert!(rows.contains(&over.as_str()), "{csv}");
+    }
+
+    /// A range of numbers in a document of its own shape: the rule under its
+    /// own name, numbers as text with a dot whatever the field writes, and
+    /// null where the rule does not decide.
+    #[test]
+    fn a_range_of_numbers_has_its_own_head_and_a_number_for_every_value() {
+        let asked = numbers("0.01", "1000", Separator::Comma);
+        let document = written(asked, shape(EmitFormat::Json));
+        assert!(
+            document.starts_with(
+                "{\n  \"schema\": 1,\n  \"number_range\": {\n    \"min\": \"0.01\",\n    \
+                 \"max\": \"1000\",\n    \"step\": null,\n    \
+                 \"decimal_separator\": \"comma\"\n  },\n  \"values\": ["
+            ),
+            "{document}"
+        );
+        let of = |id: &str, key: &str| member(&document, id, key);
+        assert_eq!(of("min", "value"), "\"0,01\"");
+        assert_eq!(of("min", "number"), "\"0.01\"");
+        assert_eq!(of("min", "within"), "true");
+        assert_eq!(of("above-max", "within"), "false");
+        assert_eq!(of("exponent", "within"), "null");
+        assert_eq!(of("empty", "number"), "null");
+        assert!(!document.contains("\"fill\""));
+        assert!(!document.contains("\"limit\""));
+
+        let csv = written(numbers("-5", "5", Separator::Dot), shape(EmitFormat::Csv));
+        let rows: Vec<&str> = csv.lines().collect();
+        assert_eq!(
+            rows[0],
+            "id,name,value,number,within,graphemes,code_points,utf16_units,bytes"
+        );
+        assert_eq!(rows[1], "empty,Empty value,,,,0,0,0,0");
+        let escape = format!("{}u002D5", '\\');
+        assert!(
+            rows.contains(&format!("min,The least,{escape},-5,true,2,2,2,2").as_str()),
+            "a negative number starts like a formula: {csv}"
+        );
+    }
+
+    #[test]
+    fn a_range_of_days_has_its_own_head_and_a_day_for_every_value() {
+        let asked = days("2026-01-01", "2026-12-31", DateNotation::Dotted);
+        let document = written(asked, shape(EmitFormat::Json));
+        assert!(
+            document.starts_with(
+                "{\n  \"schema\": 1,\n  \"date_range\": {\n    \"min\": \"2026-01-01\",\n    \
+                 \"max\": \"2026-12-31\",\n    \"date_format\": \"dotted\"\n  },"
+            ),
+            "{document}"
+        );
+        let of = |id: &str, key: &str| member(&document, id, key);
+        assert_eq!(of("last", "value"), "\"31.12.2026\"");
+        assert_eq!(of("last", "day"), "\"2026-12-31\"");
+        assert_eq!(of("no-such-day", "within"), "false");
+        assert_eq!(of("month-first", "within"), "null");
+        let csv = written(asked, shape(EmitFormat::Csv));
+        assert!(csv.starts_with("id,name,value,day,within,"), "{csv}");
+    }
+
+    #[test]
+    fn the_limit_of_an_address_says_what_the_field_takes() {
+        let limit = Limit::new(Unit::Graphemes, None, Some(300))
+            .and_then(|limit| limit.of_content(Content::Email))
+            .expect("long enough");
+        let document = written(FieldRule::Length(limit), shape(EmitFormat::Json));
+        assert!(document.contains("\"content\": \"email\""));
+        assert_eq!(member(&document, "email-300", "within"), "null");
+        assert_eq!(member(&document, "email-301", "within"), "false");
+        assert_eq!(member(&document, "local-part-64", "fill"), "\"local-part\"");
     }
 
     #[test]

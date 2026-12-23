@@ -77,7 +77,7 @@ mod faults;
 mod fill;
 mod folders;
 mod foreign;
-mod limit;
+mod generator;
 mod messages;
 mod packs;
 mod palette;
@@ -105,7 +105,13 @@ pub use folders::{
     own_folder_not_made, team_folder_kept, team_folder_refused,
 };
 pub use foreign::shown_path;
-pub use limit::{LimitLabel, limit_account, limit_label, limit_length, limit_problem, limit_unit};
+pub use generator::{
+    GeneratorLabel, generator_count, generator_detail, generator_heading, generator_label,
+    generator_title, length_account, made_side, rule_side,
+};
+pub(crate) use generator::{
+    generator_choices, generator_length, generator_lines, generator_problem,
+};
 pub use messages::message;
 pub use packs::{
     MatchPlace, PacksLabel, found_in, no_match, pack_problems, pack_refused, pack_unreadable,
@@ -114,7 +120,7 @@ pub use packs::{
 };
 use palette::pattern_palette_label;
 pub use palette::{
-    PaletteLabel, back_action, back_to, browser_did_not_open, counter, counts, label, limit_side,
+    PaletteLabel, back_action, back_to, browser_did_not_open, counter, counts, label,
     next_end_of_pack, next_value, no_value_yet, pair_half, previous_types, repeat_types, sent_to,
     skip_action, skip_to, typing_counter, warnings,
 };

@@ -48,13 +48,19 @@ team-folder = 'C:\work\shop\qa-packs'
 
 A pack in your own folder is used instead of a team pack of the same name, and a team pack instead of a built-in one. The window says where each pack comes from and what it is used instead of, and so does the palette when it opens such a pack. A pack that has errors is not loaded, and the pack it would replace is not loaded in its place either. The folders are read again each time the window opens, so a pack file you fixed shows without a restart. [Write your own pack](/docs/write-a-pack/) shows how to write one.
 
-## Can it make values for a length limit?
+## Can it make values for a limit or a range?
 
-Yes. **Length limit** stands at the top of the value window, under **Generators**. It opens a window where you type the limit your field states: **At most**, **At least** or both, counted in graphemes, code points, UTF-16 units or bytes. The values are listed as you type: the empty value, and one under, exactly at and one over each bound, in letters, in characters of two, three and four bytes, in a family emoji and as a counterstring. Each row says how long the value is and whether that length is inside the limit. **Use these values** hands them to the palette, and the shortcuts walk them the way they walk a pack.
+Yes. Three rows stand at the top of the value window, under **Generators**. Each opens a window where you type the rule your field states, and the values that test it are listed as you type:
 
-Typing a number in the search of the value window puts the row at the top with that number as the most, so `50` and Enter is the short way in. The whole window works from the keyboard: Tab moves between the two numbers, the left and right arrows change the unit, and up and down choose the value to start from.
+- **Length limit**: **At most**, **At least** or both, counted in graphemes, code points, UTF-16 units or bytes. You get the empty value, and one under, exactly at and one over each bound, in letters, multi-byte characters, emoji and a counterstring. For a field that checks what it is given, choose **E-mail address** or **Web address** and get whole addresses of those lengths.
+- **Number range**: **From**, **To** or both, and the step if the field has one. You get the numbers at each bound and beside it, and one number written in other ways, such as `00100` and `1e2`. Choose whether your field writes a dot or a comma.
+- **Date range**: **First day**, **Last day** or both, typed as 2026-12-31. You get the days at each bound and beside it, a day that is in no calendar, and one day written in other ways. Choose how your field writes a date.
 
-In the palette each of these values wears `inside the limit` or `outside the limit`, and its report block names the command that makes the same values, for example `nkb boundary --max-length 50 --unit bytes`. The values are the ones [nkb boundary](/docs/cli/boundary/) prints, and that page says why there are six kinds. The palette does not keep them: after a restart it opens the pack you used last.
+Each row says what a field that keeps to the rule does with the value. **Use these values** hands them to the palette, and the shortcuts walk them the way they walk a pack.
+
+The search of the value window is the short way in. Type `50`, and the first row is a length limit of at most 50, with a range of numbers up to 50 under it. Type a day, such as `2026-12-31`, and it is a range of dates until that day. In the generator window Tab moves between the lines and the choices, the left and right arrows change a choice, and up and down choose the value to start from.
+
+In the palette each of these values says whether the field should take it, and its report block names the command that makes the same values, for example `nkb boundary --max-length 50 --unit bytes`. The values are the ones [nkb boundary](/docs/cli/boundary/) prints, and that page explains each kind. The palette does not keep them: after a restart it opens the pack you used last.
 
 ## Can I make it smaller?
 

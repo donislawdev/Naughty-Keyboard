@@ -5,7 +5,7 @@
 use std::sync::{Arc, Mutex};
 
 use nkb_app::{AdvanceSequence, UpcomingValue, ValueKey};
-use nkb_core::boundary::Limit;
+use nkb_core::boundary::FieldRule;
 use nkb_core::hotkeys::{Bindings, HotkeyAction, HotkeyChord};
 use nkb_core::text::{SHOWN_NAME, shown_prose};
 
@@ -39,9 +39,9 @@ pub struct InUseNow {
     /// the worker keeps it here, for the window to read when it opens, and
     /// saves it from here when the palette closes.
     pub recent: Vec<ValueKey>,
-    /// The limit the values in use were made for (`D178`). `pack` is `None`
+    /// The rule the values in use were made for (`D178`). `pack` is `None`
     /// then: the values are no pack of the catalogue, whatever they are called.
-    pub made: Option<Limit>,
+    pub made: Option<FieldRule>,
 }
 
 /// A fresh slot, empty until the worker opens a pack.
@@ -59,7 +59,7 @@ pub fn in_use_now(in_use: &InUse) -> InUseNow {
 }
 
 /// What the value window reads when it opens: the pack in use and the value
-/// the next press sends - or, in place of the pack, the limit the values in
+/// the next press sends - or, in place of the pack, the rule the values in
 /// use were made for.
 pub(super) fn publish(in_use: &InUse, sequence: &AdvanceSequence, bindings: &Bindings) {
     if let Ok(mut held) = in_use.lock() {

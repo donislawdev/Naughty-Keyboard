@@ -26,6 +26,8 @@
 #[allow(dead_code)]
 mod offscreen;
 
+use nkb_adapters::i18n;
+use nkb_core::boundary::Generator;
 use nkb_gui::{HintRow, PacksWindow, PickRow};
 use slint::{ComponentHandle, ModelRc, VecModel};
 
@@ -193,20 +195,18 @@ fn specimen() -> Vec<PickRow> {
 
 /// The top of the tree as the product opens it: the rows that make values
 /// under a heading of their own (the owner's point 4, 2026-11-16), then the
-/// fold of the values used last and the packs - so the length limit no longer
-/// reads as one more pack.
+/// fold of the values used last and the packs - so a generator does not read as
+/// one more pack.
 fn with_generators() -> Vec<PickRow> {
-    let mut rows = vec![
-        heading("Generators"),
-        PickRow {
-            foldable: false,
-            detail_wraps: false,
-            ..pack(
-                "Length limit",
-                "Values that test how much text a field takes",
-            )
-        },
-    ];
+    let mut rows = vec![heading("Generators")];
+    rows.extend(Generator::ALL.map(|generator| PickRow {
+        foldable: false,
+        detail_wraps: false,
+        ..pack(
+            i18n::generator_heading(generator),
+            i18n::generator_detail(generator, false),
+        )
+    }));
     rows.extend(specimen());
     rows
 }
@@ -829,8 +829,8 @@ fn a_value_in_a_pair_says_its_half_beside_its_name() {
     );
 }
 
-/// The owner's point 4 (2026-11-16): the row of the length limit stands under
-/// a heading of its own, drawn in the heading's look above it - not as a pack
+/// The owner's point 4 (2026-11-16): the rows of the generators stand under a
+/// heading of their own, drawn in the heading's look above them - not as packs
 /// among the packs.
 #[test]
 fn the_generators_stand_under_a_heading_of_their_own() {
@@ -838,9 +838,9 @@ fn the_generators_stand_under_a_heading_of_their_own() {
     let window = PacksWindow::new().expect("the pack window must build");
     fill(&window, with_generators());
     window.set_query("".into());
-    // The pack in use, two rows further down than in the specimen: whole in
-    // view, so the list has no reason to scroll between two pictures.
-    window.set_selected((LONG_ROW + 2) as i32);
+    // The pack in use, further down than in the specimen by the rows above:
+    // whole in view, so the list has no reason to scroll between two pictures.
+    window.set_selected((LONG_ROW + 1 + Generator::ALL.len()) as i32);
     window.show().expect("the pack window must show");
     let shown = offscreen::draw(&surface, WIDTH, HEIGHT);
     let path = offscreen::save(&shown, WIDTH, HEIGHT, "packs-generators.png");
@@ -857,11 +857,12 @@ fn the_generators_stand_under_a_heading_of_their_own() {
         )
         .unwrap_or_else(|| panic!("row {row} is not drawn. Look at {}", path.display()))
     };
-    let (heading, limit, packs) = (ink_of(0), ink_of(1), ink_of(4));
+    let last = Generator::ALL.len();
+    let (heading, first, last, packs) = (ink_of(0), ink_of(1), ink_of(last), ink_of(last + 3));
     assert!(
-        heading.bottom < limit.top && limit.bottom < packs.top,
-        "the heading, the limit and the packs' heading are not one under another: \
-         {heading:?}, {limit:?}, {packs:?}. Look at {}",
+        heading.bottom < first.top && first.bottom < last.top && last.bottom < packs.top,
+        "the heading, the generators and the packs' heading are not one under another: \
+         {heading:?}, {first:?}, {last:?}, {packs:?}. Look at {}",
         path.display()
     );
 }

@@ -31,9 +31,9 @@ pub enum RowKind {
     Value,
     /// The row that starts the pack in use again.
     Restart,
-    /// The row that opens the length limit window: one line, with what it is
-    /// for at the end where a value has what it types.
-    Limit,
+    /// The row that opens the window of a generator: one line, with what it
+    /// is for at the end where a value has what it types.
+    Generator,
     /// The row that opens the window the tester's own packs are added in.
     OwnPacks,
 }
@@ -79,7 +79,7 @@ impl PackPicker {
     fn row_of(&self, item: Item, words: &[String]) -> Row {
         let tree = words.is_empty();
         let row = match item {
-            Item::Limit => self.limit.row(self.query.as_str()),
+            Item::Generator(generator) => self.generators.row(generator, self.query.as_str()),
             Item::OwnPacks => own_packs::row(),
             Item::Heading(section) => heading_row(section),
             Item::RecentFold => self.recent_fold_row(),

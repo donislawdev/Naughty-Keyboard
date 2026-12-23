@@ -38,10 +38,10 @@ pub enum Environment {
     /// The pack folders window opened, and the system kept the keyboard
     /// somewhere else - Esc would go to the application under test (`D175`).
     FoldersFocusNotTaken,
-    /// The length limit window opened, and the system kept the keyboard
-    /// somewhere else - the digits of the limit would go to the application
+    /// The generator window opened, and the system kept the keyboard
+    /// somewhere else - the digits of the rule would go to the application
     /// under test (`D178`).
-    LimitFocusNotTaken,
+    GeneratorFocusNotTaken,
     /// The Tools window opened, and the system kept the keyboard somewhere
     /// else - the letters of a text would go to the application under test
     /// (`D207`).
@@ -90,8 +90,8 @@ fn pattern_environment(limit: Environment) -> &'static str {
         Environment::FoldersFocusNotTaken => {
             "The pack folders window could not take the keyboard focus: {reason}. Close it with its Close button."
         }
-        Environment::LimitFocusNotTaken => {
-            "The length limit window could not take the keyboard focus: {reason}. Click it before typing, or the digits go to the application you are testing."
+        Environment::GeneratorFocusNotTaken => {
+            "The generator window could not take the keyboard focus: {reason}. Click it before typing, or the digits go to the application you are testing."
         }
         Environment::ToolsFocusNotTaken => {
             "The Tools window could not take the keyboard focus: {reason}. Click a box of the Tools window before typing, or the letters go to the application you are testing."

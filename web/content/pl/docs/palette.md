@@ -49,13 +49,19 @@ team-folder = 'C:\work\shop\qa-packs'
 
 Paczka z folderu własnego zastępuje paczkę zespołu o tej samej nazwie, a paczka zespołu paczkę wbudowaną. Okno mówi, skąd jest każda paczka i co zastępuje, a paleta mówi to samo, gdy taką paczkę otwiera. Paczka z błędami nie jest wczytywana, a paczka, którą miałaby zastąpić, też nie wchodzi na jej miejsce. Foldery są czytane od nowa przy każdym otwarciu okna, więc poprawiony plik paczki widać bez restartu. Jak napisać paczkę, pokazuje strona [Własna paczka](/docs/write-a-pack/).
 
-## Czy może zrobić wartości dla limitu długości?
+## Czy może zrobić wartości dla limitu albo zakresu?
 
-Tak. **Length limit** stoi na górze okna wartości, pod nagłówkiem **Generators**. Otwiera okno, w którym wpisujesz limit podany dla pola: **At most**, **At least** albo oba, liczone w grafemach, punktach kodowych, jednostkach UTF-16 albo bajtach. Wartości pojawiają się na liście w trakcie pisania: wartość pusta oraz jedna poniżej, dokładnie na i jedna powyżej każdej granicy, z liter, ze znaków dwu-, trzy- i czterobajtowych, z emoji rodziny i jako counterstring. Każdy wiersz mówi, jak długa jest wartość i czy ta długość mieści się w limicie. **Use these values** oddaje je palecie, a skróty chodzą po nich tak samo jak po paczce.
+Tak. Na górze okna wartości, pod nagłówkiem **Generators**, stoją trzy wiersze. Każdy otwiera okno, w którym wpisujesz regułę podaną dla pola, a wartości, które ją testują, pojawiają się na liście w trakcie pisania:
 
-Liczba wpisana w wyszukiwaniu okna wartości stawia ten wiersz na górze z tą liczbą jako największą długością, więc `50` i Enter to najkrótsza droga. Całe okno działa z klawiatury: Tab przechodzi między dwiema liczbami, strzałki w lewo i w prawo zmieniają jednostkę, a w górę i w dół wybierają wartość, od której zaczniesz.
+- **Length limit**, limit długości: **At most**, **At least** albo oba, liczone w grafemach, punktach kodowych, jednostkach UTF-16 albo bajtach. Dostajesz wartość pustą oraz jedną poniżej, dokładnie na i jedną powyżej każdej granicy, z liter, ze znaków wielobajtowych, z emoji i jako counterstring. Dla pola, które sprawdza, co dostaje, wybierz **E-mail address** albo **Web address**, a dostaniesz całe adresy takiej długości.
+- **Number range**, zakres liczb: **From**, **To** albo oba, i krok, jeśli pole go ma. Dostajesz liczby na granicach i tuż obok nich oraz jedną liczbę zapisaną na inne sposoby, na przykład `00100` i `1e2`. Wybierz, czy Twoje pole pisze kropkę, czy przecinek.
+- **Date range**, zakres dat: **First day**, **Last day** albo oba, wpisane jako 2026-12-31. Dostajesz dni na granicach i tuż obok nich, dzień, którego nie ma w kalendarzu, i jeden dzień zapisany na inne sposoby. Wybierz, jak Twoje pole zapisuje datę.
 
-W palecie każda z tych wartości nosi `inside the limit` albo `outside the limit`, a jej blok do zgłoszenia podaje komendę, która robi te same wartości, na przykład `nkb boundary --max-length 50 --unit bytes`. To są te same wartości, które wypisuje [nkb boundary](/docs/cli/boundary/), a tamta strona mówi, dlaczego rodzajów jest sześć. Paleta ich nie zapamiętuje: po ponownym uruchomieniu otwiera ostatnio używaną paczkę.
+Każdy wiersz mówi, co z wartością zrobi pole, które trzyma się reguły. **Use these values** oddaje wartości palecie, a skróty chodzą po nich tak samo jak po paczce.
+
+Najkrótsza droga prowadzi przez wyszukiwanie w oknie wartości. Wpisz `50`, a pierwszy wiersz to limit długości najwyżej 50, a pod nim zakres liczb do 50. Wpisz dzień, na przykład `2026-12-31`, a będzie to zakres dat do tego dnia. W oknie generatora Tab przechodzi między liniami i wyborami, strzałki w lewo i w prawo zmieniają wybór, a w górę i w dół wybierają wartość, od której zaczniesz.
+
+W palecie każda z tych wartości mówi, czy pole powinno ją przyjąć, a jej blok do zgłoszenia podaje komendę, która robi te same wartości, na przykład `nkb boundary --max-length 50 --unit bytes`. To są te same wartości, które wypisuje [nkb boundary](/docs/cli/boundary/), a tamta strona opisuje każdy rodzaj. Paleta ich nie zapamiętuje: po ponownym uruchomieniu otwiera ostatnio używaną paczkę.
 
 ## Czy mogę ją zmniejszyć?
 

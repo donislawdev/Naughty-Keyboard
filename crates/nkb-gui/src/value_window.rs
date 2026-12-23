@@ -1,10 +1,10 @@
-//! The value window as the windows it opens see it - the length limit's and
-//! the pack folders' - and when it gives way to them.
+//! The value window as the windows it opens see it - the generators' and the
+//! pack folders' - and when it gives way to them.
 //!
 //! # It gives way once the other window holds the keyboard, not before
 //!
-//! The tester has just pressed Enter and may be typing already - a number for
-//! the limit, or the Enter itself still held down. Wherever the keyboard is
+//! The tester has just pressed Enter and may be typing already - a number of
+//! the rule, or the Enter itself still held down. Wherever the keyboard is
 //! meanwhile, the keys go - and a hidden window that held the foreground has
 //! the system give it to the next window in line, which is the application
 //! under test. So the value window stays, holding the keyboard, through both

@@ -1,0 +1,159 @@
+// The form of the generator window: the lines the rule is typed in, then the
+// choices beside it - a column of labels and the controls next to it (GUI rule
+// 13). A section with its own controls and its own keyboard, so a component of
+// its own (GUI rule 9).
+//
+// # Lines that take digits, and no text field
+//
+// `QueryField`, for the reason the search is one (`OBS-145`, `D85`): a text
+// field of the toolkit copies and pastes by itself. Rust keeps every line
+// (`nkb_adapters::generator_form`) and sends it back after every press.
+//
+// The first line stands by itself and the others come from a model, because the
+// keyboard goes to the first when the window opens, and an element drawn from a
+// model has no name to send it to.
+//
+// # Which choice the arrows change
+//
+// The one with the keyboard, and the first while a line has it. The form says
+// which (`stepped`) and the window, which catches the arrows, hands it on.
+
+import { Tokens } from "../tokens.slint";
+import { TextSmallMuted } from "typography.slint";
+import { QueryField } from "field.slint";
+import { Segmented } from "segmented.slint";
+
+// One line to type into. Rust keeps the text and sends it back after every
+// press - the line has none of its own.
+export struct FormLine {
+    label: string,
+    text: string,
+    // It stands in the way of a list.
+    at-fault: bool,
+}
+
+// One choice among a few, and the place of the one in effect.
+export struct FormChoice {
+    label: string,
+    options: [string],
+    chosen: int,
+}
+
+// What a row is about, level with the middle of its control.
+component FormLabel inherits VerticalLayout {
+    in property <string> text;
+    alignment: center;
+    horizontal-stretch: 0;
+    TextSmallMuted {
+        text: root.text;
+    }
+}
+
+// The control of a row, at its own width from the left.
+component FormControl inherits HorizontalLayout {
+    alignment: start;
+    horizontal-stretch: 1;
+    @children
+}
+
+export component RuleForm inherits GridLayout {
+    in property <FormLine> first-line;
+    in property <[FormLine]> other-lines;
+    in property <[FormChoice]> choices;
+    // The choice the left and right arrows change.
+    out property <int> stepped;
+    // Where the keyboard is, for a test of what Tab does.
+    out property <bool> first-has-focus: first.has-focus;
+
+    // One key press in the line at this place, counted from zero.
+    callback pressed(line: int, text: string, control: bool, alt: bool, shift: bool, meta: bool) -> bool;
+    // The option clicked, and the choice it is of.
+    callback chosen(choice: int, option: int);
+    // The window stopped being the active one, and became it.
+    callback window-left();
+    callback window-entered();
+
+    // The keyboard goes to the first line.
+    //
+    // The arrows go back to the first choice by hand: the choice that had the
+    // keyboard when the window closed may be one the next generator does not
+    // have, and an element taken away does not say it lost the keyboard.
+    public function focus-first() {
+        root.stepped = 0;
+        first.focus-field();
+    }
+
+    spacing: Tokens.space-2;
+    Row {
+        FormLabel {
+            text: root.first-line.label;
+        }
+        FormControl {
+            first := QueryField {
+                width: Tokens.generator-line-width;
+                query: root.first-line.text;
+                invalid: root.first-line.at-fault;
+                accessible-name: root.first-line.label;
+                pressed(text, control, alt, shift, meta) => {
+                    return root.pressed(0, text, control, alt, shift, meta);
+                }
+                window-left => {
+                    root.window-left();
+                }
+                window-entered => {
+                    root.window-entered();
+                }
+            }
+        }
+    }
+    for line[at] in root.other-lines: Row {
+        FormLabel {
+            text: line.label;
+        }
+        FormControl {
+            QueryField {
+                width: Tokens.generator-line-width;
+                query: line.text;
+                invalid: line.at-fault;
+                accessible-name: line.label;
+                pressed(text, control, alt, shift, meta) => {
+                    return root.pressed(at + 1, text, control, alt, shift, meta);
+                }
+                window-left => {
+                    root.window-left();
+                }
+                window-entered => {
+                    root.window-entered();
+                }
+            }
+        }
+    }
+    for choice[at] in root.choices: Row {
+        FormLabel {
+            text: choice.label;
+        }
+        FormControl {
+            Segmented {
+                label: choice.label;
+                options: choice.options;
+                selected: choice.chosen;
+                takes-keyboard: true;
+                chosen(option) => {
+                    root.chosen(at, option);
+                }
+                keyboard-came => {
+                    root.stepped = at;
+                }
+                keyboard-went => {
+                    root.stepped = 0;
+                }
+                window-left => {
+                    root.window-left();
+                }
+                window-entered => {
+                    root.window-entered();
+                }
+            }
+        }
+    }
+}

@@ -64,16 +64,17 @@ needs it finds out it exists.
   anything to fix, and a team can share its packs from a folder in its repository.
 - **Made for scripts too** - `nkb emit` prints a pack as JSON, CSV or one value per line, escaped or
   raw, optionally as base64. Every command has exit codes you can branch on.
-- **Length limit values** - give a limit, such as 50 characters or bytes, and get the values just under,
-  at and over it, in letters, multi-byte characters and emoji, plus a counterstring that shows where the
-  field cut the text. In the palette it is **Length limit** in the value window, on the command line
-  `nkb boundary --max-length 50`.
+- **Values for your field's own limits** - give a length limit, a range of numbers or a range of dates
+  and get the values just under, at and over each bound. For a length they come in letters, multi-byte
+  characters and emoji, with a counterstring that shows where the field cut the text, or as whole email
+  and web addresses. In the palette they are the **Generators** at the top of the value window, on the
+  command line `nkb boundary --max-length 50`, `--max-number 100` or `--max-date 2026-12-31`.
 - **See what is inside a text** - **Tools** in the palette and in the browser extension lists every
   character of a text you paste, also the invisible ones, with its code point and Unicode name, and says
   whether two texts that look the same are the same. On the command line it is `nkb tool`.
 - **In the browser too** - an extension for Chrome, Edge and Firefox types the values into a field of a
   web page, on shortcuts with the palette's letters, and shows the pack in the browser's side panel. It
-  reads that one field, so it fills in the field's own length limit and says what the field kept of a
+  reads that one field, so it fills in the field's own limits and says what the field kept of a
   value and what the page said about it. [More below](#the-browser-extension).
 - **Offline, free, no telemetry** - GPL-3.0, no account, and it opens no network connection.
 
@@ -341,6 +342,14 @@ the limit is cut through its last letter:
 $ nkb boundary --max-length 50 --format lines > limit-50.txt
 nkb boundary: 19 values, 1500 code points, 4350 bytes
 $ nkb boundary --max-length 50 --unit bytes --format csv
+```
+
+Or for a range of numbers or dates. You get the values at each bound and just outside it, and one
+number or day written in other ways, such as `1e2` for 100:
+
+```console
+$ nkb boundary --min-number 1 --max-number 100 --format csv
+$ nkb boundary --min-date 2026-01-01 --max-date 2026-12-31 --date-format dotted --format lines
 ```
 
 Type one value into the focused field. You get three seconds to click the field:

@@ -62,7 +62,7 @@ use report::LastSent;
 pub use crate::made_set::MADE_SET_ID;
 pub use choose::ChooseError;
 pub use copy::CopyFrom;
-pub use outcome::{Message, Outcome, Sent, UpcomingValue, ValueSource};
+pub use outcome::{Message, Outcome, RuleSide, Sent, UpcomingValue, ValueSource};
 pub use route::RouteRequest;
 
 /// A value named by identifiers: its pack's and its own (`D98`).

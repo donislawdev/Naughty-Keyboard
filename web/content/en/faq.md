@@ -14,7 +14,7 @@ faq:
   - question: Does it need the internet?
     answer: "No. Neither the programs nor the browser extension open a network connection, have an account or send anything anywhere. [Security](/security/) says how that is checked, and [Privacy](/privacy/) what they keep on your machine."
   - question: Is there a browser extension?
-    answer: "Yes, for Chrome, Edge and Firefox. It types the values of the same packs into a field of a web page with the palette's letters, offers the field's own length limit, and says what the field kept. [The browser extension](/docs/browser-extension/) says how to install it."
+    answer: "Yes, for Chrome, Edge and Firefox. It types the values of the same packs into a field of a web page with the palette's letters, offers values for the field's own limits, and says what the field kept. [The browser extension](/docs/browser-extension/) says how to install it."
   - question: Which systems does it run on?
     answer: "Windows 10 and 11, macOS 11 or newer on Apple silicon, and Linux on x64. Typing into other windows works on all three, and each system has its own conditions. Where a system has no way to type, the palette puts values on the clipboard for you to paste. [Honest limits](/docs/limits/) has the details."
   - question: Can I use the values in automated tests?

@@ -49,6 +49,7 @@ import {
     SmallButton,
     ButtonArrow,
     Segmented,
+    RuleForm,
     Chevron,
     NextBand,
     LastSentBand,
@@ -520,6 +521,22 @@ export component Gallery inherits Window {
                     Segmented { label: "Three"; options: ["A longer way", "Another", "The third way"]; selected: 2; }
                 }
             }
+        }
+
+        // The form of a generator: a first line, one at fault and one empty, and
+        // two choices that take the keyboard - stops of Tab like the lines,
+        // with a line's edge once the keyboard is there. `generator_window.rs`
+        // reaches them with Tab and steps them.
+        RuleForm {
+            first-line: { label: "From", text: "-1.50", at-fault: false };
+            other-lines: [
+                { label: "To", text: "-99999999999999999999.9999999999", at-fault: true },
+                { label: "A label far too long for the column", text: "", at-fault: false },
+            ];
+            choices: [
+                { label: "Days written as", options: ["2026-12-31", "31.12.2026", "31/12/2026", "12/31/2026"], chosen: 1 },
+                { label: "Decimal sign", options: ["Dot, 1.5", "Comma, 1,5"], chosen: 0 },
+            ];
         }
 
         // The fold of the last value sent: closed, with the value's name after

@@ -2,7 +2,7 @@
 title: Rozszerzenie przeglądarki
 slug: rozszerzenie-przegladarki
 seoTitle: Rozszerzenie z wartościami testowymi dla Chrome i Firefoksa
-description: Rozszerzenie przeglądarki, które jednym skrótem wpisuje wartości testowe w pole strony WWW, podsuwa jego limit długości i mówi, co pole zatrzymało.
+description: Rozszerzenie przeglądarki, które jednym skrótem wpisuje wartości testowe w pole strony WWW, podsuwa wartości pod jego limity i mówi, co pole zatrzymało.
 lead: "Paczki i skróty palety w Chrome, Edge i Firefoksie. Czyta to jedno pole, w które wpisujesz, więc zna też jego limit i to, co strona powiedziała o wartości."
 ---
 
@@ -12,7 +12,7 @@ Postaw kursor w polu strony WWW i naciśnij {{< kbd "Alt+Shift+N" >}}: rozszerze
 
 Ponieważ działa wewnątrz strony, umie dwie rzeczy, których paleta nie umie:
 
-- **Zna limit pola.** Pole, które deklaruje maksymalną długość, dostaje wartości zrobione pod ten limit: o jeden znak krótsze, równe i o jeden dłuższe, ze znaków, które ważą w bajtach różnie.
+- **Zna limity pola.** Naciśnij skrót Find a value w polu, które deklaruje maksymalną długość, a panel podsunie wartości zrobione pod tę długość: o jeden znak krótsze, równe i o jeden dłuższe, ze znaków, które ważą w bajtach różnie. Pole liczbowe albo pole daty, które deklaruje `min` i `max`, dostaje liczby albo dni wokół tych granic.
 - **Mówi, co się stało.** Po wpisaniu wartości odczytuje pole i mówi, czy zatrzymało ją w całości, ucięło na limicie, przycięło czy zmieniło, i co strona o niej powiedziała, na przykład komunikat o niepoprawnym polu.
 
 ## Jak je zainstalować?
@@ -40,7 +40,7 @@ Przycisk rozszerzenia na pasku narzędzi otwiera jego panel: panel boczny w Chro
 - **Co skrót wpisze teraz.** Wartość, która to jest z paczki i co zwykle psuje.
 - **Last sent.** Ostatnio wysłana wartość, co pole z niej zatrzymało i co powiedziała strona, z **Copy** dla wartości i dla bloku do zgłoszenia.
 - **Find a value**, czyli szukanie jednej wartości we wszystkich paczkach, z wartościami wybranymi ostatnio.
-- **Length limit**, pod Generators, które robi wartości pod limit i podsuwa ten, który deklaruje pole.
+- **Length limit**, **Number range** i **Date range**, pod Generators, które robią wartości testujące wpisaną regułę i podsuwają tę, którą deklaruje pole. Co robi każdy z nich, mówi [strona palety](/docs/palette/#czy-może-zrobić-wartości-dla-limitu-albo-zakresu).
 - **Add your own packs**, które otwiera okno Pack folder, a w nim importujesz folder z własnymi paczkami. Otwiera je też **Pack folder** u góry. Przeglądarka najpierw pyta, czy dać rozszerzeniu pliki z tego folderu. Jej pytanie mówi o wysyłaniu, a pliki trafiają tylko do rozszerzenia, wewnątrz przeglądarki. Każdy plik jest sprawdzany regułami [`nkb lint`](/docs/cli/lint/), a rozszerzenie trzyma kopię, więc paczki zostają po zamknięciu przeglądarki.
 - **Tools**, odsyłacz na dole panelu obok GitHub, Donate i About, który otwiera nad panelem dwa narzędzia palety: jedno pokazuje każdy znak wklejonego tekstu, drugie mówi, czy dwa teksty są takie same. Oba opisuje strona [Okno Tools](/docs/tools/).
 - **Shortcuts**, czyli lista akcji z ich kombinacjami, i **Set shortcuts**, które otwiera stronę skrótów przeglądarki.

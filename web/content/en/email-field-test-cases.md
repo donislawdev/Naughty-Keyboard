@@ -33,7 +33,7 @@ Test the shortest mistakes. A validator that looks for a dot, or for an @ anywhe
 
 ## How long can an email address be?
 
-The part before the @ can be 64 characters long, the most [RFC 5321](https://www.rfc-editor.org/rfc/rfc5321#section-4.5.3.1.1) allows. Test that length, then one character more, and check that the limit is enforced with a message, not by quietly cutting the address.
+The part before the @ can be 64 characters long, the most [RFC 5321](https://www.rfc-editor.org/rfc/rfc5321#section-4.5.3.1.1) allows. Test that length, then one character more, and check that the limit is enforced with a message, not by quietly cutting the address. For the limit of the whole address, `nkb boundary --max-length 254 --content email` makes addresses of 253, 254 and 255 characters, and these two as well.
 
 {{< values "emails-urls/very-long-local" "length-bombs/len-255" >}}
 

@@ -544,10 +544,10 @@ button:focus-visible {
   color: var(--text-muted);
 }
 
-/* A number of the length limit: the program's width of the line, and the
-   colour of risk on the edge of a number that stands in the way of a list. */
-.query.number {
-  width: var(--limit-number-width);
+/* A line of the generator window: the program's width of the line, and the
+   colour of risk on the edge of one that stands in the way of a list. */
+.query.form-line {
+  width: var(--generator-line-width);
 }
 
 .query.fault,
@@ -668,6 +668,12 @@ button:focus-visible {
   color: var(--text-secondary);
 }
 
+/* What a made value is, beside its name: a number of thirty digits is cut at
+   the width of the line it was typed in, before it takes the name's room. */
+.pick .detail {
+  max-width: var(--generator-line-width);
+}
+
 /* What a value types, in the typeface of values. */
 .preview {
   font-size: var(--type-body);
@@ -675,8 +681,8 @@ button:focus-visible {
   unicode-bidi: isolate;
 }
 
-/* The length limit window's numbers and unit: a form, the labels in a column
-   of their own and what they name in the next. */
+/* The generator window's lines and choices: a form, the labels in a column of
+   their own and what they name in the next. */
 .band.form {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
@@ -792,8 +798,8 @@ button:focus-visible {
 
 /* The keys the window takes, at its bottom on the chrome's ground, and the
    window's main action, if it has one, in the corner under them: the keys of
-   the length limit take the panel's whole width, so the action has a line of
-   its own rather than standing over their words. */
+   the generator window take the panel's whole width, so the action has a line
+   of its own rather than standing over their words. */
 .hints {
   display: flex;
   flex-wrap: wrap;

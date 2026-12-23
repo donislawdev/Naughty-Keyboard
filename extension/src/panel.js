@@ -47,9 +47,9 @@
   // wrote for it. Null while it is closed. The window starts afresh at every
   // opening, as the program's does.
   let finding = null;
-  // The length limit window while it is open, the same way: opened from the
-  // row of the limit in "Find a value", which closes for it.
-  let limiting = null;
+  // The generator window while it is open, the same way: opened from the row
+  // of a generator in "Find a value", which closes for it.
+  let generating = null;
   // The pack folder window while it is open, opened from the head of "Find a
   // value", which stands under it again when it closes: what came of the
   // last click in it, as the module said it, or null.
@@ -139,9 +139,9 @@
   }
 
   /**
-   * Draws the panel from what it drew last, with "Find a value" or the length
-   * limit window over it while one is open - at once, for a key or a click in
-   * the window.
+   * Draws the panel from what it drew last, with "Find a value" or the
+   * generator window over it while one is open - at once, for a key or a click
+   * in the window.
    */
   function redraw() {
     if (!last) {
@@ -149,12 +149,12 @@
     }
     const find = finding === null ? null : JSON.parse(nkb.find_model(
       last.kept, finding, last.names, last.shortcuts, last.where, today()));
-    const limit = limiting === null ? null : JSON.parse(nkb.limit_model(limiting));
+    const generator = generating === null ? null : JSON.parse(nkb.generator_model(generating));
     const shown = folder === null ? null
       : { ...JSON.parse(nkb.folder_model(last.packs)), news: folder.news };
     const about = aboutOpen ? JSON.parse(nkb.about_model()) : null;
     view.render(root,
-      { ...last.model, find, limit, folder: shown, about, tools: toolsOpen ? toolsModel() : null }, on);
+      { ...last.model, find, generator, folder: shown, about, tools: toolsOpen ? toolsModel() : null }, on);
   }
 
   /** The Tools window, and the way to the rows of its list the view draws. */
@@ -207,7 +207,7 @@
       if (mine === drawing) {
         last = null;
         finding = null;
-        limiting = null;
+        generating = null;
         folder = null;
         aboutOpen = false;
         toolsOpen = false;
@@ -227,9 +227,9 @@
     if (done.choose) {
       ask({ choose: done.choose });
     }
-    // The row of the length limit: its window opens in place of this one.
-    if (typeof done.limiting === "string") {
-      limiting = done.limiting;
+    // The row of a generator: its window opens in place of this one.
+    if (typeof done.generating === "string") {
+      generating = done.generating;
     }
     // The row that adds the tester's own packs: the pack folder window opens
     // over this one, as its button in the head opens it.
@@ -241,30 +241,32 @@
   }
 
   /**
-   * What a key or a click in the length limit window came to, as the module
-   * gives it: where the window stands, or that it closed, and its values for
-   * the background to put in use. Answers whether the key was the window's.
+   * What a key or a click in the generator window came to, as the module gives
+   * it: where the window stands, or that it closed, and its values for the
+   * background to put in use. Answers whether the key was the window's.
    */
-  function limitActed(text) {
+  function generatorActed(text) {
     const done = JSON.parse(text);
     if (done.use) {
-      ask({ limit: done.limiting });
+      ask({ made: done.generating });
     }
-    limiting = done.close ? null : done.limiting;
+    generating = done.close ? null : done.generating;
     redraw();
     return done.taken;
   }
 
-  /** What the panel's length limit window hears: true when a key was its own. */
-  function inLimit(does, value) {
-    if (limiting === null || !last) {
+  /** What the panel's generator window hears: true when a key was its own. */
+  function inGenerator(does, value) {
+    if (generating === null || !last) {
       return false;
     }
     switch (does) {
-      case "limit-key":
-        return limitActed(nkb.limit_key(limiting, String(value?.key ?? ""), value?.modifiers ?? []));
-      case "limit-click":
-        limitActed(nkb.limit_click(limiting, String(value?.part ?? ""), value?.at ?? 0));
+      case "generator-key":
+        return generatorActed(nkb.generator_key(
+          generating, String(value?.key ?? ""), value?.modifiers ?? [], value?.choice));
+      case "generator-click":
+        generatorActed(nkb.generator_click(
+          generating, String(value?.part ?? ""), value?.at ?? 0, value?.option ?? 0));
         return true;
       default:
         return false;
@@ -548,8 +550,8 @@
     if (String(does).startsWith("find-")) {
       return inFind(does, value);
     }
-    if (String(does).startsWith("limit-")) {
-      return inLimit(does, value);
+    if (String(does).startsWith("generator-")) {
+      return inGenerator(does, value);
     }
     if (String(does).startsWith("tools-")) {
       return inTools(does, value);
@@ -641,8 +643,8 @@
    * The shortcut of "Find a value" was pressed in a page: the window opens,
    * or stays where it stands when it is open, and the background hears that
    * the request was taken. `request` is the time of the press, or nothing, and
-   * `opening` the text the window opens with: the length limit of the field
-   * the shortcut was pressed in, which an open window takes too. Every other
+   * `opening` the text the window opens with: the rule of the field the
+   * shortcut was pressed in, which an open window takes too. Every other
    * window gives way to it.
    */
   function requested(request, opening) {
@@ -651,7 +653,7 @@
     }
     const fresh = typeof opening === "string" ? opening : "";
     finding = finding === null || !nkb ? fresh : nkb.find_reopened(finding, fresh);
-    limiting = null;
+    generating = null;
     folder = null;
     aboutOpen = false;
     toolsOpen = false;

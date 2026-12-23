@@ -1,7 +1,7 @@
 ---
 title: The browser extension
 seoTitle: Test values extension for Chrome, Edge and Firefox
-description: A browser extension that types test values into a web page field with one shortcut, offers the field's own length limit and says what the field kept.
+description: A browser extension that types test values into a web page field with one shortcut, offers values for the field's own limits and says what the field kept.
 lead: "The packs and the shortcuts of the palette, inside Chrome, Edge and Firefox. It reads the one field you type into, so it also knows that field's limit and what the page said about a value."
 ---
 
@@ -11,7 +11,7 @@ Put the cursor in a field of a web page and press {{< kbd "Alt+Shift+N" >}}: the
 
 Because it works inside the page, it can do two things the palette cannot:
 
-- **It knows the field's limit.** A field that declares a maximum length gets values made for that limit, one under it, at it and one over it, in characters that weigh differently in bytes.
+- **It knows the field's limits.** Press the shortcut of Find a value in a field that declares a maximum length, and the panel offers values made for that length: one under it, at it and one over it, in characters that weigh differently in bytes. A number field or a date field that declares `min` and `max` gets the numbers or the days around them.
 - **It says what happened.** After a value goes in, it reads the field back and says whether the field kept it whole, cut it at its limit, trimmed it or changed it, and what the page said about it, such as a message of an invalid field.
 
 ## How do I install it?
@@ -39,7 +39,7 @@ The extension's button in the toolbar opens its panel, the side panel in Chrome 
 - **What the shortcut types next.** The value, which one it is of the pack, and what it usually breaks.
 - **Last sent.** The value that went out last, what the field kept of it and what the page said, with **Copy** for the value and for the report block.
 - **Find a value**, to search every pack for one value, with the values you chose last.
-- **Length limit**, under Generators, which makes values for a limit and offers the one the field declares.
+- **Length limit**, **Number range** and **Date range**, under Generators, which make the values that test a rule you type and offer the one the field declares. [The palette's page](/docs/palette/#can-it-make-values-for-a-limit-or-a-range) says what each makes.
 - **Add your own packs**, which opens the Pack folder window, where you import a folder of your own packs. **Pack folder** at the top opens it too. The browser asks first whether to let the extension have the files of that folder. Its question speaks of uploading, and the files go only to the extension, inside the browser. Every file is checked with the rules of [`nkb lint`](/docs/cli/lint/), and the extension keeps a copy, so the packs stay after the browser closes.
 - **Tools**, a link at the foot of the panel beside GitHub, Donate and About, which opens the two tools of the palette over the panel: one shows every character of a text you paste, the other says whether two texts are the same. [The Tools window](/docs/tools/) describes both.
 - **Shortcuts**, the list of every action with its chord, and **Set shortcuts**, which opens the browser's page for them.

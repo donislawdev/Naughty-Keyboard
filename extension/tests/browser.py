@@ -64,12 +64,14 @@ What it requires:
   the panel, and after one click on the window where it shows in a panel open
   already, in Firefox after a click on its query line, where the window says
   to click - the keyboard stays in the page,
-- in Chrome, the same shortcut pressed in a field with `maxlength="5"` makes the
-  window offer that limit - its row named by Python from the page, not by the
-  extension - the row opens the length limit window on it, a key moves the
-  value to start from and Enter uses the values: the next press in a page
-  types the value that row names. (Firefox's sidebar cannot be read, and the
-  field is read there by the same script.)
+- in Chrome, the same shortcut pressed in a field with `maxlength="5"` and in a
+  number field with `min="1" max="10"` makes the window offer that rule - its
+  row named by Python from the page, not by the extension - the row opens the
+  generator window on it, a key moves the value to start from and Enter uses
+  the values: the next press in a page types the value that row names. In the
+  number's window Tab reaches the decimal sign, an arrow changes it with the
+  keyboard still there, and the arrow back changes it again. (Firefox's sidebar
+  cannot be read, and the field is read there by the same script.)
 - in Chrome, "Import a folder" in the pack folder window of "Find a value"
   imports a folder of about 1 MiB written here: a pack of its own, a pack named
   like a built-in one that does not load, a file that is no pack and a pack in
@@ -1159,39 +1161,65 @@ def found_by_shortcut(driver, page, keys, wanted, log, look=None, click=None):
     return problems
 
 
-# The field of the page that declares a length (page.html), and what the
-# window's row of the limit calls the limit it declares: `maxlength` counts
-# UTF-16 code units.
-LIMITED_ID = "five"
-LIMITED_ROW = "Length limit: at most 5 UTF-16 units"
-
-# What the panel shows of "Find a value" and of the length limit window: the
-# row of the limit, the numbers and the unit, and the value the walk starts
-# from.
-LIMITING = """
-const named = (row) => row?.querySelector('.name')?.textContent ?? '';
-return {
-  row: named(document.querySelector('.pick[data-kind="limit"]')),
-  most: document.querySelector('.query.number[data-value="most"] .typed')?.textContent ?? null,
-  unit: document.querySelector('[data-does="limit-unit"][aria-checked="true"]')?.textContent ?? '',
-  start: named(document.querySelector('.limit-list .pick.selected')),
-  title: document.querySelector('header .title')?.textContent ?? '',
-};
-"""
 # A value of a length limit as the window names it: the count of a filler.
 FILLED = re.compile(r"(\d+) x (\S)")
 
 
-def limit_by_shortcut(driver, panel, page, keys, log):
-    """The shortcut of "Find a value", pressed in a field that declares a
-    length, read in a tab of the panel beside the page's tab - which hears the
-    request as Chrome's side panel does: the row of the limit offers the
-    field's limit, the window it opens starts on it, and the value the walk
+def filler(opened):
+    """The value of a length limit that the row it starts from names."""
+    filled = FILLED.fullmatch(opened["start"])
+    return filled.group(2) * int(filled.group(1)) if filled else None
+
+
+# The fields of the page that declare a rule (page.html): the id, what the row
+# of the generator calls the rule - `maxlength` counts UTF-16 code units, and a
+# number field without a step takes whole numbers - the lines and the choices
+# the window it opens starts with, and what the value the walk starts from is,
+# read off its row.
+DECLARED = (
+    ("five", "Length limit: at most 5 UTF-16 units", ["5", ""], ["UTF-16 units", "Any text"], filler),
+    ("ten", "Number range: 1 to 10 in steps of 1", ["1", "10", "1"], ["Dot, 1.5"],
+     lambda opened: opened["detail"]),
+)
+
+# What the panel shows of "Find a value" and of the generator window: the rows
+# of the generators, the lines and the options in effect, the value the walk
+# starts from and what has the keyboard.
+GENERATING = """
+const named = (row) => row?.querySelector('.name')?.textContent ?? '';
+const texts = (selector) => [...document.querySelectorAll(selector)].map((one) => one.textContent);
+const start = document.querySelector('.generator-list .pick.selected');
+return {
+  rows: [...document.querySelectorAll('.pick[data-kind="generator"]')].map(named),
+  lines: texts('.query.form-line .typed'),
+  options: texts('[data-does="generator-option"][aria-checked="true"]'),
+  start: named(start),
+  detail: start?.querySelector('.detail')?.textContent ?? '',
+  keyboard: document.activeElement?.dataset?.does === 'generator-option'
+    ? document.activeElement.textContent : '',
+  title: document.querySelector('header .title')?.textContent ?? '',
+};
+"""
+
+
+def rule_by_shortcut(driver, panel, page, keys, declared, log):
+    """The shortcut of "Find a value", pressed in a field that `declared` a
+    rule, read in a tab of the panel beside the page's tab - which hears the
+    request as Chrome's side panel does: the row of the generator offers the
+    field's rule, the window it opens starts on it, and the value the walk
     starts from is the one the next press types. What went wrong, one
     sentence each."""
     from selenium.webdriver.common.action_chains import ActionChains
     from selenium.webdriver.common.by import By
     from selenium.webdriver.common.keys import Keys
+
+    field, row, lines, options, value_of = declared
+
+    def shown():
+        return driver.execute_script(GENERATING)
+
+    def pressed(*presses):
+        ActionChains(driver).send_keys(*presses).perform()
 
     driver.get(page)
     page_tab = driver.current_window_handle
@@ -1201,42 +1229,53 @@ def limit_by_shortcut(driver, panel, page, keys, log):
     until(lambda: driver.find_elements(By.CSS_SELECTOR, ".opener"))
     driver.switch_to.window(page_tab)
     bring_to_front(TITLE)
-    driver.find_element("id", LIMITED_ID).click()
+    driver.find_element("id", field).click()
     press(keys, "open-packs")
     time.sleep(PANEL_READY)
     driver.switch_to.window(panel_tab)
-    shown = wait_for(lambda: driver.execute_script(LIMITING)["row"], LIMITED_ROW)
-    log("%s in a field with maxlength=5: the row of the limit reads %r" % (keys["open-packs"], shown))
-    if shown != LIMITED_ROW:
-        return ["after %s in a field with maxlength=5 the row of the limit reads %r, not %r"
-                % (keys["open-packs"], shown, LIMITED_ROW)]
-    driver.find_element(By.CSS_SELECTOR, '.pick[data-kind="limit"]').click()
-    window = wait_for(lambda: driver.execute_script(LIMITING)["most"], "5")
-    opened = driver.execute_script(LIMITING)
-    log("the row opens the window: at most %r in %r, starting at %r"
-        % (window, opened["unit"], opened["start"]))
+    offered = wait_for(lambda: row in shown()["rows"], True)
+    rows = shown()["rows"]
+    log("%s in the field %r: the generators read %r" % (keys["open-packs"], field, rows))
+    if not offered:
+        return ["after %s in the field %r the generators read %r, and none is %r"
+                % (keys["open-packs"], field, rows, row)]
+    driver.find_elements(By.CSS_SELECTOR, '.pick[data-kind="generator"]')[rows.index(row)].click()
+    wait_for(lambda: shown()["lines"], lines)
+    opened = shown()
+    log("the row opens the window: %r with %r, starting at %r"
+        % (opened["lines"], opened["options"], opened["start"]))
+    if opened["lines"] != lines or opened["options"] != options:
+        return ["the row %r opened the window at %r with %r, not %r with %r"
+                % (row, opened["lines"], opened["options"], lines, options)]
     problems = []
-    if window != "5" or opened["unit"] != "UTF-16 units":
-        return ["the row of the limit opened the window at most %r in %r, not 5 UTF-16 units"
-                % (window, opened["unit"])]
-    def moved():
-        now = driver.execute_script(LIMITING)["start"]
-        return now if now != opened["start"] else ""
+    if len(lines) == 3:
+        # The keyboard is in the first line: the choice stands after the third.
+        walked = []
+        for presses in ((Keys.TAB,) * 3, (Keys.ARROW_RIGHT,), (Keys.ARROW_LEFT,)):
+            pressed(*presses)
+            time.sleep(SETTLE)
+            walked.append(shown()["keyboard"])
+        log("Tab to the choice, the right arrow, the left arrow: the keyboard is on %r" % walked)
+        if walked != ["Dot, 1.5", "Comma, 1,5", "Dot, 1.5"]:
+            problems.append("Tab, the right and the left arrow had the keyboard on %r" % walked)
 
-    ActionChains(driver).send_keys(Keys.ARROW_DOWN).perform()
-    start = until(moved)
-    filled = FILLED.fullmatch(start or "")
-    if not filled:
-        return ["the down arrow moved the start to %r, not a value of a filler" % start]
-    wanted = filled.group(2) * int(filled.group(1))
-    ActionChains(driver).send_keys(Keys.ENTER).perform()
-    after = wait_for(lambda: driver.execute_script(LIMITING)["most"], None)
-    title = driver.execute_script(LIMITING)["title"]
+    def moved():
+        now = shown()
+        return now if now["start"] != opened["start"] else None
+
+    pressed(Keys.ARROW_DOWN)
+    started = until(moved)
+    wanted = value_of(started) if started else None
+    if not wanted:
+        return [*problems, "the down arrow moved the start to %r, not a value to type" % started]
+    pressed(Keys.ENTER)
+    closed = wait_for(lambda: shown()["lines"], [])
+    title = shown()["title"]
     log("down and Enter: starts at %r, the window %s, the panel headed %r"
-        % (start, "closed" if after is None else "open", title))
-    if after is not None or LIMITED_ROW not in title:
+        % (started["start"], "closed" if closed == [] else "open", title))
+    if closed != [] or row not in title:
         problems.append("after Enter the window is %s and the panel headed %r, not %r"
-                        % ("closed" if after is None else "open", title, LIMITED_ROW))
+                        % ("closed" if closed == [] else "open", title, row))
     driver.close()
     driver.switch_to.window(page_tab)
     bring_to_front(TITLE)
@@ -1246,8 +1285,8 @@ def limit_by_shortcut(driver, panel, page, keys, log):
     got = wait_value(driver, FIELD_ID, wanted)
     log("then %s: the field holds %r" % (keys["next-value"], got))
     if got != wanted:
-        problems.append("after the values of the limit were used the next press typed %r, not %r (%s)"
-                        % (got, wanted, start))
+        problems.append("after the values of %r were used the next press typed %r, not %r (%s)"
+                        % (row, got, wanted, started["start"]))
     return problems
 
 
@@ -1550,7 +1589,8 @@ def run_chromium(name, start, folder, pages, packs, clipboard, log):
             log("side panels open: %d" % side_panels(driver))
             problems += found_by_shortcut(driver, pages[1], keys, [wanted], log,
                                           click=lambda: chrome_panel_foot(driver))
-        problems += limit_by_shortcut(driver, panel, pages[1], keys, log)
+        for declared in DECLARED:
+            problems += rule_by_shortcut(driver, panel, pages[1], keys, declared, log)
         problems += page_answered_later(driver, keys, clipboard, pages[0], log)
         problems += panel_answered_later(driver, keys, clipboard, panel, log)
         problems += folder_imported(driver, panel, pages[1], keys, log)

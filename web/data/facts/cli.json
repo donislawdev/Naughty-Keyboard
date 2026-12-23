@@ -32,7 +32,7 @@
     "units": [],
     "formats": [],
     "exit_codes": [],
-    "help": "nkb 0.6.0 - malicious test data, one shortcut away\n\nUsage:\n  nkb <command> [options]\n\nCommands:\n  packs             List the packs this build can offer\n  show <pack>       Print one pack in full\n  emit <pack>       Print a pack's values for a script or a file\n  boundary          Make the values that test the length limit of a field\n  send              Type one value into the focused field\n  lint <file>       Check a pack file against the format rules\n  fmt <file>        Rewrite a pack file in canonical shape\n  new-pack <name>   Write the skeleton for a new pack\n  tool <name>       Look at a text with a tool: nkb tool lists them\n\nOptions:\n  -h, --help        Show this help and exit with 0\n      --version     Print the version and exit with 0\n\nThe graphical interface is a separate executable: nkb-gui\n"
+    "help": "nkb 0.6.0 - malicious test data, one shortcut away\n\nUsage:\n  nkb <command> [options]\n\nCommands:\n  packs             List the packs this build can offer\n  show <pack>       Print one pack in full\n  emit <pack>       Print a pack's values for a script or a file\n  boundary          Make the values that test the rule a field states\n  send              Type one value into the focused field\n  lint <file>       Check a pack file against the format rules\n  fmt <file>        Rewrite a pack file in canonical shape\n  new-pack <name>   Write the skeleton for a new pack\n  tool <name>       Look at a text with a tool: nkb tool lists them\n\nOptions:\n  -h, --help        Show this help and exit with 0\n      --version     Print the version and exit with 0\n\nThe graphical interface is a separate executable: nkb-gui\n"
   },
   "commands": [
     {
@@ -194,16 +194,26 @@
     },
     {
       "name": "boundary",
-      "summary": "make the values that test the length limit of a field",
+      "summary": "make the values that test the rule a field states",
       "usage": [
         "nkb boundary [--max-length N] [--min-length N]",
         "             [--unit graphemes|code-points|utf16|bytes]",
+        "             [--content text|email|url]",
+        "             [--format json|csv|lines] [--escaped|--raw] [--base64]",
+        "nkb boundary [--min-number X] [--max-number X] [--step X]",
+        "             [--decimal-separator dot|comma]",
+        "             [--format json|csv|lines] [--escaped|--raw] [--base64]",
+        "nkb boundary [--min-date D] [--max-date D]",
+        "             [--date-format iso|dotted|day-first|month-first]",
         "             [--format json|csv|lines] [--escaped|--raw] [--base64]"
       ],
       "about": [
-        "Give the limit the field states and get the values worth trying: nothing, then one under, exactly at and one over each bound. Every length comes in six fills, because \"50 characters\" is a different number in each unit.",
+        "Give the rule the field states and get the values worth trying: nothing, then just under, exactly at and just over each bound. One run answers one rule: how long a text may be, which numbers the field takes or which days.",
+        "A length comes in six fills, because \"50 characters\" is a different number in each unit. For a field that checks what it is given, --content email or url makes addresses of exactly those lengths instead.",
+        "A range of numbers also gets zero, the other sign, a number between two steps and one number written other ways: zeros in front, a plus, a power of ten, the other decimal sign. Without --step, one step is one unit of the last place the bounds are written with.",
+        "A range of days also gets 29 February when it has one, a day that is in no calendar, and one day written other ways.",
         "Counted in graphemes, 50 two-byte letters are 100 bytes and 50 emoji are 100 UTF-16 units, so a field that refuses or cuts them counts something else. Run again in that unit: a value then has exactly that many units, padded with the letter a in front, and the limit falls inside the last character of the value one over it.",
-        "Values go to standard output and the account of what came out goes to standard error. \"within\" says whether the length of a value is inside the limit and nothing more: a required field still refuses the empty value."
+        "Values go to standard output and the account of what came out goes to standard error. \"within\" says what the rule alone decides: whether the field takes the value. It is null, an empty cell in CSV, where the rule does not say, as with 1e2 for 100. A required field still refuses the empty value."
       ],
       "options": [
         {
@@ -234,6 +244,18 @@
             "bytes"
           ],
           "help": "What the limit is counted in (default: graphemes)"
+        },
+        {
+          "flags": [
+            "--content"
+          ],
+          "argument": null,
+          "values": [
+            "text",
+            "email",
+            "url"
+          ],
+          "help": "What the field takes (default: text)"
         },
         {
           "flags": [
@@ -273,6 +295,70 @@
         },
         {
           "flags": [
+            "--min-number"
+          ],
+          "argument": "X",
+          "values": [],
+          "help": "The least number the field takes, such as -5 or 0.01, with a dot as the decimal sign"
+        },
+        {
+          "flags": [
+            "--max-number"
+          ],
+          "argument": "X",
+          "values": [],
+          "help": "The most, written the same way"
+        },
+        {
+          "flags": [
+            "--step"
+          ],
+          "argument": "X",
+          "values": [],
+          "help": "The step between two numbers the field takes"
+        },
+        {
+          "flags": [
+            "--decimal-separator"
+          ],
+          "argument": null,
+          "values": [
+            "dot",
+            "comma"
+          ],
+          "help": "The decimal sign the values are written with (default: dot)"
+        },
+        {
+          "flags": [
+            "--min-date"
+          ],
+          "argument": "D",
+          "values": [],
+          "help": "The first day the field takes, as 2026-12-31"
+        },
+        {
+          "flags": [
+            "--max-date"
+          ],
+          "argument": "D",
+          "values": [],
+          "help": "The last day, written the same way"
+        },
+        {
+          "flags": [
+            "--date-format"
+          ],
+          "argument": null,
+          "values": [
+            "iso",
+            "dotted",
+            "day-first",
+            "month-first"
+          ],
+          "help": "How the values are written: iso as 2026-12-31 (the default), dotted as 31.12.2026, day-first as 31/12/2026 or month-first as 12/31/2026"
+        },
+        {
+          "flags": [
             "-h",
             "--help"
           ],
@@ -305,6 +391,22 @@
         {
           "name": "cluster",
           "help": "A family emoji: one character to the eye, five code points"
+        },
+        {
+          "name": "email",
+          "help": "An e-mail address at example.com, for --content email"
+        },
+        {
+          "name": "local-part",
+          "help": "An e-mail address with 64 or 65 characters before the at sign, where the standard allows 64"
+        },
+        {
+          "name": "url",
+          "help": "A web address at example.com, for --content url"
+        },
+        {
+          "name": "url-two-byte",
+          "help": "The same with letters of two bytes in its path (U+0142)"
         }
       ],
       "units": [
@@ -328,7 +430,7 @@
       "formats": [
         {
           "name": "json",
-          "help": "Both forms of every value, with its fill, its length, whether it is within the limit and its size in all four units. The default"
+          "help": "The rule and both forms of every value, with its fill and length, its number or its day, whether the field takes it and its size in all four units. The default"
         },
         {
           "name": "csv",
@@ -341,20 +443,24 @@
       ],
       "exit_codes": [],
       "tools": [],
-      "help": "nkb boundary - make the values that test the length limit of a field\n\nUsage:\n  nkb boundary [--max-length N] [--min-length N]\n               [--unit graphemes|code-points|utf16|bytes]\n               [--format json|csv|lines] [--escaped|--raw] [--base64]\n\nGive the limit the field states and get the values worth trying: nothing,\nthen one under, exactly at and one over each bound. Every length comes in\nsix fills, because \"50 characters\" is a different number in each unit.\n\nFills:\n  letters        The letter a\n  counterstring  Numbers and stars, as in *3*5*7*9*12*. Each number is the\n                 place of the star after it, so a field that cut the value\n                 shows where it cut\n  two-byte       A letter of two bytes (U+0142)\n  three-byte     A sign of three bytes (U+20AC)\n  four-byte      An emoji of four bytes and two UTF-16 units (U+1F600)\n  cluster        A family emoji: one character to the eye, five code points\n\nUnits:\n  graphemes    Characters as a person counts them. The default\n  code-points  Unicode code points\n  utf16        UTF-16 units, which a browser's maxlength and JavaScript count\n  bytes        Bytes of UTF-8\n\nCounted in graphemes, 50 two-byte letters are 100 bytes and 50 emoji are\n100 UTF-16 units, so a field that refuses or cuts them counts something\nelse. Run again in that unit: a value then has exactly that many units,\npadded with the letter a in front, and the limit falls inside the last\ncharacter of the value one over it.\n\nValues go to standard output and the account of what came out goes to\nstandard error. \"within\" says whether the length of a value is inside the\nlimit and nothing more: a required field still refuses the empty value.\n\nFormats:\n  json     Both forms of every value, with its fill, its length, whether it\n           is within the limit and its size in all four units. The default\n  csv      One row per value, with the same columns. Escaped by default\n  lines    One value per line. The empty value is an empty line\n\nOptions:\n      --max-length N  The most the field takes, from 1 to 100000\n      --min-length N  The least the field takes, from 1 to 100000\n      --unit          What the limit is counted in (default: graphemes)\n      --escaped       Print values as a pack file stores them\n      --raw           Print values literally\n      --base64        Encode values, for channels that damage text\n  -h, --help          Show this help and exit with 0\n"
+      "help": "nkb boundary - make the values that test the rule a field states\n\nUsage:\n  nkb boundary [--max-length N] [--min-length N]\n               [--unit graphemes|code-points|utf16|bytes]\n               [--content text|email|url]\n               [--format json|csv|lines] [--escaped|--raw] [--base64]\n  nkb boundary [--min-number X] [--max-number X] [--step X]\n               [--decimal-separator dot|comma]\n               [--format json|csv|lines] [--escaped|--raw] [--base64]\n  nkb boundary [--min-date D] [--max-date D]\n               [--date-format iso|dotted|day-first|month-first]\n               [--format json|csv|lines] [--escaped|--raw] [--base64]\n\nGive the rule the field states and get the values worth trying: nothing,\nthen just under, exactly at and just over each bound. One run answers one\nrule: how long a text may be, which numbers the field takes or which days.\n\nA length comes in six fills, because \"50 characters\" is a different number\nin each unit. For a field that checks what it is given, --content email or\nurl makes addresses of exactly those lengths instead.\n\nA range of numbers also gets zero, the other sign, a number between two\nsteps and one number written other ways: zeros in front, a plus, a power\nof ten, the other decimal sign. Without --step, one step is one unit of\nthe last place the bounds are written with.\n\nA range of days also gets 29 February when it has one, a day that is in no\ncalendar, and one day written other ways.\n\nFills:\n  letters        The letter a\n  counterstring  Numbers and stars, as in *3*5*7*9*12*. Each number is the\n                 place of the star after it, so a field that cut the value\n                 shows where it cut\n  two-byte       A letter of two bytes (U+0142)\n  three-byte     A sign of three bytes (U+20AC)\n  four-byte      An emoji of four bytes and two UTF-16 units (U+1F600)\n  cluster        A family emoji: one character to the eye, five code points\n  email          An e-mail address at example.com, for --content email\n  local-part     An e-mail address with 64 or 65 characters before the at\n                 sign, where the standard allows 64\n  url            A web address at example.com, for --content url\n  url-two-byte   The same with letters of two bytes in its path (U+0142)\n\nUnits:\n  graphemes    Characters as a person counts them. The default\n  code-points  Unicode code points\n  utf16        UTF-16 units, which a browser's maxlength and JavaScript count\n  bytes        Bytes of UTF-8\n\nCounted in graphemes, 50 two-byte letters are 100 bytes and 50 emoji are\n100 UTF-16 units, so a field that refuses or cuts them counts something\nelse. Run again in that unit: a value then has exactly that many units,\npadded with the letter a in front, and the limit falls inside the last\ncharacter of the value one over it.\n\nValues go to standard output and the account of what came out goes to\nstandard error. \"within\" says what the rule alone decides: whether the field\ntakes the value. It is null, an empty cell in CSV, where the rule does not\nsay, as with 1e2 for 100. A required field still refuses the empty value.\n\nFormats:\n  json     The rule and both forms of every value, with its fill and length,\n           its number or its day, whether the field takes it and its size\n           in all four units. The default\n  csv      One row per value, with the same columns. Escaped by default\n  lines    One value per line. The empty value is an empty line\n\nOptions:\n      --max-length N       The most the field takes, from 1 to 100000\n      --min-length N       The least the field takes, from 1 to 100000\n      --unit               What the limit is counted in (default: graphemes)\n      --content            What the field takes (default: text)\n      --min-number X       The least number the field takes, such as -5 or\n                           0.01, with a dot as the decimal sign\n      --max-number X       The most, written the same way\n      --step X             The step between two numbers the field takes\n      --decimal-separator  The decimal sign the values are written with\n                           (default: dot)\n      --min-date D         The first day the field takes, as 2026-12-31\n      --max-date D         The last day, written the same way\n      --date-format        How the values are written: iso as 2026-12-31 (the\n                           default), dotted as 31.12.2026, day-first as\n                           31/12/2026 or month-first as 12/31/2026\n      --escaped            Print values as a pack file stores them\n      --raw                Print values literally\n      --base64             Encode values, for channels that damage text\n  -h, --help               Show this help and exit with 0\n"
     },
     {
       "name": "send",
       "summary": "type one value into the focused field",
       "usage": [
         "nkb send <pack> [--index N] [--delay S] [--clear] [--team-folder <folder>]",
-        "nkb send [--max-length N] [--min-length N] [--unit U] --index N",
-        "         [--delay S] [--clear]"
+        "nkb send [--max-length N] [--min-length N] [--unit U] [--content C]",
+        "         --index N [--delay S] [--clear]",
+        "nkb send [--min-number X] [--max-number X] [--step X]",
+        "         [--decimal-separator S] --index N [--delay S] [--clear]",
+        "nkb send [--min-date D] [--max-date D] [--date-format F]",
+        "         --index N [--delay S] [--clear]"
       ],
       "about": [
-        "Put one value into whatever field has the keyboard focus: a value of a pack, or one of the values nkb boundary makes for a length limit.",
+        "Put one value into whatever field has the keyboard focus: a value of a pack, or one of the values nkb boundary makes for the rule of a field.",
         "Packs come from three places: the ones built in, the team folder (from --team-folder or the settings file) and your own folder beside the settings file. A pack in a folder is used instead of a built-in pack of the same name, and an own pack instead of a team pack.",
-        "A limit takes the place of the pack. Its values are the ones nkb boundary prints for the same limit, in the same order, and --index says which one, so it is needed. After the value the command says whether a field that keeps to the limit should take it.",
+        "A rule takes the place of the pack: how long a text may be, which numbers the field takes or which days. Its values are the ones nkb boundary prints for the same options, in the same order, and --index says which one, so it is needed. After the value the command says whether a field that keeps to the rule should take it.",
         "The value goes to the focused window, not to standard output. Everything you read here is on standard error. Nothing is sent while Ctrl, Alt, Shift or Win is held on the keyboard: the command waits up to two seconds for them to come up, then refuses. Nothing is sent to a window running with higher privileges than nkb, such as an application started as administrator: the system would drop the keystrokes without a word, so the command refuses and exits with 4. Nothing is sent when the keyboard focus is on a button, a link, a list item or a page that is not editable: keys there act on that control, so the command refuses and exits with 4. Where it cannot tell, it sends. Press Escape to stop a send in progress: nothing more is typed, the command says how much arrived and exits with 4. Escape belongs to the command only while it types - before and after, the key is the application's."
       ],
       "options": [
@@ -364,7 +470,7 @@
           ],
           "argument": "N",
           "values": [],
-          "help": "which value, counting from 1 in the pack's own order (default: 1), or in the order nkb boundary prints the values of a limit (needed then). The order of values is the order of testing."
+          "help": "which value, counting from 1 in the pack's own order (default: 1), or in the order nkb boundary prints the values of a rule (needed then). The order of values is the order of testing."
         },
         {
           "flags": [
@@ -416,6 +522,70 @@
         },
         {
           "flags": [
+            "--content"
+          ],
+          "argument": "C",
+          "values": [],
+          "help": "what the field takes: text (the default), email or url"
+        },
+        {
+          "flags": [
+            "--min-number"
+          ],
+          "argument": "X",
+          "values": [],
+          "help": "the least number the field takes, such as -5 or 0.01"
+        },
+        {
+          "flags": [
+            "--max-number"
+          ],
+          "argument": "X",
+          "values": [],
+          "help": "the most"
+        },
+        {
+          "flags": [
+            "--step"
+          ],
+          "argument": "X",
+          "values": [],
+          "help": "the step between two numbers the field takes"
+        },
+        {
+          "flags": [
+            "--decimal-separator"
+          ],
+          "argument": "S",
+          "values": [],
+          "help": "the decimal sign the value is typed with: dot (the default) or comma. The numbers here take a dot"
+        },
+        {
+          "flags": [
+            "--min-date"
+          ],
+          "argument": "D",
+          "values": [],
+          "help": "the first day the field takes, written as 2026-12-31"
+        },
+        {
+          "flags": [
+            "--max-date"
+          ],
+          "argument": "D",
+          "values": [],
+          "help": "the last day, written the same way"
+        },
+        {
+          "flags": [
+            "--date-format"
+          ],
+          "argument": "F",
+          "values": [],
+          "help": "how the value is typed: iso (the default), dotted, day-first or month-first"
+        },
+        {
+          "flags": [
             "-h",
             "--help"
           ],
@@ -429,7 +599,7 @@
       "formats": [],
       "exit_codes": [],
       "tools": [],
-      "help": "nkb send - type one value into the focused field\n\nUsage:\n  nkb send <pack> [--index N] [--delay S] [--clear] [--team-folder <folder>]\n  nkb send [--max-length N] [--min-length N] [--unit U] --index N\n           [--delay S] [--clear]\n\nPut one value into whatever field has the keyboard focus: a value of a\npack, or one of the values nkb boundary makes for a length limit.\n\nPacks come from three places: the ones built in, the team folder (from\n--team-folder or the settings file) and your own folder beside the\nsettings file. A pack in a folder is used instead of a built-in pack of\nthe same name, and an own pack instead of a team pack.\n\nA limit takes the place of the pack. Its values are the ones nkb boundary\nprints for the same limit, in the same order, and --index says which one,\nso it is needed. After the value the command says whether a field that\nkeeps to the limit should take it.\n\nOptions:\n  --index N      which value, counting from 1 in the pack's own order\n                 (default: 1), or in the order nkb boundary prints the\n                 values of a limit (needed then). The order of values is\n                 the order of testing.\n  --max-length N  the most the field takes, from 1 to 100000: type a value\n                 made for this limit instead of a value of a pack\n  --min-length N  the least the field takes, from 1 to 100000\n  --unit U       what the limit is counted in: graphemes (the default),\n                 code-points, utf16 or bytes\n  --delay S      seconds to wait first, so you can focus the target\n                 (default: 3). Use 0 when something else focuses it.\n  --clear        press Home, Shift+End, Delete first, clearing the current\n                 line of the field. Never selects beyond the line, so a\n                 multi-line field keeps its other lines. Without this switch\n                 the only keys sent are the value's own characters.\n      --team-folder <folder>  Read the team's packs from this folder instead\n                 of the one the settings file names. A relative path is\n                 read from the current folder\n  -h, --help     Show this help and exit with 0\n\nThe value goes to the focused window, not to standard output.\nEverything you read here is on standard error.\nNothing is sent while Ctrl, Alt, Shift or Win is held on the keyboard:\nthe command waits up to two seconds for them to come up, then refuses.\nNothing is sent to a window running with higher privileges than nkb,\nsuch as an application started as administrator: the system would drop\nthe keystrokes without a word, so the command refuses and exits with 4.\nNothing is sent when the keyboard focus is on a button, a link, a list item\nor a page that is not editable: keys there act on that control, so the\ncommand refuses and exits with 4. Where it cannot tell, it sends.\nPress Escape to stop a send in progress: nothing more is typed, the command\nsays how much arrived and exits with 4. Escape belongs to the command only\nwhile it types - before and after, the key is the application's.\n"
+      "help": "nkb send - type one value into the focused field\n\nUsage:\n  nkb send <pack> [--index N] [--delay S] [--clear] [--team-folder <folder>]\n  nkb send [--max-length N] [--min-length N] [--unit U] [--content C]\n           --index N [--delay S] [--clear]\n  nkb send [--min-number X] [--max-number X] [--step X]\n           [--decimal-separator S] --index N [--delay S] [--clear]\n  nkb send [--min-date D] [--max-date D] [--date-format F]\n           --index N [--delay S] [--clear]\n\nPut one value into whatever field has the keyboard focus: a value of a\npack, or one of the values nkb boundary makes for the rule of a field.\n\nPacks come from three places: the ones built in, the team folder (from\n--team-folder or the settings file) and your own folder beside the\nsettings file. A pack in a folder is used instead of a built-in pack of\nthe same name, and an own pack instead of a team pack.\n\nA rule takes the place of the pack: how long a text may be, which numbers\nthe field takes or which days. Its values are the ones nkb boundary prints\nfor the same options, in the same order, and --index says which one, so it\nis needed. After the value the command says whether a field that keeps to\nthe rule should take it.\n\nOptions:\n  --index N      which value, counting from 1 in the pack's own order\n                 (default: 1), or in the order nkb boundary prints the\n                 values of a rule (needed then). The order of values is\n                 the order of testing.\n  --max-length N  the most the field takes, from 1 to 100000: type a value\n                 made for this limit instead of a value of a pack\n  --min-length N  the least the field takes, from 1 to 100000\n  --unit U       what the limit is counted in: graphemes (the default),\n                 code-points, utf16 or bytes\n  --content C    what the field takes: text (the default), email or url\n  --min-number X  the least number the field takes, such as -5 or 0.01\n  --max-number X  the most\n  --step X       the step between two numbers the field takes\n  --decimal-separator S  the decimal sign the value is typed with: dot\n                 (the default) or comma. The numbers here take a dot\n  --min-date D   the first day the field takes, written as 2026-12-31\n  --max-date D   the last day, written the same way\n  --date-format F  how the value is typed: iso (the default), dotted,\n                 day-first or month-first\n  --delay S      seconds to wait first, so you can focus the target\n                 (default: 3). Use 0 when something else focuses it.\n  --clear        press Home, Shift+End, Delete first, clearing the current\n                 line of the field. Never selects beyond the line, so a\n                 multi-line field keeps its other lines. Without this switch\n                 the only keys sent are the value's own characters.\n      --team-folder <folder>  Read the team's packs from this folder instead\n                 of the one the settings file names. A relative path is\n                 read from the current folder\n  -h, --help     Show this help and exit with 0\n\nThe value goes to the focused window, not to standard output.\nEverything you read here is on standard error.\nNothing is sent while Ctrl, Alt, Shift or Win is held on the keyboard:\nthe command waits up to two seconds for them to come up, then refuses.\nNothing is sent to a window running with higher privileges than nkb,\nsuch as an application started as administrator: the system would drop\nthe keystrokes without a word, so the command refuses and exits with 4.\nNothing is sent when the keyboard focus is on a button, a link, a list item\nor a page that is not editable: keys there act on that control, so the\ncommand refuses and exits with 4. Where it cannot tell, it sends.\nPress Escape to stop a send in progress: nothing more is typed, the command\nsays how much arrived and exits with 4. Escape belongs to the command only\nwhile it types - before and after, the key is the application's.\n"
     },
     {
       "name": "lint",

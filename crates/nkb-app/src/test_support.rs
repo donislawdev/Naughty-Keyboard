@@ -23,7 +23,7 @@ use crate::ports::{
     Listed, PackCatalogue, PackFormat, PackOrigin, PackSource, Progress, ReportText, SourceError,
     TargetInspector, TargetRef, TranslationCheck, TranslationTarget, ValueDelivery, Waiting,
 };
-use nkb_core::boundary::{BoundaryValue, Limit, Unit};
+use nkb_core::boundary::{FieldRule, Limit, MadeValue, Unit};
 use nkb_core::calendar::Day;
 use nkb_core::keys::KeyChord;
 use nkb_core::lint::{LintProblem, RuleCode};
@@ -327,16 +327,21 @@ impl ReportText for FakeReportText {
 pub(crate) struct FakeBoundaryText;
 
 impl BoundaryText for FakeBoundaryText {
-    fn set_name(&self, limit: Limit) -> String {
-        format!("set for {}", limit.unit().id())
+    fn set_name(&self, rule: FieldRule) -> String {
+        let made_for = match rule {
+            FieldRule::Length(_) => "a length",
+            FieldRule::Number(_) => "a number",
+            FieldRule::Date(_) => "a date",
+        };
+        format!("set for {made_for}")
     }
-    fn value_name(&self, value: &BoundaryValue) -> String {
+    fn value_name(&self, value: &MadeValue) -> String {
         format!("name of {}", value.id())
     }
-    fn breaks(&self, value: &BoundaryValue) -> String {
+    fn breaks(&self, value: &MadeValue) -> String {
         format!("breaks of {}", value.id())
     }
-    fn expected(&self, _limit: Limit, value: &BoundaryValue) -> String {
+    fn expected(&self, _rule: FieldRule, value: &MadeValue) -> String {
         format!("expected of {}", value.id())
     }
 }
@@ -519,8 +524,8 @@ fn built_in_only() -> CatalogueCoverage {
 }
 
 /// The limit most tests of a made set are about (`D178`).
-pub(crate) fn at_most_fifty_bytes() -> Limit {
-    Limit::new(Unit::Bytes, None, Some(50)).expect("in range")
+pub(crate) fn at_most_fifty_bytes() -> FieldRule {
+    FieldRule::Length(Limit::new(Unit::Bytes, None, Some(50)).expect("in range"))
 }
 
 /// Opens a pack of another name in `advance`, whose values are none of

@@ -1,9 +1,9 @@
 //! `nkb send` - one value into the field that has the keyboard focus.
 //!
-//! The value is one of a pack, or one of the values made for a limit
-//! (`D178`): the set `nkb boundary` prints and the palette walks, typed by its
-//! place in that order. A limit reads no pack and no folder, so the settings
-//! file is not opened for it.
+//! The value is one of a pack, or one of the values made for the rule of a
+//! field (`D178`): the set `nkb boundary` prints and the palette walks, typed
+//! by its place in that order. A rule reads no pack and no folder, so the
+//! settings file is not opened for it.
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -14,22 +14,22 @@ use nkb_app::{
     Availability, ClearingOutcome, Clock, MadeSet, OnTheWay, PackSource, SendOutcome, SendRequest,
     SourceError, TargetInspector, TargetRef, ValueDelivery, ValueFacts, Wanted, send_value,
 };
-use nkb_core::boundary::Limit;
+use nkb_core::boundary::FieldRule;
 
 use crate::browse_report;
 use crate::clearing::{not_cleared, say_clearing_before_failure};
 use crate::exit::ExitCode;
 use crate::folders;
-use crate::limit_args::see_help;
 use crate::on_the_way;
 use crate::refusals::{NEEDS_PERMISSION, say_cut_short, say_not_cleared, say_not_delivered};
+use crate::rule_args::see_help;
 use crate::send_args::{COMMAND, SendArgs, Source, say_refused, send_args};
 use crate::sent_notes::{say_pace, say_text_substitutions, text_counts};
 use crate::target_line::{Countdown, say_where_it_goes, where_it_goes};
 
 /// `nkb send <pack> [--index N] [--delay S] [--clear] [--team-folder <folder>]`
-/// or `nkb send --max-length N [--min-length N] [--unit U] --index N [--delay S]
-/// [--clear]` - put one value into the focused field.
+/// or `nkb send --max-length N --index N [--delay S] [--clear]`, with any rule
+/// `nkb boundary` takes - put one value into the focused field.
 ///
 /// # `--clear` is opt-in, and that is the whole point of the switch
 ///
@@ -50,10 +50,10 @@ use crate::target_line::{Countdown, say_where_it_goes, where_it_goes};
 /// name says. `--delay 0` is kept for a target that is already focused by
 /// something else, which is how the automated check drives it.
 ///
-/// # A limit needs `--index`
+/// # A rule needs `--index`
 ///
 /// Its first value is the empty one, so a default would type nothing, and the
-/// values of a limit are a set to choose from rather than a list read from the
+/// values of a rule are a set to choose from rather than a list read from the
 /// top. Asked for now, a default can still come later without breaking a
 /// script - the other way round it could not (`D178`).
 ///
@@ -71,11 +71,12 @@ pub(crate) fn send(args: &[String]) -> ExitCode {
     };
     match asked.wanted {
         Source::Pack(name) => send_from_pack(&asked, name, &folders::of_run(team)),
-        Source::Limit(_) if team.is_some() => say_refused(&[
-            "a limit reads no pack, so --team-folder has no folder to read.".to_owned(),
+        Source::Rule(_) if team.is_some() => say_refused(&[
+            "values made for a rule are in no pack, so --team-folder has nothing to read."
+                .to_owned(),
             see_help(COMMAND),
         ]),
-        Source::Limit(limit) => send_made(&asked, limit),
+        Source::Rule(rule) => send_made(&asked, rule),
     }
 }
 
@@ -93,14 +94,14 @@ fn send_from_pack(asked: &SendArgs<'_>, name: &str, folders: &PackFolders) -> Ex
     code
 }
 
-/// One of the values made for `limit`, by its place in the set.
-fn send_made(asked: &SendArgs<'_>, limit: Limit) -> ExitCode {
-    let set = MadeSet::new(limit, &EnglishBoundary);
+/// One of the values made for `rule`, by its place in the set.
+fn send_made(asked: &SendArgs<'_>, rule: FieldRule) -> ExitCode {
+    let set = MadeSet::new(rule, &EnglishBoundary);
     let position = usize::try_from(asked.position).unwrap_or(usize::MAX);
     let about = About::Made {
         set: &set,
         position,
-        command: command(limit),
+        command: command(rule),
     };
     let available = set.pack().values.len();
     if position == 0 || position > available {
@@ -119,7 +120,7 @@ fn send_made(asked: &SendArgs<'_>, limit: Limit) -> ExitCode {
 }
 
 /// A source with no packs in it, for a send whose value was made for a
-/// limit: the use case reads no pack for it, and this says so if it ever did.
+/// rule: the use case reads no pack for it, and this says so if it ever did.
 struct NoPacks;
 
 impl PackSource for NoPacks {
@@ -137,7 +138,7 @@ enum About<'a> {
         name: &'a str,
         file: Option<PathBuf>,
     },
-    /// The values made for a limit: the value at `position`, and the command
+    /// The values made for a rule: the value at `position`, and the command
     /// that prints the same values.
     Made {
         set: &'a MadeSet,
@@ -173,7 +174,7 @@ impl About<'_> {
         }
     }
 
-    /// What a field that keeps to the limit does with the value sent: the
+    /// What a field that keeps to the rule does with the value sent: the
     /// sentence the report block quotes, and what the palette's mark says.
     fn expected(&self) -> Option<&str> {
         let Self::Made { set, position, .. } = self else {
@@ -443,7 +444,7 @@ fn say_no_such_index(
         About::Made { command, .. } => {
             let _ = writeln!(
                 err,
-                "nkb send: the limit gives {available} values, so there is no number {asked}."
+                "nkb send: the rule gives {available} values, so there is no number {asked}."
             );
             let _ = writeln!(
                 err,
@@ -481,7 +482,7 @@ mod tests {
     use super::*;
     use crate::run;
     use nkb_app::{Clearing, DeliveryError, Following, KeystrokeError, StopReason};
-    use nkb_core::boundary::{Unit, values};
+    use nkb_core::boundary::{Limit, Unit, values};
     use nkb_core::preview::{Recipe, ValuePreview};
     use nkb_core::substitutions::Substitutions;
 
@@ -602,8 +603,13 @@ mod tests {
         );
     }
 
-    fn at_most(max: u32, unit: Unit) -> Limit {
-        Limit::new(unit, None, Some(max)).unwrap_or_else(|problem| panic!("{problem:?}"))
+    fn at_most(max: u32, unit: Unit) -> FieldRule {
+        limit(unit, None, max)
+    }
+
+    fn limit(unit: Unit, min: Option<u32>, max: u32) -> FieldRule {
+        let limit = Limit::new(unit, min, Some(max));
+        FieldRule::Length(limit.unwrap_or_else(|problem| panic!("{problem:?}")))
     }
 
     #[test]
@@ -611,7 +617,7 @@ mod tests {
         assert_eq!(
             send_args(&args(&["--max-length", "50", "--index", "7"])),
             Ok(SendArgs {
-                wanted: Source::Limit(at_most(50, Unit::Graphemes)),
+                wanted: Source::Rule(at_most(50, Unit::Graphemes)),
                 position: 7,
                 delay_seconds: 3,
                 clearing: Clearing::Keep,
@@ -632,10 +638,7 @@ mod tests {
                 "0",
             ])),
             Ok(SendArgs {
-                wanted: Source::Limit(
-                    Limit::new(Unit::Bytes, Some(3), Some(9))
-                        .unwrap_or_else(|problem| panic!("{problem:?}"))
-                ),
+                wanted: Source::Rule(limit(Unit::Bytes, Some(3), 9)),
                 position: 2,
                 delay_seconds: 0,
                 clearing: Clearing::Line,
@@ -654,6 +657,9 @@ mod tests {
             &["--min-length", "6", "--max-length", "5", "--index", "2"],
             &["--index", "2", "--max-length"],
             &["--unit", "chars", "--max-length", "5", "--index", "1"],
+            &["--max-number", "5"],
+            &["--max-number", "5", "--max-length", "5", "--index", "1"],
+            &["--index", "1", "--min-date"],
         ] {
             assert_eq!(send_args(&args(wrong)), Err(ExitCode::Usage), "{wrong:?}");
         }
@@ -744,7 +750,7 @@ mod tests {
         assert_eq!(code, ExitCode::NotFound);
         assert_eq!(
             said,
-            "nkb send: the limit gives 19 values, so there is no number 40.\n\
+            "nkb send: the rule gives 19 values, so there is no number 40.\n\
              Positions start at 1, in the order `nkb boundary --max-length 50 --unit bytes` prints them.\n"
         );
         let (pack, _) = reported(SendOutcome::NoSuchIndex {

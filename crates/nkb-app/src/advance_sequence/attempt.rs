@@ -76,7 +76,7 @@ impl AdvanceSequence {
             return refuse(&mut self.sequence, Vec::new());
         };
         let offensive = offensive(&loaded.pack, value);
-        let within = loaded.within(index);
+        let side = loaded.side(index);
         let key = ValueKey {
             pack: loaded.pack.id.clone(),
             value: value.id.clone(),
@@ -154,7 +154,7 @@ impl AdvanceSequence {
         let sent = sent.map(|sent| Sent {
             target,
             report,
-            within,
+            side,
             breaks: value.breaks.as_deref().map(Box::from),
             ..sent
         });

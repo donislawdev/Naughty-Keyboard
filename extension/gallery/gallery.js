@@ -58,7 +58,7 @@ function states() {
   for (const [name, state] of Object.entries(globalThis.nkbGalleryStates)) {
     out[name] = {
       ...state.model, keys: keys(state.shortcuts, state.model.taken),
-      find: state.find ?? null, limit: state.limit ?? null,
+      find: state.find ?? null, generator: state.generator ?? null,
       folder: state.folder ?? null, about: state.about ?? null,
       // The view asks for the rows it draws, as it asks the module in the panel.
       tools: state.tools ? { ...state.tools,
@@ -99,7 +99,7 @@ function draw() {
     for (const [name, model] of Object.entries(STATES)) {
       const frame = document.createElement("div");
       frame.className = "frame w" + width
-        + (model.find || model.limit || model.folder || model.about || model.tools ? " finding" : "");
+        + (model.find || model.generator || model.folder || model.about || model.tools ? " finding" : "");
       frame.dataset.state = name;
       frame.dataset.width = String(width);
       const caption = document.createElement("div");
