@@ -15,8 +15,8 @@ Firefox Add-ons, 250 characters at most.
 
 > Types test values that break software into the field you are in, one
 > shortcut at a time: invisible characters, emoji, overlong names, dates that
-> do not exist, numbers at their limits. Offers values for the field's own
-> limits and says what the field kept.
+> do not exist, numbers at their limits. Makes values for the field's limits
+> and says what it kept.
 
 ## Description
 

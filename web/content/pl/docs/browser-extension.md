@@ -29,7 +29,7 @@ Nowa wersja trafia do sklepu dopiero wtedy, gdy sklep ją sprawdzi, więc w skle
 - `nkb-extension_VERSION_firefox.zip`, dla Firefoksa {{< oldest-browser "firefox" >}} lub nowszego. Firefox instaluje na stałe tylko rozszerzenia podpisane przez Mozillę, więc ten plik wczytuje się jako tymczasowy dodatek, który Firefox usuwa przy zamknięciu: otwórz `about:debugging`, wybierz **Ten Firefox**, potem **Wczytaj tymczasowy dodatek** i wskaż plik zip.
 - `nkb-extension_VERSION_source.tar.gz`, źródła, z których zbudowano oba pliki, z poleceniami, które budują je ponownie.
 
-`VERSION` oznacza wersję, na przykład `0.6.0`. Pliki leżą na [stronie wydań](https://github.com/donislawdev/Naughty-Keyboard/releases), a jak je sprawdzić, mówi strona [Sprawdzanie pobranego pliku](/docs/verify-a-download/).
+`VERSION` oznacza wersję, na przykład `0.7.0`. Pliki leżą na [stronie wydań](https://github.com/donislawdev/Naughty-Keyboard/releases), a jak je sprawdzić, mówi strona [Sprawdzanie pobranego pliku](/docs/verify-a-download/).
 
 ## Co jest w panelu bocznym?
 
