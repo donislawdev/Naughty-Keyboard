@@ -441,7 +441,7 @@ pub enum Recipe {
 
 /// One value of the answer to a limit.
 ///
-/// Made by [`values`] and nowhere else, which is what keeps every recipe
+/// Made by [`super::values`] and nowhere else, which is what keeps every recipe
 /// under the ceiling of [`MAX_LIMIT`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LengthValue {

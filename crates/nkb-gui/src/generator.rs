@@ -18,7 +18,7 @@
 //!
 //! It is made once, at its first opening, and drawn afresh at every one: which
 //! generator it is, its lines and its choices are part of the form
-//! ([`Drawn`]). While it is open the models stay the same objects and only what
+//! (`Drawn`). While it is open the models stay the same objects and only what
 //! changed in them is set: a model put in place of another makes the lines
 //! again, and the line with the keyboard would lose it at every digit.
 //!
