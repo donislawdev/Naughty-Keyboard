@@ -286,6 +286,13 @@ const ALLOWED: &[(&str, &str, &str)] = &[
          answers. It starts nothing else, and nothing reaches past this machine",
     ),
     (
+        "crates/nkb-cli/tests/random_input.rs",
+        "spawn",
+        "runs the `nkb` this test run built with random command lines and damaged pack files, to \
+         see that none of them crashes it. The commands are a closed list without `send`, and \
+         nothing reaches past this machine",
+    ),
+    (
         "crates/nkb-cli/tests/site_facts.rs",
         "spawn",
         "runs the `nkb` this test run built for its version and the help of every command, which \
