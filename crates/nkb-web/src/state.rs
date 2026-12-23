@@ -21,20 +21,21 @@
 //! extension that cannot read what an older one wrote starts at the first
 //! pack rather than stopping. A record this form does not know is passed over.
 //!
-//! # A set made for a limit is the session's
+//! # A set made for a rule is the session's
 //!
-//! The values made for a length limit (`D178`) stand where a pack stands, and
-//! the program remembers neither the limit nor the place in it from one run to
-//! the next. So the limit is kept with the place, in the session, and the
-//! settings still name the pack the tester walks after it.
+//! The values made for the rule of a field (`D178`, `D217`) stand where a pack
+//! stands, and the program remembers neither the rule nor the place in it from
+//! one run to the next. So the rule is kept with the place, in the session,
+//! and the settings still name the pack the tester walks after it.
 
 use nkb_app::RECENT_KEPT;
-use nkb_core::boundary::{Limit, Unit};
+use nkb_core::boundary::FieldRule;
 use nkb_core::identity::ValueKey;
 use nkb_core::sequence::Position;
 
 use crate::imported::Packs;
 use crate::model::{KeptShown, Piece, Pill, Said, SentValue, Tone};
+use crate::rule;
 
 const SETTINGS: &str = "nkb-settings 1";
 const SESSION: &str = "nkb-session 1";
@@ -121,9 +122,9 @@ pub struct Place {
     pub pack: String,
     pub version: String,
     pub position: Position,
-    /// The limit the values were made for, when they are no pack's: the
-    /// place is then in those values, whatever pack the settings name.
-    pub made: Option<Limit>,
+    /// The rule the values were made for, when they are no pack's: the place
+    /// is then in those values, whatever pack the settings name.
+    pub made: Option<FieldRule>,
 }
 
 /// The value that went out last: which it was, on which day, and the band and
@@ -138,9 +139,9 @@ pub struct LastSent {
     pub day: i64,
     /// `pack/value`, the reference the report block names.
     pub reference: String,
-    /// The limit it was made for, when it was made for one: what makes its
-    /// text again.
-    pub made: Option<Limit>,
+    /// The rule it was made for, when it was made for one: what makes its text
+    /// again.
+    pub made: Option<FieldRule>,
     pub shown: SentValue,
     pub report: String,
 }
@@ -193,8 +194,8 @@ impl Session {
                         made: None,
                     });
                 }
-                ["made", limit @ ..] => made = limit_of(limit),
-                ["last-made", limit @ ..] => last_made = limit_of(limit),
+                ["made", made_for @ ..] => made = rule::of(made_for),
+                ["last-made", made_for @ ..] => last_made = rule::of(made_for),
                 ["last", pack, version, value, day, reference] => {
                     identity = day.parse().ok().map(|day| {
                         (
@@ -239,9 +240,9 @@ impl Session {
                 place.version.clone(),
             ];
             record.extend(position_words(place.position));
-            out.record(&record.iter().map(String::as_str).collect::<Vec<_>>());
-            if let Some(limit) = place.made {
-                out.record(&limit_words("made", limit).each_ref().map(String::as_str));
+            out.record(&record);
+            if let Some(rule) = place.made {
+                out.record(&rule::words("made", rule));
             }
         }
         if let Some(last) = &self.last {
@@ -253,12 +254,8 @@ impl Session {
                 &last.day.to_string(),
                 &last.reference,
             ]);
-            if let Some(limit) = last.made {
-                out.record(
-                    &limit_words("last-made", limit)
-                        .each_ref()
-                        .map(String::as_str),
-                );
+            if let Some(rule) = last.made {
+                out.record(&rule::words("last-made", rule));
             }
             write_shown(&mut out, &last.shown);
             out.record(&["report", &last.report]);
@@ -336,36 +333,6 @@ fn write_shown(out: &mut Writer, shown: &SentValue) {
     }
 }
 
-/// A limit as the record `tag` writes it: the unit's word, then the least and
-/// the most, each empty where the limit has none.
-pub(crate) fn limit_words(tag: &str, limit: Limit) -> [String; 4] {
-    let number = |bound: Option<u32>| bound.map_or_else(String::new, |bound| bound.to_string());
-    [
-        tag.to_owned(),
-        limit.unit().id().to_owned(),
-        number(limit.min()),
-        number(limit.max()),
-    ]
-}
-
-/// The limit a record's words after its tag name, or `None` where they name
-/// none - another form, a number that is not ASCII digits, no bound.
-pub(crate) fn limit_of(words: &[&str]) -> Option<Limit> {
-    let bound = |word: &str| -> Result<Option<u32>, ()> {
-        if word.is_empty() {
-            Ok(None)
-        } else if word.bytes().all(|byte| byte.is_ascii_digit()) {
-            word.parse().map(Some).map_err(|_| ())
-        } else {
-            Err(())
-        }
-    };
-    let [unit, least, most] = words else {
-        return None;
-    };
-    Limit::new(Unit::parse(unit)?, bound(least).ok()?, bound(most).ok()?).ok()
-}
-
 /// A place a press leaves the sequence at, in words. Only those: a value in
 /// flight does not outlive the press, and there is no place without a pack.
 fn position_words(position: Position) -> Vec<String> {
@@ -428,9 +395,9 @@ impl Writer {
         }
     }
 
-    pub(crate) fn record(&mut self, fields: &[&str]) {
+    pub(crate) fn record<S: AsRef<str>>(&mut self, fields: &[S]) {
         self.out.push('\n');
-        let escaped: Vec<String> = fields.iter().map(|field| escape(field)).collect();
+        let escaped: Vec<String> = fields.iter().map(|field| escape(field.as_ref())).collect();
         self.out.push_str(&escaped.join("\t"));
     }
 
@@ -481,6 +448,13 @@ fn unescape(field: &str) -> String {
 )]
 mod tests {
     use super::*;
+    use nkb_core::boundary::{Limit, Unit};
+
+    fn length(unit: Unit, least: Option<u32>, most: u32) -> Option<FieldRule> {
+        Limit::new(unit, least, Some(most))
+            .ok()
+            .map(FieldRule::Length)
+    }
 
     #[test]
     fn the_settings_come_back_as_they_were_written() {
@@ -579,7 +553,7 @@ mod tests {
                     total: 3,
                     warned: true,
                 },
-                made: Limit::new(Unit::Bytes, Some(2), Some(50)).ok(),
+                made: length(Unit::Bytes, Some(2), 50),
             }),
             last: Some(LastSent {
                 pack: "p".to_owned(),
@@ -587,7 +561,7 @@ mod tests {
                 value: "v".to_owned(),
                 day: 20_790,
                 reference: "p/v".to_owned(),
-                made: Limit::new(Unit::Utf16, None, Some(7)).ok(),
+                made: length(Unit::Utf16, None, 7),
                 shown,
                 report: "Value:    p/v\nName:     x\n".to_owned(),
             }),
@@ -654,27 +628,21 @@ mod tests {
     }
 
     #[test]
-    fn a_limit_comes_back_with_its_place_and_one_that_names_none_is_dropped() {
+    fn a_rule_comes_back_with_its_place_and_one_that_names_none_is_dropped() {
         let written = a_session().write();
         let read = Session::read(&written);
         let made = read.place.as_ref().and_then(|place| place.made);
-        assert_eq!(made, Limit::new(Unit::Bytes, Some(2), Some(50)).ok());
-        assert!(written.contains("\nmade\tbytes\t2\t50\n"), "{written}");
-        let place = "place\tboundary\t0.5.0\tready\t9";
-        for broken in [
-            "made\tbytes\t\t",
-            "made\tinches\t\t5",
-            "made\tbytes\t+5\t",
-            "made\tbytes\t9\t5",
-            "made\tbytes\t5",
-            "made\tbytes\t\t0",
-        ] {
-            let text = format!("{SESSION}\n{place}\n{broken}\n");
-            let read = Session::read(&text);
-            assert_eq!(read.place.map(|place| place.made), Some(None), "{broken}");
-        }
-        // A limit with no place to belong to is no place either.
-        let alone = format!("{SESSION}\nmade\tbytes\t\t5\n");
+        assert_eq!(made, length(Unit::Bytes, Some(2), 50));
+        assert!(
+            written.contains("\nmade\tlength\t2\t50\tbytes\ttext\n"),
+            "{written}"
+        );
+        let text =
+            format!("{SESSION}\nplace\tboundary\t0.5.0\tready\t9\nmade\tlength\t\t\tbytes\ttext\n");
+        let read = Session::read(&text);
+        assert_eq!(read.place.map(|place| place.made), Some(None));
+        // A rule with no place to belong to is no place either.
+        let alone = format!("{SESSION}\nmade\tlength\t\t5\tbytes\ttext\n");
         assert_eq!(Session::read(&alone).place, None);
     }
 

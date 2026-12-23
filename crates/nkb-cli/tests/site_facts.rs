@@ -47,7 +47,7 @@ use nkb_adapters::{BuiltInCatalogue, FOLDER_WAIT, TomlPackFormat};
 use nkb_app::{
     Clock, EmitOutcome, PACK_FILE_LIMIT, PackEntry, ValueFacts, emit_values, list_packs,
 };
-use nkb_core::boundary::{self, BoundaryValue, Fill, Limit, Unit};
+use nkb_core::boundary::{self, FieldRule, Fill, LengthValue, Limit, MadeValue, Side, Unit};
 use nkb_core::calendar::{Day, Weekday};
 use nkb_core::description::MIN_BREAKS_CODE_POINTS;
 use nkb_core::lint::MAX_VALUES_PER_PACK;
@@ -949,14 +949,14 @@ const COMMON_LIMITS: [u32; 6] = [10, 50, 100, 255, 500, 1000];
 /// "50 characters" is four different numbers.
 const UNITS_EXAMPLE: u32 = 50;
 
-fn boundary_value_json(value: &BoundaryValue) -> Json {
+fn boundary_value_json(value: &LengthValue) -> Json {
     let sizes = value.sizes();
     Json::Object(vec![
         ("id", text(&value.id())),
         ("fill", maybe_text(value.fill().map(Fill::id))),
         ("length", count(value.length() as usize)),
-        ("within", Json::Bool(value.within())),
-        ("text", text(&value.materialise())),
+        ("within", Json::Bool(value.side() == Side::Accepted)),
+        ("text", text(&MadeValue::Length(*value).materialise())),
         (
             "counts",
             Json::Object(vec![
@@ -976,7 +976,13 @@ fn boundary_facts() -> Json {
     let answer = |max: u32| {
         let limit = Limit::new(Unit::Graphemes, None, Some(max))
             .unwrap_or_else(|problem| panic!("{max} is not a limit: {problem:?}"));
-        boundary::values(limit)
+        boundary::values(FieldRule::Length(limit))
+            .into_iter()
+            .filter_map(|value| match value {
+                MadeValue::Length(value) => Some(value),
+                MadeValue::Number(_) | MadeValue::Date(_) => None,
+            })
+            .collect::<Vec<_>>()
     };
     let limits = COMMON_LIMITS
         .iter()

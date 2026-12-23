@@ -8,7 +8,7 @@ use nkb_adapters::i18n::browser::{
     pack_gone, previous_line, repeat_line,
 };
 use nkb_adapters::i18n::{
-    PaletteLabel, back_action, back_to, counter, label, limit_side, pair_half, preview_line,
+    PaletteLabel, back_action, back_to, counter, label, pair_half, preview_line, rule_side,
     skip_action, skip_to,
 };
 use nkb_app::advance_sequence::{AdvanceSequence, UpcomingValue};
@@ -178,13 +178,13 @@ fn next_band(advance: &AdvanceSequence, shortcuts: &Shortcuts) -> Option<Next> {
             offensive,
             breaks,
             halves,
-            within,
+            side,
         } => {
             let mut pills = Vec::new();
             if offensive {
                 pills.push(Pill::new(label(PaletteLabel::Offensive), Tone::Risk));
             }
-            pills.extend(within.map(|within| Pill::new(limit_side(within), Tone::Plain)));
+            pills.extend(side.map(|side| Pill::new(rule_side(side), Tone::Plain)));
             pills.extend(
                 halves
                     .iter()

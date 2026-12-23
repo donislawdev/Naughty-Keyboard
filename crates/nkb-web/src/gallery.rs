@@ -103,8 +103,8 @@ struct State {
     /// Where "Find a value" stands, when it is open: the text the keys
     /// pressed in it left.
     find: Option<String>,
-    /// Where the length limit window stands, when it is open, the same way.
-    limit: Option<String>,
+    /// Where the generator window stands, when it is open, the same way.
+    generator: Option<String>,
     /// What the pack folder window says came of the last click, when it is
     /// open: the JSON the module gave, or `null`.
     folder: Option<String>,
@@ -164,8 +164,8 @@ impl State {
             .close()
     }
 
-    fn limit_model(&self) -> Option<String> {
-        self.limit.as_deref().map(crate::limit_model)
+    fn generator_model(&self) -> Option<String> {
+        self.generator.as_deref().map(crate::generator_model)
     }
 
     /// The pack folder window, with what came of the last click in it, as
@@ -187,7 +187,7 @@ impl State {
         [
             ("model", Some(self.model())),
             ("find", self.find_model()),
-            ("limit", self.limit_model()),
+            ("generator", self.generator_model()),
             ("folder", self.folder_model()),
             ("about", self.about_model()),
             ("tools", self.tools.clone()),

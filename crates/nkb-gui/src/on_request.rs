@@ -516,7 +516,7 @@ pub enum MadeWay {
 /// the tester is choosing a folder, when nothing is closed.
 ///
 /// Each window is asked when its turn comes, not all of them first: closing
-/// the length limit window hides the value window that gave way to it, and
+/// the generator window hides the value window that gave way to it, and
 /// that one then has nothing left to close.
 pub fn make_way(windows: &[&dyn InTheWay]) -> MadeWay {
     if windows
@@ -714,7 +714,7 @@ mod tests {
     }
 
     /// A window as a press that types a value finds it, with a count of its
-    /// closings - and what closing it does to another, as the length limit
+    /// closings - and what closing it does to another, as the generator
     /// window's does to the value window behind it.
     struct Standing {
         at: Cell<AtASend>,
@@ -783,7 +783,7 @@ mod tests {
     }
 
     /// A window is asked when its turn comes: the value window that gave way
-    /// to the length limit window is hidden with it, and is not closed again -
+    /// to the generator window is hidden with it, and is not closed again -
     /// a second close would hand the keyboard back a second time.
     #[test]
     fn a_window_closed_by_the_one_before_it_is_not_closed_again() {

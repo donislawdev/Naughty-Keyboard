@@ -32,7 +32,7 @@
 //! later disagree, and a ticket quoting a size the palette never showed is a
 //! ticket nobody trusts.
 
-use crate::boundary::Limit;
+use crate::boundary::FieldRule;
 use crate::calendar::Day;
 use crate::normalization;
 use crate::pack::{Pack, PackValue};
@@ -62,7 +62,7 @@ pub struct ReportBlock {
     /// writes as the command that makes the same values. `None` for a value
     /// of a pack, and [`ReportBlock::describe`] leaves it `None`, for the
     /// reason it leaves [`ReportBlock::folder`] `None`.
-    pub made_for: Option<Limit>,
+    pub made_for: Option<FieldRule>,
     pub name: String,
     pub typed: Typed,
     /// The value as code points - present only when [`Typed`] holds a

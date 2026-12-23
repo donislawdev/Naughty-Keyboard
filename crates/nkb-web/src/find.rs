@@ -30,29 +30,30 @@ use nkb_adapters::picker::{Badge, Chosen, PackChoices, PackPicker, Row, RowKind,
 use nkb_adapters::query::{BACKSPACE, KeyPress, Pressed};
 use nkb_app::browse_packs::list_packs;
 use nkb_app::{UpcomingValue, note_used};
-use nkb_core::boundary::Limit;
+use nkb_core::boundary::FieldRule;
 use nkb_core::calendar::Day;
 use nkb_core::hotkeys::HotkeyAction;
 use nkb_core::identity::ValueKey;
 use nkb_core::text::{SHOWN_NAME, shown_prose};
 
+use crate::generator;
 use crate::imported::Packs;
 use crate::json;
-use crate::limit;
 use crate::model::Said;
 use crate::press::held;
-use crate::state::{Kept, Place, Session, Settings, Writer, limit_of, limit_words, records};
+use crate::rule;
+use crate::state::{Kept, Place, Session, Settings, Writer, records};
 use crate::view::Shortcuts;
 
 const FINDING: &str = "nkb-finding 1";
 
-/// Where the window stands, and the length limit the field in the page
-/// declared when the window's shortcut opened it there - offered by the row
-/// of the limit for as long as the window is open.
+/// Where the window stands, and the rule the field in the page declared when
+/// the window's shortcut opened it there - offered by the row of its generator
+/// for as long as the window is open.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Finding {
     pub stance: Stance,
-    pub field: Option<Limit>,
+    pub field: Option<FieldRule>,
 }
 
 /// Where the window stands, from the text the panel kept. A text of another
@@ -66,9 +67,9 @@ pub fn read(text: &str) -> Finding {
             [tag, pack] if tag == "open" => stance.open.push(pack.clone()),
             [tag] if tag == "recent" => stance.recent_open = true,
             [tag, at] if tag == "selected" => stance.selected = at.parse().ok(),
-            [tag, limit @ ..] if tag == "field" => {
-                let words: Vec<&str> = limit.iter().map(String::as_str).collect();
-                finding.field = limit_of(&words);
+            [tag, declared @ ..] if tag == "field" => {
+                let words: Vec<&str> = declared.iter().map(String::as_str).collect();
+                finding.field = rule::of(&words);
             }
             _ => {}
         }
@@ -90,8 +91,8 @@ pub fn write(finding: &Finding) -> String {
     if let Some(at) = stance.selected {
         out.record(&["selected", &at.to_string()]);
     }
-    if let Some(limit) = finding.field {
-        out.record(&limit_words("field", limit).each_ref().map(String::as_str));
+    if let Some(declared) = finding.field {
+        out.record(&rule::words("field", declared));
     }
     out.done()
 }
@@ -125,8 +126,8 @@ fn choices(packs: &Packs, today: Day) -> PackChoices {
 
 /// The picker over the packs this extension carries, opening on the pack in
 /// use with the value the next press types marked - or, while the values of a
-/// limit are in use, on the row of the length limit, which names it. That row
-/// offers the field's own limit where the window holds one.
+/// rule are in use, on the row of its generator, which names it. The row of
+/// the generator the field's own rule is of offers that rule.
 fn picker(kept: &Kept, finding: &Finding, today: Day) -> PackPicker {
     let Kept {
         settings,
@@ -148,8 +149,8 @@ fn picker(kept: &Kept, finding: &Finding, today: Day) -> PackPicker {
             .map(|held| held.pack.as_str()),
         next.as_deref(),
     )
-    .with_limit(made)
-    .with_field_limit(finding.field)
+    .with_rule(made)
+    .with_field_rule(finding.field)
     .with_recent(&settings.recent)
     .at(&finding.stance)
 }
@@ -206,7 +207,7 @@ fn row_json(row: &Row, selected: bool) -> String {
         RowKind::Pack => "pack",
         RowKind::Value => "value",
         RowKind::Restart => "restart",
-        RowKind::Limit => "limit",
+        RowKind::Generator => "generator",
         RowKind::OwnPacks => "own-packs",
     };
     json::Object::new()
@@ -303,26 +304,25 @@ pub struct Acted {
     pub close: bool,
     /// The press was the window's, so the browser does nothing else with it.
     pub taken: bool,
-    /// The row of the length limit was chosen: the text of the limit window
-    /// it opens, with the limit the row offered typed in ([`limit::opened`]).
-    pub limiting: Option<String>,
+    /// The row of a generator was chosen: the text of the generator window it
+    /// opens, with the rule the row offered typed in ([`generator::opened`]).
+    pub generating: Option<String>,
     /// The row that adds the tester's own packs was chosen: the pack folder
     /// window opens over this one, which stays where it stands.
     pub folder: bool,
 }
 
 impl Acted {
-    /// What `chosen` comes to in the window `picker` is now, which offered
-    /// the limit it names.
-    fn of(picker: &PackPicker, field: Option<Limit>, chosen: Chosen) -> Self {
+    /// What `chosen` comes to in the window `picker` is now.
+    fn of(picker: &PackPicker, field: Option<FieldRule>, chosen: Chosen) -> Self {
         let folder = chosen == Chosen::OwnPacks;
-        let (choice, close, limiting) = match chosen {
+        let (choice, close, generating) = match chosen {
             Chosen::Pack(pack) => (Some((pack, None)), true, None),
             Chosen::Value { pack, value } | Chosen::Restart { pack, value } => {
                 (Some((pack, Some(value))), true, None)
             }
             Chosen::InUse => (None, true, None),
-            Chosen::Limit { .. } => (None, true, Some(limit::opened(picker.limit_offered()))),
+            Chosen::Generator(opening) => (None, true, Some(generator::opened(opening))),
             Chosen::OwnPacks | Chosen::Folded | Chosen::Nothing => (None, false, None),
         };
         Self {
@@ -330,7 +330,7 @@ impl Acted {
             choice,
             close,
             taken: true,
-            limiting,
+            generating,
             folder,
         }
     }
@@ -341,14 +341,14 @@ impl Acted {
             choice: None,
             close: false,
             taken,
-            limiting: None,
+            generating: None,
             folder: false,
         }
     }
 
     /// As JSON text: `finding`, the text to keep, `choose` with `pack` and
-    /// `value` or null, `close`, `taken`, `limiting` - the text of the length
-    /// limit window to open - where the row of the limit was chosen, and
+    /// `value` or null, `close`, `taken`, `generating` - the text of the
+    /// generator window to open - where the row of a generator was chosen, and
     /// `folder`, whether the pack folder window opens.
     pub fn json(&self) -> String {
         let choose = self.choice.as_ref().map(|(pack, value)| {
@@ -362,14 +362,14 @@ impl Acted {
             .or_null("choose", choose)
             .flag("close", self.close)
             .flag("taken", self.taken)
-            .text_if("limiting", self.limiting.as_deref())
+            .text_if("generating", self.generating.as_deref())
             .flag("folder", self.folder)
             .close()
     }
 }
 
-/// Where `picker` stands, with the field's limit the window keeps.
-fn at(picker: &PackPicker, field: Option<Limit>) -> Finding {
+/// Where `picker` stands, with the field's rule the window keeps.
+fn at(picker: &PackPicker, field: Option<FieldRule>) -> Finding {
     Finding {
         stance: picker.stance(),
         field,
@@ -438,7 +438,7 @@ pub fn choose(
     value: Option<&str>,
     today: Day,
 ) -> (Settings, Session) {
-    // Values made for a limit are no pack, whatever they are called.
+    // Values made for a rule are no pack, whatever they are called.
     let in_use = held(&settings, packs.catalogue(), session.place.as_ref(), today)
         .filter(|held| held.made.is_none())
         .map(|held| held.pack);
@@ -495,6 +495,8 @@ pub fn choose(
 )]
 mod tests {
     use super::*;
+    use nkb_adapters::generator_form::Opening;
+    use nkb_core::boundary::{Generator, Limit, Unit};
 
     /// The packs with no folder imported: the built-in ones.
     fn no_copy() -> crate::imported::Packs {
@@ -596,7 +598,7 @@ mod tests {
     }
 
     #[test]
-    fn the_finding_text_keeps_where_the_window_stands_and_the_fields_limit() {
+    fn the_finding_text_keeps_where_the_window_stands_and_the_fields_rule() {
         let finding = Finding {
             stance: Stance {
                 query: "tab\there".to_owned(),
@@ -604,37 +606,48 @@ mod tests {
                 recent_open: true,
                 selected: Some(7),
             },
-            field: Limit::new(nkb_core::boundary::Unit::Utf16, None, Some(50)).ok(),
+            field: Some(fifty()),
         };
         assert_eq!(read(&write(&finding)), finding);
         assert_eq!(read(""), Finding::default());
         assert_eq!(read("nkb-finding 9\nquery\tx\n"), Finding::default());
     }
 
-    /// The row of the length limit opens its window with the limit the field
-    /// declared - the text of that window is what the choice hands on.
+    /// The rule of a field with `maxlength="50"`.
+    fn fifty() -> FieldRule {
+        FieldRule::Length(Limit::new(Unit::Utf16, None, Some(50)).expect("a limit"))
+    }
+
+    /// The row of a generator opens its window with the rule the field declared -
+    /// the text of that window is what the choice hands on - and the rows of
+    /// the others open theirs with nothing typed.
     #[test]
-    fn the_row_of_the_limit_opens_its_window_with_the_fields_limit() {
-        let field = Limit::new(nkb_core::boundary::Unit::Utf16, None, Some(50)).ok();
+    fn the_row_of_a_generator_opens_its_window_with_the_fields_rule() {
         let finding = Finding {
-            field,
+            field: Some(fifty()),
             ..Finding::default()
         };
         let settings = Settings::default();
         let session = Session::default();
-        // The row stands first: up from the pack in use, past the row that
-        // adds packs and the heading of the packs.
-        let acted = keys_from(
-            &settings,
-            &session,
-            finding.clone(),
-            &["ArrowUp", "ArrowUp", "Enter"],
-        );
-        assert!(acted.close && acted.choice.is_none());
-        assert_eq!(acted.limiting, Some(limit::opened(field)));
-        assert!(acted.json().contains("\"limiting\":"), "{}", acted.json());
-        // The field's limit stays with the window while it is open.
-        assert_eq!(acted.finding.field, field);
+        // The rows stand first, the length limit at the top: up from the pack
+        // in use, past the row that adds packs and the heading of the packs.
+        for (up, generator, rule) in [
+            (4, Generator::Length, Some(fifty())),
+            (3, Generator::Number, None),
+            (2, Generator::Date, None),
+        ] {
+            let mut keys = vec!["ArrowUp"; up];
+            keys.push("Enter");
+            let acted = keys_from(&settings, &session, finding.clone(), &keys);
+            assert!(acted.close && acted.choice.is_none());
+            assert_eq!(
+                acted.generating,
+                Some(generator::opened(Opening { generator, rule }))
+            );
+            assert!(acted.json().contains("\"generating\":"), "{}", acted.json());
+            // The field's rule stays with the window while it is open.
+            assert_eq!(acted.finding.field, finding.field);
+        }
         // Another key hands on no window.
         let down = key(
             &built_in(&settings, &session),
@@ -643,8 +656,8 @@ mod tests {
             &none(),
             TODAY,
         );
-        assert_eq!(down.limiting, None);
-        assert!(!down.json().contains("limiting"));
+        assert_eq!(down.generating, None);
+        assert!(!down.json().contains("generating"));
     }
 
     /// The row that adds the tester's own packs opens the pack folder window
@@ -655,7 +668,7 @@ mod tests {
         let session = Session::default();
         let acted = keys(&settings, &session, &["ArrowUp", "Enter"]);
         assert!(acted.folder && acted.taken && !acted.close);
-        assert!(acted.choice.is_none() && acted.limiting.is_none());
+        assert!(acted.choice.is_none() && acted.generating.is_none());
         assert!(acted.json().contains("\"folder\":true"), "{}", acted.json());
         let up = keys(&settings, &session, &["ArrowUp"]);
         assert!(!up.folder);
@@ -823,9 +836,10 @@ mod tests {
             TODAY,
         );
         assert!(model.contains("\"heading\":\"Find a value\""), "{model}");
-        assert!(
-            model.contains("\"kind\":\"limit\""),
-            "the panel offers the length limit, as the program's window does"
+        assert_eq!(
+            model.matches("\"kind\":\"generator\"").count(),
+            Generator::ALL.len(),
+            "the panel offers every generator, as the program's window does"
         );
         assert_eq!(model.matches("\"selected\":true").count(), 1);
         assert!(model.contains("\"kind\":\"pack\""));

@@ -55,10 +55,10 @@ pub(super) enum Shown {
     Reading {
         opening: u64,
         query: Query,
-        now: InUseNow,
+        now: Box<InUseNow>,
     },
     /// The list over what was read.
-    Picking(PackPicker),
+    Picking(Box<PackPicker>),
 }
 
 /// How the window reads its packs, kept from one opening to the next.
@@ -194,7 +194,7 @@ impl Packs {
                 *self.shown.borrow_mut() = Some(Shown::Reading {
                     opening,
                     query: Query::default(),
-                    now,
+                    now: Box::new(now),
                 });
                 self.window.set_notes(strings(&[]));
                 self.show_list();
@@ -251,7 +251,7 @@ impl Packs {
     /// Makes `picker` what the window shows.
     fn show_picker(&self, picker: PackPicker) {
         self.window.set_notes(strings(picker.notes()));
-        *self.shown.borrow_mut() = Some(Shown::Picking(picker));
+        *self.shown.borrow_mut() = Some(Shown::Picking(Box::new(picker)));
         self.show_list();
     }
 }
@@ -283,7 +283,7 @@ fn unread(now: &InUseNow) -> PackPicker {
 /// The list over what a read brought, opening on the pack and value in use.
 fn picker_of(read: Read, now: &InUseNow) -> PackPicker {
     PackPicker::over(read.choices, now.pack.as_deref(), now.next.as_deref())
-        .with_limit(now.made)
+        .with_rule(now.made)
         .with_restart_key(now.restart.map(i18n::chord))
         .with_recent(&now.recent)
         .with_notes(read.notes)

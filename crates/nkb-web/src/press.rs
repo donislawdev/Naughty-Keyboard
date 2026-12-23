@@ -42,7 +42,7 @@ use nkb_adapters::i18n::browser::{
     kept_pill, kept_sentence, page_note, page_text, transformed, typed_into,
 };
 use nkb_adapters::i18n::{
-    PaletteLabel, counts, label, limit_side, not_guaranteed, preview_line, shape_line, warnings,
+    PaletteLabel, counts, label, not_guaranteed, preview_line, rule_side, shape_line, warnings,
 };
 use nkb_adapters::report_text::{
     InBrowser, PageElement, Put, report_text, report_text_in_browser, with_line_ends,
@@ -57,7 +57,7 @@ use nkb_app::ports::{
     ValueDelivery, Waiting,
 };
 use nkb_app::send_value::Clearing;
-use nkb_core::boundary::Limit;
+use nkb_core::boundary::FieldRule;
 use nkb_core::calendar::Day;
 use nkb_core::hotkeys::HotkeyAction;
 use nkb_core::kept::Kept;
@@ -90,11 +90,11 @@ pub struct Held {
     /// and the first pack stands in its place - with whether it is there and
     /// does not load.
     pub gone: Option<(String, bool)>,
-    /// The limit the values in use were made for, when no pack is in use.
-    pub made: Option<Limit>,
+    /// The rule the values in use were made for, when no pack is in use.
+    pub made: Option<FieldRule>,
 }
 
-/// Builds the sequence from what the extension keeps: the values of the limit
+/// Builds the sequence from what the extension keeps: the values of the rule
 /// the place was kept in, or else the pack the settings name from `packs`, or
 /// the first built-in pack, at the place the session kept for that pack and
 /// version. `None` only for an extension with no pack at all.
@@ -107,8 +107,8 @@ pub fn held(
     let mut advance = AdvanceSequence::new(Box::new(Today(today)));
     let made = place.and_then(|place| place.made);
     let mut gone = None;
-    if let Some(limit) = made {
-        advance.choose_limit(limit, &EnglishBoundary);
+    if let Some(rule) = made {
+        advance.choose_rule(rule, &EnglishBoundary);
     } else if let Some(pack) = &settings.pack
         && let Err(why) = advance.choose_pack(packs, &TomlPackFormat, pack)
     {
@@ -485,10 +485,10 @@ fn shown(sent: &Sent, result: &FieldResult, way: Way, page: &str) -> SentValue {
     if sent.offensive {
         pills.push(Pill::new(label(PaletteLabel::Offensive), Tone::Risk));
     }
-    // Not a risk on either side: outside the limit is what the value is for.
+    // Not a risk on any side: outside the rule is what the value is for.
     pills.extend(
-        sent.within
-            .map(|within| Pill::new(limit_side(within), Tone::Plain)),
+        sent.side
+            .map(|side| Pill::new(rule_side(side), Tone::Plain)),
     );
     if sent.facts.warnings > 0 {
         pills.push(Pill::new(&warnings(sent.facts.warnings), Tone::Risk));

@@ -14,7 +14,7 @@
 // only ever becomes the text of an element, never markup.
 //
 // The bands of the panel stand in view/bands.js, and each window drawn in place
-// of the panel in a file of its own: view/find.js, view/limit.js,
+// of the panel in a file of its own: view/find.js, view/generator.js,
 // view/folder.js, view/tools.js and view/about.js. What they are made of is in
 // view/parts.js and view/window.js.
 
@@ -22,7 +22,7 @@ import { renderAbout } from "./view/about.js";
 import { choicesBand, header, keysBand, lastBand, linksBand, nextBand, statusBand } from "./view/bands.js";
 import { renderFind } from "./view/find.js";
 import { renderFolder } from "./view/folder.js";
-import { renderLimit } from "./view/limit.js";
+import { renderGenerator } from "./view/generator.js";
 import { element, foundAgain } from "./view/parts.js";
 import { renderTools } from "./view/tools.js";
 
@@ -58,7 +58,7 @@ import { renderTools } from "./view/tools.js";
  *   too.
  * @typedef {{text: string, tone?: "risk" | "ok", button?: Button}} Said
  * @typedef {{text: string, risky: boolean, current: boolean}} Badge
- * @typedef {{kind: "heading" | "fold" | "pack" | "value" | "restart" | "limit" | "own-packs",
+ * @typedef {{kind: "heading" | "fold" | "pack" | "value" | "restart" | "generator" | "own-packs",
  *   title: string,
  *   detail: string, aside?: string, badge: Badge | null, current: boolean,
  *   enabled: boolean, key?: string, fold: boolean | null, tree: boolean, child: boolean,
@@ -73,17 +73,17 @@ import { renderTools } from "./view/tools.js";
  *   `wake` is what the empty query line says while the keyboard is elsewhere,
  *   and `folder` the button in the window's head that opens the pack folder
  *   window.
- * @typedef {{part: "most" | "least", label: string, digits: string, fault: boolean,
- *   keyboard: boolean}} LimitNumber
- *   `fault` is a number that stands in the way of a list, `keyboard` the one
- *   the digits go to.
- * @typedef {{label: string, on: boolean}} LimitUnit
- * @typedef {{name: string, length: string, outside: boolean, side: string,
- *   selected: boolean}} LimitLine
- *   `side` is the pill that says on which side of the limit the value is.
- * @typedef {{heading: string, close: string, numbers: LimitNumber[],
- *   unit: string, units: LimitUnit[], lines: LimitLine[], account: string,
- *   empty: string, use: string, usable: boolean, hints: Hint[]}} Limit
+ * @typedef {{label: string, text: string, fault: boolean, keyboard: boolean}} RuleLine
+ *   A line to type into: `fault` is one that stands in the way of a list,
+ *   `keyboard` the one the digits go to.
+ * @typedef {{label: string, options: {label: string, on: boolean}[]}} RuleChoice
+ * @typedef {{name: string, detail: string, refused: boolean, side: string,
+ *   selected: boolean}} MadeRow
+ *   `side` is the pill that says what a field that keeps to the rule does with
+ *   the value, and `detail` how long it is or the value itself.
+ * @typedef {{heading: string, close: string, lines: RuleLine[],
+ *   choices: RuleChoice[], values: MadeRow[], account: string, empty: string,
+ *   use: string, useAction: string, usable: boolean, hints: Hint[]}} Generator
  * @typedef {{title: string, fault: boolean, lines: string[]}} FolderPack
  *   A pack of the imported folder with something to say: the lines are
  *   `nkb lint`'s.
@@ -118,10 +118,10 @@ import { renderTools } from "./view/tools.js";
  * @typedef {{title: string, opens: Button | null, counter: string, counted: string,
  *   next: Next | null,
  *   last: Last | null, choices: Choice[], keys: Keys | null, said: Said[],
- *   links?: Link[], find?: Find | null, limit?: Limit | null,
+ *   links?: Link[], find?: Find | null, generator?: Generator | null,
  *   folder?: Folder | null, about?: About | null, tools?: Tools | null}} Model
- *   `links` stand at the panel's foot. `find` is "Find a value", and `limit`
- *   the length limit window and `folder` the pack folder window opened from
+ *   `links` stand at the panel's foot. `find` is "Find a value", `generator`
+ *   the generator window and `folder` the pack folder window opened from
  *   it, and `about` and `tools` the windows opened from their links, each drawn
  *   in place of the panel while it is open.
  */
@@ -161,7 +161,7 @@ function bands(model, on) {
  * the pack's name or a link at the panel's foot.
  */
 function backFrom(kept, model) {
-  if (kept && /^(find|limit|folder)-/.test(String(kept[0]))) {
+  if (kept && /^(find|generator|folder)-/.test(String(kept[0]))) {
     return [model.opens?.does, ""];
   }
   if (kept && kept[0] === "about-close") {
@@ -175,7 +175,7 @@ function backFrom(kept, model) {
 
 /**
  * Draws `model` into `root` in place of what it held. `on(does, value)` hears
- * every click, and every key pressed in "Find a value", in the length limit
+ * every click, and every key pressed in "Find a value", in the generator
  * window and in the Tools window - for which it answers whether the key was the
  * window's.
  *
@@ -192,8 +192,8 @@ function render(root, model, on) {
     renderTools(root, model.tools, on, kept);
   } else if (model.folder) {
     renderFolder(root, model.folder, on, kept);
-  } else if (model.limit) {
-    renderLimit(root, model.limit, on, kept);
+  } else if (model.generator) {
+    renderGenerator(root, model.generator, on, kept);
   } else if (model.find) {
     renderFind(root, model.find, on, kept);
   } else {

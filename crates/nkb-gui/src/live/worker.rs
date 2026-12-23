@@ -130,7 +130,7 @@ impl Worker<'_> {
             },
             Command::ShortcutList(open) => self.remember_list(open),
             Command::TeamFolder(chosen) => self.team_folder(chosen),
-            Command::UseLimit { limit, start } => self.use_limit(limit, start.as_deref()),
+            Command::UseMade { rule, start } => self.use_made(rule, start.as_deref()),
             Command::SetClearing(clearing) => self.clear_this_way(clearing),
             Command::WelcomeDone => self.welcome_done(),
             Command::EnableEntry => {

@@ -4,7 +4,7 @@
 //! Facts and keys, never words. Untouchable rule 9 keeps the sentences one layer
 //! further out, in `nkb_adapters::i18n`.
 
-use nkb_core::boundary::Limit;
+use nkb_core::boundary::{FieldRule, Generator, Side};
 use nkb_core::hotkeys::HotkeyAction;
 use nkb_core::identity::ValueKey;
 use nkb_core::pack::PairHalf;
@@ -68,9 +68,10 @@ pub enum UpcomingValue {
         /// and in the order of the pairs in the file - usually none or one.
         /// `pack-format.md` 9 has the palette say which half is next.
         halves: Vec<PairHalf>,
-        /// Whether the value's length is inside the limit it was made for -
-        /// `None` for a value of a pack, which was made for no limit (`D178`).
-        within: Option<bool>,
+        /// What a field that keeps to the rule the value was made for does
+        /// with it - `None` for a value of a pack, which was made for no rule
+        /// (`D178`).
+        side: Option<RuleSide>,
     },
     /// The press only says the pack is finished.
     EndOfPack { total: usize },
@@ -118,21 +119,30 @@ pub struct Sent {
     /// block the palette shows is the block a ticket gets. `None` only where
     /// the block cannot be built, which a value that just went out never is.
     pub report: Option<String>,
-    /// Whether the value's length is inside the limit it was made for, as
-    /// [`UpcomingValue::Value`] said before it went (`D178`).
-    pub within: Option<bool>,
+    /// What a field that keeps to the rule the value was made for does with
+    /// it, as [`UpcomingValue::Value`] said before it went (`D178`).
+    pub side: Option<RuleSide>,
     /// What the value breaks, as the pack says it - for the welcome window,
     /// which names the value that has just gone into its box (`UX-GUI-104`).
     /// As written, like [`UpcomingValue::Value`]'s.
     pub breaks: Option<Box<str>>,
 }
 
+/// Which side of its rule a made value is on (`D178`, `D217`). The kind of
+/// the rule comes with the side because the words differ: a text is inside a
+/// limit, and a day is allowed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RuleSide {
+    pub generator: Generator,
+    pub side: Side,
+}
+
 /// Where a value comes from, for a sentence that names the command printing it
-/// again: a pack by its identifier, or the limit the tool made it for (`D178`).
+/// again: a pack by its identifier, or the rule the tool made it for (`D178`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ValueSource {
     Pack(String),
-    Limit(Limit),
+    Rule(FieldRule),
 }
 
 /// A thing the palette must say. A key with its numbers - untouchable rule 9

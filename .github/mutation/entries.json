@@ -93,7 +93,7 @@
     {
       "id": "M188",
       "why": "the palette shows an interrupted value without the interrupted mark - preview and counts look like a value that arrived whole",
-      "file": "crates/nkb-gui/src/live/view.rs",
+      "file": "crates/nkb-gui/src/live/view/markers.rs",
       "find": "    if matches!(\n        sent.arrival,\n        Arrival::Interrupted { .. } | Arrival::InFlight { .. }\n    ) {",
       "replace": "    if false {",
       "test": "live::view::tests::a_value_cut_short_is_marked_interrupted_as_a_risk",
@@ -3657,10 +3657,10 @@
     {
       "id": "M1724",
       "why": "a value is short of the length asked when whole characters do not add up to it",
-      "file": "crates/nkb-core/src/boundary.rs",
-      "find": "            padding: length % weight,",
-      "replace": "            padding: 0,",
-      "test": "boundary::tests::every_value_is_as_long_as_it_says_in_every_unit_and_no_text_comes_twice",
+      "file": "crates/nkb-core/src/boundary/length.rs",
+      "find": "            Some((length % weight, character, count))",
+      "replace": "            Some((0, character, count))",
+      "test": "boundary::length::tests::every_value_is_as_long_as_it_says_in_every_unit_and_no_text_comes_twice",
       "runner": "rust:nkb-core:lib"
     },
     {
@@ -3669,43 +3669,43 @@
       "file": "crates/nkb-core/src/value.rs",
       "find": "                push(padding, *padding_count);\n                push(unit, *count);",
       "replace": "                push(unit, *count);\n                push(padding, *padding_count);",
-      "test": "boundary::tests::a_byte_limit_falls_inside_the_last_character_of_the_value_over_it",
+      "test": "boundary::length::tests::a_byte_limit_falls_inside_the_last_character_of_the_value_over_it",
       "runner": "rust:nkb-core:lib"
     },
     {
       "id": "M1726",
       "why": "a fill too heavy for the length comes out as padding alone - the letters value twice under another name",
-      "file": "crates/nkb-core/src/boundary.rs",
+      "file": "crates/nkb-core/src/boundary/length.rs",
       "find": "        (count > 0).then_some(Recipe::Repeated {",
       "replace": "        Some(Recipe::Repeated {",
-      "test": "boundary::tests::a_fill_too_heavy_for_the_length_is_left_out_rather_than_padded_whole",
+      "test": "boundary::length::tests::a_fill_too_heavy_for_the_length_is_left_out_rather_than_padded_whole",
       "runner": "rust:nkb-core:lib"
     },
     {
       "id": "M1727",
       "why": "the value one over the limit is missing - the one that shows whether the limit is enforced",
-      "file": "crates/nkb-core/src/boundary.rs",
+      "file": "crates/nkb-core/src/boundary/length.rs",
       "find": "            lengths.extend([bound - 1, bound, bound + 1]);",
       "replace": "            lengths.extend([bound - 1, bound, bound]);",
-      "test": "boundary::tests::at_most_fifty_is_nothing_then_six_fills_of_three_lengths",
+      "test": "boundary::length::tests::at_most_fifty_is_nothing_then_six_fills_of_three_lengths",
       "runner": "rust:nkb-core:lib"
     },
     {
       "id": "M1728",
       "why": "the value one over the most is said to be within the limit",
-      "file": "crates/nkb-core/src/boundary.rs",
+      "file": "crates/nkb-core/src/boundary/length.rs",
       "find": "self.max.is_none_or(|most| length <= most)",
       "replace": "self.max.is_none_or(|most| length <= most + 1)",
-      "test": "boundary::tests::only_the_length_over_the_most_is_outside",
+      "test": "boundary::length::tests::only_the_length_over_the_most_is_outside",
       "runner": "rust:nkb-core:lib"
     },
     {
       "id": "M1729",
       "why": "the value one under the least is said to be within the limit",
-      "file": "crates/nkb-core/src/boundary.rs",
+      "file": "crates/nkb-core/src/boundary/length.rs",
       "find": "self.min.is_none_or(|least| length >= least)",
       "replace": "self.min.is_none_or(|least| length + 1 >= least)",
-      "test": "boundary::tests::a_least_puts_the_empty_value_and_the_one_under_outside",
+      "test": "boundary::length::tests::a_least_puts_the_empty_value_and_the_one_under_outside",
       "runner": "rust:nkb-core:lib"
     },
     {
@@ -3720,18 +3720,18 @@
     {
       "id": "M1732",
       "why": "the two-byte letter is one a normal form takes apart - a field that normalises changes the length of the value",
-      "file": "crates/nkb-core/src/boundary.rs",
-      "find": "            Self::TwoByte => Some(\"\\u{0142}\"),",
-      "replace": "            Self::TwoByte => Some(\"\\u{0105}\"),",
-      "test": "boundary::tests::the_fills_are_the_characters_that_no_normal_form_changes",
+      "file": "crates/nkb-core/src/boundary/length.rs",
+      "find": "            Self::TwoByte | Self::UrlTwoByte => Some(\"\\u{0142}\"),",
+      "replace": "            Self::TwoByte | Self::UrlTwoByte => Some(\"\\u{0105}\"),",
+      "test": "boundary::length::tests::the_fills_are_the_characters_that_no_normal_form_changes",
       "runner": "rust:nkb-core:lib"
     },
     {
       "id": "M1740",
       "why": "the JSON of nkb boundary gives bytes under the name of UTF-16 units",
       "file": "crates/nkb-cli/src/boundary/output.rs",
-      "find": "        (\"utf16_units\".to_owned(), Json::count(sizes.utf16_units)),",
-      "replace": "        (\"utf16_units\".to_owned(), Json::count(sizes.bytes)),",
+      "find": "        (\"utf16_units\", Json::count(sizes.utf16_units)),",
+      "replace": "        (\"utf16_units\", Json::count(sizes.bytes)),",
       "test": "boundary::output::tests::a_value_says_its_fill_its_length_whether_it_is_within_and_its_four_sizes",
       "runner": "rust:nkb-cli:bin=nkb"
     },
@@ -3765,10 +3765,10 @@
     {
       "id": "M1754",
       "why": "the command a report block gives leaves the least out - it makes other values than the ones typed (D178)",
-      "file": "crates/nkb-adapters/src/boundary_text.rs",
-      "find": "    let bounds = option(BoundaryPhrase::CommandMin, \"min\", limit.min())",
-      "replace": "    let bounds = option(BoundaryPhrase::CommandMin, \"min\", None)",
-      "test": "boundary_text::tests::the_command_writes_every_option_in_the_words_of_the_command",
+      "file": "crates/nkb-adapters/src/boundary_text/length.rs",
+      "find": "    let bounds = option(LengthPhrase::CommandMin, \"min\", limit.min())",
+      "replace": "    let bounds = option(LengthPhrase::CommandMin, \"min\", None)",
+      "test": "boundary_text::length::tests::the_command_writes_every_option_in_the_words_of_the_command",
       "runner": "rust:nkb-adapters:lib"
     },
     {
@@ -3778,7 +3778,7 @@
       "find": "        self.up.set(true);\n",
       "replace": "        self.up.set(true);\n        self.gives_way();\n",
       "test": "a_limit_is_typed_with_the_keyboard_alone_and_its_values_go_to_the_palette",
-      "runner": "rust:nkb-gui:limit_window"
+      "runner": "rust:nkb-gui:generator_window"
     },
     {
       "id": "M1860",

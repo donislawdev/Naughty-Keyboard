@@ -51,12 +51,13 @@ pub mod firefox_keys;
 mod folder;
 #[cfg(test)]
 mod gallery;
+mod generator;
 mod imported;
 mod json;
-mod limit;
 mod model;
 mod packs;
 mod press;
+mod rule;
 mod state;
 mod tools;
 mod view;
@@ -67,7 +68,7 @@ use nkb_adapters::i18n::browser::{field_refusal, said as message_said};
 use nkb_adapters::report_text::with_line_ends;
 use nkb_app::advance_sequence::{MADE_SET_ID, Message};
 use nkb_app::{MadeSet, PackCatalogue, PackFormat};
-use nkb_core::boundary::Limit;
+use nkb_core::boundary::FieldRule;
 use nkb_core::calendar::Day;
 use nkb_core::hotkeys::HotkeyAction;
 use wasm_bindgen::prelude::wasm_bindgen;
@@ -447,14 +448,14 @@ pub fn find_toggle(kept: Vec<String>, finding: &str, row: u32, today: i32) -> St
 }
 
 /// The text of "Find a value" its shortcut opens it with, pressed in the page
-/// whose field with the focus `field` is: a window just opened, whose row of
-/// the length limit offers the limit that field declares, if it declares one
-/// (`field::declared_limit`). Nothing of what the field holds is read.
+/// whose field with the focus `field` is: a window just opened, one of whose
+/// generators offers the rule that field declares, if it declares one
+/// (`field::declared_rule`). Nothing of what the field holds is read.
 #[wasm_bindgen]
 #[must_use]
 pub fn find_opened_on(field: &PageField) -> String {
     find::write(&find::Finding {
-        field: field::declared_limit(field),
+        field: field::declared_rule(field),
         ..find::Finding::default()
     })
 }
@@ -484,7 +485,7 @@ pub fn answer_kept(session: &str, answered: &str) -> Option<String> {
 
 /// "Find a value" as it stands in `finding`, pressed open again in a page
 /// whose field gave `opening` ([`find_opened_on`]): where it stands stays, and
-/// the length limit it offers is that field's now.
+/// the rule it offers is that field's now.
 #[wasm_bindgen]
 #[must_use]
 pub fn find_reopened(finding: &str, opening: &str) -> String {
@@ -494,43 +495,57 @@ pub fn find_reopened(finding: &str, opening: &str) -> String {
     })
 }
 
-/// What the panel draws of the length limit window the text `limiting` keeps,
-/// as JSON text. The text comes from the choice of its row in "Find a value"
-/// (`limiting` in what [`find_key`] gives), and from the window's own keys and
-/// clicks after.
+/// What the panel draws of the generator window the text `generating` keeps,
+/// as JSON text. The text comes from the choice of a generator's row in "Find
+/// a value" (`generating` in what [`find_key`] gives), and from the window's
+/// own keys and clicks after.
 #[wasm_bindgen]
 #[must_use]
-pub fn limit_model(limiting: &str) -> String {
-    limit::Window::read(limiting).model()
+pub fn generator_model(generating: &str) -> String {
+    generator::Window::read(generating).model()
 }
 
-/// A key pressed in the length limit window, as [`find_key`] takes it. JSON
-/// text: `limiting`, the text to keep, `use` - hand that text to
-/// [`choose_limit`] - `close` and `taken`.
+/// A key pressed in the generator window, as [`find_key`] takes it, with the
+/// choice that has the keyboard, counted from 0, or nothing while a line has
+/// it. JSON text: `generating`, the text to keep, `use` - hand that text to
+/// [`choose_made`] - `close` and `taken`.
 #[wasm_bindgen]
 #[must_use]
-pub fn limit_key(limiting: &str, key: &str, modifiers: Vec<String>) -> String {
-    limit::Window::read(limiting).key(key, &modifiers).json()
-}
-
-/// A click on `part` of the length limit window - `most`, `least`, `unit`,
-/// `row`, `use` or `close` - with `at` the place of the unit or the row,
-/// counted from 0 as the model lists them: JSON text as [`limit_key`] gives.
-#[wasm_bindgen]
-#[must_use]
-pub fn limit_click(limiting: &str, part: &str, at: u32) -> String {
-    limit::Window::read(limiting)
-        .click(part, usize::try_from(at).unwrap_or(usize::MAX))
+pub fn generator_key(
+    generating: &str,
+    key: &str,
+    modifiers: Vec<String>,
+    choice: Option<u32>,
+) -> String {
+    generator::Window::read(generating)
+        .key(key, &modifiers, choice.map(place))
         .json()
 }
 
-/// The values of the length limit window `limiting` keeps put in use: the
-/// session that walks them from the value chosen to start from. The settings
-/// stay as they were: the program remembers no limit either (`D178`).
+/// A click on `part` of the generator window - `line`, `option`, `row`, `use`
+/// or `close` - with `at` the place of the line, the choice or the row, and
+/// `option` the place of the option in its choice, counted from 0 as the model
+/// lists them: JSON text as [`generator_key`] gives.
 #[wasm_bindgen]
 #[must_use]
-pub fn choose_limit(session: &str, limiting: &str, today: i32) -> String {
-    limit::choose(Session::read(session), limiting, day(today)).write()
+pub fn generator_click(generating: &str, part: &str, at: u32, option: u32) -> String {
+    generator::Window::read(generating)
+        .click(part, place(at), place(option))
+        .json()
+}
+
+/// The values of the generator window `generating` keeps put in use: the
+/// session that walks them from the value chosen to start from. The settings
+/// stay as they were: the program remembers no rule either (`D178`).
+#[wasm_bindgen]
+#[must_use]
+pub fn choose_made(session: &str, generating: &str, today: i32) -> String {
+    generator::choose(Session::read(session), generating, day(today)).write()
+}
+
+/// A place in a list, as the scripts count it.
+fn place(at: u32) -> usize {
+    usize::try_from(at).unwrap_or(usize::MAX)
 }
 
 /// A choice in "Find a value": the settings and the session it leaves, as
@@ -635,8 +650,8 @@ pub fn settings_with_way(settings: &str, way: &str) -> String {
 
 /// The text of the value `reference` names, `pack/value`, on `today`: what
 /// the Copy button beside the next value copies. A value of the set made for
-/// the limit `session` walks is made from that limit. Nothing for a value
-/// the packs do not hold.
+/// the rule `session` walks is made from that rule. Nothing for a value the
+/// packs do not hold.
 #[wasm_bindgen]
 #[must_use]
 pub fn value_text(packs: &str, session: &str, reference: &str, today: i32) -> Option<String> {
@@ -666,12 +681,12 @@ pub fn last_value_text(packs: &str, session: &str) -> Option<String> {
 fn text_of(
     packs: &Packs,
     named: (&str, Option<&str>, &str),
-    made: Option<Limit>,
+    made: Option<FieldRule>,
     on: Day,
 ) -> Option<String> {
     let (pack, version, value) = named;
     let parsed = match made {
-        Some(limit) if pack == MADE_SET_ID => MadeSet::new(limit, &EnglishBoundary).pack().clone(),
+        Some(rule) if pack == MADE_SET_ID => MadeSet::new(rule, &EnglishBoundary).pack().clone(),
         _ => TomlPackFormat.parse(&packs.catalogue().find(pack)?.text.ok()?)?,
     };
     if version.is_some_and(|version| version != parsed.version) {

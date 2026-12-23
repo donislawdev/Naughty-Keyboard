@@ -31,12 +31,20 @@ use std::rc::Rc;
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
+use nkb_adapters::generator_form::Opening;
+use nkb_core::boundary::{FieldRule, Generator, Limit, Unit};
 use nkb_core::hotkeys::HotkeyChord;
 use nkb_gui::PacksWindow;
 use nkb_gui::live::{self, Command};
 use nkb_gui::packs::{Keyboard, Packs};
 use slint::platform::WindowEvent;
 use slint::{ComponentHandle, Model, SharedString};
+
+/// The packs the tool carries.
+const PACKS: usize = 30;
+/// The rows with every pack folded: the generators under their heading, then
+/// the row that adds packs and the packs under theirs.
+const FOLDED: usize = 1 + Generator::ALL.len() + 1 + 1 + PACKS;
 
 const RETURN: &str = "\n";
 const ESCAPE: &str = "\u{1b}";
@@ -240,19 +248,26 @@ fn the_pack_window_chooses_closes_and_always_hands_the_keyboard_back() {
     );
     assert_eq!(
         titles(window).len(),
-        4 + 30,
-        "the limit's row under its heading, then the row that adds packs and every shipped pack under one heading, no value spread out: {:?}",
+        FOLDED,
+        "the generators' rows under their heading, then the row that adds packs and every shipped pack under one heading, no value spread out: {:?}",
         titles(window)
     );
     assert_eq!(
-        titles(window)[..4],
-        ["Generators", "Length limit", "Packs", "Add your own packs"]
+        titles(window)[..6],
+        [
+            "Generators",
+            "Length limit",
+            "Number range",
+            "Date range",
+            "Packs",
+            "Add your own packs"
+        ]
     );
     assert!(
         window
             .get_rows()
             .iter()
-            .skip(4)
+            .skip(FOLDED - PACKS)
             .all(|row| row.tree && row.foldable && !row.open && row.detail_wraps),
         "every pack a closed fold whose description wraps"
     );
@@ -273,7 +288,7 @@ fn the_pack_window_chooses_closes_and_always_hands_the_keyboard_back() {
     // table in effect at its end, choosable.
     let whitespace = window.get_selected();
     tap(window, RIGHT);
-    assert_eq!(titles(window).len(), 4 + 30 + 1 + 12);
+    assert_eq!(titles(window).len(), FOLDED + 1 + 12);
     assert_eq!(window.get_selected(), whitespace, "the pack stays selected");
     tap(window, RIGHT);
     let restart = window
@@ -300,7 +315,7 @@ fn the_pack_window_chooses_closes_and_always_hands_the_keyboard_back() {
     tap(window, LEFT);
     assert_eq!(window.get_selected(), whitespace);
     tap(window, LEFT);
-    assert_eq!(titles(window).len(), 4 + 30);
+    assert_eq!(titles(window).len(), FOLDED);
     // A click on a fold mark opens and closes it, and selects the pack.
     let unicode = titles(window)
         .iter()
@@ -310,12 +325,12 @@ fn the_pack_window_chooses_closes_and_always_hands_the_keyboard_back() {
     window.invoke_toggled(unicode);
     assert_eq!(
         titles(window).len(),
-        4 + 30 + 12,
+        FOLDED + 12,
         "no restart row under another pack"
     );
     assert_eq!(window.get_selected(), unicode);
     window.invoke_toggled(unicode);
-    assert_eq!(titles(window).len(), 4 + 30);
+    assert_eq!(titles(window).len(), FOLDED);
     assert!(
         packs.is_open(),
         "folding chooses nothing and closes nothing"
@@ -575,13 +590,13 @@ fn the_pack_window_chooses_closes_and_always_hands_the_keyboard_back() {
     );
 }
 
-/// The row of the length limit asks for its window, and this one stays up,
+/// The row of a generator asks for its window, and this one stays up,
 /// holding the keyboard, until that one has taken it (`D178`, `OBS-248`): it
 /// hands the keyboard over just before that window shows, and gives way after.
 /// Not at the Enter that asked - that window is made at its first opening, and
 /// the digits typed meanwhile must not reach the field under test.
 #[test]
-fn the_row_of_the_length_limit_asks_for_its_window_and_gives_way() {
+fn the_row_of_a_generator_asks_for_its_window_and_gives_way() {
     let _surface = offscreen::start(440, 560);
     let Kit {
         packs,
@@ -591,10 +606,10 @@ fn the_row_of_the_length_limit_asks_for_its_window_and_gives_way() {
         said,
     } = kit();
     let window = packs.window();
-    let asked: Rc<RefCell<Vec<Option<u32>>>> = Rc::default();
-    packs.set_open_limit(Box::new({
+    let asked: Rc<RefCell<Vec<Opening>>> = Rc::default();
+    packs.set_open_generator(Box::new({
         let asked = Rc::clone(&asked);
-        move |most| asked.borrow_mut().push(most)
+        move |opening| asked.borrow_mut().push(opening)
     }));
     packs.open();
     let _ = calls(&keyboard);
@@ -602,11 +617,15 @@ fn the_row_of_the_length_limit_asks_for_its_window_and_gives_way() {
     tap(window, UP);
     assert_eq!(
         selected_title(window),
-        "Length limit",
+        "Date range",
         "up from the first pack, past the row that adds packs and the heading"
     );
     tap(window, RETURN);
-    assert_eq!(*asked.borrow(), [None]);
+    let empty = |generator| Opening {
+        generator,
+        rule: None,
+    };
+    assert_eq!(asked.take(), [empty(Generator::Date)]);
     assert!(
         packs.is_open(),
         "the window went before the other one was ready"
@@ -635,6 +654,8 @@ fn the_row_of_the_length_limit_asks_for_its_window_and_gives_way() {
     );
     // A number in the search is the limit: its row is first, Enter takes it,
     // and the other window is asked to open with the number.
+    let limit =
+        |unit, most| FieldRule::Length(Limit::new(unit, None, Some(most)).expect("a limit"));
     packs.open();
     type_text(window, "255");
     assert_eq!(
@@ -643,7 +664,13 @@ fn the_row_of_the_length_limit_asks_for_its_window_and_gives_way() {
     );
     assert_eq!(window.get_selected(), 1);
     tap(window, RETURN);
-    assert_eq!(*asked.borrow(), [None, Some(255)]);
+    assert_eq!(
+        asked.take(),
+        [Opening {
+            generator: Generator::Length,
+            rule: Some(limit(Unit::Graphemes, 255)),
+        }]
+    );
     tap(window, ESCAPE);
     let _ = calls(&keyboard);
 
@@ -652,8 +679,7 @@ fn the_row_of_the_length_limit_asks_for_its_window_and_gives_way() {
     {
         let mut now = in_use.lock().expect("the slot");
         now.pack = None;
-        now.made =
-            nkb_core::boundary::Limit::new(nkb_core::boundary::Unit::Bytes, None, Some(50)).ok();
+        now.made = Some(limit(Unit::Bytes, 50));
     }
     packs.open();
     assert_eq!(selected_title(window), "Length limit: at most 50 bytes");
@@ -667,7 +693,14 @@ fn the_row_of_the_length_limit_asks_for_its_window_and_gives_way() {
         "a pack is marked in use beside a limit"
     );
     tap(window, RETURN);
-    assert_eq!(*asked.borrow(), [None, Some(255), None]);
+    assert_eq!(
+        asked.take(),
+        [Opening {
+            generator: Generator::Length,
+            rule: Some(limit(Unit::Bytes, 50)),
+        }],
+        "the window opens on the limit in use, to change it from there"
+    );
 }
 
 /// The row that adds the tester's own packs, by Enter, and the button in the
@@ -881,6 +914,6 @@ fn a_list_read_late_comes_with_what_was_typed_meanwhile() {
     packs.set_list_wait(Duration::from_secs(60));
     packs.open();
     assert!(!packs.is_reading());
-    assert_eq!(titles(window).len(), 4 + 30);
+    assert_eq!(titles(window).len(), FOLDED);
     assert_eq!(window.get_query(), "", "a new opening starts with no query");
 }

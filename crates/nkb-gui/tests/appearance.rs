@@ -110,8 +110,9 @@ const WIDTH: u32 = offscreen::PALETTE_WIDTH;
 /// with the wider DejaVu Sans of the Linux runner), 4400 until the windows that
 /// scroll on a short screen came in (`WindowScroll`, 4517 px here), 4700 until
 /// Slint 1.19 drew the prose in the system's interface typeface (4789 px here),
-/// 5100 until the pieces of the Tools window came in (`D207`).
-const HEIGHT: u32 = 6800;
+/// 5100 until the pieces of the Tools window came in (`D207`), 6800 until
+/// the form of the generator window came in (`D217`, 6853 px here).
+const HEIGHT: u32 = 7200;
 
 fn draw(window: &Rc<MinimalSoftwareWindow>) -> Vec<Pixel> {
     let mut buffer = vec![Pixel::default(); (WIDTH * HEIGHT) as usize];

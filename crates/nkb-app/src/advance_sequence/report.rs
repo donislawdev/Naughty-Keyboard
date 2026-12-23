@@ -57,7 +57,7 @@ impl LastSent {
                     CatalogueSource::Team => Some(PackFolder::Team),
                     CatalogueSource::Own => Some(PackFolder::Own),
                 },
-                made_for: loaded.made.as_ref().map(|made| made.limit),
+                made_for: loaded.made.as_ref().map(|made| made.rule),
                 ..block
             })
             .ok();
@@ -235,7 +235,7 @@ mod tests {
         );
         assert_eq!(kit.text.blocks.borrow().last(), Some(&shown));
 
-        advance.choose_limit(at_most_fifty_bytes(), &FakeBoundaryText);
+        advance.choose_rule(at_most_fifty_bytes(), &FakeBoundaryText);
         let _ = advance.on_action(HotkeyAction::CopyReport, &kit.ports());
         assert_eq!(kit.text.blocks.borrow().last(), Some(&shown));
 

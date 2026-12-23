@@ -1,5 +1,5 @@
-//! The values made for a limit, as the palette's worker meets them (`D178`):
-//! the set chosen in the length limit window, what a step to another pack does
+//! The values made for a rule, as the palette's worker meets them (`D178`):
+//! the set chosen in the generator window, what a step to another pack does
 //! from it, and what the two threads say of it.
 //!
 //! # A set is not a pack of the catalogue
@@ -15,18 +15,18 @@ use nkb_adapters::TomlPackFormat;
 use nkb_adapters::boundary_text::EnglishBoundary;
 use nkb_adapters::i18n::{self, PaletteLabel};
 use nkb_app::browse_packs::{Direction, neighbour};
-use nkb_core::boundary::Limit;
+use nkb_core::boundary::FieldRule;
 
 use super::view::ValueBand;
 use super::worker::{Carried, Worker};
 
 impl Worker<'_> {
-    /// Makes the values of `limit` the ones the palette walks, from `start` -
+    /// Makes the values of `rule` the ones the palette walks, from `start` -
     /// or from the first. The pack the settings remember stays the one opened
     /// last from the catalogue, and the value sent last stays on screen, as it
     /// does when another pack opens.
-    pub(super) fn use_limit(&mut self, limit: Limit, start: Option<&str>) -> Carried {
-        self.sequence.choose_limit(limit, &EnglishBoundary);
+    pub(super) fn use_made(&mut self, rule: FieldRule, start: Option<&str>) -> Carried {
+        self.sequence.choose_rule(rule, &EnglishBoundary);
         if let Some(start) = start {
             // The window named a value of the very list made here, so it is
             // there. Were it not, the walk starts at the first value, which
@@ -43,7 +43,7 @@ impl Worker<'_> {
     /// From a made set the step leaves it for the catalogue: forward to the
     /// first pack and back to the last, where the list puts them - the set's
     /// row stands above the packs. It is entered through its window alone,
-    /// which is where its limit is typed.
+    /// which is where its rule is typed.
     pub(super) fn step_pack(&mut self, direction: Direction) -> Carried {
         // No pack is called nothing, so a made set is beside every one of them.
         let from = match self.sequence.made_for() {
@@ -84,11 +84,11 @@ mod tests {
     use nkb_adapters::{PackFolders, SystemClock, default_bindings};
     use nkb_app::browse_packs::{PackEntry, list_packs};
     use nkb_app::{AdvanceSequence, KeptSettings};
-    use nkb_core::boundary::{self, Unit};
+    use nkb_core::boundary::{self, Limit, Unit};
     use std::cell::{Cell, RefCell};
 
-    fn at_most(most: u32, unit: Unit) -> Limit {
-        Limit::new(unit, None, Some(most)).expect("a limit")
+    fn at_most(most: u32, unit: Unit) -> FieldRule {
+        FieldRule::Length(Limit::new(unit, None, Some(most)).expect("a limit"))
     }
 
     fn drawn(carried: Carried) -> View {
@@ -97,20 +97,17 @@ mod tests {
 
     /// `D178`: the set is in use at once and the palette says so in the place
     /// of the pack's name, nothing is written to the settings, and the value
-    /// window is told a limit is in use and no pack.
+    /// window is told a rule is in use and no pack.
     #[test]
-    fn a_limit_is_in_use_at_once_and_nothing_is_remembered() {
+    fn a_rule_is_in_use_at_once_and_nothing_is_remembered() {
         let store = a_store(false);
         with_worker(&store, &Registrar::default(), false, |worker, memory| {
-            let limit = at_most(50, Unit::Bytes);
-            let view = drawn(worker.carry_out(Command::UseLimit { limit, start: None }));
+            let rule = at_most(50, Unit::Bytes);
+            let view = drawn(worker.carry_out(Command::UseMade { rule, start: None }));
             assert_eq!(view.pack, "Length limit: at most 50 bytes");
-            assert_eq!(
-                view.counter,
-                i18n::counter(0, boundary::values(limit).len())
-            );
+            assert_eq!(view.counter, i18n::counter(0, boundary::values(rule).len()));
             assert!(matches!(view.value, ValueBand::Keep));
-            assert_eq!(worker.sequence.made_for(), Some(limit));
+            assert_eq!(worker.sequence.made_for(), Some(rule));
             assert!(
                 store.saved.borrow().is_empty(),
                 "a made set was written to the settings: {:?}",
@@ -120,7 +117,7 @@ mod tests {
             let slot = in_use();
             publish(&slot, &worker.sequence, &memory.bindings.get());
             let now = in_use_now(&slot);
-            assert_eq!(now.made, Some(limit));
+            assert_eq!(now.made, Some(rule));
             assert_eq!(now.pack, None, "a made set was published as a pack");
             assert_eq!(now.next.as_deref(), Some("empty"));
         });
@@ -130,10 +127,10 @@ mod tests {
     fn the_walk_starts_at_the_value_the_window_named() {
         let store = a_store(false);
         with_worker(&store, &Registrar::default(), false, |worker, _| {
-            let limit = at_most(50, Unit::Graphemes);
-            let third = boundary::values(limit)[2].id();
-            worker.carry_out(Command::UseLimit {
-                limit,
+            let rule = at_most(50, Unit::Graphemes);
+            let third = boundary::values(rule)[2].id();
+            worker.carry_out(Command::UseMade {
+                rule,
                 start: Some(third.clone()),
             });
             assert_eq!(
@@ -142,8 +139,8 @@ mod tests {
                 "the walk did not start where the window said"
             );
             // A value the set does not hold leaves the walk at its start.
-            worker.carry_out(Command::UseLimit {
-                limit,
+            worker.carry_out(Command::UseMade {
+                rule,
                 start: Some("no-such-value".to_owned()),
             });
             assert_eq!(
@@ -160,8 +157,8 @@ mod tests {
         let store = a_store(false);
         with_worker(&store, &Registrar::default(), false, |worker, memory| {
             let before = worker.pack.clone();
-            worker.carry_out(Command::UseLimit {
-                limit: at_most(8, Unit::Graphemes),
+            worker.carry_out(Command::UseMade {
+                rule: at_most(8, Unit::Graphemes),
                 start: None,
             });
             // The pack that was in use before the set: the names are equal and
@@ -195,8 +192,8 @@ mod tests {
             let last = (*loaded.last().expect("a last pack")).to_owned();
             assert_ne!(first, last);
             for (direction, wanted) in [(Direction::Next, &first), (Direction::Previous, &last)] {
-                worker.carry_out(Command::UseLimit {
-                    limit: at_most(8, Unit::Graphemes),
+                worker.carry_out(Command::UseMade {
+                    rule: at_most(8, Unit::Graphemes),
                     start: None,
                 });
                 worker.carry_out(Command::Pack(direction));
@@ -235,7 +232,7 @@ mod tests {
         };
         let mut sequence = AdvanceSequence::new(Box::new(SystemClock));
         let mut pack = String::new();
-        sequence.choose_limit(at_most(8, Unit::Graphemes), &EnglishBoundary);
+        sequence.choose_rule(at_most(8, Unit::Graphemes), &EnglishBoundary);
         assert_eq!(sequence.pack_id(), Some("boundary"));
         let first = open_pack(&mut sequence, &memory, &mut pack, "boundary");
         let again = open_pack(&mut sequence, &memory, &mut pack, "boundary");

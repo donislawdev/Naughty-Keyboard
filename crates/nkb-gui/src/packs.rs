@@ -80,6 +80,7 @@ use std::sync::mpsc::Sender;
 use std::time::Instant;
 
 use nkb_adapters::LentFocus;
+use nkb_adapters::generator_form::Opening;
 use nkb_adapters::i18n::{self, Environment, FoldersLabel, PacksLabel, Startup};
 use nkb_app::Ended;
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
@@ -189,13 +190,13 @@ pub struct Packs {
     /// window hands the keyboard it lent over in.
     open_folders: RefCell<Option<Box<dyn Fn()>>>,
     handed_over: HandedOver,
-    /// Opens the length limit window - set once it exists - with the number
-    /// the search suggested as its most (`D178`).
-    open_limit: RefCell<Option<OpenLimit>>,
+    /// Opens the generator window - set once it exists - with the generator of
+    /// the row chosen and the rule that row says (`D178`, `D217`).
+    open_generator: RefCell<Option<OpenGenerator>>,
 }
 
-/// What opens the length limit window: handed the most the search suggested.
-pub type OpenLimit = Box<dyn Fn(Option<u32>)>;
+/// What opens the generator window: handed what it opens with.
+pub type OpenGenerator = Box<dyn Fn(Opening)>;
 
 impl Packs {
     /// The window, labelled and wired, not yet shown.
@@ -222,7 +223,7 @@ impl Packs {
             folders: link.folders,
             open_folders: RefCell::new(None),
             handed_over: link.handed_over,
-            open_limit: RefCell::new(None),
+            open_generator: RefCell::new(None),
         });
         wire(&packs);
         packs
@@ -286,7 +287,7 @@ impl Packs {
     }
 
     /// The button and the row of the pack folders window: ask for it, and stay
-    /// up until it has taken the keyboard, as [`Self::to_limit`] does.
+    /// up until it has taken the keyboard, as [`Self::to_generator`] does.
     fn to_folders(&self) {
         let Some(open) = self.open_folders.borrow_mut().take() else {
             return;
@@ -295,24 +296,24 @@ impl Packs {
         *self.open_folders.borrow_mut() = Some(open);
     }
 
-    /// What opens the length limit window from this one's first row.
-    pub fn set_open_limit(&self, open: OpenLimit) {
-        *self.open_limit.borrow_mut() = Some(open);
+    /// What opens the generator window from this one's first rows.
+    pub fn set_open_generator(&self, open: OpenGenerator) {
+        *self.open_generator.borrow_mut() = Some(open);
     }
 
-    /// The row of the length limit: asks for that window, and stays up,
+    /// The row of a generator: asks for its window, and stays up,
     /// holding the keyboard, until that one has taken it - see
     /// [`Self::hand_keyboard_over`] and [`Self::give_way`].
-    fn to_limit(&self, most: Option<u32>) {
-        let Some(open) = self.open_limit.borrow_mut().take() else {
+    fn to_generator(&self, opening: Opening) {
+        let Some(open) = self.open_generator.borrow_mut().take() else {
             return;
         };
-        open(most);
-        *self.open_limit.borrow_mut() = Some(open);
+        open(opening);
+        *self.open_generator.borrow_mut() = Some(open);
     }
 
     /// Hands the keyboard this window lent over to the window it opened - the
-    /// length limit's or the pack folders' - which calls this just before it
+    /// generators' or the pack folders' - which calls this just before it
     /// shows: closing that one gives the keyboard back to the field under test.
     /// This window stays up.
     ///
@@ -458,7 +459,7 @@ impl Packs {
             Chosen::Pack(pack) => self.hand_over(Command::Choose(pack)),
             Chosen::Value { pack, value } => self.hand_over(Command::ChooseValue { pack, value }),
             Chosen::Restart { pack, value } => self.hand_over(Command::Restart { pack, value }),
-            Chosen::Limit { most } => self.to_limit(most),
+            Chosen::Generator(opening) => self.to_generator(opening),
             Chosen::OwnPacks => self.to_folders(),
         }
     }

@@ -1,8 +1,9 @@
 //! Every state the gallery draws (`super`), each made by the presses and
 //! the clicks the extension runs, and the words each is there for.
 
+use nkb_adapters::generator_form::Opening;
 use nkb_adapters::i18n::browser::{Check, Invalid, PageSaid};
-use nkb_core::boundary::{Limit, Unit};
+use nkb_core::boundary::{Decimal, FieldRule, Generator, Limit, NumberRange, Separator, Unit};
 use nkb_core::hotkeys::HotkeyAction;
 use nkb_core::identity::ValueKey;
 
@@ -46,7 +47,7 @@ pub(super) fn state(
         open,
         shows,
         find: None,
-        limit: None,
+        generator: None,
         folder: None,
         about: false,
         tools: None,
@@ -74,28 +75,120 @@ fn finding(
     }
 }
 
-/// A state with the length limit window open over the panel, as the row of
-/// the limit opens it on `field` - the limit of the field the window was
-/// opened in, if any - after `keys` pressed in it. A key named after a number
-/// is the click its line makes when it gets the keyboard.
-fn limiting(
+/// A state with the generator window open over the panel on `opening`, after
+/// `keys` pressed in it. `line 1` is the click the second line makes when it
+/// gets the keyboard, and `choice 0` a step along the first choice.
+fn generating(
     name: &'static str,
     browser: Browser,
-    field: Option<Limit>,
+    opening: Opening,
     keys: &[&str],
     shows: &'static str,
 ) -> State {
     let window = keys.iter().fold(
-        crate::limit::Window::read(&crate::limit::opened(field)),
-        |window, &key| match key {
-            "most" | "least" => window.click(key, 0).window,
-            key => window.key(key, &[]).window,
+        crate::generator::Window::read(&crate::generator::opened(opening)),
+        |window, &key| {
+            let place = |digits: &str| digits.parse().expect("a place");
+            if let Some(line) = key.strip_prefix("line ") {
+                window.click("line", place(line), 0).window
+            } else if let Some(choice) = key.strip_prefix("choice ") {
+                window.key("ArrowRight", &[], Some(place(choice))).window
+            } else {
+                window.key(key, &[], None).window
+            }
         },
     );
     State {
-        limit: Some(window.write()),
+        generator: Some(window.write()),
         ..state(name, browser, ("", ""), &[], shows)
     }
+}
+
+/// The generators: the rows that offer the rule of the field the window was
+/// opened in, and the window of each, typed into, empty and at fault.
+fn generators(settings: &str, session: &str) -> Vec<State> {
+    // What a field with `maxlength="50"` and one with `min="1" max="10"`
+    // declare.
+    let fifty = FieldRule::Length(Limit::new(Unit::Utf16, None, Some(50)).expect("a limit"));
+    let number = |text| Some(Decimal::parse(text).expect("a number"));
+    let ten = FieldRule::Number(
+        NumberRange::new(number("1"), number("10"), number("1"), Separator::Dot).expect("a range"),
+    );
+    let (chrome, firefox) = (Browser::Chrome, Browser::Firefox);
+    let offered = |name, rule, shows| State {
+        find: Some(crate::find::write(&crate::find::Finding {
+            field: Some(rule),
+            ..crate::find::Finding::default()
+        })),
+        ..state(name, chrome, (settings, session), &[], shows)
+    };
+    let on = |rule| Opening {
+        generator: Generator::of(rule),
+        rule: Some(rule),
+    };
+    let empty = |generator| Opening {
+        generator,
+        rule: None,
+    };
+    vec![
+        offered(
+            "find-field-limit",
+            fifty,
+            "The limit the field in the page declares",
+        ),
+        offered(
+            "find-field-range",
+            ten,
+            "The range the field in the page declares",
+        ),
+        generating(
+            "generator-from-field",
+            chrome,
+            on(fifty),
+            &["ArrowDown", "ArrowDown"],
+            "UTF-16 units",
+        ),
+        // The same limit of a field that takes e-mail addresses.
+        generating(
+            "generator-email",
+            firefox,
+            on(fifty),
+            &["choice 1"],
+            "E-mail address of 50",
+        ),
+        generating(
+            "generator-number",
+            firefox,
+            on(ten),
+            &["line 2"],
+            "Just over the most",
+        ),
+        generating(
+            "generator-date",
+            chrome,
+            empty(Generator::Date),
+            &[
+                "2", "0", "2", "6", "0", "1", "0", "1", "line 1", "2", "0", "2", "6", "1", "2",
+                "3", "1", "choice 0", "choice 0", "choice 0",
+            ],
+            "The day after the last",
+        ),
+        generating(
+            "generator-empty",
+            firefox,
+            empty(Generator::Length),
+            &[],
+            "\"usable\":false",
+        ),
+        // The least above the most: no limit, and the line at fault says so.
+        generating(
+            "generator-at-fault",
+            firefox,
+            empty(Generator::Length),
+            &["5", "line 1", "9"],
+            "\"fault\":true",
+        ),
+    ]
 }
 
 /// What a page says of the field a value went into: marked invalid as the
@@ -265,8 +358,6 @@ pub(super) fn states() -> Vec<State> {
         ..Settings::default()
     }
     .write();
-    // What a field with `maxlength="50"` declares.
-    let declared = Limit::new(Unit::Utf16, None, Some(50)).expect("a limit");
     let (chrome, firefox) = (Browser::Chrome, Browser::Firefox);
     let mut all = about_shortcuts(fresh, &third);
     all.extend([
@@ -437,38 +528,8 @@ pub(super) fn states() -> Vec<State> {
             &["ArrowUp", "ArrowUp", "ArrowRight"],
             "\"fold\":true",
         ),
-        // Opened in a field that declares `maxlength`: the row of the limit
-        // offers that limit, and opens its window on it.
-        State {
-            find: Some(crate::find::write(&crate::find::Finding {
-                field: Some(declared),
-                ..crate::find::Finding::default()
-            })),
-            ..state(
-                "find-field-limit",
-                chrome,
-                (fresh, &first),
-                &[],
-                "The limit the field in the page declares",
-            )
-        },
-        limiting(
-            "limit-from-field",
-            chrome,
-            Some(declared),
-            &["ArrowDown", "ArrowDown"],
-            "UTF-16 units",
-        ),
-        limiting("limit-empty", firefox, None, &[], "\"usable\":false"),
-        // The least above the most: no limit, and the number at fault says so.
-        limiting(
-            "limit-at-fault",
-            firefox,
-            None,
-            &["5", "least", "9"],
-            "\"fault\":true",
-        ),
     ]);
+    all.extend(generators(fresh, &first));
     all.extend(page_answers(&whole.about));
     all.extend(own_packs());
     all.extend(tool_texts());

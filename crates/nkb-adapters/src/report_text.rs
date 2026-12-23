@@ -117,7 +117,7 @@ pub enum ReportPhrase {
     ReferenceTeam,
     /// The same, for a pack from the tester's own folder.
     ReferenceOwn,
-    /// A value the tool made for a limit (`D178`): no pack and no version to
+    /// A value the tool made for a rule (`D178`): no pack and no version to
     /// look up, so the line gives the command that makes the same values.
     ReferenceMade,
     /// A generated value, exact at every length.
@@ -462,15 +462,15 @@ fn written(block: &ReportBlock, in_browser: Option<&InBrowser>) -> String {
 }
 
 /// The `Value:` line: which value, and where a reader finds it again - a pack
-/// and its version, or the command that makes the values of a limit.
+/// and its version, or the command that makes the values of a rule.
 fn reference(block: &ReportBlock) -> String {
     let reference = escaped_prose(&block.reference);
-    if let Some(limit) = block.made_for {
+    if let Some(rule) = block.made_for {
         return fill(
             pattern_report_phrase(ReportPhrase::ReferenceMade),
             &[
                 ("reference", &reference),
-                ("command", &crate::boundary_text::command(limit)),
+                ("command", &crate::boundary_text::command(rule)),
             ],
         );
     }
@@ -727,12 +727,12 @@ mod tests {
     fn a_value_made_for_a_limit_gives_the_command_that_makes_it_and_nothing_else_moves() {
         // `D178`: no pack and no version, so the first line says how to have
         // the same values again - every option written out.
-        use nkb_core::boundary::{Limit, Unit};
+        use nkb_core::boundary::{FieldRule, Limit, Unit};
         let built_in = report_text(&block());
         let limit = Limit::new(Unit::Bytes, Some(8), Some(50)).expect("in range");
         let text = report_text(&ReportBlock {
             reference: "boundary/two-byte-51".to_owned(),
-            made_for: Some(limit),
+            made_for: Some(FieldRule::Length(limit)),
             ..block()
         });
         assert_eq!(

@@ -16,13 +16,18 @@
 //! `None` for one.
 
 use nkb_adapters::i18n::browser::{Check, FieldRefusal, PageSaid};
-use nkb_core::boundary::{Limit, Sizes, Unit};
+use nkb_core::boundary::date::parse_day;
+use nkb_core::boundary::{
+    Content, DateNotation, DateRange, Decimal, FieldRule, Limit, NumberRange, Separator, Sizes,
+    Unit,
+};
 use nkb_core::inspect::items_of_utf16;
 use nkb_core::kept::{Kept, kept};
 use wasm_bindgen::prelude::wasm_bindgen;
 
 use crate::answer::{PageAnswer, said_json};
 use crate::json::{Object, texts};
+use crate::rule::{bound, number, whole};
 use crate::state::Way;
 
 /// A field of a page, as a press uses it.
@@ -436,42 +441,76 @@ const LENGTH_KINDS: [&str; 7] = [
     "text", "search", "url", "tel", "email", "password", "textarea",
 ];
 
-/// The length limit the field with the focus declares, read without typing
-/// anything and without reading what it holds: only its kind, `maxlength`
-/// and `minlength`. Read when the tester presses the shortcut of "Find a
-/// value" in the page, so its row can offer that limit (`D209`). `None` where
-/// nothing takes typing there.
-pub fn declared_limit(field: &PageField) -> Option<Limit> {
+/// The step of a number field that declares none (HTML Standard, "step
+/// default", read 2026-12-23): it takes whole numbers alone.
+const DEFAULT_STEP: &str = "1";
+
+/// The rule the field with the focus declares, read without typing anything
+/// and without reading what it holds: only its kind and the attributes that
+/// bind that kind. Read when the tester presses the shortcut of "Find a value"
+/// in the page, so the row of a generator can offer that rule (`D209`). `None`
+/// where nothing takes typing there.
+pub fn declared_rule(field: &PageField) -> Option<FieldRule> {
     if !field.find().is_empty() {
         return None;
     }
-    length_limit(
-        &field.kind(),
-        field.declared("maxlength").as_deref(),
-        field.declared("minlength").as_deref(),
-    )
+    rule_of(&field.kind(), |name| field.declared(name))
 }
 
-/// The limit a field of `kind` declares with `maxlength` = `most` and
-/// `minlength` = `least`, as the page wrote them. Both count UTF-16 code
-/// units, as `maxlength` does. `None` for a kind they do not bind, a field
-/// that declares neither, and one whose numbers make no limit this extension
-/// makes values for - zero, more than the largest, the least above the most -
-/// so the row offers nothing rather than something the field did not say.
-fn length_limit(kind: &str, most: Option<&str>, least: Option<&str>) -> Option<Limit> {
-    if !LENGTH_KINDS.contains(&kind) {
-        return None;
-    }
-    let number = |word: Option<&str>| -> Result<Option<u32>, ()> {
-        match word {
-            None => Ok(None),
-            Some(word) if !word.is_empty() && word.bytes().all(|byte| byte.is_ascii_digit()) => {
-                word.parse().map(Some).map_err(|_| ())
-            }
-            Some(_) => Err(()),
+/// The rule a field of `kind` declares, by the attributes `declared` gives as
+/// the page wrote them. `None` for a kind that has none, a field that declares
+/// no bound, and one whose bounds make no rule this extension makes values for -
+/// more than the largest, the least above the most, a number with an
+/// exponent - so the row offers nothing rather than something the field did
+/// not say.
+fn rule_of(kind: &str, declared: impl Fn(&str) -> Option<String>) -> Option<FieldRule> {
+    let word = |name: &str| declared(name).unwrap_or_default();
+    match kind {
+        "number" => {
+            let step = match word("step").as_str() {
+                "" => Decimal::parse(DEFAULT_STEP).ok(),
+                "any" => None,
+                step => Some(number(step)?),
+            };
+            let (least, most) = (bound(&word("min"), number)?, bound(&word("max"), number)?);
+            // HTML writes a number with a dot whatever language the page is in.
+            NumberRange::new(least, most, step, Separator::Dot)
+                .ok()
+                .map(FieldRule::Number)
         }
+        "date" => {
+            let (first, last) = (
+                bound(&word("min"), parse_day)?,
+                bound(&word("max"), parse_day)?,
+            );
+            // HTML writes a day this way whatever the browser shows.
+            DateRange::new(first, last, DateNotation::Iso)
+                .ok()
+                .map(FieldRule::Date)
+        }
+        kind if LENGTH_KINDS.contains(&kind) => {
+            // Both attributes count UTF-16 code units.
+            let (least, most) = (
+                bound(&word("minlength"), whole)?,
+                bound(&word("maxlength"), whole)?,
+            );
+            let limit = Limit::new(Unit::Utf16, least, most).ok()?;
+            Some(FieldRule::Length(of_kind(limit, kind)))
+        }
+        _ => None,
+    }
+}
+
+/// The limit of a field that takes addresses alone, with the addresses it
+/// takes as its content - or plain text where the limit leaves no room for the
+/// shortest address, which is still a limit worth testing.
+fn of_kind(limit: Limit, kind: &str) -> Limit {
+    let content = match kind {
+        "email" => Content::Email,
+        "url" => Content::Url,
+        _ => Content::Text,
     };
-    Limit::new(Unit::Utf16, number(least).ok()?, number(most).ok()?).ok()
+    limit.of_content(content).unwrap_or(limit)
 }
 
 #[cfg(test)]
@@ -482,42 +521,132 @@ fn length_limit(kind: &str, most: Option<&str>, least: Option<&str>) -> Option<L
 mod tests {
     use super::*;
 
+    /// The rule of a field of `kind` whose page wrote these attributes.
+    fn declares(kind: &str, attributes: &[(&str, &str)]) -> Option<FieldRule> {
+        rule_of(kind, |name| {
+            attributes
+                .iter()
+                .find(|(written, _)| *written == name)
+                .map(|(_, value)| (*value).to_owned())
+        })
+    }
+
     #[test]
     fn a_field_declares_a_length_limit_in_utf16_units_only_where_the_length_binds() {
-        let limit = |least, most| Limit::new(Unit::Utf16, least, most).ok();
-        assert_eq!(
-            length_limit("text", Some("50"), None),
-            limit(None, Some(50))
-        );
-        assert_eq!(
-            length_limit("textarea", Some("50"), Some("2")),
-            limit(Some(2), Some(50))
-        );
-        assert_eq!(length_limit("email", None, Some("3")), limit(Some(3), None));
-        assert_eq!(
-            length_limit("password", Some("8"), None),
-            limit(None, Some(8))
-        );
-        for (kind, most, least) in [
+        let limit = |least, most, content| {
+            let limit = Limit::new(Unit::Utf16, least, most).expect("a limit");
+            Some(FieldRule::Length(
+                limit.of_content(content).expect("a limit"),
+            ))
+        };
+        for (kind, attributes, wanted) in [
+            (
+                "text",
+                &[("maxlength", "50")][..],
+                limit(None, Some(50), Content::Text),
+            ),
+            (
+                "textarea",
+                &[("maxlength", "50"), ("minlength", "2")],
+                limit(Some(2), Some(50), Content::Text),
+            ),
+            (
+                "password",
+                &[("maxlength", "8")],
+                limit(None, Some(8), Content::Text),
+            ),
+            // A field of addresses refuses a text that is none, so its limit
+            // is tested with addresses.
+            (
+                "email",
+                &[("maxlength", "50")],
+                limit(None, Some(50), Content::Email),
+            ),
+            (
+                "url",
+                &[("maxlength", "200")],
+                limit(None, Some(200), Content::Url),
+            ),
+            // No address is that short.
+            (
+                "email",
+                &[("maxlength", "3")],
+                limit(None, Some(3), Content::Text),
+            ),
             // Kinds a length does not bind.
-            ("number", Some("5"), None),
-            ("date", Some("5"), None),
-            ("editable", Some("5"), None),
+            ("number", &[("maxlength", "5")], None),
+            ("date", &[("maxlength", "5")], None),
+            ("editable", &[("maxlength", "5")], None),
             // Nothing declared.
-            ("text", None, None),
+            ("text", &[], None),
             // No limit: zero, more than the largest, the least above the most.
-            ("text", Some("0"), None),
-            ("text", Some("100001"), None),
-            ("text", Some("5"), Some("9")),
+            ("text", &[("maxlength", "0")], None),
+            ("text", &[("maxlength", "100001")], None),
+            ("text", &[("maxlength", "5"), ("minlength", "9")], None),
             // Not a number as the browser hands it.
-            ("text", Some("+5"), None),
-            ("text", Some(""), None),
+            ("text", &[("maxlength", "+5")], None),
         ] {
-            assert_eq!(
-                length_limit(kind, most, least),
-                None,
-                "{kind} {most:?} {least:?}"
-            );
+            assert_eq!(declares(kind, attributes), wanted, "{kind} {attributes:?}");
+        }
+    }
+
+    #[test]
+    fn a_number_field_declares_its_range_with_the_step_html_gives_it() {
+        let range = |least: &str, most: &str, step: &str| {
+            let read = |word: &str| Decimal::parse(word).ok();
+            NumberRange::new(read(least), read(most), read(step), Separator::Dot)
+                .ok()
+                .map(FieldRule::Number)
+        };
+        for (attributes, wanted) in [
+            // No step of its own: whole numbers.
+            (&[("min", "1"), ("max", "10")][..], range("1", "10", "1")),
+            (
+                &[("min", "0.01"), ("max", "999.99"), ("step", "0.01")],
+                range("0.01", "999.99", "0.01"),
+            ),
+            (&[("min", "-5"), ("step", "any")], range("-5", "", "")),
+            (&[("max", "120")], range("", "120", "1")),
+            // No bound, the least above the most, a step that is no step, and
+            // a number written with an exponent.
+            (&[("step", "0.5")], None),
+            (&[], None),
+            (&[("min", "10"), ("max", "1")], None),
+            (&[("max", "10"), ("step", "0")], None),
+            (&[("max", "1e3")], None),
+            (&[("min", "1,5")], None),
+        ] {
+            assert_eq!(declares("number", attributes), wanted, "{attributes:?}");
+        }
+        // The same words on a slider or a text field are no range to type.
+        for kind in ["range", "text", "editable"] {
+            assert_eq!(declares(kind, &[("min", "1"), ("max", "10")]), None);
+        }
+    }
+
+    #[test]
+    fn a_date_field_declares_its_range_of_days() {
+        let range = |first: &str, last: &str| {
+            DateRange::new(parse_day(first), parse_day(last), DateNotation::Iso)
+                .ok()
+                .map(FieldRule::Date)
+        };
+        for (attributes, wanted) in [
+            (
+                &[("min", "2026-01-01"), ("max", "2026-12-31")][..],
+                range("2026-01-01", "2026-12-31"),
+            ),
+            (&[("max", "2026-12-31")], range("", "2026-12-31")),
+            (&[], None),
+            (&[("min", "2026-12-31"), ("max", "2026-01-01")], None),
+            (&[("min", "2026-02-30")], None),
+            (&[("min", "tomorrow"), ("max", "2026-12-31")], None),
+        ] {
+            assert_eq!(declares("date", attributes), wanted, "{attributes:?}");
+        }
+        // The kinds beside it name another thing by the same attributes.
+        for kind in ["datetime-local", "month", "week", "time"] {
+            assert_eq!(declares(kind, &[("min", "2026-01-01")]), None, "{kind}");
         }
     }
 

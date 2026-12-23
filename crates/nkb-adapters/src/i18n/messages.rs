@@ -7,7 +7,7 @@ use nkb_core::hotkeys::{Bindings, HotkeyAction};
 use nkb_core::text::{SHOWN_NAME, shown_prose};
 
 use super::foreign::code_point;
-use super::limit::{Printed, printed_by};
+use super::generator::{Printed, printed_by};
 use super::palette::{PaletteLabel, label, pattern_palette_label};
 use super::stop::stop_reason;
 use super::{action_name, causes, chord_text, fill, substitutions};

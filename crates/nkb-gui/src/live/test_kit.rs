@@ -87,7 +87,7 @@ pub(super) fn an_upcoming() -> UpcomingValue {
         offensive: true,
         breaks: Some("A trailing no-break space survives most trimming.".into()),
         halves: Vec::new(),
-        within: None,
+        side: None,
     }
 }
 
@@ -122,7 +122,7 @@ pub(super) fn a_sent() -> Sent {
             field: ControlKind::TextField,
         }),
         report: Some(String::from("Value:    unicode-text/zero-width @ pack 1.0")),
-        within: None,
+        side: None,
     }
 }
 

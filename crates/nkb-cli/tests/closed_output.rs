@@ -106,6 +106,8 @@ fn cases() -> Vec<Case> {
         case(&["emit", "--help"], 0),
         // Written one value at a time, so the reader can leave in the middle.
         case(&["boundary", "--max-length", "50"], 0),
+        case(&["boundary", "--max-number", "100"], 0),
+        case(&["boundary", "--min-date", "2026-01-01"], 0),
         case(
             &[
                 "boundary",

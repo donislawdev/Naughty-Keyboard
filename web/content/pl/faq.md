@@ -16,7 +16,7 @@ faq:
   - question: Czy potrzebuje internetu?
     answer: "Nie. Ani programy, ani rozszerzenie przeglądarki nie otwierają żadnego połączenia sieciowego, nie mają konta i niczego nigdzie nie wysyłają. Jak to jest sprawdzane, mówi strona [Bezpieczeństwo](/security/), a co zostaje na Twoim komputerze, strona [Prywatność](/privacy/)."
   - question: Czy jest rozszerzenie przeglądarki?
-    answer: "Tak, dla Chrome'a, Edge'a i Firefoksa. Wpisuje wartości z tych samych paczek w pole strony WWW, na literach palety, podsuwa własny limit długości pola i mówi, co pole zatrzymało. Jak je zainstalować, mówi strona [Rozszerzenie przeglądarki](/docs/browser-extension/)."
+    answer: "Tak, dla Chrome'a, Edge'a i Firefoksa. Wpisuje wartości z tych samych paczek w pole strony WWW, na literach palety, podsuwa wartości pod limity samego pola i mówi, co pole zatrzymało. Jak je zainstalować, mówi strona [Rozszerzenie przeglądarki](/docs/browser-extension/)."
   - question: Na jakich systemach działa?
     answer: "Windows 10 i 11, macOS 11 lub nowszy na Apple silicon i Linux na x64. Wpisywanie w inne okna działa na wszystkich trzech, a każdy system ma swoje warunki. Tam, gdzie system nie ma sposobu na wpisywanie, paleta kładzie wartości w schowku, skąd je wklejasz. Szczegóły mają [Uczciwe ograniczenia](/docs/limits/)."
   - question: Czy mogę użyć wartości w testach automatycznych?

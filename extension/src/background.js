@@ -490,8 +490,8 @@ function openPanel(tab) {
 
 /**
  * The text "Find a value" opens with, from the field of the page the shortcut
- * was pressed in: the length limit it declares, which the window's row of the
- * limit offers (`find_opened_on` in crates/nkb-web). Empty where the page is
+ * was pressed in: the rule it declares, which the row of that rule's generator
+ * offers (`find_opened_on` in crates/nkb-web). Empty where the page is
  * not one the extension may read - the browser's own pages, a grant gone.
  */
 async function fieldOpening(tab) {
@@ -599,10 +599,10 @@ function chosenInPanel({ choose: { pack, value } }) {
     JSON.parse(nkb.choose_value(inOrder(texts), pack, wanted, today())));
 }
 
-/** The length limit window's values put in use. Nothing is remembered: the
+/** The generator window's values put in use. Nothing is remembered: the
  *  settings still name the pack, as the program's do (`D178`). */
-function limitChosen({ limit }) {
-  return run("open-packs", (nkb, { session }) => nkb.choose_limit(session, limit, today()));
+function madeChosen({ made }) {
+  return run("open-packs", (nkb, { session }) => nkb.choose_made(session, made, today()));
 }
 
 /** The panel opened "Find a value" on the request of the shortcut. */
@@ -649,7 +649,7 @@ const REQUESTS = [
   { is: (asked) => asked.forget === true, answers: true, run: () => copyKept("") },
   { is: (asked) => typeof asked.press === "string", run: pressedInPanel },
   { is: (asked) => typeof asked.choose?.pack === "string", run: chosenInPanel },
-  { is: (asked) => typeof asked.limit === "string", run: limitChosen },
+  { is: (asked) => typeof asked.made === "string", run: madeChosen },
   { is: (asked) => Number.isFinite(asked.found), run: findTaken },
   { is: (asked) => typeof asked.way === "string", run: wayChosen },
   { is: (asked) => ["copy", "report", "page"].includes(asked.failed), run: refusedInPanel },

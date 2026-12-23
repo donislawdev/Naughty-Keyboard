@@ -28,7 +28,7 @@ Test the boundary between empty and filled in. A field that trims spaces on one 
 
 ## Length and limits
 
-Test one character under the limit, the limit itself and one over it, then a value far beyond it. Check whether the limit counts characters or bytes: in UTF-8 a letter outside ASCII is one character and two bytes or more.
+Test one character under the limit, the limit itself and one over it, then a value far beyond it. Check whether the limit counts characters or bytes: in UTF-8 a letter outside ASCII is one character and two bytes or more. [Character limit test text](/character-limit-test-text/) has text of an exact length ready to copy.
 
 {{< values "length-bombs/len-255" "length-bombs/len-256" "length-bombs/bytes-vs-chars" "length-bombs/len-65535" >}}
 
@@ -46,13 +46,13 @@ Test the words that mean "no value", "false" or "not a number" to a program some
 
 ## Numbers
 
-Test the edges of the number type, a negative value where none was expected, and numbers written the way another country writes them.
+Test the least and the most the field takes and the numbers just outside them, the edges of the number type, a negative value where none was expected, and numbers written the way another country writes them. For the bounds of your own field, [nkb boundary](/docs/cli/boundary/#how-do-i-test-a-range-of-numbers) makes the values.
 
 {{< values "numbers-extreme/minus-one" "numbers-extreme/comma-decimal" "numbers-extreme/int32-max-plus-one" "numbers-extreme/js-safe-plus-one" >}}
 
 ## Dates
 
-Test dates that do not exist, dates that can be read two ways, and years outside the usual range.
+Test the first and the last day the field takes and the days just outside them, dates that do not exist, dates that can be read two ways, and years outside the usual range. For the range of your own field, [nkb boundary](/docs/cli/boundary/#how-do-i-test-a-range-of-dates) makes the values.
 
 {{< values "dates-impossible/feb-30" "dates-impossible/feb-29-non-leap" "dates-impossible/ambiguous-day-month" "dates-impossible/year-10000" >}}
 

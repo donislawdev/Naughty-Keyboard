@@ -33,7 +33,7 @@ Przetestuj najkrótsze pomyłki. Walidator, który szuka kropki albo małpy gdzi
 
 ## Jak długi może być adres e-mail?
 
-Część przed małpą może mieć 64 znaki, najwięcej, ile pozwala [RFC 5321](https://www.rfc-editor.org/rfc/rfc5321#section-4.5.3.1.1). Przetestuj tę długość i o jeden znak więcej, i sprawdź, czy limit jest pilnowany komunikatem, a nie po cichu ucinanym adresem.
+Część przed małpą może mieć 64 znaki, najwięcej, ile pozwala [RFC 5321](https://www.rfc-editor.org/rfc/rfc5321#section-4.5.3.1.1). Przetestuj tę długość i o jeden znak więcej, i sprawdź, czy limit jest pilnowany komunikatem, a nie po cichu ucinanym adresem. Dla limitu całego adresu `nkb boundary --max-length 254 --content email` robi adresy o długości 253, 254 i 255 znaków, a do tego te dwa.
 
 {{< values "emails-urls/very-long-local" "length-bombs/len-255" >}}
 

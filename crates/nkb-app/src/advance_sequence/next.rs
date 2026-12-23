@@ -88,7 +88,7 @@ impl AdvanceSequence {
                     offensive: offensive(&loaded.pack, value),
                     breaks: value.breaks.as_deref().map(Box::from),
                     halves: halves.collect(),
-                    within: loaded.within(index),
+                    side: loaded.side(index),
                 })
             }
         }

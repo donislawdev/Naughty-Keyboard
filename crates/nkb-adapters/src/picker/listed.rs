@@ -44,18 +44,19 @@
 //! in it.
 
 use crate::i18n::{self, PacksLabel};
+use nkb_core::boundary::Generator;
 
 use super::PackPicker;
 use super::choices::Empty;
+use super::generators::Place;
 use super::haystack::words_of;
-use super::limit::Place;
 use super::own_packs;
 
 /// What a row of the list is, by index into the packs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Item {
-    /// The row that opens the length limit window (`D178`), above the packs.
-    Limit,
+    /// The row that opens the window of a generator (`D178`), above the packs.
+    Generator(Generator),
     /// The row that opens the window the tester's own packs are added in,
     /// first among the packs.
     OwnPacks,
@@ -93,29 +94,33 @@ pub(super) enum Section {
 
 impl PackPicker {
     /// Lists again what the query lets through: the tree of packs while nothing
-    /// is typed, what the words find otherwise - and the row of the length limit
+    /// is typed, what the words find otherwise - and the rows of the generators
     /// before or after either.
     pub(super) fn filter(&mut self) {
         let words = words_of(self.query.as_str());
         // Not over a catalogue that could not be read or holds nothing: the
         // list then says so in place of its rows, and one row would hide it.
-        let limit = match self.empty {
-            None => self.limit.place(self.query.as_str(), &words),
-            Some(_) => None,
+        let standing = |wanted: Place| {
+            let items = Generator::ALL
+                .into_iter()
+                .filter(|&generator| {
+                    self.empty.is_none()
+                        && self
+                            .generators
+                            .place(generator, self.query.as_str(), &words)
+                            == Some(wanted)
+                })
+                .map(Item::Generator)
+                .collect();
+            under(Section::Generators, items)
         };
-        let generators = [Item::Heading(Section::Generators), Item::Limit];
-        let mut visible = Vec::new();
-        if limit == Some(Place::First) {
-            visible.extend(generators);
-        }
+        let mut visible = standing(Place::First);
         visible.extend(if words.is_empty() {
             self.tree()
         } else {
             self.found(&words)
         });
-        if limit == Some(Place::Last) {
-            visible.extend(generators);
-        }
+        visible.extend(standing(Place::Last));
         self.visible = visible;
     }
 
@@ -350,14 +355,14 @@ mod tests {
                 recent_key("unicode-text", &value_id("unicode-text", 2)),
             ]);
         let rows = picker.rows();
-        assert_eq!(rows[2].kind, RowKind::Fold);
+        assert_eq!(rows[4].kind, RowKind::Fold);
         assert_eq!(
-            rows[2].title, "Recent (3)",
+            rows[4].title, "Recent (3)",
             "a value of the pack in use is here too"
         );
-        assert_eq!(rows[2].fold, Some(false));
+        assert_eq!(rows[4].fold, Some(false));
         assert_eq!(
-            rows[3].title, "Packs",
+            rows[5].title, "Packs",
             "closed: nothing between it and the packs"
         );
         assert_eq!(
@@ -367,21 +372,21 @@ mod tests {
         );
 
         assert_eq!(
-            picker.click(2),
+            picker.click(4),
             Chosen::Folded,
             "a click on the fold opens it"
         );
         let rows = picker.rows();
-        assert_eq!(rows[2].fold, Some(true));
-        assert_eq!(rows[3].title, "PESEL with a valid checksum");
-        assert_eq!(rows[3].aside.as_deref(), Some("Polish locale"));
-        assert!(rows[3].child);
-        assert_eq!(rows[4].title, "Trailing space");
-        assert_eq!(rows[4].aside.as_deref(), Some("Whitespace"));
-        assert_eq!(rows[4].badge, None, "value one, and value three is next");
-        assert_eq!(rows[5].aside.as_deref(), Some("Unicode and text"));
+        assert_eq!(rows[4].fold, Some(true));
+        assert_eq!(rows[5].title, "PESEL with a valid checksum");
+        assert_eq!(rows[5].aside.as_deref(), Some("Polish locale"));
+        assert!(rows[5].child);
+        assert_eq!(rows[6].title, "Trailing space");
+        assert_eq!(rows[6].aside.as_deref(), Some("Whitespace"));
+        assert_eq!(rows[6].badge, None, "value one, and value three is next");
+        assert_eq!(rows[7].aside.as_deref(), Some("Unicode and text"));
         assert_eq!(
-            picker.click(3),
+            picker.click(5),
             Chosen::Value {
                 pack: String::from("locale-pl"),
                 value: String::from("pesel-valid")
@@ -390,18 +395,18 @@ mod tests {
         );
         // Left from a recent value steps out to its fold, Enter folds it.
         assert_eq!(picker.fold(), Folding::Moved);
-        assert_eq!(picker.selected(), Some(2));
+        assert_eq!(picker.selected(), Some(4));
         assert_eq!(picker.enter(), Chosen::Folded);
-        assert_eq!(picker.rows()[3].title, "Packs");
+        assert_eq!(picker.rows()[5].title, "Packs");
 
         // A recent value that is the next one wears the pill, as it does
         // under its own pack.
         let first = value_id("whitespace", 1);
         let mut on_first = PackPicker::new(Ok(listing()), TODAY, Some("whitespace"), Some(&first))
             .with_recent(&[recent_key("whitespace", &first)]);
-        on_first.click(2);
+        on_first.click(4);
         assert_eq!(
-            on_first.rows()[3].badge,
+            on_first.rows()[5].badge,
             Some(Badge {
                 text: String::from("next"),
                 risky: false,
@@ -413,7 +418,7 @@ mod tests {
         // each choosing it.
         let mut both =
             shipped(Some("whitespace")).with_recent(&[recent_key("locale-pl", "pesel-valid")]);
-        both.click(2);
+        both.click(4);
         let locale = both
             .rows()
             .iter()
@@ -451,13 +456,13 @@ mod tests {
         ];
         let picker = mixed().with_recent(&gone);
         assert_eq!(
-            picker.rows()[2].title,
+            picker.rows()[4].title,
             "Recent (1)",
             "the one value the catalogue still has"
         );
 
         let picker = mixed().with_recent(&gone[..3]);
-        assert_eq!(picker.rows()[2].title, "Packs", "no fold over nothing");
+        assert_eq!(picker.rows()[4].title, "Packs", "no fold over nothing");
     }
 
     /// A query searches the whole catalogue, so the fold is gone while one is
@@ -466,12 +471,12 @@ mod tests {
     fn a_query_hides_the_recent_values_and_erasing_it_brings_the_tree_back() {
         let mut picker =
             shipped(Some("whitespace")).with_recent(&[recent_key("locale-pl", "pesel-valid")]);
-        picker.click(2);
+        picker.click(4);
         type_in(&mut picker, "p");
         assert!(picker.rows().iter().all(|row| row.kind != RowKind::Fold));
         picker.press(key("\u{8}"));
         assert_eq!(
-            picker.rows()[2].fold,
+            picker.rows()[4].fold,
             Some(true),
             "the fold as the tester left it"
         );

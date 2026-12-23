@@ -10,6 +10,15 @@ Changes wait under Unreleased until a release, which then gets a dated section o
 
 ### Added
 
+- **Number range** and **Date range** beside **Length limit** in **Find a value**, in the palette and
+  in the browser extension. Give the bounds your field states and get the values at each of them and
+  just outside, and one number or day written in other ways, such as `1e2` for 100. On the command
+  line they are `nkb boundary` and `nkb send` with `--min-number`, `--max-number` and `--step`, or
+  with `--min-date` and `--max-date`.
+- **Length limit** makes whole email and web addresses of an exact length, for a field that refuses
+  anything else. On the command line it is `--content email` or `--content url`.
+- The browser extension offers the range a number field or a date field declares with `min`, `max` and
+  `step`, as it does with `maxlength`.
 - The side panel of the browser extension has **GitHub**, **Donate** and **About** at its foot, as
   the palette has in its header. GitHub and Donate open the page in a new tab, and About shows the
   version, the author, the licence and the addresses of the website and the source code.
