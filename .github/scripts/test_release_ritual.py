@@ -161,7 +161,7 @@ class Commands(unittest.TestCase):
         self.assertIn("include: ${{ fromJSON(needs.check.outputs.platforms) }}", build)
         self.assertIn("runs-on: ${{ matrix.runner }}", build)
         self.assertIn("fail-fast: false", build)
-        for runner in ("windows-latest", "macos-latest", "ubuntu-22.04"):
+        for runner in ("windows-latest", "macos-latest", "macos-26-intel", "ubuntu-22.04"):
             self.assertNotIn(runner, build)
 
     def test_the_commit_is_checked_before_anything_is_built(self):
@@ -331,9 +331,9 @@ class PhaseD(unittest.TestCase):
     def test_the_systems_come_from_archives_toml_and_each_is_checked_where_it_runs(self):
         programs = self.jobs["programs"]
         self.assertIn("include: ${{ fromJSON(needs.which.outputs.platforms) }}", programs)
-        self.assertIn("runs-on: ${{ matrix.runner }}", programs)
+        self.assertIn("runs-on: ${{ matrix.tried-on }}", programs)
         self.assertIn("fail-fast: false", programs)
-        for runner in ("windows-latest", "macos-latest", "ubuntu-22.04"):
+        for runner in ("windows-latest", "macos-latest", "macos-26-intel", "ubuntu-22.04"):
             self.assertNotIn(runner, programs)
         order = [programs.index(marker) for marker in
                  ("verify_release.py fetch", "Expand-Archive", "tar -xzf", "verify_release.py programs")]
@@ -386,7 +386,7 @@ class TheInstaller(unittest.TestCase):
         self.assertIn("name: build-${{ needs.check.outputs.installer-os }}", fetch)
         for output in ("installer-os", "installer-runner"):
             self.assertIn("%s: ${{ steps.plan.outputs.%s }}" % (output, output), self.jobs["check"])
-        for runner in ("windows-latest", "macos-latest", "ubuntu-22.04"):
+        for runner in ("windows-latest", "macos-latest", "macos-26-intel", "ubuntu-22.04"):
             self.assertNotIn(runner, self.job)
 
     def test_it_installs_the_wix_build_msi_builds_with_and_asks_the_machine_with_try_installer(self):
@@ -467,6 +467,15 @@ class RequiredWorkflows(unittest.TestCase):
             pushes = re.search(r"(?m)^  push:\s*$", on) and "branches: [main]" in block(on, "push:", 2)
             with self.subTest(workflow=name):
                 self.assertEqual(bool(pushes), name in release.REQUIRED_WORKFLOWS)
+
+    def test_ci_builds_for_the_oldest_macos_a_release_builds_for(self):
+        # What a program links depends on it, so under another one the tests would
+        # read a program nobody gets.
+        oldest = re.findall(r'(?m)^minimum-os = "([0-9.]+)"$',
+                            read(os.path.join(release.ROOT, ".github", "release", "archives.toml")))
+        self.assertEqual(len(oldest), 1, oldest)
+        self.assertIn('MACOSX_DEPLOYMENT_TARGET: "%s"' % oldest[0],
+                      block(read(os.path.join(WORKFLOWS, "ci.yml")), "env:", 0))
 
 
 if __name__ == "__main__":

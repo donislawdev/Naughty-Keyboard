@@ -193,6 +193,9 @@ class Archive:
     target: str
     format: str
     runner: str = ""
+    # The image that can start the program, which is the builder unless
+    # archives.toml names another.
+    tried_on: str = ""
     # The oldest macOS the program promises to start on, and the .app bundle it
     # goes into there. Empty on the other systems, which have no bundle.
     minimum_os: str = ""
@@ -254,6 +257,7 @@ def load_archives(path=os.path.join(RELEASE, "archives.toml"), root=ROOT):
         Archive(name, program["package"], program["summary"],
                 platform["os"], platform["arch"], platform["target"], platform["format"],
                 runner=platform["runner"],
+                tried_on=platform.get("tried-on", platform["runner"]),
                 minimum_os=platform.get("minimum-os", ""),
                 bundle_id=program["macos-bundle-id"] if platform["os"] == MACOS else "",
                 packaged=(program["macos-icon"],) if platform["os"] == MACOS else ())

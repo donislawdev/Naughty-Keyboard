@@ -457,6 +457,13 @@ class Archives(Tree):
         self.assertEqual((macos.runner, macos.bundle_id, macos.minimum_os, macos.packaged),
                          ("macos-latest", "org.example.cli", "11.0", ("assets/icon.icns",)))
 
+    def test_a_program_is_started_where_it_was_built_unless_another_machine_is_named(self):
+        _, macos = self.load(self.ARCHIVES)
+        self.assertEqual(macos.tried_on, "macos-latest")
+        _, macos = self.load(self.ARCHIVES.replace('runner = "macos-latest"',
+                                                   'runner = "an-intel-mac"\ntried-on = "macos-latest"'))
+        self.assertEqual((macos.runner, macos.tried_on), ("an-intel-mac", "macos-latest"))
+
     def test_what_a_platform_or_a_bundle_needs_is_refused_when_missing(self):
         for broken, says in (
                 (self.ARCHIVES.replace('runner = "windows-latest"\n', ""), "has no runner"),

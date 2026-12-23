@@ -167,7 +167,7 @@ def platforms_of(archives):
     seen = []
     for archive in archives:
         entry = {"os": archive.os, "arch": archive.arch, "target": archive.target,
-                 "runner": archive.runner}
+                 "runner": archive.runner, "tried-on": archive.tried_on}
         if entry not in seen:
             seen.append(entry)
     return seen
@@ -733,9 +733,11 @@ def c_runtime_in(names):
     return sorted(n for n in names if C_RUNTIME.match(n))
 
 
-def tried_programs(archive, base, directory, packs, run=subprocess.run, signed=False):
+def tried_programs(archive, base, directory, packs, run=subprocess.run, signed=False, start=True):
     """Problems found by running what an archive holds, from where it holds it.
-    Phase A asks it of the build, and phase D of the signed files on the page."""
+    Phase A asks it of the build, and phase D of the signed files on the page.
+    Without `start` everything but the program itself is asked, for a machine
+    that cannot start it."""
     problems = []
     found = unpacked_names(directory)
     wanted = expected_names(archive, signed)
@@ -759,7 +761,7 @@ def tried_programs(archive, base, directory, packs, run=subprocess.run, signed=F
             problems.append("%s imports %s, so it would not start on a Windows without the Visual C++ "
                             "Redistributable. Something replaced the flags in .cargo/config.toml."
                             % (archive.program, ", ".join(runtime)))
-    if archive.package == "nkb-cli":
+    if archive.package == "nkb-cli" and start:
         problems += tried_command_line(program, base, packs, run)
     return problems
 
@@ -810,10 +812,13 @@ def command_try(args):
         if not os.path.isdir(directory):
             problems.append("%s was not unpacked into %s" % (archive.name(version), directory))
             continue
-        found = tried_programs(archive, workspace.version, directory, packs)
+        start = archive.tried_on == archive.runner
+        found = tried_programs(archive, workspace.version, directory, packs, start=start)
         problems += found
         if not found:
-            say("ran %s from the unpacked archive" % archive.name(version))
+            say("ran %s from the unpacked archive" % archive.name(version) if start else
+                "%s holds what it should. This machine cannot start it, so phase B starts it on the "
+                "Mac that signs it" % archive.name(version))
         if not found and archive.os == "linux":
             needed = glibc_needed(os.path.join(directory, program_file(archive)))
             say("  %s starts on glibc %s or newer" % (archive.program, needed) if needed else
