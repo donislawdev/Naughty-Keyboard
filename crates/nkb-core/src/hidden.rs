@@ -19,9 +19,9 @@
 //! The same joiner holds an emoji together in one place and hides in a password in
 //! another, so a character is kept only where it does its work: a joiner between two
 //! emoji or after a letter of a script that joins, one variation selector after what it
-//! varies, tag characters inside a flag, a filler where a Hangul syllable has no letter. A second selector in a row and a tag outside a
-//! flag do nothing on screen. They are also how a text is smuggled into another one
-//! unseen, and [`messages`] reads it back.
+//! varies, tag characters inside a flag, a filler where a Hangul syllable has no letter.
+//! A second selector in a row and a tag outside a flag do nothing on screen. They are also
+//! how a text is smuggled into another one unseen, and [`messages`] reads it back.
 
 use crate::character::{Category, category};
 use crate::graphemes::is_pictographic;
@@ -446,12 +446,88 @@ mod tests {
             ("\u{1160}\u{1160}\u{1160}", ""),
             ("\u{115F}\u{115F}\u{1161}", "\u{115F}\u{1161}"),
             ("\u{1112}\u{1160}\u{1160}", "\u{1112}\u{1160}"),
+            (
+                "\u{115F}\u{115F}\u{1160}\u{11AB}",
+                "\u{115F}\u{1160}\u{11AB}",
+            ),
+            // A filler beside a character that goes stood in no syllable.
+            ("\u{115F}\u{200B}\u{1161}", "\u{1161}"),
+            ("\u{115F}\u{1160}\u{200B}\u{11AB}", "\u{11AB}"),
             // The zero-width space went, so what stood on its two sides never touched.
             ("\u{1F468}\u{200B}\u{200D}\u{1F469}", "\u{1F468}\u{1F469}"),
         ];
         for (from, wanted) in cases {
             assert_eq!(clean(from), wanted, "{from:?}");
         }
+    }
+
+    /// Whether each filler of the text stands in one of the three written forms, read as
+    /// whole syllables and not filler by filler, as the rule under test does it.
+    fn fillers_in_a_syllable(text: &[char]) -> Vec<(usize, bool)> {
+        let letter = |at: Option<usize>| at.and_then(|at| text.get(at)).copied().unwrap_or('.');
+        let fillers = text.iter().enumerate();
+        fillers
+            .filter(|(_, one)| [LEADING_FILLER, VOWEL_FILLER].contains(one))
+            .map(|(at, _)| {
+                let within = |start: Option<usize>, form: [char; 3], length: usize| {
+                    (0..length).all(|step| letter(start.map(|start| start + step)) == form[step])
+                };
+                let before = at.checked_sub(1);
+                let whole = [LEADING_FILLER, VOWEL_FILLER, FINAL];
+                let stands = within(before, [LEADING, VOWEL_FILLER, '.'], 2)
+                    || within(Some(at), [LEADING_FILLER, VOWEL, '.'], 2)
+                    || within(Some(at), whole, 3)
+                    || within(before, whole, 3);
+                (at, stands)
+            })
+            .collect()
+    }
+
+    const LEADING: char = '\u{1112}';
+    const VOWEL: char = '\u{1161}';
+    const FINAL: char = '\u{11AB}';
+
+    #[test]
+    fn in_every_short_text_a_filler_stays_only_in_a_syllable() {
+        const LETTERS: [char; 6] = [
+            LEADING,
+            VOWEL,
+            FINAL,
+            LEADING_FILLER,
+            VOWEL_FILLER,
+            '\u{200B}',
+        ];
+        let mut seen = 0;
+        for length in 1..=6 {
+            for number in 0..LETTERS.len().pow(length) {
+                let from: Vec<char> = (0..length)
+                    .map(|place| LETTERS[number / LETTERS.len().pow(place) % LETTERS.len()])
+                    .collect();
+                let written: String = from.iter().collect();
+                let once = clean(&written);
+                let left: Vec<char> = once.chars().collect();
+
+                let stray = fillers_in_a_syllable(&left)
+                    .iter()
+                    .any(|(_, stands)| !stands);
+                assert!(!stray, "{written:?} leaves a stray filler: {once:?}");
+                assert_eq!(clean(&once), once, "{written:?} is not clean after one go");
+                let gone: Vec<usize> = hidden(&items(&written))
+                    .iter()
+                    .filter(|one| one.fate == Fate::Removed)
+                    .map(|one| one.at)
+                    .collect();
+                for (at, stands) in fillers_in_a_syllable(&from) {
+                    let lost = stands && gone.contains(&at);
+                    assert!(!lost, "{written:?} loses the filler of a syllable at {at}");
+                }
+                seen += 1;
+            }
+        }
+        assert_eq!(seen, 55_986);
+        // The reading above can say no, or the test would hold for any rule.
+        let alone = fillers_in_a_syllable(&[LEADING_FILLER, VOWEL_FILLER]);
+        assert_eq!(alone, [(0, false), (1, false)]);
     }
 
     #[test]

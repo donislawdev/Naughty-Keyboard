@@ -181,13 +181,14 @@ clearing = \"none\"\nshortcut-list = true\n\n[shortcuts]\nnext-value = \"Alt+Shi
 struct Numbers(u64);
 
 impl Numbers {
-    /// The numbers of the case `at` of the test named by `salt`.
-    fn of(salt: u64, at: usize) -> Self {
+    /// The numbers of the case `at` of one test. Each kind of input has a number of its own
+    /// for `test`, so that two of them do not go through the same cases.
+    fn of(test: u64, at: usize) -> Self {
         let seed = std::env::var("NKB_RANDOM_SEED")
             .ok()
             .and_then(|seed| seed.parse().ok())
             .unwrap_or(1_u64);
-        Self(seed.wrapping_mul(0x1_0000_0001) ^ (salt << 48) ^ at as u64)
+        Self(seed.wrapping_mul(0x1_0000_0001) ^ (test << 48) ^ at as u64)
     }
 
     fn next(&mut self) -> u64 {

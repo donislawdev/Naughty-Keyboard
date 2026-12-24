@@ -197,6 +197,8 @@ def hidden_characters(pages):
     pages.paste("x" + ZERO_WIDTH_SPACE, None)
     pages.type("a")
     says(pages, "the key after a paste that put nothing in the box", "No hidden characters in this text.")
+    pages.paste("", "x" + ZERO_WIDTH_SPACE)
+    says(pages, "a paste that names no text and leaves one in the box", "1 hidden character found")
     pages.press("example")
     same("a message in the hidden characters of the example",
          wait_for(lambda: pages.text_of(".tool-messages .tool-sample"), "I am hidden"), "I am hidden")

@@ -575,9 +575,11 @@ def page_that_hangs(driver, keys, clipboard, pages, log):
         problems += block_problems(clipboard.read(), {"Kept:": "Kept:      the whole value"}, log)
     finally:
         # Also after a failure, or every later check finds two tabs open.
-        driver.switch_to.window(other)
-        driver.close()
-        driver.switch_to.window(hanging)
+        try:
+            driver.switch_to.window(other)
+            driver.close()
+        finally:
+            driver.switch_to.window(hanging)
     return problems
 
 
