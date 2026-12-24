@@ -475,6 +475,19 @@ class RequiredWorkflows(unittest.TestCase):
             with self.subTest(workflow=name):
                 self.assertEqual(bool(pushes), name in release.REQUIRED_WORKFLOWS)
 
+    def test_the_gate_waits_as_long_as_the_tests_may_run_and_its_job_lets_it(self):
+        # A gate that gives up before the tests may end fails a release with nothing
+        # wrong in it, and a job that ends before its gate gives no reason at all.
+        def minutes(workflow, job):
+            text = jobs(read(os.path.join(WORKFLOWS, workflow)))[job]
+            return int(re.search(r"(?m)^    timeout-minutes: ([0-9]+)$", text).group(1))
+
+        waits = release.WAIT_SECONDS / 60
+        self.assertGreaterEqual(waits, minutes("ci.yml", "test"))
+        self.assertGreaterEqual(waits, minutes("checks.yml", "checks"))
+        self.assertLess(waits, minutes("release.yml", "check"))
+        self.assertLess(waits, minutes("test-build.yml", "tested"))
+
     def test_ci_builds_for_the_oldest_macos_a_release_builds_for(self):
         # What a program links depends on it, so under another one the tests would
         # read a program nobody gets.

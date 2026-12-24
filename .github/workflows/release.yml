@@ -69,8 +69,9 @@ jobs:
     name: the commit is fit to release
     runs-on: ubuntu-latest
     # Most of it is waiting: a tag pushed right after a merge finds CI still
-    # running on that commit, and the check waits for its verdict.
-    timeout-minutes: 40
+    # running on that commit, and the check waits for its verdict (WAIT_SECONDS in
+    # release.py).
+    timeout-minutes: 75
     permissions:
       contents: read
       actions: read # to read the runs of the other workflows on this commit

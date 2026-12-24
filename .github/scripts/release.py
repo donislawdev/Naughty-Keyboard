@@ -64,7 +64,9 @@ from contents import ROOT, Refused
 REQUIRED_WORKFLOWS = ("ci.yml", "checks.yml")
 MAIN = "main"
 # A tag is often pushed right after a merge, while CI on that commit still runs.
-WAIT_SECONDS = 25 * 60
+# As long as ci.yml gives its slowest job: the tests on macOS took 30 minutes on
+# 2026-12-23. A red verdict is not waited for, it refuses as soon as nothing runs.
+WAIT_SECONDS = 60 * 60
 POLL_SECONDS = 30
 
 # The bill of materials describes both programs, so it carries the name of the

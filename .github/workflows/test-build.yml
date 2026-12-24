@@ -95,7 +95,7 @@ jobs:
     runs-on: ubuntu-latest
     # Most of it is waiting for CI, which a branch pushed a moment ago starts at
     # the same time as this run.
-    timeout-minutes: 40
+    timeout-minutes: 75
     permissions:
       contents: read
       actions: read # to read the runs of CI on this commit

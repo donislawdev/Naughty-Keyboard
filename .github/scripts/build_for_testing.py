@@ -41,8 +41,7 @@ from contents import Refused
 CI_WORKFLOW = "ci.yml"
 SUFFIX = "test"
 ALL = "all"
-# CI on a pull request takes about six minutes from cold and a release waits up
-# to this long for its workflows, so a test build waits the same.
+# A test build waits for the same tests as a release, so it waits as long.
 WAIT_SECONDS = release.WAIT_SECONDS
 # A branch pushed a moment ago may not have its run of CI listed yet. One that
 # has no run after this long never will, because nothing started one.
