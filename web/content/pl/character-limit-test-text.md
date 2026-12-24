@@ -2,9 +2,12 @@
 title: Tekst do testu limitu znaków
 url: /pl/poradniki/tekst-do-testu-limitu-znakow/
 seoTitle: Tekst do testu limitu znaków - od 10 do 1000 znaków
-description: Tekst o dokładnej długości do testu limitu znaków - od 10 do 1000 znaków, o jeden mniej, równo i o jeden więcej, jako tekst-licznik pokazujący miejsce cięcia.
-lead: "Do testu limitu znaków potrzebny jest tekst o dokładnej długości: o jeden znak krótszy od limitu, równy mu i o jeden dłuższy. Oto taki tekst dla limitów, które pola podają najczęściej, jako tekst-licznik, który przy okazji pokazuje, gdzie pole ucięło tekst."
+description: Zrób tekst o dowolnej długości do 100 000 znaków albo skopiuj gotowy, od 10 do 1000 - o jeden mniej niż limit, równo i o jeden więcej.
+lead: "Do testu limitu znaków potrzebny jest tekst o dokładnej długości: o jeden znak krótszy od limitu, równy mu i o jeden dłuższy. Tutaj zrobisz tekst o dowolnej długości albo skopiujesz gotowy dla limitów, które pola podają najczęściej."
+webTool: text-of-length
 ---
+
+{{< web-tool >}}
 
 ## Jak przetestować limit znaków?
 

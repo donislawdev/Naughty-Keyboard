@@ -30,6 +30,7 @@ members = [
     "crates/nkb-cli",
     "crates/nkb-gui",
     "crates/nkb-web",
+    "crates/nkb-site",
 ]
 
 [workspace.package]
@@ -220,7 +221,7 @@ object = { version = "0.41.0", default-features = false, features = ["read_core"
 #   (a) MIT OR Apache-2.0 - compatible with GPL-3.0, and the choice is ours.
 #   (b) not applicable - a library, not a reference dataset.
 #
-# 🔴 Only nkb-web depends on this. The two programs link nothing of it.
+# 🔴 Only nkb-web and nkb-site depend on this. The two programs link nothing of it.
 wasm-bindgen = "0.2.130"
 
 # The extension's module is downloaded with every page it starts on, so it is

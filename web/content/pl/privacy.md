@@ -47,7 +47,9 @@ Programy i rozszerzenie zapisują schowek tylko wtedy, gdy o to poprosisz: blok 
 
 ## Co zbiera ta strona WWW?
 
-Strona nie ustawia ciasteczek, nie uruchamia skryptów i nie ładuje niczego z innej witryny. Serwuje ją GitHub Pages, a GitHub zapisuje adres IP każdej wizyty ze względów bezpieczeństwa, jak mówi [jego dokumentacja GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages). Ten zapis należy do GitHuba i obejmuje go [GitHub Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement). Odnośniki do GitHuba i do strony wsparcia prowadzą na inne witryny, z ich własnymi zasadami.
+Strona nie ustawia ciasteczek i nie ładuje niczego z innej witryny. Skrypt działa tylko tam, gdzie jest [narzędzie](/tools/), na przykład wykrywacz niewidocznych znaków. Sprawdza tekst w Twojej przeglądarce, nigdzie go nie wysyła i nie zapisuje, a strona każe przeglądarce odrzucać każde połączenie, więc nie mógłby go wysłać.
+
+Stronę serwuje GitHub Pages, a GitHub zapisuje adres IP każdej wizyty ze względów bezpieczeństwa, jak mówi [jego dokumentacja GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages). Ten zapis należy do GitHuba i obejmuje go [GitHub Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement). Odnośniki do GitHuba i do strony wsparcia prowadzą na inne witryny, z ich własnymi zasadami.
 
 ## Kogo zapytać?
 

@@ -19,4 +19,4 @@ Windows PowerShell 5.1 wysyła potok do programu w ASCII, więc każdy inny znak
 
 ## Gdzie jeszcze są te narzędzia?
 
-W palecie. **Tools** w nagłówku okna wartości otwiera [okno Tools](/docs/tools/), które daje te same odpowiedzi w trakcie pisania i wklejania.
+W palecie. **Tools** w nagłówku okna wartości otwiera [okno Tools](/docs/tools/), które daje te same odpowiedzi w trakcie pisania i wklejania. A także na tej stronie: [wykrywacz niewidocznych znaków](/tools/hidden-characters/) i [porównanie dwóch tekstów](/tools/compare-two-texts/) działają bez instalacji.

@@ -160,7 +160,14 @@ fn the_workspace_still_forbids_unsafe_everywhere_else() {
     // And the packages that are supposed to inherit it must still say so.
     let root = workspace_root();
     let mut not_inheriting = Vec::new();
-    for package in ["nkb-core", "nkb-app", "nkb-adapters", "nkb-cli", "nkb-web"] {
+    for package in [
+        "nkb-core",
+        "nkb-app",
+        "nkb-adapters",
+        "nkb-cli",
+        "nkb-web",
+        "nkb-site",
+    ] {
         let path = root.join("crates").join(package).join("Cargo.toml");
         let text = std::fs::read_to_string(&path)
             .unwrap_or_else(|e| panic!("{} must be readable: {e}", path.display()));

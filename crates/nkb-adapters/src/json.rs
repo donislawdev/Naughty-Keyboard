@@ -1,6 +1,6 @@
-//! JSON as the extension's scripts read it with `JSON.parse`: written here,
-//! never read. What this module writes is what a script hands to the panel's
-//! view, so it is the one place a text becomes a JSON string.
+//! JSON as a script reads it with `JSON.parse`: written here, never read. What this
+//! module writes is what the extension's panel and the website's tools are drawn from,
+//! so it is the one place a text becomes a JSON string for them.
 
 use std::fmt::Write as _;
 
@@ -10,6 +10,7 @@ use std::fmt::Write as _;
 /// are the line and paragraph separators, which some readers of JavaScript
 /// take for the end of a line. A Rust string holds no lone surrogate, so
 /// nothing else can break the text a script parses.
+#[must_use]
 pub fn quote(text: &str) -> String {
     let mut out = String::with_capacity(text.len() + 2);
     out.push('"');
@@ -31,18 +32,27 @@ pub fn quote(text: &str) -> String {
 }
 
 /// A JSON object, written one member at a time.
+#[derive(Debug)]
 pub struct Object {
     out: String,
 }
 
-impl Object {
-    pub fn new() -> Self {
+impl Default for Object {
+    fn default() -> Self {
         Self {
             out: String::from("{"),
         }
     }
+}
+
+impl Object {
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
 
     /// A member whose value is already JSON.
+    #[must_use]
     pub fn raw(mut self, key: &str, json: &str) -> Self {
         if self.out.len() > 1 {
             self.out.push(',');
@@ -53,19 +63,23 @@ impl Object {
         self
     }
 
+    #[must_use]
     pub fn text(self, key: &str, value: &str) -> Self {
         self.raw(key, &quote(value))
     }
 
+    #[must_use]
     pub fn flag(self, key: &str, value: bool) -> Self {
         self.raw(key, if value { "true" } else { "false" })
     }
 
+    #[must_use]
     pub fn number(self, key: &str, value: usize) -> Self {
         self.raw(key, &value.to_string())
     }
 
     /// A member that is there only when it has a value.
+    #[must_use]
     pub fn text_if(self, key: &str, value: Option<&str>) -> Self {
         match value {
             Some(value) => self.text(key, value),
@@ -74,11 +88,13 @@ impl Object {
     }
 
     /// A member that is `null` when it has no value.
+    #[must_use]
     pub fn or_null(self, key: &str, json: Option<String>) -> Self {
         let json = json.unwrap_or_else(|| "null".to_owned());
         self.raw(key, &json)
     }
 
+    #[must_use]
     pub fn close(mut self) -> String {
         self.out.push('}');
         self.out

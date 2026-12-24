@@ -1,0 +1,42 @@
+{{- /* The hidden characters of a text, where they are, and the text without them. */ -}}
+<div class="card tool" data-tool="hidden-characters">
+  {{ partial "tools/words.html" (dict
+    "plain" (slice "tool_empty_hidden" "tool_none_hidden" "tool_copied" "tool_copy_refused" "tool_broken"
+      "tool_example_hidden" "shape_leading_space" "shape_trailing_space"
+      "tool_fate_removed" "tool_fate_space" "tool_fate_line_break" "tool_fate_kept_emoji" "tool_fate_kept_script")
+    "counted" (slice "tool_too_long" "tool_found_hidden" "tool_count_removed" "tool_count_replaced"
+      "tool_count_kept" "tool_not_drawn" "tool_more_rows" "tool_message_at")
+  ) }}
+  <div class="tool-head">
+    <label for="tool-text">{{ T "tool_your_text" }}</label>
+    <button type="button" class="button small" data-do="example">{{ T "tool_example" }}</button>
+    <button type="button" class="button small" data-do="clear">{{ T "tool_clear" }}</button>
+  </div>
+  <textarea id="tool-text" class="tool-text" rows="6" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+  {{ partial "tools/promise.html" . }}
+  <div class="tool-answer">
+    <div role="status">
+      <p class="tool-verdict">{{ T "tool_loading" }}</p>
+      <ul class="counts"></ul>
+    </div>
+    <button type="button" class="button primary" data-do="copy" hidden>{{ T "tool_copy_clean" }}</button>
+  </div>
+  <div class="tool-result" hidden>
+    <div class="tool-messages" hidden>
+      <h2>{{ T "tool_messages" }}</h2>
+      <p>{{ T "tool_messages_why" }}</p>
+      <div class="tool-list"></div>
+    </div>
+    <h2>{{ T "tool_where_hidden" }}</h2>
+    <div class="tool-sample tool-marked" tabindex="0" role="group" aria-label="{{ T "tool_where_hidden" }}"></div>
+    <p class="tool-note tool-not-drawn" hidden></p>
+    <h2>{{ T "tool_what_hidden" }}</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>{{ T "tool_col_character" }}</th><th>{{ T "tool_col_name" }}</th><th>{{ T "tool_col_count" }}</th><th>{{ T "tool_col_first" }}</th><th>{{ T "tool_col_fate" }}</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <button type="button" class="button small" data-do="more" hidden></button>
+    <h2>{{ T "tool_clean" }}</h2>
+    <div class="tool-sample tool-clean" tabindex="0" role="group" aria-label="{{ T "tool_clean" }}"></div>
+  </div>
+</div>

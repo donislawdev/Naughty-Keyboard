@@ -19,4 +19,4 @@ Windows PowerShell 5.1 sends a pipe to a program in ASCII, so every other charac
 
 ## Where else are they?
 
-In the palette. **Tools** in the header of the value window opens the [Tools window](/docs/tools/), which gives the same answers while you type or paste.
+In the palette. **Tools** in the header of the value window opens the [Tools window](/docs/tools/), which gives the same answers while you type or paste. And on this website: the [invisible character detector](/tools/hidden-characters/) and [comparing two texts](/tools/compare-two-texts/) need no installation.

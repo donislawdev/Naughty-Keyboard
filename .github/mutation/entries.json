@@ -184,8 +184,8 @@
       "id": "M62",
       "why": "a character that changes the reading order is no longer first among the facts - the tester sees a count of tabs first and does not learn the field reads backwards",
       "file": "crates/nkb-core/src/preview.rs",
-      "find": "        facts.push(ShapeFact::BidiControl(bidi));",
-      "replace": "        let _ = bidi;",
+      "find": "        (bidi, ShapeFact::BidiControl),",
+      "replace": "        (bidi.min(0), ShapeFact::BidiControl),",
       "test": "preview::tests::the_reordering_character_is_named_before_anything_else",
       "runner": "rust:nkb-core:lib"
     },

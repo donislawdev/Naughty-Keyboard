@@ -1,0 +1,18 @@
+{{- /*
+  The words a tool's script puts on the page, from the language file: plain sentences by
+  key, and for a sentence with a number its text for several numbers, out of which the
+  script learns the plural forms of the language. {n} and {limit} are filled in there.
+  Takes: plain, counted - lists of keys.
+*/ -}}
+{{- $holes := dict "n" "{n}" "limit" "{limit}" }}
+{{- $plain := dict }}
+{{- range .plain }}{{ $plain = merge $plain (dict . (T . $holes)) }}{{ end }}
+{{- $counted := dict }}
+{{- range $key := .counted }}
+  {{- $forms := slice }}
+  {{- range slice 0 1 2 3 11 100 }}
+    {{- $forms = $forms | append (dict "of" . "text" (T $key (merge $holes (dict "count" .)))) }}
+  {{- end }}
+  {{- $counted = merge $counted (dict $key $forms) }}
+{{- end }}
+<script type="application/json" class="tool-words">{{ dict "plain" $plain "counted" $counted | jsonify | safeJS }}</script>

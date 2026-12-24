@@ -423,7 +423,7 @@ mod tests {
 
     #[test]
     fn a_folder_that_does_not_answer_in_time_is_unreachable_and_asked_no_more_until_it_does() {
-        let folder = PackFolder::with_wait("anywhere", Duration::from_millis(50));
+        let mut folder = PackFolder::with_wait("anywhere", Duration::from_millis(50));
         let release = Arc::new(Barrier::new(2));
         let held = Arc::clone(&release);
         let hung = folder.list_with(Box::new(move |_| {
@@ -453,6 +453,9 @@ mod tests {
             );
             std::thread::yield_now();
         }
+        // This answer comes at once, but on a busy machine the thread that gives it can
+        // start later than the short wait above.
+        folder.wait = FOLDER_WAIT;
         let third = folder.read_with(Box::new(|_| Ok(String::from("answer"))));
         assert_eq!(third, Ok(String::from("answer")));
     }

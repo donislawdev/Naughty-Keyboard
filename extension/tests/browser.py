@@ -44,6 +44,10 @@ What it requires:
   keeps what a page that checks after a pause in the typing said half a second
   after the value went in, and its Copy of the report block asks the page
   again,
+- a page that hangs on the value typed into it keeps the extension waiting only
+  so long: copy report block, pressed in another tab while the page still hangs,
+  copies the block of that value and says the page gave no answer, and once the
+  page wakes up the block says what the field kept,
 - in Chrome, the panel's counter says where the presses left the pack, and the
   same shortcut opens the side panel and closes it,
 - in Chrome, a click on the panel's Copy of the next value and on its Copy of
@@ -508,6 +512,75 @@ def page_answered_later(driver, keys, clipboard, page, log):
     wait_for(lambda: clipboard.read().startswith("Value:"), True)
     time.sleep(SETTLE)
     return block_problems(clipboard.read(), {"Page said:": page_said_line("Checked on leaving.")}, log)
+
+
+# How long the page of `page_that_hangs` hangs on the value typed into it:
+# well past the time the extension waits for a page (PAGE_WAIT_MS in
+# background.js), so that the block can be copied in between.
+HANGS_SECONDS = 11
+EXTENSION_WAITS_SECONDS = 5
+
+HANG_ON_INPUT = """
+const ms = arguments[1];
+document.getElementById(arguments[0]).addEventListener('input', () => {
+  const end = performance.now() + ms;
+  while (performance.now() < end) { /* the page answers nothing meanwhile */ }
+}, { once: true });
+"""
+
+
+def page_that_hangs(driver, keys, clipboard, pages, log):
+    """A value typed into a page whose own code hangs on it. While the page still
+    hangs, copy report block pressed in a tab of another site copies the block
+    of that value, which says no answer came - and after the page woke up, what
+    the field kept. What went wrong, one sentence each."""
+    # Another site, so the browser runs it in another process, which answers.
+    # Its tab is there before the page hangs, and the keyboard goes to it: a
+    # command of ChromeDriver waits until the page answers again.
+    hanging = driver.current_window_handle
+    if len(driver.window_handles) != 1:
+        raise NotMeasured("%d tabs are open before the page hangs, not one" % len(driver.window_handles))
+    driver.switch_to.new_window("tab")
+    other = driver.current_window_handle
+    try:
+        driver.get(pages[1])
+        driver.switch_to.window(hanging)
+        driver.get(pages[0])
+        driver.execute_script("focusOn(arguments[0])", FIELD_ID)
+        driver.execute_script(HANG_ON_INPUT, FIELD_ID, HANGS_SECONDS * 1000)
+        time.sleep(SETTLE)
+        press(keys, "next-value")
+        pressed = time.monotonic()
+        time.sleep(SETTLE)
+        xdo("key", "--clearmodifiers", "ctrl+Tab")
+        time.sleep(max(0.0, pressed + EXTENSION_WAITS_SECONDS + SETTLE - time.monotonic()))
+        clipboard.put("nkb before the block of a silent page")
+        press(keys, "copy-report")
+        wait_for(lambda: clipboard.read().startswith("Value:"), True, 3.0)
+        block, copied = clipboard.read(), time.monotonic() - pressed
+        log("the page hangs, and %.1f s after the press the clipboard opens with %r"
+            % (copied, block.split("\n", 1)[0]))
+        if copied > HANGS_SECONDS:
+            raise NotMeasured("the block was copied %.1f s after the press, when the page no longer hung" % copied)
+        problems = block_problems(block, {
+            "Delivery:": re.compile(r"Delivery: .* no answer from the page confirms it$"),
+            "Kept:": re.compile(r"Kept: +not known - the page gave no answer after the value was sent"),
+            "Page said:": "Page said: not known - the page gave no answer",
+            "Target:": re.compile("Target: .*%s.* the page did not say which field$" % re.escape(pages[0])),
+        }, log)
+        time.sleep(max(0.0, pressed + HANGS_SECONDS + 2 * SETTLE - time.monotonic()))
+        clipboard.put("nkb after the page woke up")
+        press(keys, "copy-report")
+        wait_for(lambda: clipboard.read().startswith("Value:"), True)
+        problems += block_problems(clipboard.read(), {"Kept:": "Kept:      the whole value"}, log)
+    finally:
+        # Also after a failure, or every later check finds two tabs open.
+        try:
+            driver.switch_to.window(other)
+            driver.close()
+        finally:
+            driver.switch_to.window(hanging)
+    return problems
 
 
 # What the panel keeps of the value that went out last, read from the storage
@@ -1593,6 +1666,7 @@ def run_chromium(name, start, folder, pages, packs, clipboard, log):
             problems += rule_by_shortcut(driver, panel, pages[1], keys, declared, log)
         problems += page_answered_later(driver, keys, clipboard, pages[0], log)
         problems += panel_answered_later(driver, keys, clipboard, panel, log)
+        problems += page_that_hangs(driver, keys, clipboard, pages, log)
         problems += folder_imported(driver, panel, pages[1], keys, log)
         if problems:
             raise Red("\n  ".join(problems))
@@ -1623,6 +1697,7 @@ def run_firefox(folder, pages, packs, clipboard, log):
                                           lambda: firefox_sidebar(driver),
                                           lambda: firefox_query_line(driver))
             problems += page_answered_later(driver, keys, clipboard, pages[0], log)
+            problems += page_that_hangs(driver, keys, clipboard, pages, log)
             if problems:
                 raise Red("\n  ".join(problems))
         finally:

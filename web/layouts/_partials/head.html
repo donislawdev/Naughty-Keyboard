@@ -39,6 +39,17 @@
 <link rel="alternate" hreflang="x-default" href="{{ .Permalink }}">
 {{- end }}
 {{- end }}
+{{- /*
+  A page with a tool is the only kind that runs a script, and the browser itself keeps
+  what is typed there on the page: the policy allows the site's own script and style and
+  refuses every connection and every form. It stands before the script, because a policy
+  holds from where it is read. site_check.py refuses a page with a script and no policy.
+*/ -}}
+{{- if .Params.webTool }}
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+{{- $script := resources.Get "js/tools.js" | js.Build (dict "format" "esm" "target" "es2022" "minify" true) | fingerprint }}
+<script type="module" src="{{ $script.RelPermalink }}" integrity="{{ $script.Data.Integrity }}"></script>
+{{- end }}
 {{- $css := resources.Get "css/site.css" | minify | fingerprint }}
 <link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}">
 <link rel="icon" href="{{ "icon.svg" | relURL }}" type="image/svg+xml">

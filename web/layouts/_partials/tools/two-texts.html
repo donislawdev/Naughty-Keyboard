@@ -1,0 +1,40 @@
+{{- /* Two texts, whether they are the same, and every character that differs. */ -}}
+<div class="card tool" data-tool="two-texts">
+  {{ partial "tools/words.html" (dict
+    "plain" (slice "tool_broken" "tool_empty_compare" "tool_example_first" "tool_example_second"
+      "tool_verdict_identical" "tool_verdict_same_after_nfc" "tool_verdict_same_after_nfkc"
+      "tool_verdict_white_space_at_ends" "tool_verdict_invisible_characters" "tool_verdict_different"
+      "tool_too_different" "tool_nothing_here" "tool_place")
+    "counted" (slice "tool_too_long" "tool_same_start" "tool_more_changes"
+      "tool_characters" "code_points" "bytes" "utf16_units")
+  ) }}
+  <div class="tool-head">
+    <span class="tool-title">{{ T "tool_two_texts" }}</span>
+    <button type="button" class="button small" data-do="example">{{ T "tool_example" }}</button>
+    <button type="button" class="button small" data-do="clear">{{ T "tool_clear" }}</button>
+  </div>
+  <div class="tool-pair">
+    {{- range slice "first" "second" }}
+    <div>
+      <label for="tool-{{ . }}">{{ T (printf "tool_%s_text" .) }}</label>
+      <textarea id="tool-{{ . }}" class="tool-text" rows="5" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+      <ul class="counts" data-of="{{ . }}"></ul>
+    </div>
+    {{- end }}
+  </div>
+  {{ partial "tools/promise.html" . }}
+  <div class="tool-answer">
+    <div role="status">
+      <p class="tool-verdict">{{ T "tool_loading" }}</p>
+      <p class="tool-note" data-note="start"></p>
+    </div>
+  </div>
+  <div class="tool-result" hidden>
+    <h2>{{ T "tool_where_different" }}</h2>
+    <div class="table-wrap"><table class="tool-changes">
+      <thead><tr><th>{{ T "tool_first_text" }}</th><th>{{ T "tool_second_text" }}</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <p class="tool-note" data-note="more"></p>
+  </div>
+</div>

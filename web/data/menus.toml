@@ -14,6 +14,10 @@ key = "nav_packs"
 page = "/packs"
 
 [[main]]
+key = "nav_tools"
+page = "/tools"
+
+[[main]]
 key = "nav_cli"
 page = "/docs/cli"
 
@@ -73,13 +77,18 @@ pages = [
   "/bug-magnet",
 ]
 
+# What runs on the page itself.
+[[sidebar]]
+key = "side_tools"
+pages = ["/tools", "/tools/hidden-characters", "/tools/compare-two-texts"]
+
 [[sidebar]]
 key = "side_trust"
 pages = ["/docs/verify-a-download", "/security", "/privacy", "/faq"]
 
 [[footer]]
 key = "footer_product"
-pages = ["/download", "/docs/browser-extension", "/packs", "/security", "/privacy", "/faq"]
+pages = ["/download", "/docs/browser-extension", "/packs", "/tools", "/security", "/privacy", "/faq"]
 
 [[footer]]
 key = "footer_docs"

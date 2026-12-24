@@ -299,6 +299,235 @@ other = "starts with a space"
 [shape_trailing_space]
 other = "ends with a space"
 
+# ---- the tools a page runs ---------------------------------------------------
+#
+# The script of a tool fills in {n} and {limit} (layouts/_partials/tools/words.html).
+
+[nav_tools]
+other = "Tools"
+
+[side_tools]
+other = "Online tools"
+
+[tool_your_text]
+other = "Your text"
+
+[tool_example]
+other = "Try an example"
+
+[tool_clear]
+other = "Clear"
+
+[tool_promise]
+other = "Checked here, in your browser. The text is not sent anywhere and not kept."
+
+[tool_no_script]
+other = "This tool needs JavaScript, and it is off in this browser. The rest of the page works without it."
+
+[tool_loading]
+other = "The tool is loading."
+
+[tool_broken]
+other = "This browser could not start the tool. A newer browser can."
+
+[tool_too_long]
+one = "This text has {{ .n }} character and the tool reads up to {{ .limit }}, so nothing was checked."
+other = "This text has {{ .n }} characters and the tool reads up to {{ .limit }}, so nothing was checked."
+
+[tool_copied]
+other = "Copied"
+
+[tool_copy_refused]
+other = "The browser did not allow it. The text is selected, so copy it with the keyboard."
+
+[tool_project]
+other = "This tool comes from **Naughty Keyboard**, a free and open source program that types difficult test data into any field with one shortcut: hidden characters, long texts, emoji, dates that do not exist."
+
+[tool_project_github]
+other = "Naughty Keyboard on GitHub"
+
+[tool_project_home]
+other = "What the program does"
+
+[tool_empty_hidden]
+other = "Paste or type a text above. Every character you cannot see in it is listed here."
+
+[tool_none_hidden]
+other = "No hidden characters in this text."
+
+[tool_found_hidden]
+one = "{{ .n }} hidden character found"
+other = "{{ .n }} hidden characters found"
+
+[tool_count_removed]
+one = "{{ .n }} is taken out"
+other = "{{ .n }} are taken out"
+
+[tool_count_replaced]
+one = "{{ .n }} becomes an ordinary space or line end"
+other = "{{ .n }} become ordinary spaces or line ends"
+
+[tool_count_kept]
+one = "{{ .n }} stays, because the text needs it"
+other = "{{ .n }} stay, because the text needs them"
+
+[tool_copy_clean]
+other = "Copy the clean text"
+
+[tool_messages]
+other = "A message written in hidden characters"
+
+[tool_messages_why]
+other = "These characters show nothing on screen, but a program that reads the text, a chatbot included, can read them. This is what they say:"
+
+[tool_message_at]
+one = "From character {{ .n }}"
+other = "From character {{ .n }}"
+
+[tool_where_hidden]
+other = "Where they are"
+
+[tool_not_drawn]
+one = "{{ .n }} more character comes after this part. It was checked too."
+other = "{{ .n }} more characters come after this part. They were checked too."
+
+[tool_what_hidden]
+other = "What they are"
+
+[tool_col_character]
+other = "Character"
+
+[tool_col_name]
+other = "Unicode name"
+
+[tool_col_count]
+other = "How many"
+
+[tool_col_first]
+other = "First at"
+
+[tool_col_fate]
+other = "In the clean text"
+
+[tool_more_rows]
+one = "Show {{ .n }} more"
+other = "Show {{ .n }} more"
+
+[tool_fate_removed]
+other = "taken out"
+
+[tool_fate_space]
+other = "an ordinary space"
+
+[tool_fate_line_break]
+other = "an ordinary line end"
+
+[tool_fate_kept_emoji]
+other = "stays, an emoji needs it"
+
+[tool_fate_kept_script]
+other = "stays, the word is written with it"
+
+[tool_clean]
+other = "The clean text"
+
+[tool_two_texts]
+other = "Two texts"
+
+[tool_first_text]
+other = "The first text"
+
+[tool_second_text]
+other = "The second text"
+
+[tool_empty_compare]
+other = "Put a text in each box. Whether they are the same, and every character that differs, appears here."
+
+[tool_verdict_identical]
+other = "The two texts are the same, character by character."
+
+[tool_verdict_same_after_nfc]
+other = "They are the same letters, written in two ways: a letter with its accent in one text, and a letter followed by a separate accent in the other."
+
+[tool_verdict_same_after_nfkc]
+other = "They differ only in the form of some characters, such as a wide letter in place of an ordinary one, or two letters joined into one sign."
+
+[tool_verdict_white_space_at_ends]
+other = "They differ only in spaces or line ends at the start or at the end."
+
+[tool_verdict_invisible_characters]
+other = "They differ only in characters you cannot see."
+
+[tool_verdict_different]
+other = "The two texts are different."
+
+# What a person sees as one character. The rest of the site calls it a grapheme.
+[tool_characters]
+one = "character"
+other = "characters"
+
+[tool_same_start]
+one = "The first character is the same."
+other = "The first {{ .n }} characters are the same."
+
+[tool_where_different]
+other = "Where they differ"
+
+[tool_too_different]
+other = "They differ in too many places to list them."
+
+[tool_nothing_here]
+other = "nothing here"
+
+[tool_place]
+other = "character {{ .n }}"
+
+[tool_more_changes]
+one = "{{ .n }} more place is not listed."
+other = "{{ .n }} more places are not listed."
+
+[tool_example_first]
+other = "Anna Kowalska"
+
+[tool_example_second]
+other = "\u0410nna\u00A0Kowalska"
+
+[tool_length]
+other = "Length"
+
+[tool_unit]
+other = "Counted in"
+
+[tool_unit_code_points]
+other = "characters (code points)"
+
+[tool_unit_utf16]
+other = "UTF-16 units, as maxlength counts"
+
+[tool_unit_bytes]
+other = "bytes, in UTF-8"
+
+[tool_unit_graphemes]
+other = "characters as a person sees them"
+
+[tool_fill]
+other = "Made of"
+
+[tool_copy_text]
+other = "Copy the text"
+
+[tool_made_text]
+other = "The text"
+
+[tool_length_range]
+other = "Type a whole number from 1 to {{ .limit }}."
+
+[tool_length_impossible]
+other = "There is no such text: one character of this kind is already longer."
+
+[tool_example_hidden]
+other = "Hidden\u200B characters sit in\u00A0plain sight.\U000E0049\U000E0020\U000E0061\U000E006D\U000E0020\U000E0068\U000E0069\U000E0064\U000E0064\U000E0065\U000E006E An emoji such as \U0001F468\u200D\U0001F469\u200D\U0001F467 needs its own, so they stay. "
+
 # ---- the catalogue -----------------------------------------------------------
 
 [values_count]

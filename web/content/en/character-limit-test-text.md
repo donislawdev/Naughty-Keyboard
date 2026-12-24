@@ -2,9 +2,12 @@
 title: Character limit test text
 url: /guides/character-limit-test-text/
 seoTitle: Character limit test text - 10 to 1000 characters
-description: Test text of an exact length for a character limit - 10 to 1000 characters, one under, at and one over, as counterstrings that show where a field cut.
-lead: "To test a character limit you need text of an exact length: one under the limit, exactly at it and one over it. Here it is for the limits fields state most often, as counterstrings, which also show where a field cut the text."
+description: Make a text of any length up to 100,000 characters, or copy one of 10 to 1000 - one under, at and one over the limit, as counterstrings that show the cut.
+lead: "To test a character limit you need text of an exact length: one under the limit, exactly at it and one over it. Make one of any length here, or copy one for the limits fields state most often."
+webTool: text-of-length
 ---
+
+{{< web-tool >}}
 
 ## How do I test a character limit?
 

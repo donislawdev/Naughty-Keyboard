@@ -171,6 +171,20 @@ pub fn is_invisible(c: char) -> bool {
     ) || crate::text::is_format_character(c)
 }
 
+/// Whether `c` takes the place of a space without being the ordinary one.
+///
+/// The two Hangul fillers that stand alone are among them: they take a blank cell of
+/// width, which is how they make a name look empty (`D79`). The two conjoining ones,
+/// U+115F and U+1160, sit inside a syllable and are zero-width there.
+#[must_use]
+pub const fn is_unusual_space(c: char) -> bool {
+    matches!(
+        c,
+        '\u{A0}' | '\u{1680}' | '\u{2000}'
+            ..='\u{200A}' | '\u{202F}' | '\u{205F}' | '\u{3000}' | '\u{3164}' | '\u{FFA0}'
+    )
+}
+
 /// Builds the preview: markers for the invisible, elision for the long.
 #[must_use]
 pub fn preview(text: &str) -> Preview {
@@ -360,6 +374,9 @@ fn preview_repeated(unit: &str, count: u32) -> Preview {
     }
 }
 
+/// How many characters of one kind a value holds, and the fact that says so.
+type Counted = (usize, fn(usize) -> ShapeFact);
+
 /// Everything worth saying about what the value is made of.
 ///
 /// Order is FIXED rather than sorted, and it runs from "changes what you read"
@@ -389,18 +406,7 @@ pub fn shape(text: &str) -> Vec<ShapeFact> {
             '\u{AD}' => soft_hyphen += 1,
             '\t' => tab += 1,
             '\n' | '\r' | '\u{2028}' | '\u{2029}' => line_break += 1,
-            '\u{A0}'
-            | '\u{1680}'
-            | '\u{2000}'..='\u{200A}'
-            | '\u{202F}'
-            | '\u{205F}'
-            | '\u{3000}'
-            // The two Hangul fillers that stand alone take a blank cell of
-            // width, which is how they make a name look empty (`D79`). The two
-            // conjoining ones, U+115F and U+1160, sit inside a syllable and are
-            // zero-width there, so they fall to the arm below.
-            | '\u{3164}'
-            | '\u{FFA0}' => unusual_space += 1,
+            space if is_unusual_space(space) => unusual_space += 1,
             // The ordinary space is not a fact on its own - it is only worth
             // saying when it sits at an end, which the two facts below cover.
             ' ' => {}
@@ -415,29 +421,21 @@ pub fn shape(text: &str) -> Vec<ShapeFact> {
         }
     }
 
-    let mut facts = Vec::new();
     // Reordering first: a tester who misses this reads the field backwards.
-    if bidi > 0 {
-        facts.push(ShapeFact::BidiControl(bidi));
-    }
-    if zero_width > 0 {
-        facts.push(ShapeFact::ZeroWidth(zero_width));
-    }
-    if unusual_space > 0 {
-        facts.push(ShapeFact::UnusualSpace(unusual_space));
-    }
-    if soft_hyphen > 0 {
-        facts.push(ShapeFact::SoftHyphen(soft_hyphen));
-    }
-    if line_break > 0 {
-        facts.push(ShapeFact::LineBreak(line_break));
-    }
-    if tab > 0 {
-        facts.push(ShapeFact::Tab(tab));
-    }
-    if other_control > 0 {
-        facts.push(ShapeFact::OtherControl(other_control));
-    }
+    let counted: [Counted; 7] = [
+        (bidi, ShapeFact::BidiControl),
+        (zero_width, ShapeFact::ZeroWidth),
+        (unusual_space, ShapeFact::UnusualSpace),
+        (soft_hyphen, ShapeFact::SoftHyphen),
+        (line_break, ShapeFact::LineBreak),
+        (tab, ShapeFact::Tab),
+        (other_control, ShapeFact::OtherControl),
+    ];
+    let mut facts: Vec<ShapeFact> = counted
+        .into_iter()
+        .filter(|(count, _)| *count > 0)
+        .map(|(count, fact)| fact(count))
+        .collect();
     // Position last, because it qualifies the value rather than describing its
     // contents - and because it is the line a tester reads when everything else
     // looked fine.

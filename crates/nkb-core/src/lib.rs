@@ -24,6 +24,7 @@ pub mod counterstring;
 pub mod description;
 pub mod graphemes;
 mod hangul;
+pub mod hidden;
 pub mod hotkeys;
 pub mod identity;
 pub mod ignorable;

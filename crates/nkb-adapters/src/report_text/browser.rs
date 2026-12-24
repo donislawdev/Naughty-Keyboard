@@ -51,6 +51,9 @@ pub struct InBrowser {
     pub transform: String,
     /// What the page says of the field, read as the value went in.
     pub said: PageSaid,
+    /// Whether the page gave no answer after the value was sent: then only
+    /// `browser`, `page` and `put` are known, and every line says so.
+    pub no_answer: bool,
 }
 
 /// The field as a developer finds it in the page - its element and the
@@ -102,6 +105,10 @@ pub(super) fn target(in_browser: &InBrowser) -> String {
     } else {
         page_text(&in_browser.page)
     });
+    if in_browser.no_answer {
+        parts.push(phrase(ReportPhrase::BrowserFieldUnknown));
+        return parts.join(" · ");
+    }
     let element = &in_browser.element;
     if !element.label.is_empty() {
         parts.push(fill(
@@ -141,7 +148,9 @@ pub(super) fn delivery(in_browser: &InBrowser) -> String {
         Put::AtCursor => ReportPhrase::BrowserAtCursor,
         Put::Set => return phrase(ReportPhrase::BrowserSet),
     };
-    let events = if in_browser.heard {
+    let events = if in_browser.no_answer {
+        ReportPhrase::BrowserNoAnswer
+    } else if in_browser.heard {
         ReportPhrase::BrowserHeard
     } else {
         ReportPhrase::BrowserNotHeard
@@ -152,6 +161,9 @@ pub(super) fn delivery(in_browser: &InBrowser) -> String {
 /// The `Kept:` line: the verdict on what the field holds, what a cut broke,
 /// the browser's own checks that fail and a style that shows other letters.
 pub(super) fn kept(in_browser: &InBrowser) -> String {
+    if in_browser.no_answer {
+        return phrase(ReportPhrase::KeptNoAnswer);
+    }
     let mut parts = vec![
         in_browser
             .kept
@@ -215,11 +227,20 @@ const fn pattern_page_phrase(phrase: PagePhrase) -> &'static str {
     }
 }
 
+/// The `Page said:` line of a block just written: what the page said as the
+/// value went in, or that it gave no answer.
+pub(super) fn page_line(in_browser: &InBrowser) -> String {
+    if in_browser.no_answer {
+        return phrase(ReportPhrase::PageNoAnswer);
+    }
+    page_said(&in_browser.said)
+}
+
 /// The `Page said:` line: whether the page marks the field invalid, the text
 /// of its error message and of its description, and when that was read -
 /// `marked invalid · error message "Enter an email." · read 0.5 s after the
 /// value went in`.
-pub(super) fn page_said(said: &PageSaid) -> String {
+fn page_said(said: &PageSaid) -> String {
     let mut parts = Vec::new();
     let invalid = match said.invalid {
         Invalid::No => None,
@@ -360,6 +381,7 @@ mod tests {
             failed: Vec::new(),
             transform: "none".to_owned(),
             said: PageSaid::default(),
+            no_answer: false,
         }
     }
 
@@ -508,6 +530,35 @@ mod tests {
             escaped("000A")
         )));
         assert!(text.contains(&format!("id=\"x{}y\"", escaped("202E"))));
+    }
+
+    #[test]
+    fn a_page_that_gave_no_answer_is_said_on_every_line_it_would_have_filled() {
+        let silent = InBrowser {
+            browser: "Firefox 161".to_owned(),
+            page: "shop.example/checkout".to_owned(),
+            no_answer: true,
+            ..InBrowser::default()
+        };
+        let text = report_text_in_browser(&block(), &silent);
+        for (label, said) in [
+            (
+                "Delivery:",
+                "typed as one edit in place of everything the field held · no answer from the page confirms it",
+            ),
+            (
+                "Kept:",
+                "not known - the page gave no answer after the value was sent: it may be busy with the value, be showing a message of its own, or be closed",
+            ),
+            ("Page said:", "not known - the page gave no answer"),
+            (
+                "Target:",
+                "Firefox 161 · shop.example/checkout · the page did not say which field",
+            ),
+        ] {
+            let whole = line(&text, label);
+            assert_eq!(whole[label.len()..].trim_start(), said, "{text}");
+        }
     }
 
     fn said(invalid: Invalid, error: &str, described: &str, after: Option<u32>) -> PageSaid {

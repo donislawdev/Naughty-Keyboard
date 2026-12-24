@@ -70,6 +70,10 @@ pub enum BrowserLabel {
     KeptDifferent,
     Unread,
     UnreadSentence,
+    /// A value that went to a page which gave no answer after it: what a page
+    /// that hangs on the value looks like from outside.
+    NoAnswer,
+    NoAnswerSentence,
     /// The notes under the verdict of a cut value.
     CutInsideCharacter,
     CutSplitsPair,
@@ -115,6 +119,8 @@ pub enum BrowserLabel {
     KindRange,
     /// A kind of field no word above names: the page's own word for it.
     KindOther,
+    /// A field nothing is known of: the page gave no answer.
+    KindUnknown,
     /// A field and the label the page gives it.
     KindLabelled,
     /// What the page says of the field after the value went in, and when
@@ -177,6 +183,10 @@ pub(super) fn pattern_browser_label(label: BrowserLabel) -> &'static str {
         BrowserLabel::UnreadSentence => {
             "A password field is never read, so what it kept is not known."
         }
+        BrowserLabel::NoAnswer => "no answer",
+        BrowserLabel::NoAnswerSentence => {
+            "The page gave no answer after this value was sent, so what the field kept is not known. The page may be busy with the value, be showing a message of its own, or be closed."
+        }
         BrowserLabel::CutInsideCharacter => {
             "The cut falls inside a character: only part of it is in the field."
         }
@@ -226,6 +236,7 @@ pub(super) fn pattern_browser_label(label: BrowserLabel) -> &'static str {
         BrowserLabel::KindColor => "a color field",
         BrowserLabel::KindRange => "a slider",
         BrowserLabel::KindOther => "a field of type \"{kind}\"",
+        BrowserLabel::KindUnknown => "a field",
         BrowserLabel::KindLabelled => "{field} \"{label}\"",
         BrowserLabel::PageInvalidSays => "The page marks the field invalid: {messages} ({when}).",
         BrowserLabel::PageInvalid => "The page marks the field invalid, with no message ({when}).",
@@ -303,6 +314,9 @@ pub enum FieldRefusal {
     },
     /// The browser named no tab for the shortcut.
     NoTab,
+    /// The page gave no answer before anything was typed: it is busy, or it
+    /// shows a message that holds it.
+    PageSilent,
 }
 
 fn pattern_field_refusal(refusal: &FieldRefusal) -> &'static str {
@@ -328,6 +342,9 @@ fn pattern_field_refusal(refusal: &FieldRefusal) -> &'static str {
             "The extension could not start its module on this page: {detail}. Nothing was typed."
         }
         FieldRefusal::NoTab => "The browser named no tab for the shortcut, so nothing was typed.",
+        FieldRefusal::PageSilent => {
+            "The page is not answering, so nothing was typed. It may still be loading, be busy with the last value, or be showing a message of its own. Press the shortcut again once the page responds."
+        }
     }
 }
 
@@ -351,7 +368,8 @@ pub fn field_refusal(refusal: &FieldRefusal) -> String {
         | FieldRefusal::ReadOnly
         | FieldRefusal::NoAccess
         | FieldRefusal::NotGranted
-        | FieldRefusal::NoTab => pattern.to_owned(),
+        | FieldRefusal::NoTab
+        | FieldRefusal::PageSilent => pattern.to_owned(),
     }
 }
 
@@ -487,6 +505,7 @@ pub fn field_kind(kind: &str) -> String {
         "week" => BrowserLabel::KindWeek,
         "color" => BrowserLabel::KindColor,
         "range" => BrowserLabel::KindRange,
+        "" => BrowserLabel::KindUnknown,
         other => {
             return fill(
                 pattern_browser_label(BrowserLabel::KindOther),
@@ -659,6 +678,7 @@ mod tests {
                 detail: "blocked".to_owned(),
             },
             FieldRefusal::NoTab,
+            FieldRefusal::PageSilent,
         ] {
             all.push(field_refusal(&refusal));
         }

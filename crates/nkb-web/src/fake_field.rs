@@ -90,6 +90,7 @@ impl Field for FakeField {
             message: self.message.to_owned(),
             about: self.about.clone(),
             said: self.said.clone(),
+            no_answer: false,
         }
     }
 }

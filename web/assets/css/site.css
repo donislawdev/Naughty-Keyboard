@@ -75,6 +75,8 @@
   --height-header: 3.75rem;
   --gutter: 1rem;
   --icon-logo: 1.75rem;
+  --height-tool-text: 8.5rem;
+  --height-tool-sample: 20rem;
   --marker-width: 0.55em;
   --marker-height: 0.32em;
 }
@@ -344,6 +346,23 @@ pre,
 
 .button.primary:hover {
   filter: brightness(1.08);
+}
+
+/* A small one stands beside a label or under a list, never as the page's main action. */
+.button.small {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-small);
+  font-size: var(--size-meta);
+}
+
+button.button {
+  font-family: inherit;
+  line-height: inherit;
+  cursor: pointer;
+}
+
+[hidden] {
+  display: none !important;
 }
 
 .pill {
@@ -937,8 +956,16 @@ pre .stderr {
     overflow-y: auto;
   }
 
-  .sidebar summary {
-    display: none;
+  /* Beside the page the menu is always open. A browser too old for this keeps the
+     summary, and one click opens the menu there. */
+  @supports selector(::details-content) {
+    .sidebar summary {
+      display: none;
+    }
+
+    .sidebar::details-content {
+      content-visibility: visible;
+    }
   }
 }
 
@@ -1373,6 +1400,217 @@ td code {
 
 .verdict .expect-label {
   color: var(--ok);
+}
+
+/* a tool the page runs: a text goes in, and what is found stands under it */
+
+.tool {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.tool-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.tool-head label,
+.tool-title {
+  margin-right: auto;
+  font-weight: var(--weight-semibold);
+}
+
+.tool-text,
+.tool-sample {
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  font-family: var(--font-mono);
+  font-size: var(--size-small);
+  line-height: var(--leading-body);
+  color: var(--text-primary);
+  background: var(--surface-sample);
+  border: var(--line) solid var(--border);
+  border-radius: var(--radius-small);
+}
+
+.tool-text {
+  display: block;
+  min-height: var(--height-tool-text);
+  border-color: var(--border-strong);
+  resize: vertical;
+}
+
+.tool-sample {
+  max-height: var(--height-tool-sample);
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.tool-pair {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.tool-pair > div {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.tool-choices {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.tool-choices label {
+  display: grid;
+  gap: var(--space-2);
+  font-size: var(--size-small);
+  font-weight: var(--weight-semibold);
+}
+
+.tool-choices input,
+.tool-choices select {
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  font: inherit;
+  font-weight: normal;
+  color: var(--text-primary);
+  background: var(--surface-sample);
+  border: var(--line) solid var(--border-strong);
+  border-radius: var(--radius-small);
+}
+
+@media (min-width: 40rem) {
+  .tool-pair {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .tool-choices {
+    grid-template-columns: 1fr 2fr 2fr;
+  }
+}
+
+/* One character of a difference: how it looks, what it is, where it stands. */
+.tool-character {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+}
+
+.tool-shown {
+  font-family: var(--font-mono);
+}
+
+.tool-changes td {
+  width: 50%;
+}
+
+.tool-promise,
+.tool-note {
+  margin: 0;
+  font-size: var(--size-meta);
+  color: var(--text-secondary);
+}
+
+.tool-answer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: var(--line) solid var(--border);
+}
+
+.tool-verdict {
+  margin: 0;
+  font-weight: var(--weight-semibold);
+}
+
+.tool-verdict.waiting {
+  font-weight: inherit;
+  color: var(--text-secondary);
+}
+
+.tool-verdict.good {
+  color: var(--ok);
+}
+
+.tool-verdict.bad {
+  color: var(--risk);
+}
+
+.tool-result {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.tool-result h2 {
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  font-size: var(--size-body);
+}
+
+.tool-result .button {
+  justify-self: start;
+}
+
+.tool-messages {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: var(--line) solid var(--risk);
+  border-radius: var(--radius-small);
+}
+
+.tool-messages h2 {
+  margin: 0;
+  color: var(--risk);
+}
+
+.tool-messages p {
+  margin: 0;
+  font-size: var(--size-small);
+}
+
+/* A hidden character, shown by its code point where it stands. It is not a part of the
+   text, so selecting the text leaves it out. */
+.tool-mark {
+  margin-inline: 0.1em;
+  padding: 0 0.35em;
+  font-size: 0.85em;
+  white-space: nowrap;
+  border: var(--line) solid currentcolor;
+  border-radius: var(--radius-small);
+  color: var(--risk);
+  user-select: none;
+}
+
+.tool-mark.replaced {
+  color: var(--invisible);
+}
+
+.tool-mark.kept {
+  color: var(--text-muted);
+}
+
+.tool-project {
+  font-size: var(--size-small);
+}
+
+.tool-project p {
+  margin: 0;
+}
+
+.tool-project .actions {
+  margin-top: var(--space-4);
 }
 
 /* option list on a command page */

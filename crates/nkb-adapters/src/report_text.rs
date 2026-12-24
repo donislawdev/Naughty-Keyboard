@@ -201,6 +201,12 @@ pub enum ReportPhrase {
     BrowserSet,
     BrowserHeard,
     BrowserNotHeard,
+    /// A value that went to a page which gave no answer after it: nothing says
+    /// that it went in, what the field kept, or which field it was.
+    BrowserNoAnswer,
+    BrowserFieldUnknown,
+    KeptNoAnswer,
+    PageNoAnswer,
     /// What the field kept, one phrase for each verdict of `nkb_core::kept`.
     KeptIdentical,
     KeptCutAtLimit,
@@ -286,6 +292,12 @@ fn pattern_report_phrase(phrase: ReportPhrase) -> &'static str {
         }
         ReportPhrase::BrowserHeard => "one input event and no key events",
         ReportPhrase::BrowserNotHeard => "no key events, and the page heard no input event",
+        ReportPhrase::BrowserNoAnswer => "no answer from the page confirms it",
+        ReportPhrase::BrowserFieldUnknown => "the page did not say which field",
+        ReportPhrase::KeptNoAnswer => {
+            "not known - the page gave no answer after the value was sent: it may be busy with the value, be showing a message of its own, or be closed"
+        }
+        ReportPhrase::PageNoAnswer => "not known - the page gave no answer",
         ReportPhrase::KeptIdentical => "the whole value",
         ReportPhrase::KeptCutAtLimit => {
             "{kept} of {sent} UTF-16 units - cut at the limit the field declares"
@@ -414,7 +426,7 @@ fn written(block: &ReportBlock, in_browser: Option<&InBrowser>) -> String {
         Some(in_browser) => lines.extend([
             (ReportLabel::Delivery, browser::delivery(in_browser)),
             (ReportLabel::Kept, browser::kept(in_browser)),
-            (ReportLabel::PageSaid, browser::page_said(&in_browser.said)),
+            (ReportLabel::PageSaid, browser::page_line(in_browser)),
         ]),
     }
     lines.extend([
