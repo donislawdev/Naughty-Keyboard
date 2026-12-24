@@ -374,6 +374,9 @@ fn preview_repeated(unit: &str, count: u32) -> Preview {
     }
 }
 
+/// How many characters of one kind a value holds, and the fact that says so.
+type Counted = (usize, fn(usize) -> ShapeFact);
+
 /// Everything worth saying about what the value is made of.
 ///
 /// Order is FIXED rather than sorted, and it runs from "changes what you read"
@@ -418,29 +421,21 @@ pub fn shape(text: &str) -> Vec<ShapeFact> {
         }
     }
 
-    let mut facts = Vec::new();
     // Reordering first: a tester who misses this reads the field backwards.
-    if bidi > 0 {
-        facts.push(ShapeFact::BidiControl(bidi));
-    }
-    if zero_width > 0 {
-        facts.push(ShapeFact::ZeroWidth(zero_width));
-    }
-    if unusual_space > 0 {
-        facts.push(ShapeFact::UnusualSpace(unusual_space));
-    }
-    if soft_hyphen > 0 {
-        facts.push(ShapeFact::SoftHyphen(soft_hyphen));
-    }
-    if line_break > 0 {
-        facts.push(ShapeFact::LineBreak(line_break));
-    }
-    if tab > 0 {
-        facts.push(ShapeFact::Tab(tab));
-    }
-    if other_control > 0 {
-        facts.push(ShapeFact::OtherControl(other_control));
-    }
+    let counted: [Counted; 7] = [
+        (bidi, ShapeFact::BidiControl),
+        (zero_width, ShapeFact::ZeroWidth),
+        (unusual_space, ShapeFact::UnusualSpace),
+        (soft_hyphen, ShapeFact::SoftHyphen),
+        (line_break, ShapeFact::LineBreak),
+        (tab, ShapeFact::Tab),
+        (other_control, ShapeFact::OtherControl),
+    ];
+    let mut facts: Vec<ShapeFact> = counted
+        .into_iter()
+        .filter(|(count, _)| *count > 0)
+        .map(|(count, fact)| fact(count))
+        .collect();
     // Position last, because it qualifies the value rather than describing its
     // contents - and because it is the line a tester reads when everything else
     // looked fine.

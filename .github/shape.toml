@@ -20,9 +20,8 @@ band = 0.7
 # The code the two programs are made of: libraries and binaries, without tests
 # and examples. The longest function is sentence in
 # nkb-adapters/src/lint_text.rs, one line for each rule of nkb lint. The most
-# branching ones are path in nkb-core/src/compare/diff.rs, the
-# search for the shortest edit, and shape in nkb-core/src/preview.rs, which
-# counts what a value is made of.
+# branching one is path in nkb-core/src/compare/diff.rs, the search for the
+# shortest edit.
 [clippy.product]
 too-many-lines-threshold = 142
 cognitive-complexity-threshold = 14
@@ -32,7 +31,7 @@ too-many-arguments-threshold = 7
 # How many stand near each ceiling, per scope.
 [clippy.near.product]
 too-many-lines-threshold = 7
-cognitive-complexity-threshold = 6
+cognitive-complexity-threshold = 5
 excessive-nesting-threshold = 21
 too-many-arguments-threshold = 1
 
