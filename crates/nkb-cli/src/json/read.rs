@@ -112,10 +112,31 @@ pub fn read(bytes: &[u8]) -> Result<Value, Unreadable> {
     }
 }
 
+/// Reads the escapes in a text that somebody wrote the way a JSON string is written,
+/// without the quotes around it. A quote or a line break in it is itself.
+///
+/// # Errors
+///
+/// [`Unreadable::NotJson`] where a backslash starts no escape of JSON.
+pub fn unescaped(written: &str) -> Result<Value, Unreadable> {
+    let mut reader = Reader {
+        text: written,
+        at: 0,
+    };
+    reader.run(|_| false).map(Text::value)
+}
+
 /// A text as it was read, and the half of a pair in it if there was one.
 struct Text {
     text: String,
     half: Option<u16>,
+}
+
+impl Text {
+    fn value(self) -> Value {
+        self.half
+            .map_or_else(|| Value::Text(self.text), Value::HalfPair)
+    }
 }
 
 struct Reader<'a> {
@@ -160,10 +181,7 @@ impl Reader<'_> {
         match self.peek() {
             Some(b'{') => self.object(depth),
             Some(b'[') => self.array(depth),
-            Some(b'"') => self.string().map(|read| {
-                read.half
-                    .map_or_else(|| Value::Text(read.text), Value::HalfPair)
-            }),
+            Some(b'"') => self.string().map(Text::value),
             Some(b't') => self.word("true", Value::Bool(true)),
             Some(b'f') => self.word("false", Value::Bool(false)),
             Some(b'n') => self.word("null", Value::Null),
@@ -275,30 +293,31 @@ impl Reader<'_> {
     /// A string, from its opening quote past its closing one.
     fn string(&mut self) -> Result<Text, Unreadable> {
         self.expect(b'"')?;
+        // A control character as itself is not allowed inside a string of JSON.
+        let read = self.run(|c| c == '"' || c < ' ')?;
+        self.expect(b'"')?;
+        Ok(read)
+    }
+
+    /// The text up to a character that `ends` it or to the end of the line, with every
+    /// escape on the way read.
+    fn run(&mut self, ends: fn(char) -> bool) -> Result<Text, Unreadable> {
         let mut text = String::new();
         let mut half = None;
         loop {
             let rest = self.rest();
             let plain = rest
-                .find(|c: char| c == '"' || c == '\\' || c < ' ')
+                .find(|c: char| c == '\\' || ends(c))
                 .unwrap_or(rest.len());
             text.push_str(rest.get(..plain).unwrap_or_default());
             self.at += plain;
-            match self.peek() {
-                Some(b'"') => {
-                    self.at += 1;
-                    return Ok(Text { text, half });
-                }
-                Some(b'\\') => {
-                    self.at += 1;
-                    let read = self.escape()?;
-                    text.push(read.unwrap_or(char::REPLACEMENT_CHARACTER));
-                    half = half.or_else(|| read.err());
-                }
-                // The end of the line, or a control character as itself, which
-                // JSON does not allow inside a string.
-                _ => return Err(self.wrong()),
+            if self.peek() != Some(b'\\') {
+                return Ok(Text { text, half });
             }
+            self.at += 1;
+            let read = self.escape()?;
+            text.push(read.unwrap_or(char::REPLACEMENT_CHARACTER));
+            half = half.or_else(|| read.err());
         }
     }
 
@@ -409,6 +428,31 @@ mod tests {
             (r#""""#, ""),
         ] {
             assert_eq!(read(written.as_bytes()), Ok(text(meant)), "{written}");
+        }
+    }
+
+    /// The same escapes as in a string, and nothing else changes: the quotes and the line
+    /// breaks of a text somebody pasted are part of it.
+    #[test]
+    fn a_text_written_with_escapes_is_read_without_quotes_around_it() {
+        for (written, meant) in [
+            (r"a\u00a0b", "a\u{a0}b"),
+            (r"\ud83d\udc4d", "\u{1F44D}"),
+            (r"C:\\temp", "C:\\temp"),
+            ("\"a\"\n\tb", "\"a\"\n\tb"),
+            ("a\u{200b}b", "a\u{200b}b"),
+            ("", ""),
+        ] {
+            assert_eq!(unescaped(written), Ok(text(meant)), "{written}");
+        }
+        assert_eq!(unescaped(r"a\ud83d b"), Ok(Value::HalfPair(0xD83D)));
+        for (wrong, at) in [
+            (r"C:\Users", 3),
+            (r"ab\", 3),
+            (r"\u{200b}", 2),
+            (r"\u12", 2),
+        ] {
+            assert_eq!(unescaped(wrong), Err(Unreadable::NotJson(at)), "{wrong}");
         }
     }
 

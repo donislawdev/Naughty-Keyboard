@@ -2,7 +2,7 @@
 //! field, what a text is made of, where two texts differ, and whether a pack follows
 //! the rules.
 
-use super::arguments::Arguments;
+use super::arguments::{Arguments, Looked};
 use super::catalogue::{Catalogue, text_members};
 use super::message::Named;
 use super::page::{CHARACTERS, VALUES, page};
@@ -95,6 +95,12 @@ fn in_arguments(refusal: &Refusal) -> String {
         })
 }
 
+/// What the model has to hear about how its text was read, beside the answer.
+fn doubt<const N: usize>(looked: &Looked<'_, N>, nothing: bool) -> Option<(&'static str, Json)> {
+    let said = looked.doubt(nothing)?;
+    Some(("before_you_trust_this", Json::Text(said)))
+}
+
 fn items_of(text: &str) -> Vec<Item> {
     text.chars().map(Item::Scalar).collect()
 }
@@ -166,7 +172,9 @@ fn hidden_messages(messages: &[Message]) -> Named {
 
 /// `inspect_text`.
 pub(super) fn inspect_text(_: &Catalogue, arguments: &Arguments<'_>) -> Result<Json, String> {
-    let items = items_of(arguments.needed_text("text")?);
+    let looked = arguments.looked_at(["text"])?;
+    let [text] = &looked.texts;
+    let items = items_of(text);
     let counted = summary(&items);
     let hidden = hidden(&items);
     // The letters, digits and marks of a keyboard say nothing a model does not see.
@@ -183,12 +191,14 @@ pub(super) fn inspect_text(_: &Catalogue, arguments: &Arguments<'_>) -> Result<J
         .iter()
         .filter(|form| form.changes)
         .map(|form| Json::text(form.form.name()));
-    let mut members = vec![
+    let mut members = Named::new();
+    members.extend(doubt(&looked, told.is_empty()));
+    members.extend([
         ("unicode", Json::Text(unicode_version())),
         ("length", sizes(&items)),
         ("shape", Json::Text(shape_line(&counted.shape))),
         ("changed_by_normalization", Json::Array(changed.collect())),
-    ];
+    ]);
     members.extend(hidden_messages(&messages(&hidden)));
     members.extend(page.members);
     let characters = shown.iter().map(|row| {
@@ -205,16 +215,20 @@ pub(super) fn inspect_text(_: &Catalogue, arguments: &Arguments<'_>) -> Result<J
 
 /// `compare_texts`.
 pub(super) fn compare_texts(_: &Catalogue, arguments: &Arguments<'_>) -> Result<Json, String> {
-    let first = items_of(arguments.needed_text("first")?);
-    let second = items_of(arguments.needed_text("second")?);
+    let looked = arguments.looked_at(["first", "second"])?;
+    let [first, second] = &looked.texts;
+    let (first, second) = (items_of(first), items_of(second));
     let compared = compare(&first, &second);
     let mut members = vec![
         ("verdict", Json::text(verdict_name(compared.verdict))),
         ("meaning", Json::text(verdict_sentence(compared.verdict))),
+    ];
+    members.extend(doubt(&looked, first == second));
+    members.extend([
         ("first", sizes(&first)),
         ("second", sizes(&second)),
         ("same_start", Json::count(compared.same_start)),
-    ];
+    ]);
     let Some(changes) = &compared.changes else {
         members.push((
             "note",

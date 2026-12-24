@@ -7,7 +7,8 @@
 
 use super::catalogue::Catalogue;
 use crate::json::Json;
-use crate::json::read::{Members, Value, member};
+use crate::json::read::{Members, Unreadable, Value, member, unescaped};
+use std::borrow::Cow;
 
 /// The longest text a tool takes, in characters. Looking at one of this length takes
 /// under a quarter of a second.
@@ -20,6 +21,7 @@ pub(super) enum Kind {
     /// A whole number from 1, and up to this one where there is a most.
     Whole(Option<u32>),
     Number,
+    YesOrNo,
     /// One of a few words, which the catalogue may decide.
     OneOf(fn(&Catalogue) -> Vec<String>),
 }
@@ -55,6 +57,7 @@ impl Argument {
         match self.kind {
             Kind::Text => members.push(("type", Json::text("string"))),
             Kind::Number => members.push(("type", Json::text("number"))),
+            Kind::YesOrNo => members.push(("type", Json::text("boolean"))),
             Kind::Whole(most) => {
                 members.push(("type", Json::text("integer")));
                 members.push(("minimum", Json::Number(1)));
@@ -92,6 +95,18 @@ pub(super) fn schema(takes: &[Argument], catalogue: &Catalogue) -> Json {
     Json::object(members)
 }
 
+/// Whether the texts of a call are written with escapes. A model writes a character
+/// nobody sees as six ordinary ones, or loses it: measured on 2026-12-24, both models
+/// asked did one or the other, and heard that nothing is hidden in a text that held a
+/// whole message.
+pub(super) const ESCAPED: Argument = Argument::new(
+    "escaped",
+    Kind::YesOrNo,
+    "Set it to true and write every character outside plain ASCII as a JSON escape, so that \
+     \\u00a0 is one character and a backslash is two. A character nobody sees, or a space that is \
+     not the ordinary one, is lost when you copy it as itself.",
+);
+
 /// The arguments of one call. A null is the same as none.
 pub(super) struct Arguments<'a> {
     takes: &'a [Argument],
@@ -107,6 +122,57 @@ fn without_zeros(number: &str) -> &str {
         Some((whole, fraction)) if fraction.bytes().all(|digit| digit == b'0') => whole,
         _ => number,
     }
+}
+
+/// The texts of one call.
+pub(super) struct Looked<'a, const N: usize> {
+    pub(super) texts: [Cow<'a, str>; N],
+    /// Whether an escape was read as the character it stands for.
+    read: bool,
+    /// How many escapes were taken for the characters they are written with.
+    left: usize,
+}
+
+impl<const N: usize> Looked<'_, N> {
+    /// What the model has to hear before it believes the answer. `nothing` is whether
+    /// the answer found nothing to tell.
+    pub(super) fn doubt(&self, nothing: bool) -> Option<String> {
+        if self.left > 0 {
+            Some(format!(
+                "What you sent holds escapes such as \\u00a0 written out, {} in all, and this answer takes each of them for six ordinary characters. When they stand for characters, send the same again with escaped set to true.",
+                self.left
+            ))
+        } else if nothing && !self.read {
+            Some("This is about what arrived here. A character nobody sees, or a space that is not the ordinary one, is often lost when a model copies a text. If you see one, send the text again with it as a JSON escape and escaped set to true. If you see none, tell the person that one may have been lost on the way to you, and ask for the text written with escapes.".to_owned())
+        } else {
+            None
+        }
+    }
+}
+
+/// The text that `sent` stands for once its escapes are read.
+fn meant(name: &str, sent: &str) -> Result<String, String> {
+    match unescaped(sent) {
+        Ok(Value::Text(text)) => Ok(text),
+        Ok(Value::HalfPair(unit)) => Err(half_a_character(name, unit)),
+        Err(Unreadable::NotJson(at)) => Err(format!(
+            "{name} has a backslash that starts no JSON escape, before character {}. With escaped set to true, write a backslash as two, and another character as \\u and four digits, twice for one above FFFF.",
+            sent.get(..at).unwrap_or(sent).chars().count() + 1
+        )),
+        Ok(_) | Err(_) => Err(format!("{name} must be a string")),
+    }
+}
+
+/// How many escapes such as `\u00a0` stand in a text as six characters.
+fn escapes_in(text: &str) -> usize {
+    text.split("\\u")
+        .skip(1)
+        .filter(|after| {
+            after
+                .get(..4)
+                .is_some_and(|digits| digits.bytes().all(|digit| digit.is_ascii_hexdigit()))
+        })
+        .count()
 }
 
 /// What is said about a text that ends or breaks in the middle of a character.
@@ -167,6 +233,39 @@ impl<'a> Arguments<'a> {
     pub(super) fn needed_text(&self, name: &str) -> Result<&'a str, String> {
         self.text(name)?
             .ok_or_else(|| format!("this tool needs {name}"))
+    }
+
+    /// Whether something was asked for that is left out most of the time.
+    fn yes(&self, name: &str) -> Result<bool, String> {
+        match self.value(name) {
+            None => Ok(false),
+            Some(Value::Bool(yes)) => Ok(*yes),
+            Some(Value::Text(word)) if word == "true" => Ok(true),
+            Some(Value::Text(word)) if word == "false" => Ok(false),
+            Some(_) => Err(format!("{name} must be true or false")),
+        }
+    }
+
+    /// The texts a tool looks at, with their escapes read when the call says that they
+    /// have some, and what the model should hear about how they were read.
+    pub(super) fn looked_at<const N: usize>(
+        &self,
+        names: [&str; N],
+    ) -> Result<Looked<'a, N>, String> {
+        let escaped = self.yes(ESCAPED.name)?;
+        let mut texts = [const { Cow::Borrowed("") }; N];
+        let (mut left, mut read) = (0, false);
+        for (text, name) in texts.iter_mut().zip(names) {
+            let sent = self.needed_text(name)?;
+            *text = if escaped {
+                read |= sent.contains('\\');
+                Cow::Owned(meant(name, sent)?)
+            } else {
+                left += escapes_in(sent);
+                Cow::Borrowed(sent)
+            };
+        }
+        Ok(Looked { texts, read, left })
     }
 
     /// A number or a text as it was written, for a reader of its own.

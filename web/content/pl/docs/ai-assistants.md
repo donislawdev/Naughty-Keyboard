@@ -55,6 +55,8 @@ Są też trzy gotowe rozmowy, w aplikacjach, które je pokazują: `test_a_field`
 
 Przeczytaj to, co napisał asystent, zanim to zostawisz. Model wciąż może zmienić wartość po drodze. [Wykrywacz niewidocznych znaków](/tools/hidden-characters/) pokaże, co naprawdę jest w wierszu jego kodu.
 
+To samo może spotkać tekst, który dajesz asystentowi. Model, przepisując to, co wklejasz, łatwo zamienia nietypową spację na zwykłą i wtedy mówi, że dwa teksty są równe, choć Twoje nie są. Żeby mieć pewność, [porównaj je samodzielnie](/tools/compare-two-texts/): tamta strona bierze oba takie, jakie są.
+
 ## Co widzi i dokąd to trafia?
 
 - **Działa na Twoim komputerze** i nie otwiera żadnego połączenia sieciowego. Nie zapisuje plików i nie otwiera pliku, który wskaże asystent.

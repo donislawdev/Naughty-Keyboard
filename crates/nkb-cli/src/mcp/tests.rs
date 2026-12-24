@@ -382,6 +382,112 @@ fn a_prompt_keeps_every_character_of_the_texts_it_compares() {
     assert!(said.contains(r#"string: "a\u200bbc""#), "{said}");
 }
 
+/// A model writes a character nobody sees as an escape, and the app escapes the
+/// backslash once more. Told so, the tools read it. Not told, they say how many escapes
+/// they took for ordinary characters, because the answer would sound like nothing is
+/// hidden.
+#[test]
+fn a_text_a_model_wrote_with_escapes_is_read_as_the_text_it_stands_for() {
+    let mut app = App::new();
+    let mut ask = |tool: &str, texts: &[(&'static str, &str)], escaped: Option<Json>| {
+        let texts = texts.iter().map(|(name, text)| (*name, Json::text(*text)));
+        let escaped = escaped.map(|yes| ("escaped", yes));
+        let answer = app.call(tool, Json::object(texts.chain(escaped)));
+        read(answer.expect("an answer").as_bytes()).expect("JSON")
+    };
+    let doubt = "before_you_trust_this";
+    let yes = || Some(Json::Bool(true));
+
+    let hidden = r"Hi\u200b \udb40\udc4f\udb40\udc4b\n";
+    let seen = ask("inspect_text", &[("text", hidden)], yes());
+    assert_eq!(text(&list(&seen, "hidden_messages")[0], "text"), "OK");
+    assert_eq!(number(&seen, "total"), 3);
+    assert_eq!(at(&seen, doubt), None);
+    // The same answer as for the characters themselves.
+    let itself = "Hi\u{200b} \u{E004F}\u{E004B}\n";
+    assert_eq!(ask("inspect_text", &[("text", itself)], None), seen);
+    let taken = ask("inspect_text", &[("text", hidden)], None);
+    assert!(
+        text(&taken, doubt).contains("written out, 5 in all"),
+        "{taken:?}"
+    );
+
+    let names = [("first", r"Anna\u00a0Nowak"), ("second", "Anna Nowak")];
+    let compared = ask("compare_texts", &names, yes());
+    let differs = &list(&compared, "differences")[0];
+    assert_eq!(text(differs, "code_point"), "U+00A0");
+    assert_eq!(at(&compared, doubt), None);
+    // One text holding the escape itself is a fault of its own, and still told as one.
+    let written = [("first", r"Anna\u00a0Nowak"), ("second", "Anna\u{a0}Nowak")];
+    let compared = ask("compare_texts", &written, None);
+    assert_eq!(text(&compared, "verdict"), "different");
+    assert!(text(&compared, doubt).contains("written out, 1 in all"));
+
+    // Nothing found is only as good as the way the text came here.
+    for escaped in [None, yes()] {
+        let same = [("first", "Anna Nowak"), ("second", "Anna Nowak")];
+        let compared = ask("compare_texts", &same, escaped.clone());
+        assert!(text(&compared, doubt).contains("may have been lost"));
+        let plain = ask("inspect_text", &[("text", "Anna")], escaped);
+        assert!(text(&plain, doubt).contains("may have been lost"));
+    }
+}
+
+/// Texts nobody chose, each sent as itself and with escapes: two ways to say the same
+/// thing get one answer. A damaged one gets an answer or a reason.
+#[test]
+fn any_text_is_the_same_text_with_its_escapes_read() {
+    let mut app = App::new();
+    let mut state = 0x9E37_79B9_7F4A_7C15_u64;
+    let mut next = |below: usize| {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        usize::try_from(state % below as u64).expect("small")
+    };
+    let pieces = [
+        "a",
+        " ",
+        "\\",
+        "\\u",
+        "00a0",
+        "\"",
+        "\n",
+        "\u{0}",
+        "\u{a0}",
+        "\u{200b}",
+        "\u{17c}",
+        "\u{1F468}",
+        "\u{200d}",
+        "\u{E0041}",
+        "\u{FFFF}",
+    ];
+    let mut refused = 0;
+    for _ in 0..1_500 {
+        let sent: String = (0..next(12)).map(|_| pieces[next(pieces.len())]).collect();
+        let quoted = Json::text(&*sent).on_one_line(|c| !c.is_ascii());
+        let escaped = &quoted[1..quoted.len() - 1];
+        let mut ask = |sent: &str, yes: bool| {
+            let sent = [("text", Json::text(sent)), ("escaped", Json::Bool(yes))];
+            let answer = app.call("inspect_text", Json::object(sent))?;
+            let Ok(Value::Object(mut members)) = read(answer.as_bytes()) else {
+                panic!("no JSON object: {answer}");
+            };
+            members.retain(|(name, _)| name != "before_you_trust_this");
+            Ok::<_, String>(members)
+        };
+        assert_eq!(ask(escaped, true), ask(&sent, false), "{sent:?}");
+        if let Err(reason) = ask(&sent, true) {
+            assert!(
+                reason.contains("backslash") || reason.contains("half of a character"),
+                "{reason}"
+            );
+            refused += 1;
+        }
+    }
+    assert!((200..1_300).contains(&refused), "{refused}");
+}
+
 #[test]
 fn a_call_the_model_got_wrong_is_answered_with_what_to_put_right() {
     let mut app = App::new();
@@ -426,6 +532,20 @@ fn a_call_the_model_got_wrong_is_answered_with_what_to_put_right() {
             "inspect_text",
             one("text", Json::Text(long)),
             "longer than 200000 characters",
+        ),
+        (
+            "inspect_text",
+            Json::object([("text", Json::text("a")), ("escaped", Json::Number(1))]),
+            "escaped must be true or false",
+        ),
+        (
+            "compare_texts",
+            Json::object([
+                ("first", Json::text("a")),
+                ("second", Json::text(r"C:\Users")),
+                ("escaped", Json::Bool(true)),
+            ]),
+            "second has a backslash that starts no JSON escape, before character 4",
         ),
         ("boundary_values", Json::object([]), "max_length"),
         (

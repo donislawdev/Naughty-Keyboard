@@ -4,7 +4,7 @@
 //! Every text here is fixed. Nothing of a pack or of this computer goes into it, apart
 //! from the lists of packs and kinds of field, which come from the catalogue built in.
 
-use super::arguments::{Argument, Arguments, Kind, schema};
+use super::arguments::{Argument, Arguments, ESCAPED, Kind, schema};
 use super::catalogue::{self, Catalogue};
 use super::texts;
 use crate::json::Json;
@@ -155,9 +155,9 @@ pub(super) const TOOLS: [Tool; 7] = [
             Argument::needed(
                 "text",
                 Kind::Text,
-                "The text to look at, up to 200000 characters. Send it exactly, with JSON escapes \
-                 for characters nobody sees.",
+                "The text to look at, up to 200000 characters, every character of it.",
             ),
+            ESCAPED,
             PAGE,
         ],
         run: texts::inspect_text,
@@ -179,6 +179,7 @@ pub(super) const TOOLS: [Tool; 7] = [
                 Kind::Text,
                 "The other text, up to 200000 characters, sent exactly.",
             ),
+            ESCAPED,
             PAGE,
         ],
         run: texts::compare_texts,

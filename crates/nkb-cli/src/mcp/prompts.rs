@@ -111,7 +111,7 @@ These two texts look the same and are not equal. Find out why with compare_texts
 The first, as a JSON string: {first}
 The second, as a JSON string: {second}
 
-Send both as they stand here, with every escape. Then tell me which character differs, where such a character usually comes from, and how the code should treat it.",
+Send both as they stand here, with every escape and without the quotes around them, and set escaped to true. Then tell me which character differs, where such a character usually comes from, and how the code should treat it.",
     },
 ];
 

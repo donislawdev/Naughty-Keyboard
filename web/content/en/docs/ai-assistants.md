@@ -54,6 +54,8 @@ There are also three conversations ready to start, in apps that list them: `test
 
 Read what the assistant wrote before you keep it. A model can still change a value on the way. The [invisible character detector](/tools/hidden-characters/) shows what is really in a line of its code.
 
+The same can happen to a text you give it. When a model copies what you pasted, it easily turns an unusual space into an ordinary one, and then it says that two texts are equal when yours are not. To be sure, [compare them yourself](/tools/compare-two-texts/): that page takes both as they are.
+
 ## What does it see, and where does it go?
 
 - **It runs on your computer** and opens no network connection. It writes no file and opens no file the assistant names.
