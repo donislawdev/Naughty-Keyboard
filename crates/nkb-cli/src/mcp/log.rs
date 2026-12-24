@@ -23,6 +23,8 @@ const LAST_LINES: Duration = Duration::from_secs(1);
 pub(super) struct Log {
     lines: SyncSender<String>,
     dropped: Cell<usize>,
+    /// Whether the faults of the program come here.
+    takes_faults: Cell<bool>,
     /// Closed by the thread once it wrote everything.
     written: Receiver<()>,
 }
@@ -46,6 +48,7 @@ impl Log {
         Self {
             lines,
             dropped: Cell::new(0),
+            takes_faults: Cell::new(false),
             written,
         }
     }
@@ -67,10 +70,32 @@ impl Log {
         }
     }
 
+    /// Until [`Self::end`], a fault in this program goes into the log as the place it
+    /// happened at. What it says by itself may repeat the text a tool was looking at.
+    pub(super) fn take_faults(&self) {
+        let lines = self.lines.clone();
+        self.takes_faults.set(true);
+        std::panic::set_hook(Box::new(move |fault| {
+            let place = fault
+                .location()
+                .map_or_else(String::new, |place| format!(" at {place}"));
+            let _ = lines.try_send(format!("a fault in this program{place}"));
+        }));
+    }
+
     /// Waits for what was said to be written, for a moment at most. A write nobody
     /// reads cannot be called back, so its thread ends with the process.
     pub(super) fn end(self) {
-        let Self { lines, written, .. } = self;
+        let Self {
+            lines,
+            takes_faults,
+            written,
+            ..
+        } = self;
+        // The thread ends once every sender is gone, the one for faults included.
+        if takes_faults.get() {
+            drop(std::panic::take_hook());
+        }
         drop(lines);
         let ended = written.recv_timeout(LAST_LINES);
         debug_assert!(
@@ -86,6 +111,7 @@ impl Log {
 #[cfg(test)]
 #[allow(
     clippy::expect_used,
+    clippy::panic,
     reason = "a failed expectation in a test is a failed test"
 )]
 mod tests {
@@ -108,6 +134,25 @@ mod tests {
                 .collect::<Vec<_>>()
                 .iter()
                 .map(String::as_str))
+        );
+    }
+
+    #[test]
+    fn a_fault_is_logged_by_its_place_and_never_by_its_words() {
+        let seen = Arc::new(Mutex::new(Vec::new()));
+        let kept = Arc::clone(&seen);
+        let log = Log::to(move |line| kept.lock().expect("lock").push(line.to_owned()));
+        log.take_faults();
+        let fault = std::panic::catch_unwind(|| panic!("correct horse battery staple"));
+        let began = std::time::Instant::now();
+        log.end();
+        assert!(fault.is_err());
+        assert!(began.elapsed() < LAST_LINES, "the log waited for itself");
+        let seen = seen.lock().expect("lock").join("\n");
+        assert!(seen.contains("a fault in this program at "), "{seen}");
+        assert!(
+            seen.contains("log.rs:") && !seen.contains("horse"),
+            "{seen}"
         );
     }
 

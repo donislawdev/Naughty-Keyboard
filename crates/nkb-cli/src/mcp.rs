@@ -38,6 +38,7 @@ mod setup;
 mod tests;
 mod texts;
 mod tools;
+mod written;
 
 use crate::exit::ExitCode;
 use crate::help::print_mcp_help;
@@ -86,6 +87,7 @@ pub(crate) fn mcp(args: &[String]) -> ExitCode {
 /// Answers line by line until the app closes one of the two streams.
 fn serve() -> ExitCode {
     let log = Log::start();
+    log.take_faults();
     let mut connection = Connection::new(Catalogue::built_in(), |line| log.say(line));
     let mut input = std::io::stdin().lock();
     let mut code = ExitCode::Ok;

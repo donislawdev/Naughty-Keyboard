@@ -211,9 +211,10 @@ pub(super) fn decode(line: &[u8]) -> Result<Message, Unread> {
             "a request id must be a string or a whole number, never null",
         );
     }
-    let params = match member(&members, "params") {
+    let params = members.into_iter().find(|(name, _)| name == "params");
+    let params = match params.map(|(_, params)| params) {
         None => Members::new(),
-        Some(Value::Object(params)) => params.clone(),
+        Some(Value::Object(params)) => params,
         Some(_) => return refused(id, Code::InvalidParams, "params must be a JSON object"),
     };
     Ok(Message { id, method, params })

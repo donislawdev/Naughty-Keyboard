@@ -3,6 +3,7 @@
 //! the person does not have to know the tools.
 
 use super::message::{Code, Named, REPEATED, Refusal};
+use super::written::written;
 use crate::json::Json;
 use crate::json::read::{Members, Value, member};
 use nkb_core::text::shown_prose;
@@ -24,18 +25,23 @@ struct Blank {
     name: &'static str,
     about: &'static str,
     needed: bool,
+    /// Whether every character counts, white space at an end included. Such a text
+    /// goes into the message as a JSON string, where the ones nobody sees are escapes.
+    exact: bool,
 }
 
 const FIELD: Blank = Blank {
     name: "field",
     about: "The field to test, such as: the e-mail field of the sign-up form",
     needed: true,
+    exact: false,
 };
 
 const RULE: Blank = Blank {
     name: "rule",
     about: "What the field takes, such as: up to 255 characters",
     needed: false,
+    exact: false,
 };
 
 static PROMPTS: [Prompt; 3] = [
@@ -65,6 +71,7 @@ What it takes: {rule}
                 name: "framework",
                 about: "The test framework, such as: Playwright in TypeScript. The one of the project when left out",
                 needed: false,
+                exact: false,
             },
         ],
         text: "\
@@ -89,19 +96,21 @@ The test framework: {framework}
                 name: "first",
                 about: "One of the texts",
                 needed: true,
+                exact: true,
             },
             Blank {
                 name: "second",
                 about: "The other text",
                 needed: true,
+                exact: true,
             },
         ],
         text: "\
 These two texts look the same and are not equal. Find out why with compare_texts of Naughty Keyboard.
-The first: {first}
-The second: {second}
+The first, as a JSON string: {first}
+The second, as a JSON string: {second}
 
-Send both exactly as they stand here. Then tell me which character differs, where such a character usually comes from, and how the code should treat it.",
+Send both as they stand here, with every escape. Then tell me which character differs, where such a character usually comes from, and how the code should treat it.",
     },
 ];
 
@@ -154,6 +163,7 @@ pub(super) fn said(params: &Members) -> Result<Named, Refusal> {
     for blank in prompt.blanks {
         let text = match member(given, blank.name) {
             None | Some(Value::Null) => "",
+            Some(Value::Text(text)) if blank.exact => text,
             Some(Value::Text(text)) => text.trim(),
             Some(_) => return Err(wrong(format!("{} must be a string", blank.name))),
         };
@@ -166,12 +176,17 @@ pub(super) fn said(params: &Members) -> Result<Named, Refusal> {
                 blank.name
             )));
         }
+        let text = if blank.exact {
+            written(&Json::text(text))
+        } else {
+            text.to_owned()
+        };
         filled.push((format!("{{{}}}", blank.name), text));
     }
     let lines = prompt.text.lines().filter_map(|line| {
         match filled.iter().find(|(blank, _)| line.contains(&**blank)) {
             None => Some(line.to_owned()),
-            Some((_, "")) => None,
+            Some((_, text)) if text.is_empty() => None,
             Some((blank, text)) => Some(line.replace(&**blank, text)),
         }
     });

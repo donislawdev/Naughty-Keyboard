@@ -1,14 +1,9 @@
 //! A long answer in pages. A model pays for every character it reads, and an app may
-//! cut a long answer off without a word, so each stays under 16 KB.
+//! cut a long answer off without a word (`written.rs`).
 
 use super::arguments::Arguments;
 use crate::json::Json;
 use std::ops::Range;
-
-/// The largest answer a tool may give, in bytes. A test holds every page of the
-/// catalogue to it.
-#[cfg(test)]
-pub(super) const LARGEST_ANSWER: usize = 16 * 1024;
 
 /// How many values stand on a page.
 pub(super) const VALUES: usize = 20;

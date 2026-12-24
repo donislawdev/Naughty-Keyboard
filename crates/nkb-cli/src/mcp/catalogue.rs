@@ -67,7 +67,6 @@ impl Catalogue {
             .values()
             .flat_map(|(pack, value)| pack.fields_of(value))
             .map(String::as_str)
-            .filter(|&kind| kind != ANY)
             .collect();
         kinds.into_iter().map(str::to_owned).collect()
     }
@@ -210,12 +209,14 @@ pub(super) fn found(catalogue: &Catalogue, arguments: &Arguments<'_>) -> Result<
                 .collect(),
         ),
     ));
-    if found.packs.is_empty() && found.values.is_empty() {
+    if found.values.is_empty() {
         members.push((
             "note",
-            Json::text(
-                "Nothing holds every one of these words. Try one word, or list_packs for what there is.",
-            ),
+            Json::text(if found.packs.is_empty() {
+                "Nothing holds every one of these words. Try one word, or list_packs for what there is."
+            } else {
+                "No single value holds every one of these words. Ask get_values for a pack named in packs_about_it."
+            }),
         ));
     }
     Ok(Json::object(members))

@@ -81,6 +81,8 @@ const APPS: [App; 9] = [
     App {
         id: "grok-build",
         name: "Grok Build",
+        // The one file that its window and its terminal both read. The terminal keeps
+        // its own in `.grok/config.toml`, which the window does not look at.
         takes: Takes::Json(".cursor/mcp.json", Extra::Type),
     },
     App {

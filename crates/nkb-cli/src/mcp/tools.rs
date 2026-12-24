@@ -50,7 +50,8 @@ pub(super) const TOOLS: [Tool; 7] = [
             Argument::new(
                 "field",
                 Kind::OneOf(Catalogue::kinds),
-                "The kind of field being tested. Values that suit any field come last.",
+                "The kind of field being tested, or any when no other word fits. Values that suit \
+                 every field come last.",
             ),
             Argument::new(
                 "pack",

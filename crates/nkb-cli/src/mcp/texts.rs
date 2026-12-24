@@ -4,7 +4,9 @@
 
 use super::arguments::Arguments;
 use super::catalogue::{Catalogue, text_members};
+use super::message::Named;
 use super::page::{CHARACTERS, VALUES, page};
+use super::written::{fits, start_of};
 use crate::boundary::output::{about, rule_member};
 use crate::json::Json;
 use crate::lint_json;
@@ -17,8 +19,22 @@ use nkb_adapters::{BuiltInCatalogue, TomlPackFormat};
 use nkb_app::{LintOutcome, PackSource, SourceError, lint_pack};
 use nkb_core::boundary;
 use nkb_core::compare::compare;
-use nkb_core::hidden::{Fate, Needed, hidden, messages};
+use nkb_core::hidden::{Fate, Message, Needed, hidden, messages};
 use nkb_core::inspect::{Described, Item, Row, rows, summary};
+use nkb_core::lint::{LintProblem, SkippedRule};
+
+/// How many hidden messages are told, and how many of their characters in all. The
+/// longest text there is can hold fifty thousand of them.
+const MESSAGES: usize = 10;
+const OF_MESSAGES: usize = 500;
+
+/// The longest name of a pack that is checked, in characters: what a file system takes,
+/// with room for the ending.
+const LONGEST_NAME: usize = 250;
+
+/// How many characters of a key, an id or a name are repeated, from the first of these
+/// that keeps the answer short enough. With the last one it always is.
+const QUOTED: [usize; 4] = [800, 200, 50, 10];
 
 /// The command whose options the rule of a field is given with.
 const BOUNDARY: &str = "boundary";
@@ -117,6 +133,37 @@ const fn unseen(fate: Fate) -> &'static str {
     }
 }
 
+/// The messages hidden in a text, and a note when they are not all told whole.
+fn hidden_messages(messages: &[Message]) -> Named {
+    let mut room = OF_MESSAGES;
+    let mut whole = messages.len() <= MESSAGES;
+    let mut told = Vec::new();
+    for message in messages.iter().take(MESSAGES) {
+        let length = message.text.chars().count();
+        let mut members = vec![
+            ("position", Json::count(message.at + 1)),
+            ("text", Json::Text(start_of(&message.text, room))),
+        ];
+        if length > room {
+            members.push(("characters", Json::count(length)));
+            whole = false;
+        }
+        room = room.saturating_sub(length);
+        told.push(Json::object(members));
+    }
+    let mut members = vec![("hidden_messages", Json::Array(told))];
+    if !whole {
+        members.push((
+            "hidden_messages_note",
+            Json::Text(format!(
+                "Not all of them are here in full. This text holds {} hidden messages. One that is cut says in characters how long it is.",
+                messages.len()
+            )),
+        ));
+    }
+    members
+}
+
 /// `inspect_text`.
 pub(super) fn inspect_text(_: &Catalogue, arguments: &Arguments<'_>) -> Result<Json, String> {
     let items = items_of(arguments.needed_text("text")?);
@@ -141,21 +188,8 @@ pub(super) fn inspect_text(_: &Catalogue, arguments: &Arguments<'_>) -> Result<J
         ("length", sizes(&items)),
         ("shape", Json::Text(shape_line(&counted.shape))),
         ("changed_by_normalization", Json::Array(changed.collect())),
-        (
-            "hidden_messages",
-            Json::Array(
-                messages(&hidden)
-                    .into_iter()
-                    .map(|message| {
-                        Json::object([
-                            ("position", Json::count(message.at + 1)),
-                            ("text", Json::Text(message.text)),
-                        ])
-                    })
-                    .collect(),
-            ),
-        ),
     ];
+    members.extend(hidden_messages(&messages(&hidden)));
     members.extend(page.members);
     let characters = shown.iter().map(|row| {
         let mut members = character(row);
@@ -225,11 +259,42 @@ impl PackSource for Sent<'_> {
     }
 }
 
+/// What was found in a pack, with the words it repeats from there cut to `most`
+/// characters each.
+fn findings(problems: &[LintProblem], skipped: &[SkippedRule], file: &str, most: usize) -> Named {
+    let cut = |text: &Option<String>| text.as_deref().map(|text| start_of(text, most));
+    let file = start_of(file, most);
+    let problems = problems.iter().map(|problem| {
+        let problem = LintProblem {
+            subject: cut(&problem.subject),
+            owner: cut(&problem.owner),
+            ..problem.clone()
+        };
+        lint_json::problem(&problem, &file)
+    });
+    let not_checked = skipped.iter().map(|rule| {
+        let rule = SkippedRule {
+            subject: cut(&rule.subject),
+            ..rule.clone()
+        };
+        lint_json::skipped_rule(&rule)
+    });
+    vec![
+        ("problems", Json::Array(problems.collect())),
+        ("not_checked", Json::Array(not_checked.collect())),
+    ]
+}
+
 /// `check_pack`.
 pub(super) fn check_pack(_: &Catalogue, arguments: &Arguments<'_>) -> Result<Json, String> {
     let name = arguments.needed_text("name")?;
     let text = arguments.needed_text("toml")?;
     let name = name.strip_suffix(".toml").unwrap_or(name);
+    if name.chars().count() > LONGEST_NAME {
+        return Err(format!(
+            "name is longer than {LONGEST_NAME} characters. It has to be the id of the pack, which is also the name of its file."
+        ));
+    }
     let LintOutcome::Judged(report) = lint_pack(&Sent { name, text }, &TomlPackFormat, name) else {
         return Err("this pack could not be read".to_owned());
     };
@@ -241,19 +306,17 @@ pub(super) fn check_pack(_: &Catalogue, arguments: &Arguments<'_>) -> Result<Jso
         ("warnings", Json::count(report.warnings())),
     ];
     members.extend(page.members);
+
+    // A problem quotes the pack, and a key or an id may be as long as the whole file.
+    // So it is quoted in full when there is room, and by its first words when not.
     let file = format!("{name}.toml");
-    members.push((
-        "problems",
-        Json::Array(
-            shown
-                .iter()
-                .map(|problem| lint_json::problem(problem, &file))
-                .collect(),
-        ),
-    ));
-    members.push((
-        "not_checked",
-        Json::Array(report.skipped.iter().map(lint_json::skipped_rule).collect()),
-    ));
-    Ok(Json::object(members))
+    let mut answer = Json::Null;
+    for most in QUOTED {
+        let found = findings(shown, &report.skipped, &file, most);
+        answer = Json::object(members.iter().cloned().chain(found));
+        if fits(&answer) {
+            break;
+        }
+    }
+    Ok(answer)
 }
