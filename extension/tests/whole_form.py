@@ -81,7 +81,7 @@ function read(accessible, depth) {
     buttons.push({ name: accessible.name, off: Boolean(state.value & STATE_UNAVAILABLE),
       x: x.value + w.value / 2, y: y.value + h.value / 2 });
   }
-  for (let child = accessible.firstChild; child; child = child.nextSibling) read(child, depth + 1);
+  for (let child = accessible.firstChild;child;child = child.nextSibling) read(child, depth + 1);
 }
 const shown = document.getElementById("sidebar")?.contentDocument;
 if (shown) read(service.getAccessibleFor(shown), 0);
@@ -249,7 +249,7 @@ def whole_form(driver, page, keys, panel, clipboard, log):
     back, submits = holds()
     expect("and hold what they held", back == {**old, "password": back["password"]}, back)
     expect("a form can be submitted again", driver.execute_script(
-        "document.getElementById('order').requestSubmit(); return submits") == submits + 1)
+        "document.getElementById('order').requestSubmit();return submits") == submits + 1)
 
     # The mouse leaves the keyboard on no button: Escape closes the window all
     # the same.

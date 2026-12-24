@@ -80,7 +80,7 @@ const WHOLE = `
 <p><label>Short <input id="long" maxlength="3"></label></p>
 <input id="token" type="hidden" value="token">
 <p style="display: none"><input id="trap" value=""></p>
-<p><input id="far" style="position: absolute; left: -9999px" value=""></p>
+<p><input id="far" style="position: absolute;left: -9999px" value=""></p>
 <fieldset disabled><input id="off" value="off"></fieldset>
 <p><input id="fixed" readonly value="fixed"></p>
 <p><select id="country"><option>PL</option><option>US</option></select></p>
@@ -106,11 +106,11 @@ const TWO = `
 <form id="form"><p><input id="first" value="first"></p><p><input id="second" value="second"></p>
 <p><input id="third" value="third"></p></form>`;
 
-/** Builds the page of a case: `scene.html`, then what `scene.made` adds. The
+/** Builds the page of a case: `shown.html`, then what `shown.made` adds. The
  *  focus goes to what `made` gives, or to the first field. */
-function build(scene) {
-  stage.innerHTML = scene.html ?? "";
-  const focus = scene.made?.();
+function build(shown) {
+  stage.innerHTML = shown.html ?? "";
+  const focus = shown.made?.();
   watchAll(stage);
   for (const form of stage.querySelectorAll("form")) {
     countsSending(form);
