@@ -25,7 +25,7 @@ pub(super) struct Texts<'a> {
 }
 
 /// The verdict as a JSON document names it.
-const fn verdict_name(verdict: Verdict) -> &'static str {
+pub(crate) const fn verdict_name(verdict: Verdict) -> &'static str {
     match verdict {
         Verdict::Identical => "identical",
         Verdict::SameAfterNfc => "same-after-nfc",

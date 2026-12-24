@@ -29,7 +29,7 @@ page = "/download"
 # page follows it too.
 [[sidebar]]
 key = "side_start"
-pages = ["/docs", "/docs/getting-started", "/download", "/docs/browser-extension", "/docs/limits"]
+pages = ["/docs", "/docs/getting-started", "/download", "/docs/browser-extension", "/docs/ai-assistants", "/docs/limits"]
 
 [[sidebar]]
 key = "side_palette"
@@ -54,6 +54,7 @@ pages = [
   "/docs/cli/tool",
   "/docs/cli/tool/inspect",
   "/docs/cli/tool/compare",
+  "/docs/cli/mcp",
   "/docs/cli/exit-codes",
 ]
 

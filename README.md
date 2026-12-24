@@ -76,6 +76,9 @@ needs it finds out it exists.
   web page, on shortcuts with the palette's letters, and shows the pack in the browser's side panel. It
   reads that one field, so it fills in the field's own limits and says what the field kept of a
   value and what the page said about it. [More below](#the-browser-extension).
+- **For your AI assistant too** - Claude Code, VS Code, Codex and other assistant apps can take the values
+  from `nkb` when they write your tests, each with what it breaks and what to assert.
+  [How to add it](#with-an-ai-assistant).
 - **Offline, free, no telemetry** - GPL-3.0, no account, and it opens no network connection.
 
 <p align="center">
@@ -400,6 +403,31 @@ Checked 43 of 49 rules, 1 of them only in part. 5 not checked - run `nkb lint --
 </details>
 
 ---
+
+### With an AI assistant
+
+An assistant that writes your tests can take its values from the packs instead of making them up. Each
+one comes with what it usually breaks and what a correct application does, and a character nobody can
+see comes as an escape, so it survives the way into your code. It is in versions newer than 0.7.0.
+
+`nkb mcp config` lists the apps it knows. With the name of one it prints what to add there, and changes
+nothing itself:
+
+```console
+$ nkb mcp config claude-code
+Run this command in a terminal. It adds Naughty Keyboard to Claude Code for all your projects.
+
+claude mcp add --transport stdio --scope user naughty-keyboard -- /usr/local/bin/nkb mcp
+```
+
+Then ask as you would ask a person: "Write tests for the e-mail field of the sign-up form. Take the values
+from Naughty Keyboard." The assistant can also get the values at a limit, look for hidden characters in a
+text and say why two texts are not equal.
+
+The app starts `nkb` on your computer. It opens no network connection, writes nothing, opens no file the
+assistant names, never types into a window and never touches the clipboard. The assistant gets the
+built-in packs only, not your own. What you say to an assistant goes to its maker, as always. The website
+has [the whole list of what it can ask](https://naughtykeyboard.donislawdev.com/docs/ai-assistants/).
 
 ## Why this exists
 

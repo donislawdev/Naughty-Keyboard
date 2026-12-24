@@ -14,7 +14,7 @@
 //! NFC included, as `cmp` does - a pipeline asks "the same or not", and the
 //! verdict says how they differ (owner's decision, `D207`).
 
-mod output;
+pub(crate) mod output;
 
 use super::input::{Source, items_of, starts_with_dash};
 use crate::exit::ExitCode;

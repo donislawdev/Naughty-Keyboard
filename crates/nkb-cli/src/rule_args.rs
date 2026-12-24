@@ -42,7 +42,7 @@ pub(crate) enum RuleOption {
 }
 
 impl RuleOption {
-    const ALL: [Self; 11] = [
+    pub(crate) const ALL: [Self; 11] = [
         Self::MaxLength,
         Self::MinLength,
         Self::Unit,

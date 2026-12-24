@@ -170,3 +170,49 @@ fn every_command_answers_its_own_help_in_the_same_shape() {
         commands.len()
     );
 }
+
+/// What an assistant gets of each command through `nkb mcp`, or why it does not get
+/// it. A new command comes with an answer here, so the two lists cannot drift apart
+/// without anybody deciding it.
+const FOR_AN_ASSISTANT: &[(&str, Result<&[&str], &str>)] = &[
+    ("packs", Ok(&["list_packs"])),
+    ("show", Ok(&["get_values", "find_values"])),
+    ("emit", Ok(&["get_values"])),
+    ("boundary", Ok(&["boundary_values"])),
+    ("lint", Ok(&["check_pack"])),
+    ("tool", Ok(&["inspect_text", "compare_texts"])),
+    ("send", Err("it types into the window in front")),
+    ("fmt", Err("it writes a file")),
+    ("new-pack", Err("it writes a file")),
+    ("mcp", Err("it is the server itself")),
+];
+
+#[test]
+fn every_command_has_a_tool_for_an_assistant_or_a_reason_why_not() {
+    let listed: Vec<&str> = FOR_AN_ASSISTANT.iter().map(|(name, _)| *name).collect();
+    let mut commands = commands_in_the_dispatcher();
+    commands.sort_unstable();
+    let mut answered = listed.clone();
+    answered.sort_unstable();
+    assert_eq!(commands, answered);
+
+    let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/mcp/tools.rs");
+    let body = std::fs::read_to_string(&source).expect("the list of tools");
+    let mut tools: Vec<&str> = body
+        .lines()
+        .filter_map(|line| line.trim().strip_prefix("name: \"")?.strip_suffix("\","))
+        .collect();
+    let mut named: Vec<&str> = FOR_AN_ASSISTANT
+        .iter()
+        .filter_map(|(_, tools)| tools.ok())
+        .flatten()
+        .copied()
+        .collect();
+    tools.sort_unstable();
+    named.sort_unstable();
+    named.dedup();
+    assert_eq!(
+        tools, named,
+        "a tool that stands for no command, or the other way round"
+    );
+}

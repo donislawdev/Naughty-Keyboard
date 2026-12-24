@@ -110,6 +110,37 @@ while it types - before and after, the key is the application's."
     );
 }
 
+pub(crate) fn print_mcp_help() {
+    outln!(
+        "\
+nkb mcp - offer the catalogue to an AI assistant app
+
+Usage:
+  nkb mcp
+  nkb mcp config [<app>]
+
+An assistant app, such as Claude Code, VS Code or Codex, starts this command
+and talks to it over standard input and output, in the Model Context Protocol.
+You add it to the app once: 'nkb mcp config' lists the apps it knows, and with
+the name of one it prints what to add there. It changes no settings itself.
+
+The assistant can then ask for test values for a kind of field, for the values
+at a limit, for what a text is made of and for why two texts are not equal.
+It gets the packs built into nkb, not your own packs or the ones of your team.
+
+The command opens no network connection, writes no file, reads no file the
+assistant names, and never types into a window or touches the clipboard. What
+the assistant asks for goes to the maker of the assistant, as your conversation
+with it does.
+
+Standard output carries only the protocol. What the assistant asked for is on
+standard error, one line for each request.
+
+Options:
+  -h, --help     Show this help and exit with 0"
+    );
+}
+
 pub(crate) fn print_emit_help() {
     outln!(
         "\
@@ -275,6 +306,7 @@ Commands:
   fmt <file>        Rewrite a pack file in canonical shape
   new-pack <name>   Write the skeleton for a new pack
   tool <name>       Look at a text with a tool: nkb tool lists them
+  mcp               Offer the catalogue to an AI assistant app
 
 Options:
   -h, --help        Show this help and exit with 0

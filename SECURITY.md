@@ -139,6 +139,15 @@ program only after you click the button for it. The other button takes it away. 
 window writes or removes `team-folder` in `settings.toml` when you choose a team folder or stop using it,
 and creates your own `packs` folder when you click Create and open.
 
+**An assistant app gets the built-in packs and nothing of yours.** `nkb mcp` answers an AI assistant app
+over standard input and output, and listens on no port. It writes no file, opens no file the assistant
+names, and offers no way to type into a window or to touch the clipboard, so a text the assistant reads
+somewhere cannot make this tool act for whoever wrote it. The packs of your own folder and of your team are
+not offered. A text you ask the assistant to inspect reaches this tool from the assistant, which has
+already sent it to its maker. The test `every_command_has_a_tool_for_an_assistant_or_a_reason_why_not`
+names what each command gives an assistant, and why `send` gives nothing. In scope is a message that
+makes the server write, open or reach anything, or that stops it.
+
 ### The browser extension
 
 The extension for Chrome, Edge and Firefox does the same inside a web page: it types a value into the
