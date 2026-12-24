@@ -541,9 +541,9 @@ def page_that_hangs(driver, keys, clipboard, pages, log):
     if len(driver.window_handles) != 1:
         raise NotMeasured("%d tabs are open before the page hangs, not one" % len(driver.window_handles))
     driver.switch_to.new_window("tab")
+    other = driver.current_window_handle
     try:
         driver.get(pages[1])
-        other = driver.current_window_handle
         driver.switch_to.window(hanging)
         driver.get(pages[0])
         driver.execute_script("focusOn(arguments[0])", FIELD_ID)
@@ -573,9 +573,10 @@ def page_that_hangs(driver, keys, clipboard, pages, log):
         press(keys, "copy-report")
         wait_for(lambda: clipboard.read().startswith("Value:"), True)
         problems += block_problems(clipboard.read(), {"Kept:": "Kept:      the whole value"}, log)
+    finally:
+        # Also after a failure, or every later check finds two tabs open.
         driver.switch_to.window(other)
         driver.close()
-    finally:
         driver.switch_to.window(hanging)
     return problems
 

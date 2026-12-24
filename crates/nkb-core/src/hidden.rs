@@ -19,7 +19,7 @@
 //! The same joiner holds an emoji together in one place and hides in a password in
 //! another, so a character is kept only where it does its work: a joiner between two
 //! emoji or after a letter of a script that joins, one variation selector after what it
-//! varies, tag characters inside a flag. A second selector in a row and a tag outside a
+//! varies, tag characters inside a flag, a filler where a Hangul syllable has no letter. A second selector in a row and a tag outside a
 //! flag do nothing on screen. They are also how a text is smuggled into another one
 //! unseen, and [`messages`] reads it back.
 
@@ -74,6 +74,10 @@ const BRAILLE_BLANK: char = '\u{2800}';
 const KEYCAP: char = '\u{20E3}';
 const BLACK_FLAG: char = '\u{1F3F4}';
 const CANCEL_TAG: char = '\u{E007F}';
+/// Stands in a Hangul syllable for its first consonant, which it does not have.
+const LEADING_FILLER: char = '\u{115F}';
+/// Stands in a Hangul syllable for its vowel, which it does not have.
+const VOWEL_FILLER: char = '\u{1160}';
 
 /// How long the name of a region in a flag is: a country and its part, `gbsct`. The
 /// standard has room for more letters than any flag uses, and a longer run between a
@@ -93,13 +97,13 @@ pub fn hidden(items: &[Item]) -> Vec<Hidden> {
         if item == Item::Scalar(BLACK_FLAG) {
             flag_ends = flag_end(items, at);
         }
-        let after = items.get(at + 1).and_then(|&next| scalar(next));
+        let ahead = |steps| items.get(at + steps).and_then(|&next| scalar(next));
         let fate = match scalar(item) {
             None => Some(Fate::Removed),
             Some(character) if at < flag_ends && is_tag(character) => {
                 Some(Fate::Kept(Needed::Emoji))
             }
-            Some(character) => fate_of(character, before, after),
+            Some(character) => fate_of(character, before, [ahead(1), ahead(2)]),
         };
         before = match fate {
             None | Some(Fate::Kept(_)) => scalar(item),
@@ -184,8 +188,9 @@ const fn scalar(item: Item) -> Option<char> {
     }
 }
 
-/// What becomes of `character` between its neighbours, or nothing when it is not hidden.
-fn fate_of(character: char, before: Option<char>, after: Option<char>) -> Option<Fate> {
+/// What becomes of `character` between the one before it and the two after it, or nothing
+/// when it is not hidden.
+fn fate_of(character: char, before: Option<char>, after: [Option<char>; 2]) -> Option<Fate> {
     match character {
         ' ' | '\t' | '\n' | '\r' => None,
         '\u{85}' | '\u{2028}' | '\u{2029}' => Some(Fate::LineBreak),
@@ -199,7 +204,13 @@ fn fate_of(character: char, before: Option<char>, after: Option<char>) -> Option
 }
 
 /// What needs `character` where it stands.
-fn needed(character: char, before: Option<char>, after: Option<char>) -> Option<Needed> {
+///
+/// The fillers are held to the three forms a syllable with a missing letter is written in:
+/// a consonant and the vowel filler, the leading filler and a vowel, both fillers and a
+/// final consonant (the Korean FAQ of the Unicode Consortium). Fillers alone draw nothing
+/// and are what a name that looks empty is made of.
+fn needed(character: char, before: Option<char>, after: [Option<char>; 2]) -> Option<Needed> {
+    let [after, then] = after;
     let follows = |is: fn(char) -> bool| before.is_some_and(is);
     let precedes = |is: fn(char) -> bool| after.is_some_and(is);
     match character {
@@ -218,7 +229,18 @@ fn needed(character: char, before: Option<char>, after: Option<char>) -> Option<
             Some(Needed::Script)
         }
         '\u{180B}'..='\u{180F}' if follows(is_mongolian) => Some(Needed::Script),
-        '\u{115F}' | '\u{1160}' if follows(is_jamo) || precedes(is_jamo) => Some(Needed::Script),
+        LEADING_FILLER
+            if precedes(is_vowel_jamo)
+                || (after == Some(VOWEL_FILLER) && then.is_some_and(is_final_jamo)) =>
+        {
+            Some(Needed::Script)
+        }
+        VOWEL_FILLER
+            if follows(is_leading_jamo)
+                || (before == Some(LEADING_FILLER) && precedes(is_final_jamo)) =>
+        {
+            Some(Needed::Script)
+        }
         _ => None,
     }
 }
@@ -287,8 +309,19 @@ const fn is_mongolian(character: char) -> bool {
     matches!(character, '\u{1820}'..='\u{18AA}')
 }
 
-const fn is_jamo(character: char) -> bool {
-    matches!(character, '\u{1100}'..='\u{11FF}' | '\u{A960}'..='\u{A97C}' | '\u{D7B0}'..='\u{D7FB}')
+/// A consonant that opens a Hangul syllable, without the filler that stands for one.
+const fn is_leading_jamo(character: char) -> bool {
+    matches!(character, '\u{1100}'..='\u{115E}' | '\u{A960}'..='\u{A97C}')
+}
+
+/// A vowel of a Hangul syllable, without the filler that stands for one.
+const fn is_vowel_jamo(character: char) -> bool {
+    matches!(character, '\u{1161}'..='\u{11A7}' | '\u{D7B0}'..='\u{D7C6}')
+}
+
+/// A consonant that closes a Hangul syllable.
+const fn is_final_jamo(character: char) -> bool {
+    matches!(character, '\u{11A8}'..='\u{11FF}' | '\u{D7CB}'..='\u{D7FB}')
 }
 
 #[cfg(test)]
@@ -382,7 +415,11 @@ mod tests {
             "\u{915}\u{94D}\u{200D}\u{937}",
             "\u{845B}\u{E0100}",
             "\u{1820}\u{180B}",
+            // Hangul syllables without a vowel, without a first consonant, without both.
+            "\u{1112}\u{1160}",
             "\u{1112}\u{1160}\u{11AB}",
+            "\u{115F}\u{1161}",
+            "\u{115F}\u{1160}\u{11AB}",
         ];
         for text in needed {
             assert_eq!(clean(text), text, "{text:?}");
@@ -404,6 +441,11 @@ mod tests {
             ("1\u{FE0F}2", "12"),
             ("\u{2764}\u{FE0F}\u{FE0F}", "\u{2764}\u{FE0F}"),
             ("\u{845B}\u{E0100}\u{E0101}", "\u{845B}\u{E0100}"),
+            // Fillers alone, which look like an empty name, and more than a syllable takes.
+            ("\u{115F}\u{1160}", ""),
+            ("\u{1160}\u{1160}\u{1160}", ""),
+            ("\u{115F}\u{115F}\u{1161}", "\u{115F}\u{1161}"),
+            ("\u{1112}\u{1160}\u{1160}", "\u{1112}\u{1160}"),
             // The zero-width space went, so what stood on its two sides never touched.
             ("\u{1F468}\u{200B}\u{200D}\u{1F469}", "\u{1F468}\u{1F469}"),
         ];
@@ -488,7 +530,10 @@ mod tests {
             '\u{915}',
             '\u{1820}',
             '\u{180B}',
+            '\u{115F}',
             '\u{1160}',
+            '\u{1112}',
+            '\u{1161}',
             '\u{11AB}',
             '\u{2028}',
             '\u{202E}',

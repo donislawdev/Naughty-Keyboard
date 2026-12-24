@@ -7,6 +7,8 @@ machine and uses every tool on its page, in English and in Polish:
 
 - what each tool answers to its example and to a text typed into it;
 - that the copied text is the one the page promised, read back by pasting it;
+- that a pasted text keeps its line ends, and that a paste which put nothing in
+  the box is not taken for the text typed after it;
 - that a page with a tool sends nothing: no request reaches the server while a
   text is typed and checked, and a script that tries to send one is refused by
   the browser. The same script on a page without a tool does reach the server,
@@ -54,6 +56,24 @@ DESKTOP = (1280, 900)
 SENDS = """
 const done = arguments[arguments.length - 1];
 fetch(arguments[0]).then(() => done("sent"), () => done("refused"));
+"""
+
+# A paste as the page hears of it: the event with the text, and then what the browser
+# leaves in the box and tells about it. With no text in the box nothing is told. Chrome
+# takes the text of a made-up paste from `clipboardData`, Firefox from the other two.
+PASTES = """
+const [text, left] = arguments;
+const box = document.querySelector(".tool textarea");
+const data = new DataTransfer();
+data.setData("text/plain", text);
+box.focus();
+box.select();
+const paste = { clipboardData: data, data: text, dataType: "text/plain", bubbles: true };
+box.dispatchEvent(new ClipboardEvent("paste", paste));
+if (left !== null) {
+  box.value = left;
+  box.dispatchEvent(new InputEvent("input", { inputType: "insertFromPaste", bubbles: true }));
+}
 """
 
 LOOK = """
@@ -132,8 +152,20 @@ class Pages:
 
         self.press("clear")
         box = self.driver.find_element("css selector", ".tool textarea")
+        self.driver.execute_script(
+            "arguments[0].addEventListener('input', (e) => (window.toldOfPaste = e.inputType), { once: true })", box)
         box.send_keys(Keys.COMMAND if sys.platform == "darwin" else Keys.CONTROL, "v")
+        # What page.js knows a paste by, and what the made-up pastes of this test say.
+        same("what the browser calls a paste", self.driver.execute_script("return window.toldOfPaste"),
+             "insertFromPaste")
         return self.driver.execute_script("return arguments[0].value", box)
+
+    def paste(self, text, left):
+        """A paste of `text` that leaves `left` in the box, or nothing when it is None."""
+        self.driver.execute_script(PASTES, text, left)
+
+    def type(self, text):
+        self.driver.find_element("css selector", ".tool textarea").send_keys(text)
 
     def picture(self, name):
         self.out.mkdir(parents=True, exist_ok=True)
@@ -161,6 +193,10 @@ def hidden_characters(pages):
     same("the button after a copy", wait_for(lambda: pages.text_of('[data-do="copy"]'), "Copied"), "Copied")
     same("the copied text, pasted back", pages.pasted_back(), "ab c")
     says(pages, "the text it copied, checked again", "No hidden characters in this text.")
+    pages.press("clear")
+    pages.paste("x" + ZERO_WIDTH_SPACE, None)
+    pages.type("a")
+    says(pages, "the key after a paste that put nothing in the box", "No hidden characters in this text.")
     pages.press("example")
     same("a message in the hidden characters of the example",
          wait_for(lambda: pages.text_of(".tool-messages .tool-sample"), "I am hidden"), "I am hidden")
@@ -179,6 +215,10 @@ def two_texts(pages):
          wait_for(lambda: pages.verdict().startswith("They are the same letters, written in two ways"), True), True)
     pages.put("b")
     says(pages, "two texts", "The two texts are different.")
+    pages.put("ab" + chr(10), box=1)
+    pages.paste("ab" + chr(13) + chr(10), "ab" + chr(10))
+    says(pages, "a pasted line end that the box shows as another one",
+         "They differ only in spaces or line ends at the start or at the end.")
     pages.open(COMPARE["pl"])
     pages.put("ok")
     pages.put("ok ", box=1)

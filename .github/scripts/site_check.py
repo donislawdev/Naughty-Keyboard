@@ -253,7 +253,8 @@ def script_problems(page: Page) -> list[str]:
     found = []
     if page.script_before_policy:
         found.append("a script stands before the Content-Security-Policy, which holds only from where it is read")
-    stated = dict(part.split(None, 1) for part in page.policy.split(";") if len(part.split()) > 1)
+    parts = (part.split(None, 1) for part in page.policy.split(";"))
+    stated = {part[0]: part[1] for part in parts if len(part) > 1}
     if stated != TOOL_POLICY:
         differs = sorted(k for k in stated.keys() | TOOL_POLICY.keys() if stated.get(k) != TOOL_POLICY.get(k))
         found.append(f"a Content-Security-Policy other than the one of a page with a tool: {', '.join(differs)}")

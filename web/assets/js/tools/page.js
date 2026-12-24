@@ -20,7 +20,8 @@ export function unitsOf(text) {
  *
  * A box turns every kind of line end into a line feed, so a tool that asked the box would
  * show a text nobody pasted. While the box shows exactly what one paste left in it, the
- * text is the paste's.
+ * text is the paste's. A paste that puts nothing in the box, such as a picture, is followed
+ * by no input of its own, so the next key must not be taken for it.
  */
 export function readerOf(box) {
   let pasted = null;
@@ -29,8 +30,10 @@ export function readerOf(box) {
     const whole = box.selectionStart === 0 && box.selectionEnd === box.value.length;
     coming = whole && event.clipboardData ? event.clipboardData.getData("text/plain") : null;
   });
-  box.addEventListener("input", () => {
-    if (coming !== null) pasted = { text: coming, shown: box.value };
+  box.addEventListener("input", (event) => {
+    if (coming !== null && event.inputType === "insertFromPaste") {
+      pasted = { text: coming, shown: box.value };
+    }
     coming = null;
   });
   return () => (pasted !== null && pasted.shown === box.value ? pasted.text : box.value);

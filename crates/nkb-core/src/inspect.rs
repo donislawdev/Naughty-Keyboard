@@ -36,7 +36,7 @@ use crate::preview::{ShapeFact, shape};
 use std::ops::Range;
 
 /// One unit of a text, as it arrived.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Item {
     /// A Unicode scalar value: a character.
     Scalar(char),

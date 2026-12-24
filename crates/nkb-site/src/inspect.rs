@@ -86,13 +86,8 @@ fn kinds(found: &[Hidden]) -> (Vec<Kind>, Vec<usize>) {
     let kind_of = found
         .iter()
         .map(|one| {
-            let code = match one.item {
-                Item::Scalar(character) => u32::from(character),
-                Item::LoneSurrogate(unit) => u32::from(unit),
-                Item::BadByte(byte) => u32::from(byte),
-            };
             let at = *known
-                .entry((code, fate_id(one.fate)))
+                .entry((one.item, fate_id(one.fate)))
                 .or_insert(kinds.len());
             if let Some(kind) = kinds.get_mut(at) {
                 kind.count += 1;
@@ -207,6 +202,13 @@ mod tests {
         assert!(answer.contains("\"code_point\":\"U+D83D\",\"name\":\"<surrogate-D83D>\""));
         assert!(answer.contains("\"cleaned\":\"ab\""), "{answer}");
         assert!(answer.contains("\"code_points\":3,\"utf16\":3"), "{answer}");
+    }
+
+    #[test]
+    fn a_byte_and_the_character_of_the_same_number_are_two_kinds() {
+        let answer = answer(&[Item::Scalar('\u{80}'), Item::BadByte(0x80)]);
+        assert_eq!(answer.matches("\"count\":1").count(), 2, "{answer}");
+        assert!(answer.contains("\"marked\":[0,1]"), "{answer}");
     }
 
     #[test]
