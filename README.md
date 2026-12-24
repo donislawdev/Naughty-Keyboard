@@ -1,4 +1,4 @@
-# Naughty Keyboard 🫛 - type the values that break your forms, with one shortcut 
+# Naughty Keyboard 🫛 - type the values that break your forms, with one shortcut (desktop app + browser extension + MCP)
 <p align="center">
   <b>Follow me:</b>
   &nbsp
@@ -76,8 +76,8 @@ needs it finds out it exists.
   web page, on shortcuts with the palette's letters, and shows the pack in the browser's side panel. It
   reads that one field, so it fills in the field's own limits and says what the field kept of a
   value and what the page said about it. [More below](#the-browser-extension).
-- **For your AI assistant too** - Claude Code, VS Code, Codex and other assistant apps can take the values
-  from `nkb` when they write your tests, each with what it breaks and what to assert.
+- **For your AI assistant too** - `nkb` is an MCP server, so Claude Code, VS Code, Codex and other assistant
+  apps can take the values from it when they write your tests, each with what it breaks and what to assert.
   [How to add it](#with-an-ai-assistant).
 - **Offline, free, no telemetry** - GPL-3.0, no account, and it opens no network connection.
 
@@ -424,10 +424,11 @@ Then ask as you would ask a person: "Write tests for the e-mail field of the sig
 from Naughty Keyboard." The assistant can also get the values at a limit, look for hidden characters in a
 text and say why two texts are not equal.
 
-The app starts `nkb` on your computer. It opens no network connection, writes nothing, opens no file the
-assistant names, never types into a window and never touches the clipboard. The assistant gets the
-built-in packs only, not your own. What you say to an assistant goes to its provider, as always. The website
-has [the whole list of what it can ask](https://naughtykeyboard.donislawdev.com/docs/ai-assistants/).
+The app starts `nkb` on your computer and talks to it over MCP, the Model Context Protocol. `nkb` opens no
+network connection, writes nothing, opens no file the assistant names, never types into a window and never
+touches the clipboard. The assistant gets the built-in packs only, not your own. What you say to an
+assistant goes to its provider, as always. The website has
+[the whole list of what it can ask](https://naughtykeyboard.donislawdev.com/docs/ai-assistants/).
 
 ## Why this exists
 

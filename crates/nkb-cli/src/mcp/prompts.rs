@@ -2,6 +2,7 @@
 //! blanks to fill in. Each one says which tools to use and what to come back with, so
 //! the person does not have to know the tools.
 
+use super::arguments::half_a_character;
 use super::message::{Code, Named, REPEATED, Refusal};
 use super::written::written;
 use crate::json::Json;
@@ -165,6 +166,9 @@ pub(super) fn said(params: &Members) -> Result<Named, Refusal> {
             None | Some(Value::Null) => "",
             Some(Value::Text(text)) if blank.exact => text,
             Some(Value::Text(text)) => text.trim(),
+            Some(Value::HalfPair(unit)) => {
+                return Err(wrong(half_a_character(blank.name, *unit)));
+            }
             Some(_) => return Err(wrong(format!("{} must be a string", blank.name))),
         };
         if text.is_empty() && blank.needed {

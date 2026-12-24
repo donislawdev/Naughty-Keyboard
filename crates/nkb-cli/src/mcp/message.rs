@@ -215,6 +215,8 @@ pub(super) fn decode(line: &[u8]) -> Result<Message, Unread> {
     let params = match params.map(|(_, params)| params) {
         None => Members::new(),
         Some(Value::Object(params)) => params,
+        // JSON-RPC answers no notification, not even one it cannot read.
+        Some(_) if id.is_none() => Members::new(),
         Some(_) => return refused(id, Code::InvalidParams, "params must be a JSON object"),
     };
     Ok(Message { id, method, params })

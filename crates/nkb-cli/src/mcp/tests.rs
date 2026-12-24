@@ -251,6 +251,15 @@ fn no_answer_about_a_limit_or_a_text_outgrows_the_largest_one() {
         );
         assert!(number(&pages[0], "total") > 3);
     }
+    // The six longest addresses that are still written out, all on one page.
+    app.pages(
+        "boundary_values",
+        &[
+            ("max_length", Json::Number(2_499)),
+            ("min_length", Json::Number(2_496)),
+            ("content", Json::text("email")),
+        ],
+    );
     // The characters with the longest escapes and the longest names there are.
     for character in ['\u{1F468}', '\u{FBF9}', '\u{E0001}', '\u{10FFFF}'] {
         let long = character.to_string().repeat(900);
@@ -442,12 +451,78 @@ fn a_call_the_model_got_wrong_is_answered_with_what_to_put_right() {
     assert_eq!(said, "this answer has one page, so leave page out");
     assert!(app.call("get_values", page(Json::text("1"))).is_ok());
     assert!(app.call("get_values", page(Json::Number(0))).is_err());
-    let half = br#"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"inspect_text","arguments":{"text":"\ud83d"}}}"#;
-    let said = app.say(half).expect("an answer");
+    for half in [
+        r#""method":"tools/call","params":{"name":"inspect_text","arguments":{"text":"\ud83d"}}"#,
+        r#""method":"prompts/get","params":{"name":"why_not_equal","arguments":{"first":"\ud83d","second":"b"}}"#,
+    ] {
+        let said = app.say(format!(r#"{{"jsonrpc":"2.0","id":1,{half}}}"#).as_bytes());
+        let said = said.expect("an answer");
+        assert!(
+            said.contains("half of a character: the code unit D83D"),
+            "{said}"
+        );
+    }
+}
+
+/// An app may keep every number as a fraction and send the third page as `3.0`. The
+/// least number of a field stays as it was written, because there `1.0` says that the
+/// field takes tenths.
+#[test]
+fn a_whole_number_written_as_a_fraction_is_the_whole_number() {
+    let mut app = App::new();
+    let mut asked = |tool: &str, arguments: &str| {
+        let line = format!(
+            r#"{{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{{"name":"{tool}","arguments":{{{arguments}}}}}}}"#
+        );
+        app.say(line.as_bytes()).expect("an answer")
+    };
+    for (tool, whole, fraction) in [
+        (
+            "get_values",
+            r#""field":"text","page":3"#,
+            r#""field":"text","page":3.0"#,
+        ),
+        (
+            "boundary_values",
+            r#""max_length":255,"min_length":3"#,
+            r#""max_length":255.00,"min_length":3.0"#,
+        ),
+    ] {
+        let answer = asked(tool, whole);
+        assert!(!answer.contains("isError"), "{answer}");
+        assert_eq!(asked(tool, fraction), answer);
+    }
+    for wrong in [
+        r#""max_length":2.5"#,
+        r#""max_length":2.0e1"#,
+        r#""max_length":-3.0"#,
+    ] {
+        assert!(
+            asked("boundary_values", wrong).contains("isError"),
+            "{wrong}"
+        );
+    }
+    let tenths = asked("boundary_values", r#""min_number":1.0,"max_number":2.0"#);
+    assert!(tenths.contains("0.9") && tenths.contains("2.1"), "{tenths}");
+}
+
+/// An app waits for an answer to every request it numbered. One in a loop hears that
+/// it asks too often, also when what it sends is no request at all.
+#[test]
+fn a_numbered_message_past_the_limit_is_answered_and_one_without_a_number_is_not() {
+    let mut connection = Connection::new(Catalogue::built_in(), drop::<String>);
+    let now = Instant::now();
+    let mut send = |line: &[u8]| connection.answer(&Line::Whole(line.to_vec()), now);
+    let numbered = br#"{"jsonrpc":"1.0","id":4,"method":"ping"}"#;
+    for _ in 0..100 {
+        assert!(send(numbered).expect("an answer").contains("must carry"));
+    }
+    let late = send(numbered).expect("an answer");
     assert!(
-        said.contains("half of a character: the code unit D83D"),
-        "{said}"
+        late.contains(r#""id":4"#) && late.contains("too many requests"),
+        "{late}"
     );
+    assert_eq!(send(b"not a message"), None);
 }
 
 /// The app hears that the fault is on this side, without the words of the fault, and the

@@ -374,7 +374,7 @@
       "why": "an interrupted send does not reach the memory of the last value - the block describes the value BEFORE, while the field holds a part of another one",
       "file": "crates/nkb-app/src/advance_sequence/attempt.rs",
       "find": "        let arrival = classify::arrival_of(&outcome, on_clipboard);\n",
-      "replace": "        let arrival = classify::arrival_of(&outcome, on_clipboard)\n            .filter(|a| !matches!(a, Arrival::Interrupted { .. }));\n",
+      "replace": "        let arrival = classify::arrival_of(&outcome, on_clipboard)\n            .filter(|a| !matches!(a, nkb_core::report::Arrival::Interrupted { .. }));\n",
       "test": "advance_sequence::report::tests::an_interrupted_send_is_reported_as_interrupted_not_skipped",
       "runner": "rust:nkb-app:lib"
     },
@@ -878,7 +878,7 @@
       "why": "the clipboard is held by another application and the palette says 'is on the clipboard' - a lie about copying (rule 1)",
       "file": "crates/nkb-app/src/advance_sequence/copy.rs",
       "find": "            Err(DeliveryError::Busy) => Message::CopyBusy,",
-      "replace": "            Err(DeliveryError::Busy) => Message::ValueCopied { reference },",
+      "replace": "            Err(DeliveryError::Busy) => Message::ValueCopied { name },",
       "test": "advance_sequence::copy::tests::a_copy_the_clipboard_refuses_is_said_in_the_words_of_a_copy",
       "runner": "rust:nkb-app:lib"
     },
@@ -2045,7 +2045,7 @@
       "why": "the Next band shows a date from 1970 instead of today's - preview and send drift apart",
       "file": "crates/nkb-app/src/advance_sequence/next.rs",
       "find": "                    preview: preview_of(&value.definition.on(self.clock.today())),",
-      "replace": "                    preview: preview_of(&value.definition.on(Day::UNIX_EPOCH)),",
+      "replace": "                    preview: preview_of(&value.definition.on(nkb_core::calendar::Day::UNIX_EPOCH)),",
       "test": "advance_sequence::report::tests::a_next_date_value_is_the_date_ahead_on_the_day_it_is_typed_and_its_block_keeps_that_day",
       "runner": "rust:nkb-app:lib"
     },

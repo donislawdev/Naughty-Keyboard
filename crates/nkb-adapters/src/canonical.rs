@@ -221,10 +221,13 @@ fn order_table(table: &mut Table, order: &[&str]) {
 
     // A field the format does not define keeps its relative place, after the
     // ones that are named. It is already reported as an unknown key. Moving it
-    // somewhere surprising on top of that would help nobody.
+    // somewhere surprising on top of that would help nobody. A table is no
+    // field, whatever its name is, so the tables stay in front as they were.
     entries.sort_by_key(|(key, item)| {
-        let named = order.iter().position(|name| *name == key.get());
-        (item.is_value(), named.unwrap_or(order.len()))
+        item.is_value().then(|| {
+            let named = order.iter().position(|name| *name == key.get());
+            named.unwrap_or(order.len())
+        })
     });
 
     for (key, item) in entries {
@@ -430,14 +433,15 @@ id=\"one\"
     fn a_field_written_after_other_kinds_of_entries_is_put_in_front_of_none_of_them() {
         // A dotted key is a table to the parser and stays where it is, and the
         // fields come after it: the named ones in their order, then the rest in
-        // the order they were written.
+        // the order they were written. Two such tables keep the order they have,
+        // also under the names of two fields.
         let shaped = render(
-            "[pack]\nzz = 1\nname = \"N\"\nurl.a = 2\nid = \"p\"\naa = 3\n\n[pack.sub]\nk = 4\n",
+            "[pack]\nzz = 1\nname = \"N\"\ntags.a = 2\nid = \"p\"\naa = 3\nversion.b = 5\n\n[pack.sub]\nk = 4\n",
         )
         .expect("a valid file");
         assert_eq!(
             shaped,
-            "[pack]\nurl.a = 2\nid   = \"p\"\nname = \"N\"\nzz   = 1\naa   = 3\n\n[pack.sub]\nk = 4\n"
+            "[pack]\ntags.a = 2\nversion.b = 5\nid   = \"p\"\nname = \"N\"\nzz   = 1\naa   = 3\n\n[pack.sub]\nk = 4\n"
         );
     }
 

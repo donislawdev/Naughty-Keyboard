@@ -83,17 +83,17 @@ impl<L: FnMut(String)> Connection<L> {
                 ),
             },
         };
-        self.may_ask(now).then(|| {
-            (self.say)(format!("refused a message: {}", unread.refusal.message));
-            unread.refusal.sent(unread.id.as_ref(), self.legacy)
-        })
+        if !self.may_ask(now) {
+            return unread.id.as_ref().map(busy);
+        }
+        (self.say)(format!("refused a message: {}", unread.refusal.message));
+        Some(unread.refusal.sent(unread.id.as_ref(), self.legacy))
     }
 
     fn reply(&mut self, message: &Message, now: Instant) -> Option<String> {
         let id = message.id.as_ref()?;
         if !self.may_ask(now) {
-            let busy = Refusal::new(Code::Busy, "too many requests: wait a moment and try again");
-            return Some(busy.sent(Some(id), None));
+            return Some(busy(id));
         }
         Some(self.serve(id, message))
     }
@@ -229,6 +229,11 @@ impl<L: FnMut(String)> Connection<L> {
             }
         }
     }
+}
+
+/// What a request over the limit is answered with.
+fn busy(id: &Id) -> String {
+    Refusal::new(Code::Busy, "too many requests: wait a moment and try again").sent(Some(id), None)
 }
 
 fn content(text: String) -> Json {

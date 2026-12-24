@@ -94,15 +94,32 @@ pub(super) fn schema(takes: &[Argument], catalogue: &Catalogue) -> Json {
 
 /// The arguments of one call. A null is the same as none.
 pub(super) struct Arguments<'a> {
+    takes: &'a [Argument],
     given: &'a Members,
 }
 
 static NOTHING: Members = Members::new();
 
+/// `255.0` as `255`. JSON Schema takes both for a whole number, and an app that keeps
+/// every number as a fraction sends the first.
+fn without_zeros(number: &str) -> &str {
+    match number.split_once('.') {
+        Some((whole, fraction)) if fraction.bytes().all(|digit| digit == b'0') => whole,
+        _ => number,
+    }
+}
+
+/// What is said about a text that ends or breaks in the middle of a character.
+pub(super) fn half_a_character(name: &str, unit: u16) -> String {
+    format!(
+        "{name} holds half of a character: the code unit {unit:04X} without its other half. Send the character whole."
+    )
+}
+
 impl<'a> Arguments<'a> {
     /// The arguments given, once each of them is one the tool takes and every one it
     /// needs is there.
-    pub(super) fn of(takes: &[Argument], given: Option<&'a Value>) -> Result<Self, String> {
+    pub(super) fn of(takes: &'a [Argument], given: Option<&'a Value>) -> Result<Self, String> {
         let given = match given {
             None | Some(Value::Null) => &NOTHING,
             Some(Value::Object(members)) => members,
@@ -119,7 +136,7 @@ impl<'a> Arguments<'a> {
                 )
             });
         }
-        let arguments = Self { given };
+        let arguments = Self { takes, given };
         match takes
             .iter()
             .find(|one| one.needed && arguments.value(one.name).is_none())
@@ -141,9 +158,7 @@ impl<'a> Arguments<'a> {
                 "{name} is longer than {LONGEST_TEXT} characters, the most this tool looks at"
             )),
             Some(Value::Text(text)) => Ok(Some(text)),
-            Some(Value::HalfPair(unit)) => Err(format!(
-                "{name} holds half of a character: the code unit {unit:04X} without its other half. Send the character whole."
-            )),
+            Some(Value::HalfPair(unit)) => Err(half_a_character(name, *unit)),
             Some(_) => Err(format!("{name} must be a string")),
         }
     }
@@ -156,7 +171,11 @@ impl<'a> Arguments<'a> {
 
     /// A number or a text as it was written, for a reader of its own.
     pub(super) fn word(&self, name: &str) -> Result<Option<&'a str>, String> {
+        let is_whole = |one: &Argument| one.name == name && matches!(one.kind, Kind::Whole(_));
         match self.value(name) {
+            Some(Value::Number(number)) if self.takes.iter().any(is_whole) => {
+                Ok(Some(without_zeros(number)))
+            }
             Some(Value::Number(number)) => Ok(Some(number)),
             _ => self
                 .text(name)
