@@ -401,7 +401,10 @@ fn the_log_names_the_tool_and_never_the_text_it_looked_at() {
             vec![("first", secret()), ("second", Json::text("another"))],
         ),
         ("compare_texts", vec![("first", secret())]),
-        ("check_pack", vec![("toml", secret())]),
+        (
+            "check_pack",
+            vec![("name", Json::text("mine")), ("toml", secret())],
+        ),
         ("find_values", vec![("words", secret())]),
     ];
     for (tool, arguments) in calls {
