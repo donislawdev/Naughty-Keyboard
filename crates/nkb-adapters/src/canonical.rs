@@ -208,29 +208,30 @@ fn order_table(table: &mut Table, order: &[&str]) {
         .max()
         .unwrap_or(0);
 
-    let mut wanted: Vec<String> = Vec::new();
-    for name in order {
-        if table.get(name).is_some_and(Item::is_value) {
-            wanted.push((*name).to_owned());
-        }
-    }
+    // Everything is taken out and put back. From the last one, because the ones
+    // after a removed entry move up: from the first one, twelve thousand unknown
+    // keys took two seconds and twice as many took ten (measured 2026-12-24).
+    let names: Vec<String> = table.iter().map(|(name, _)| name.to_owned()).collect();
+    let mut entries: Vec<(Key, Item)> = names
+        .iter()
+        .rev()
+        .filter_map(|name| table.remove_entry(name))
+        .collect();
+    entries.reverse();
+
     // A field the format does not define keeps its relative place, after the
     // ones that are named. It is already reported as an unknown key. Moving it
     // somewhere surprising on top of that would help nobody.
-    for (key, item) in table.iter() {
-        if item.is_value() && !order.contains(&key) {
-            wanted.push(key.to_owned());
-        }
-    }
+    entries.sort_by_key(|(key, item)| {
+        let named = order.iter().position(|name| *name == key.get());
+        (item.is_value(), named.unwrap_or(order.len()))
+    });
 
-    let mut taken: Vec<(Key, Item)> = Vec::new();
-    for name in &wanted {
-        if let Some(entry) = table.remove_entry(name) {
-            taken.push(entry);
+    for (key, item) in entries {
+        if !item.is_value() {
+            table.insert_formatted(&key, item);
+            continue;
         }
-    }
-
-    for (key, item) in taken {
         // The prefix carries the blank lines and the comments a person wrote
         // above this field, so it is copied across untouched. Only the gap
         // before the equals sign is ours to decide.
@@ -423,6 +424,37 @@ id=\"one\"
         let once = render(messy).expect("parses");
         let twice = render(&once).expect("parses again");
         assert_eq!(once, twice);
+    }
+
+    #[test]
+    fn a_field_written_after_other_kinds_of_entries_is_put_in_front_of_none_of_them() {
+        // A dotted key is a table to the parser and stays where it is, and the
+        // fields come after it: the named ones in their order, then the rest in
+        // the order they were written.
+        let shaped = render(
+            "[pack]\nzz = 1\nname = \"N\"\nurl.a = 2\nid = \"p\"\naa = 3\n\n[pack.sub]\nk = 4\n",
+        )
+        .expect("a valid file");
+        assert_eq!(
+            shaped,
+            "[pack]\nurl.a = 2\nid   = \"p\"\nname = \"N\"\nzz   = 1\naa   = 3\n\n[pack.sub]\nk = 4\n"
+        );
+    }
+
+    /// A pack may come from a stranger, and its check runs in somebody's CI. Taking
+    /// the keys out from the front made this file cost half a minute.
+    #[test]
+    fn a_table_of_forty_thousand_keys_is_put_in_shape_in_a_moment() {
+        use std::fmt::Write as _;
+        let mut text = "[pack]\n".to_owned();
+        for number in 0..40_000 {
+            let _ = writeln!(text, "k{number} = 1");
+        }
+        let started = std::time::Instant::now();
+        let shaped = render(&text).expect("a valid file");
+        let took = started.elapsed();
+        assert!(shaped.ends_with("k39999 = 1\n"));
+        assert!(took < std::time::Duration::from_secs(8), "{took:?}");
     }
 
     #[test]

@@ -18,6 +18,8 @@ Changes wait under Unreleased until a release, which then gets a dated section o
 
 ### Fixed
 
+- `nkb lint` and `nkb fmt` stay fast on a pack with thousands of unknown keys in one table. 24,000 of
+  them took ten seconds and now take a fifth of one.
 - Browser extension: when a page hangs on the value you typed into it, shows a message of its own or
   is closed, **Last sent** and the report block now keep that value and say **no answer**, and the
   shortcuts go on working in your other tabs. Before, the panel said **Nothing sent yet** and every
