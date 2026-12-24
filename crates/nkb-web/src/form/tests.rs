@@ -72,7 +72,7 @@ fn done() -> String {
 
 fn window(text: &str) -> String {
     let shortcuts = Shortcuts::from(&["open-packs".to_owned()], &["Alt+Shift+L".to_owned()]);
-    model(&Check::read(text), &shortcuts, None)
+    model(&Check::read(text), &shortcuts, &Doing::Nothing)
 }
 
 #[test]
@@ -143,6 +143,12 @@ fn a_page_that_hangs_leaves_the_value_it_hung_on_named() {
         "{model}"
     );
     assert!(model.contains("no answer: 1"), "{model}");
+    // Nothing waits for its turn any more.
+    assert!(!model.contains("\"waiting\""), "{model}");
+    assert!(
+        model.contains("The check stopped before this field"),
+        "{model}"
+    );
 
     // A page that went away and an extension that was ended hung on nothing.
     for (word, stage) in [
@@ -178,6 +184,11 @@ fn the_window_offers_what_can_be_done_now() {
 
     let running = window(&check(1).check.write());
     assert!(running.contains("Checking field 2 of 3"), "{running}");
+    assert_eq!(running.matches("\"text\":\"waiting\"").count(), 2);
+    assert!(
+        !running.contains("The check stopped before this field"),
+        "{running}"
+    );
     for does in ["form-next", "form-again", "form-back"] {
         assert_eq!(button(&running, does), Some(false), "{does}");
     }
@@ -212,15 +223,42 @@ fn the_window_offers_what_can_be_done_now() {
 }
 
 #[test]
+fn a_field_that_kept_all_says_no_more_than_that_and_the_others_say_why() {
+    let model = window(&done());
+    let row = |field: &str| {
+        let at = model
+            .find(&format!("{{\"field\":\"{field}\""))
+            .expect("a row");
+        let end = model[at + 1..]
+            .find("{\"field\":")
+            .map_or(model.len(), |end| at + 1 + end);
+        &model[at..end]
+    };
+    let whole = row("Name");
+    assert!(whole.contains("kept whole"), "{whole}");
+    assert!(whole.contains("\"facts\":[],\"sentence\":\"\""), "{whole}");
+    for (field, pill) in [("City", "cut at its limit"), ("Zip", "not typed")] {
+        let row = row(field);
+        assert!(row.contains(&format!("\"text\":\"{pill}\"")), "{row}");
+        assert!(!row.contains("\"sentence\":\"\""), "{row}");
+    }
+}
+
+#[test]
 fn a_check_that_did_not_start_says_what_to_do_and_leaves_the_last_one() {
     let text = done();
     let model = window(&refused(&text, "not-granted", ""));
     assert!(
-        model.contains("press Alt+Shift+L, which types nothing"),
+        model.contains("press Alt+Shift+L. The check starts with that press."),
         "{model}"
     );
     assert!(model.contains("Fields checked: 2"), "{model}");
+    // The panel starts the check on the press the window asked for, and on no
+    // other.
+    assert!(model.contains("\"asksPress\":true"), "{model}");
+    assert!(window(&text).contains("\"asksPress\":false"));
     let failed = window(&refused("", "module", "blocked"));
+    assert!(failed.contains("\"asksPress\":false"), "{failed}");
     assert!(failed.contains("could not start its module"), "{failed}");
     // Every word of the background has a sentence of its own, and a word it
     // does not have yet reads as a page the extension was kept out of.
@@ -235,14 +273,40 @@ fn a_check_that_did_not_start_says_what_to_do_and_leaves_the_last_one() {
 fn a_copy_says_it_copied_or_why_it_did_not() {
     let check = Check::read(&done());
     let shortcuts = Shortcuts::from(&[], &[]);
-    let copied = model(&check, &shortcuts, Some(""));
+    let after = |words: &[&str]| {
+        let words: Vec<String> = words.iter().map(|&word| word.to_owned()).collect();
+        model(&check, &shortcuts, &Doing::read(&words))
+    };
+    let copied = after(&["copied"]);
     assert!(copied.contains("\"done\":\"Copied\""), "{copied}");
-    let refused = model(&check, &shortcuts, Some("no focus"));
+    let refused = after(&["not-copied", "no focus"]);
     assert!(
         refused.contains("did not copy the text: no focus."),
         "{refused}"
     );
     assert!(!refused.contains("\"done\""), "{refused}");
+    assert!(after(&["unanswered"]).contains("ended the extension's work"));
+    // A word of a later script says nothing.
+    assert_eq!(after(&["?"]), after(&[]));
+}
+
+#[test]
+fn the_window_says_what_it_waits_for_and_takes_no_click_meanwhile() {
+    let shortcuts = Shortcuts::from(&[], &[]);
+    for (doing, live) in [
+        (Doing::Starting, "\"live\":\"Looking for the fields"),
+        (Doing::PuttingBack, "\"live\":\"Putting back"),
+    ] {
+        for text in [String::new(), done()] {
+            let shown = model(&Check::read(&text), &shortcuts, &doing);
+            assert!(shown.contains(live), "{shown}");
+            let buttons = shown.matches("\"does\":\"form-").count();
+            let off = shown.matches("\"enabled\":false").count();
+            // The Copy stays: it asks the page for nothing.
+            let copies = shown.matches("\"does\":\"form-copy\"").count();
+            assert_eq!(off, buttons - copies, "{shown}");
+        }
+    }
 }
 
 #[test]
@@ -265,6 +329,9 @@ fn a_form_with_no_field_to_type_into_says_so() {
     let model = window(&text);
     assert!(model.contains("Nothing was typed"), "{model}");
     assert!(model.contains("You were in no form"), "{model}");
+    // There is nothing to go on from: the one action is the check itself.
+    assert_eq!(model.matches("\"does\":\"form-").count(), 1, "{model}");
+    assert!(model.contains("\"does\":\"form-next\""), "{model}");
     assert_eq!(ticket(&text, false), None);
 }
 

@@ -15,10 +15,13 @@ use crate::i18n::fill;
 /// The fixed words of the window.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FormLabel {
-    /// The window's heading, the link that opens it and its main action.
+    /// The window's heading, the button of the panel that opens it, and its
+    /// main action.
     Title,
-    /// What the link does, for its tooltip.
-    LinkAction,
+    /// The line of the panel beside that button, and what the button does, for
+    /// its tooltip.
+    Offer,
+    OpenAction,
     /// What the check does, before the first one.
     Lead,
     /// What it holds back, and what it cannot.
@@ -33,8 +36,10 @@ pub enum FormLabel {
     PutBack,
     PutBackAction,
     CopyAction,
-    Close,
     CloseAction,
+    /// What the window says until the page answers a click.
+    Starting,
+    PuttingBack,
     /// The heading of the list of fields.
     Fields,
     /// The focus was in no form.
@@ -46,9 +51,10 @@ pub enum FormLabel {
     /// The pill and the sentence of a field that was gone before its turn.
     Gone,
     GoneSentence,
-    /// The pill and the sentence of a field that holds nothing yet.
+    /// The pill of a field whose turn is still to come, and the sentence of
+    /// one whose turn never came.
     Waiting,
-    WaitingSentence,
+    NotReached,
     /// The pills of a field the browser's own checks reject and of one the
     /// page marks invalid.
     Rejected,
@@ -68,8 +74,9 @@ pub enum FormLabel {
 const fn pattern_form_label(label: FormLabel) -> &'static str {
     match label {
         FormLabel::Title => "Check the form",
-        FormLabel::LinkAction => {
-            "Type a test value into every field of the form at once and see what each one keeps"
+        FormLabel::Offer => "Every field of a form at once",
+        FormLabel::OpenAction => {
+            "Open the window that types a test value into every field of a form and lists what each one kept"
         }
         FormLabel::Lead => {
             "Types one test value into every field of the form you are in, leaves each field again, and lists what it kept."
@@ -90,8 +97,9 @@ const fn pattern_form_label(label: FormLabel) -> &'static str {
         FormLabel::PutBack => "Put back",
         FormLabel::PutBackAction => "Put back what the fields held before the check",
         FormLabel::CopyAction => "Copy what each field kept, as text for a ticket",
-        FormLabel::Close => "Close",
         FormLabel::CloseAction => "Close this window. What the fields hold stays as it is.",
+        FormLabel::Starting => "Looking for the fields of the form",
+        FormLabel::PuttingBack => "Putting back what the fields held",
         FormLabel::Fields => "Fields",
         FormLabel::WholePage => {
             "You were in no form, so the check took every text field in sight on the page."
@@ -105,7 +113,9 @@ const fn pattern_form_label(label: FormLabel) -> &'static str {
             "The page took this field away, hid it or switched it off before its turn, so nothing was typed into it."
         }
         FormLabel::Waiting => "waiting",
-        FormLabel::WaitingSentence => "Nothing was typed into this field.",
+        FormLabel::NotReached => {
+            "The check stopped before this field, so nothing was typed into it."
+        }
         FormLabel::Rejected => "browser rejects",
         FormLabel::Marked => "page marks invalid",
         FormLabel::ChangedLater => {
@@ -348,12 +358,14 @@ pub enum FormRefusal {
     BackSilent,
     /// The browser did not take the text for the clipboard, in its words.
     NotCopied { detail: String },
+    /// The browser ended the extension's work before it answered the panel.
+    Unanswered,
 }
 
 const fn pattern_form_refusal(refusal: &FormRefusal) -> &'static str {
     match refusal {
         FormRefusal::NotGranted { shortcut: Some(_) } => {
-            "The browser lets the extension into a page only after one of its shortcuts was pressed there. Click into the form, press {shortcut}, which types nothing, and check the form then."
+            "The browser lets the extension into a page only after one of its shortcuts was pressed there. Click into the form and press {shortcut}. The check starts with that press."
         }
         FormRefusal::NotGranted { shortcut: None } => {
             "The browser lets the extension into a page only after one of its shortcuts was pressed there. Click into the form, press any of them, and check the form then."
@@ -372,6 +384,9 @@ const fn pattern_form_refusal(refusal: &FormRefusal) -> &'static str {
             "The page is not answering, so the fields may hold the test values still. Look at the page: it may be showing a message of its own."
         }
         FormRefusal::NotCopied { .. } => "The browser did not copy the text: {detail}.",
+        FormRefusal::Unanswered => {
+            "The browser ended the extension's work before it was done, so this list may not hold all that was typed. Look at the fields on the page, then try again."
+        }
     }
 }
 
@@ -391,7 +406,8 @@ pub fn form_refusal(refusal: &FormRefusal) -> String {
         | FormRefusal::NoAccess
         | FormRefusal::NoPage
         | FormRefusal::PageSilent
-        | FormRefusal::BackSilent => pattern.to_owned(),
+        | FormRefusal::BackSilent
+        | FormRefusal::Unanswered => pattern.to_owned(),
     }
 }
 
@@ -460,6 +476,7 @@ mod tests {
             FormRefusal::PageSilent,
             FormRefusal::BackSilent,
             FormRefusal::NotCopied { detail },
+            FormRefusal::Unanswered,
         ] {
             said.push(form_refusal(&refusal));
         }

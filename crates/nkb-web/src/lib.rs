@@ -730,8 +730,10 @@ fn text_of(
 /// The window "Check the form" as JSON for its view, on the check `form`: the
 /// text a [`FormCheck`] or one of the functions below gave last, empty for
 /// none yet. `names`, `shortcuts` and `on` as [`panel_model`] takes them, and
-/// `copy` what came of the last Copy there: an empty text for a moment after
-/// the browser took it, and the browser's words where it did not.
+/// `doing` what the window waits for or what came of the last click in it:
+/// `starting` and `putting-back` until the page answers, `copied` for a moment
+/// after a Copy, `not-copied` with the browser's words after it, and
+/// `unanswered` where the background was ended before it answered.
 #[wasm_bindgen]
 #[must_use]
 pub fn form_model(
@@ -739,12 +741,12 @@ pub fn form_model(
     names: Vec<String>,
     shortcuts: Vec<String>,
     on: Vec<String>,
-    copy: Option<String>,
+    doing: Vec<String>,
 ) -> String {
     form::model(
         &form::Check::read(form),
         &Shortcuts::on(&Browser::read(&on), &names, &shortcuts),
-        copy.as_deref(),
+        &form::Doing::read(&doing),
     )
 }
 

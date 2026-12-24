@@ -584,19 +584,20 @@ async function formRun(mode) {
   }
 }
 
-/** Runs `task`, a check or a putting back, after the presses before it. A
- *  second one asked for meanwhile is the second click of a double click: the
- *  panel's buttons are off while one runs. */
+/** Runs `task`, a check or a putting back, after the presses before it, and
+ *  answers the panel once it is done. A second one asked for meanwhile is the
+ *  second click of a double click: the panel's buttons are off while one
+ *  runs. */
 async function inForm(task) {
-  if (checkingForm) {
-    return;
+  if (!checkingForm) {
+    checkingForm = true;
+    try {
+      await inTurn(task);
+    } finally {
+      checkingForm = false;
+    }
   }
-  checkingForm = true;
-  try {
-    await inTurn(task);
-  } finally {
-    checkingForm = false;
-  }
+  return { done: true };
 }
 
 /** A check asked for in the panel: `again` with the values of the last one,
@@ -862,7 +863,7 @@ function valueGone() {
 // What the side panel asks for, one line for each: how its message is known,
 // what is done, and whether the panel waits for an answer - it does for what
 // the page says now, before the report block is copied, and for what came of a
-// change of the folder's copy.
+// change of the folder's copy, and to know that a check of a form ended.
 const REQUESTS = [
   { is: (asked) => asked.answer === true, answers: true,
     run: async () => ({ session: await answerKept(await answeringTab()) }) },
@@ -873,8 +874,8 @@ const REQUESTS = [
   { is: (asked) => typeof asked.made === "string", run: madeChosen },
   { is: (asked) => Number.isFinite(asked.found), run: findTaken },
   { is: (asked) => typeof asked.way === "string", run: wayChosen },
-  { is: (asked) => ["next", "again"].includes(asked.form), run: formChecked },
-  { is: (asked) => asked.form === "back", run: formBack },
+  { is: (asked) => ["next", "again"].includes(asked.form), answers: true, run: formChecked },
+  { is: (asked) => asked.form === "back", answers: true, run: formBack },
   { is: (asked) => ["copy", "report", "page"].includes(asked.failed), run: refusedInPanel },
   { is: (asked) => asked.gone === true, run: valueGone },
 ];

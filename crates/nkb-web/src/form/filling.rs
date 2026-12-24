@@ -118,8 +118,8 @@ impl FormCheck {
 }
 
 /// A check of a form as it runs in the page.
-pub(super) struct Filling {
-    pub(super) check: Check,
+pub struct Filling {
+    pub check: Check,
     /// The fields a value was found for, in the order of the rows.
     fields: Vec<Filled>,
 }
@@ -134,7 +134,7 @@ struct Filled {
 
 /// Where a check runs, as the background and the page's script say.
 #[derive(Debug, Clone, Copy)]
-pub(super) struct Found<'a> {
+pub struct Found<'a> {
     pub page: &'a str,
     pub browser: &'a str,
     /// `form` or `page`: whose fields these are.

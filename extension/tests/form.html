@@ -1,0 +1,41 @@
+<!doctype html>
+<!-- The form extension/tests/whole_form.py checks from the extension's side
+     panel: fields that already hold something, one that cuts, one the page
+     checks when the keyboard leaves it, one whose change makes the page submit
+     the form by itself, a password, and a field that belongs to no form. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>nkb-extension-test form</title>
+</head>
+<body>
+<form id="order" novalidate>
+<p><label>Full name <input id="name" name="name" value="Old Name"></label></p>
+<p><label>City <input id="city" name="city" maxlength="5" value="Paris"></label></p>
+<p><label>E-mail <input id="email" name="email" aria-errormessage="email-error"></label> <span id="email-error"></span></p>
+<p><label>Items <input id="items" name="items" type="number" min="1" max="10" value="2"></label></p>
+<p><label>Password <input id="password" name="password" type="password"></label></p>
+<p><label>Newsletter <input id="news" name="news" type="checkbox"></label></p>
+<p><label>Note <textarea id="note" name="note" rows="3">two
+lines</textarea></label></p>
+<p><button>Send</button></p>
+</form>
+<p><label>Outside <input id="outside" value="of no form"></label></p>
+<script>
+  "use strict";
+  // How often the form was submitted, which the test reads.
+  globalThis.submits = 0;
+  const order = document.getElementById("order");
+  order.addEventListener("submit", (event) => {
+    event.preventDefault();
+    globalThis.submits += 1;
+  });
+  document.getElementById("items").addEventListener("change", () => order.requestSubmit());
+  const email = document.getElementById("email");
+  email.addEventListener("blur", () => {
+    email.setAttribute("aria-invalid", "true");
+    document.getElementById("email-error").textContent = "Checked on leaving.";
+  });
+</script>
+</body>
+</html>

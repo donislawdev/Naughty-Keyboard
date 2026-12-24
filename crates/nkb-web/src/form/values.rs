@@ -229,7 +229,7 @@ impl Values {
     /// in each turn the packs written for such a field first. Before the rest
     /// come the values the field can hold, and last the halves of a pair: half
     /// a pair says little alone.
-    fn pool(&self, (kind, written): &Group) -> Vec<Place> {
+    fn pool(&self, group: &Group) -> Vec<Place> {
         let mut found = Vec::new();
         for (at, loaded) in self.packs.iter().enumerate() {
             let pack = &loaded.pack;
@@ -237,38 +237,40 @@ impl Values {
             // Mostly pairs: a pack about two fields at once, not about one.
             let paired =
                 2 * pack.values.iter().filter(|value| half(value)).count() > pack.values.len();
+            let best = if paired { Suits::Also } else { Suits::First };
             let mut turns: BTreeMap<(bool, bool), usize> = BTreeMap::new();
-            for (index, value) in pack.values.iter().enumerate() {
-                let suits = match suits(pack.fields_of(value), written) {
-                    Some(Suits::First) if paired => Suits::Also,
-                    Some(suits) => suits,
-                    None => continue,
-                };
-                if pack.risk_of(value) != Risk::Normal {
-                    continue;
-                }
-                let short = value
-                    .definition
-                    .metrics()
-                    .is_some_and(|size| (1..=LONGEST).contains(&size.code_points));
-                let Some(text) = short
-                    .then(|| value.definition.on(self.today).materialise().ok())
-                    .flatten()
-                else {
-                    continue;
-                };
-                let fits = fits(kind, &text);
-                if !fits && is_set(kind) {
-                    continue;
-                }
+            let going = pack.values.iter().enumerate().filter_map(|(index, value)| {
+                Some((index, value, self.goes_into(group, pack, value)?))
+            });
+            for (index, value, (fits, suits)) in going {
                 let half = half(value);
                 let turn = turns.entry((!fits, half)).or_default();
-                found.push(((!fits, half, *turn, suits), (at, index)));
+                found.push(((!fits, half, *turn, suits.max(best)), (at, index)));
                 *turn += 1;
             }
         }
         found.sort_unstable();
         found.into_iter().map(|(_, place)| place).collect()
+    }
+
+    /// Whether a field of `group` can hold `value` of `pack`, and how well the
+    /// value suits one. Nothing where it goes into none: it is written for
+    /// other fields, it is offensive or too long, or the field's picker takes
+    /// only what it can hold.
+    fn goes_into(
+        &self,
+        (kind, written): &Group,
+        pack: &Pack,
+        value: &PackValue,
+    ) -> Option<(bool, Suits)> {
+        let suits = suits(pack.fields_of(value), written)?;
+        let size = value.definition.metrics()?;
+        if pack.risk_of(value) != Risk::Normal || !(1..=LONGEST).contains(&size.code_points) {
+            return None;
+        }
+        let text = value.definition.on(self.today).materialise().ok()?;
+        let fits = fits(kind, &text);
+        (fits || !is_set(kind)).then_some((fits, suits))
     }
 }
 

@@ -348,6 +348,7 @@ NOT_FOR_PEOPLE = {
     "use strict": "the directive of a strict script",
     "Escape": "the name the browser gives the key, compared with KeyboardEvent.key",
     "Tab": "the name the browser gives the key, compared with KeyboardEvent.key",
+    "Space": "the name the browser gives the key, compared with KeyboardEvent.code",
     "Chromium": "the brand every browser built on Chromium lists beside its own",
     "Naughty Keyboard:": "the start of a line in the browser's console, for a developer",
     "this browser has no side panel to open": "a reason only the browser's console shows",

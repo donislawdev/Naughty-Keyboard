@@ -36,7 +36,9 @@ mod values;
 mod window;
 
 pub use filling::FormCheck;
-pub use window::model;
+#[cfg(test)]
+pub use filling::{Filling, Found};
+pub use window::{Doing, model, offer};
 
 const FORM: &str = "nkb-form 1";
 
@@ -244,19 +246,22 @@ impl Check {
                             report: String::new(),
                         }));
                 }
-                ["report", text] => {
-                    if let Some(row) = check.rows.last_mut() {
-                        (*text).clone_into(&mut row.report);
-                    }
-                }
-                fields => {
-                    if let Some(row) = check.rows.last_mut() {
-                        read_shown(&mut row.shown, fields);
-                    }
-                }
+                fields => check.of_last_field(fields),
             }
         }
         check
+    }
+
+    /// A record about the field read last: its lines of the ticket, or one of
+    /// the value that went into it.
+    fn of_last_field(&mut self, fields: &[&str]) {
+        let Some(row) = self.rows.last_mut() else {
+            return;
+        };
+        match fields {
+            ["report", text] => (*text).clone_into(&mut row.report),
+            fields => read_shown(&mut row.shown, fields),
+        }
     }
 
     pub fn write(&self) -> String {

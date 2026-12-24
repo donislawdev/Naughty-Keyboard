@@ -396,6 +396,7 @@ impl Model {
             .text("counter", &self.counter)
             .text("counted", &self.counter_word)
             .or_null("next", self.next.as_ref().map(Next::json))
+            .raw("form", &crate::form::offer())
             .raw("last", &self.last.json())
             .raw("choices", &array(self.choices.iter().map(Choice::json)))
             .raw("keys", "null")

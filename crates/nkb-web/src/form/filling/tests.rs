@@ -1,8 +1,6 @@
 //! A check of a form run on fields a test lays out: the rows it writes before,
 //! during and after, and the second look.
 
-use std::cell::RefCell;
-
 use nkb_adapters::i18n::browser::{Check as Failed, FieldRefusal, PageSaid};
 use nkb_core::boundary::date::parse_day;
 
@@ -10,42 +8,11 @@ use super::*;
 use crate::fake_field::FakeField;
 use crate::field::{About, Declared, ReadAgain};
 
-/// A field that answers a second time with `again`.
-struct Twice {
-    field: FakeField,
-    again: Option<ReadAgain>,
-    after: RefCell<Vec<u32>>,
-}
-
-impl Twice {
-    fn new(field: FakeField, again: Option<ReadAgain>) -> Self {
-        Self {
-            field,
-            again,
-            after: RefCell::default(),
-        }
-    }
-}
-
-impl Field for Twice {
-    fn focus(&self) -> Result<(), FieldRefusal> {
-        self.field.focus()
-    }
-
-    fn type_text(&self, text: &str, way: Way) -> Typed {
-        assert_eq!(
-            way,
-            Way::Replace,
-            "a check never adds to what a field holds"
-        );
-        self.field.type_text(text, way)
-    }
-}
-
-impl Revisited for Twice {
-    fn read_again(&self, after: u32) -> Option<ReadAgain> {
-        self.after.borrow_mut().push(after);
-        self.again.clone()
+/// A field that keeps all, and answers a second time with `again`.
+fn twice(again: Option<ReadAgain>) -> FakeField {
+    FakeField {
+        again,
+        ..FakeField::keeping_all()
     }
 }
 
@@ -132,6 +99,11 @@ fn a_check_types_each_value_once_and_says_what_each_field_kept() {
     );
     assert_eq!(whole.texts().len(), 1);
     assert_eq!(
+        whole.typed.borrow()[0].1,
+        Way::Replace,
+        "a check never adds to what a field holds"
+    );
+    assert_eq!(
         gone.texts().len(),
         0,
         "nothing goes to a field that is gone"
@@ -151,13 +123,13 @@ fn the_second_look_tells_what_the_page_changed_after_the_field_was_left() {
         asked("text", "City"),
         asked("text", "Zip"),
     ]);
-    let field = Twice::new(FakeField::keeping_all(), Some(held("something else")));
+    let field = twice(Some(held("something else")));
     filling.fill(0, &field);
     assert_eq!(filling.check.rows[0].outcome, Outcome::Whole);
     filling.read_again(0, &field, 640);
     let row = &filling.check.rows[0];
     assert_eq!(row.outcome, Outcome::Changed);
-    assert_eq!(*field.after.borrow(), [640]);
+    assert_eq!(*field.asked_again.borrow(), [640]);
     let notes = &row.shown.kept.as_ref().expect("a verdict").notes;
     assert!(
         notes[0].starts_with("The page changed it later"),
@@ -174,7 +146,7 @@ fn the_second_look_tells_what_the_page_changed_after_the_field_was_left() {
         },
         ..held(&filled)
     };
-    let field = Twice::new(FakeField::keeping_all(), Some(same));
+    let field = twice(Some(same));
     filling.fill(1, &field);
     filling.read_again(1, &field, 500);
     let row = &filling.check.rows[1];
@@ -187,9 +159,9 @@ fn the_second_look_tells_what_the_page_changed_after_the_field_was_left() {
 
     // A field that left the page after its value keeps what it said then, and
     // one no value went to is not asked.
-    let field = Twice::new(FakeField::keeping_all(), None);
+    let field = twice(None);
     filling.read_again(2, &field, 500);
-    assert!(field.after.borrow().is_empty());
+    assert!(field.asked_again.borrow().is_empty());
     filling.fill(2, &field);
     filling.read_again(2, &field, 500);
     assert_eq!(filling.check.rows[2].outcome, Outcome::Whole);
@@ -240,13 +212,10 @@ fn a_value_and_what_the_field_holds_never_reach_the_kept_text_as_the_page_has_th
     // The check is kept outside the page, so it says how a field answered and
     // never what the field holds.
     let mut filling = first(&[asked("text", "Name")]);
-    let field = Twice::new(
-        FakeField {
-            keeps: |_| Some("a secret of the page".to_owned()),
-            ..FakeField::keeping_all()
-        },
-        Some(held("another secret of the page")),
-    );
+    let field = FakeField {
+        keeps: |_| Some("a secret of the page".to_owned()),
+        ..twice(Some(held("another secret of the page")))
+    };
     filling.fill(0, &field);
     assert!(!filling.check.write().contains("secret"));
     filling.read_again(0, &field, 500);
