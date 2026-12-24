@@ -224,13 +224,16 @@ def command_plan(args):
 # what has to be true before anything is built
 # --------------------------------------------------------------------------- #
 
-def capture(command, run=subprocess.run, cwd=None):
+def capture(command, run=subprocess.run, cwd=None, **options):
     """A command's exit code and what it printed, read as UTF-8 on every system.
-    A program that cannot be started answers 127 rather than raising."""
+    A program that cannot be started answers 127 rather than raising, and one
+    stopped after the `timeout` it was given answers 124."""
     try:
-        return run(command, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        return run(command, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace", **options)
     except OSError as error:
         return subprocess.CompletedProcess(command, 127, "", str(error))
+    except subprocess.TimeoutExpired as error:
+        return subprocess.CompletedProcess(command, 124, "", str(error))
 
 
 def gh(arguments, run=subprocess.run):
@@ -786,6 +789,46 @@ def tried_command_line(program, base, packs, run):
         emitted = ask("emit", name, "--format", "json")
         if emitted.returncode != 0 or not emitted.stdout.strip():
             problems.append("nkb emit %s printed nothing" % name)
+    return problems + tried_assistant_server(program, base, run)
+
+
+#: The conversations the tests of `nkb mcp` keep. crates/nkb-cli/tests/mcp_conversations.rs says how they are written.
+CONVERSATIONS = os.path.join("crates", "nkb-cli", "tests", "mcp")
+#: The server ends with its input, in well under a second. One that does not would hold the job until it is cut off.
+SERVER_SECONDS = 60
+
+
+def kept_conversations(base, root=ROOT):
+    """(file, what is sent, the answers) of every conversation, with the version the program says."""
+    kept = []
+    for name in sorted(os.listdir(os.path.join(root, CONVERSATIONS))):
+        with open(os.path.join(root, CONVERSATIONS, name), encoding="utf-8") as handle:
+            lines = handle.read().replace("@VERSION@", base).split("\n")
+        kept.append((name, "".join(line[2:] + "\n" for line in lines if line.startswith("> ")),
+                     [line[2:] for line in lines if line.startswith("< ")]))
+    return kept
+
+
+def tried_assistant_server(program, base, run, root=ROOT):
+    """`nkb mcp` as an assistant app starts it: the shipped file has to answer the kept conversations word for word,
+    and end when its input does."""
+    problems = []
+    kept = kept_conversations(base, root)
+    if not any(answers for _, _, answers in kept):
+        problems.append("%s keeps no conversation, so nkb mcp was not asked anything" % CONVERSATIONS)
+    for name, sent, answers in kept:
+        # From a file, because a text given to `run` on Windows gets the line ends of Windows, and the server counts bytes.
+        with tempfile.TemporaryFile() as conversation:
+            conversation.write(sent.encode("utf-8"))
+            conversation.seek(0)
+            server = capture([program, "mcp"], run, stdin=conversation, timeout=SERVER_SECONDS)
+        said = server.stdout.split("\n")[:-1]
+        if server.returncode != 0:
+            problems.append("nkb mcp ended with %d after %s: %s" % (server.returncode, name, server.stderr.strip()[-300:]))
+        elif said != answers:
+            at = next((n for n, (one, other) in enumerate(zip(said, answers)) if one != other), min(len(said), len(answers)))
+            problems.append("nkb mcp gave %d answers to %s and the tests keep %d. Answer %d is not the kept one: %s"
+                            % (len(said), name, len(answers), at + 1, "".join(said[at:at + 1])[:300]))
     return problems
 
 
