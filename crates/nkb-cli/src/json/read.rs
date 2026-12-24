@@ -134,8 +134,7 @@ struct Text {
 
 impl Text {
     fn value(self) -> Value {
-        self.half
-            .map_or_else(|| Value::Text(self.text), Value::HalfPair)
+        self.half.map_or(Value::Text(self.text), Value::HalfPair)
     }
 }
 

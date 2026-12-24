@@ -20,9 +20,10 @@
 # `a_view_reaches_the_window_field_by_field` in nkb-gui/src/live.rs at 406.
 too-many-lines-threshold = 408
 
-# The same test in nkb-gui/src/live.rs, then a test in nkb-gui/tests/packs_window.rs
-# at 72. The product stops at 25.
-cognitive-complexity-threshold = 76
+# The helper `over_a_desktop_that_chooses_them` in nkb-gui/tests/shortcuts_window.rs,
+# with `code_lines` in nkb-adapters/tests/shape.rs at 20. Measured 2026-12-24 with
+# clippy 0.1.101, which gives lower numbers than 0.1.100 for the same code.
+cognitive-complexity-threshold = 23
 
 # A test in nkb-app/src/keep_settings.rs. This lint reports no number, so the
 # depth is found by asking one level below. Off unless a threshold is set here.
