@@ -220,11 +220,12 @@ DYNAMIC_IMPORT = re.compile(r"\bimport\s*\(")
 MODULE_IMPORTS = re.compile(r"__wbindgen_\w+|__wbg_\w+")
 
 # The scripts the extension writes that run in a page, beside the bridge.
-PAGE_SCRIPTS = ("field.js", "content.js")
+PAGE_SCRIPTS = ("field.js", "form.js", "content.js")
 
 # Every member the page scripts reach, `.name` - a property they read or set,
-# a method they call - and nothing else (`D209`: the extension reads only the
-# field the tester is typing into). Every name here is used, so the list is
+# a method they call - and nothing else (`D209` and `D221`: the extension reads
+# the field the tester is typing into, and the fields of its form only when the
+# tester asks for a check of the form). Every name here is used, so the list is
 # what the scripts do: a new name is an edit to this list with its reason, and
 # a name a script stops using goes from it.
 #
@@ -239,7 +240,7 @@ PAGE_MEMBERS = frozenset({
     # by its origin alone.
     "activeElement", "contentDocument", "shadowRoot", "openOrClosedShadowRoot", "dom",
     "getRootNode", "parentElement", "isContentEditable", "localName", "type",
-    "disabled", "readOnly", "src", "origin", "ownerDocument", "defaultView", "Event",
+    "matches", "readOnly", "src", "origin", "ownerDocument", "defaultView", "Event",
     # Typing in place of what the field holds - its whole content selected -
     # or where its cursor is: one edit, and whether the field heard it.
     "select", "getSelection", "selectAllChildren", "execCommand", "addEventListener",
@@ -274,9 +275,28 @@ PAGE_MEMBERS = frozenset({
     # field the last value went into.
     "element", "kind", "how", "password", "refused", "message", "field", "left", "at", "typed",
     "heard",
+    # The check of a form (form.js), only when the tester asks for it: the
+    # elements of the page in its order, the form each field belongs to, out of
+    # a shadow root or a frame too, and whether a person can see the field.
+    "createTreeWalker", "nextNode", "form", "closest", "host", "frameElement", "checkVisibility",
+    "getBoundingClientRect", "right", "bottom", "width", "height", "scrollX", "scrollY",
+    # Into each field and out of it again, as a person fills a form in, with
+    # the events a page without the focus did not get, and the page kept from
+    # sending the form meanwhile.
+    "focus", "blur", "FocusEvent", "preventDefault", "stopImmediatePropagation",
+    # The field adapter's own functions, which the form adapter builds on, and
+    # what the two and the script that drives them hand to each other: the
+    # fields found, how many are left and why, how often the form was stopped,
+    # and what was put back.
+    "nkbFormAdapter", "fieldObject", "innermost", "described", "put", "textOf", "isOne",
+    "frameDocument", "editingHost", "formCheck", "putBack", "fields", "scope", "focused",
+    "release", "stopped", "text", "back", "changed", "gone", "end", "check", "found", "filled",
+    # The module's check of a form (crates/nkb-web/src/form/filling.rs).
+    "FormCheck", "count", "fill", "read_again", "free",
     # JavaScript itself.
-    "charCodeAt", "filter", "freeze", "from", "has", "includes", "join", "length", "map", "pop",
-    "push", "replace", "reverse", "slice", "split", "trim",
+    "add", "charCodeAt", "clear", "filter", "flat", "forEach", "freeze", "from", "get", "has",
+    "includes", "join", "keys", "length", "map", "pop", "push", "replace", "reverse", "set",
+    "slice", "split", "trim",
 })
 
 # Ways to reach a member the list cannot see, and names that reach the page or
@@ -328,6 +348,7 @@ NOT_FOR_PEOPLE = {
     "use strict": "the directive of a strict script",
     "Escape": "the name the browser gives the key, compared with KeyboardEvent.key",
     "Tab": "the name the browser gives the key, compared with KeyboardEvent.key",
+    "Space": "the name the browser gives the key, compared with KeyboardEvent.code",
     "Chromium": "the brand every browser built on Chromium lists beside its own",
     "Naughty Keyboard:": "the start of a line in the browser's console, for a developer",
     "this browser has no side panel to open": "a reason only the browser's console shows",

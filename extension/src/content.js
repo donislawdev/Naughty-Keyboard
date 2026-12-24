@@ -6,8 +6,10 @@
 // It holds the press of a shortcut that types: the module's press, run once
 // over the field with the focus through the field adapter (field.js), and the
 // press of "Find a value", which reads the rule that field declares - its
-// length, its numbers or its days - and nothing it holds. It keeps nothing: the background hands it what the
-// extension keeps and stores what comes back.
+// length, its numbers or its days - and nothing it holds. It also runs the
+// check of a whole form, which the tester asks for in the panel, over the
+// fields the form adapter finds (form.js). It keeps nothing outside the page:
+// the background hands it what the extension keeps and stores what comes back.
 
 "use strict";
 
@@ -104,8 +106,7 @@
     }
     try {
       const nkb = await loadModule();
-      const after = Math.min(Math.round(performance.now() - kept.at), 0xffffffff);
-      return nkb.page_answered(kept.left, after, adapter.answerOf(element));
+      return nkb.page_answered(kept.left, since(kept.at), adapter.answerOf(element));
     } catch {
       return undefined;
     }
@@ -126,5 +127,84 @@
     }
   }
 
-  globalThis.nkbField = Object.freeze({ press, findOpening, pageAnswer });
+  // The check of a form that runs on this page: the module's, the form
+  // adapter's, and when each field got its value, by its place.
+  let checking = null;
+
+  /** Ends the check that runs: the module's text of it, or nothing where the
+   *  module failed under it. Either way the page may send its form again. */
+  function endCheck() {
+    const running = checking;
+    checking = null;
+    const stopped = running?.found.end();
+    try {
+      running?.filled.forEach((when, at) => running.check.read_again(at, since(when)));
+      const text = running?.check.end(stopped);
+      running?.check.free();
+      return text;
+    } catch {
+      return undefined;
+    }
+  }
+
+  /** How many whole milliseconds passed since `when`, for the module. */
+  function since(when) {
+    return Math.min(Math.round(performance.now() - when), 0xffffffff);
+  }
+
+  /**
+   * Starts a check of the form the focus is in: the module's text of it, with
+   * every value planned and none typed, and how many fields it types into - or
+   * the word of why the module did not load. `kept` is the copy of the
+   * tester's folder and the text of the check before, and `mode`, `at` and
+   * `today` go to the module as they are (`FormCheck`).
+   */
+  async function formStart(kept, mode, at, today) {
+    // One the background gave up on, because the page did not answer in time.
+    endCheck();
+    let nkb;
+    try {
+      nkb = await loadModule();
+    } catch (error) {
+      module = null;
+      return { refused: "module", detail: String(error?.message ?? error) };
+    }
+    const found = globalThis.nkbFormAdapter.formCheck(document, shadowRootOf);
+    try {
+      const where = [...at, found.scope, found.left];
+      const check = new nkb.FormCheck(kept, mode, where, today, found.fields);
+      checking = { check, found, filled: new Map() };
+      return { form: check.text(), count: check.count() };
+    } catch (error) {
+      found.end();
+      return { refused: "module", detail: String(error?.message ?? error) };
+    }
+  }
+
+  /** Types the value of the field `at` of the check: the module's text after
+   *  it. Nothing where no check runs here: the page was reloaded under it. */
+  function formFill(at) {
+    if (!checking) {
+      return undefined;
+    }
+    const text = checking.check.fill(at);
+    checking.filled.set(at, performance.now());
+    return text;
+  }
+
+  /** Reads every field once more and ends the check: the module's text of
+   *  it. */
+  function formEnd() {
+    return endCheck();
+  }
+
+  /** Puts back what the fields held before the check: how many hold it. */
+  function formPutBack() {
+    endCheck();
+    return globalThis.nkbFormAdapter.putBack(document, shadowRootOf);
+  }
+
+  globalThis.nkbField = Object.freeze({
+    press, findOpening, pageAnswer, formStart, formFill, formEnd, formPutBack,
+  });
 })();

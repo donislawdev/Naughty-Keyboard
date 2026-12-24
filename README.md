@@ -168,14 +168,21 @@ it is installed or updated: in Polish `Alt+Shift+Period` types the next value. T
 panel always shows the keys you have. In Firefox on macOS a text field acts on `Control+Shift` itself,
 so there the extension takes the palette's own keys, `Option+Command+N` and the rest.
 
+**Check the form** in the side panel types one test value into every field of a form and lists what each
+one kept, what the browser's own check says and what the page said. Submitting the form is blocked meanwhile,
+and **Put back** types back what the fields held.
+
 What it reads, in the words it is held to:
 
-> The extension reads only the field you are typing into, and only when you press one of its shortcuts
-> or click its panel: what the page declares about that field (its kind, its limits, its label), what
-> the field holds just before and after a value goes in, and what the page then says about it. It never
-> reads another field, the text of the page, cookies, or the address past its path, and it never reads
-> what a password field holds. Nothing it reads leaves your browser: it connects to no server, and it
-> writes to the clipboard only when you click Copy or ask for the report block.
+> The extension reads only the field you are typing into, or, when you click Check the form, the fields
+> of that form, and only when you press one of its shortcuts or click its panel: what the page declares
+> about a field (its kind, its limits, its label), what the field holds just before and after a value
+> goes in, and what the page then says about it. Where the field is in no form, Check the form takes the
+> fields you can see on the page. What the fields held before the check stays in that page, so that Put
+> back can type it again. It never reads any other field, the text of the page, cookies, or the address
+> past its path, and it never reads what a password field holds. Nothing it reads leaves your browser:
+> it connects to no server, and it writes to the clipboard only when you click Copy or ask for the
+> report block.
 
 Its Tools window works on the text you give it: what you type into its boxes or paste there. The browser
 hands a pasted text over with the paste, and the extension has no way to read the clipboard by itself.

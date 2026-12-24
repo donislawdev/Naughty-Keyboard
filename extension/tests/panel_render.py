@@ -44,8 +44,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-from kit import ROOT, NotMeasured, Red  # noqa: E402
-from fields import STARTS  # noqa: E402
+from kit import HEADLESS, ROOT, NotMeasured, Red  # noqa: E402
 
 spec = importlib.util.spec_from_file_location("build", ROOT / "extension" / "build.py")
 build = importlib.util.module_from_spec(spec)
@@ -263,7 +262,7 @@ def main(argv=None):
                     print("%s: %s" % (browser, line), flush=True)
                 work = tempfile.mkdtemp(prefix="nkb-ext-render-")
                 try:
-                    driver = STARTS[browser](work)
+                    driver = HEADLESS[browser](work)
                     try:
                         log("%s %s" % (browser, driver.capabilities.get("browserVersion", "?")))
                         render(browser, driver, page, args.out, log)

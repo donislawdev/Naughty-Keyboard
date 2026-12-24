@@ -15,6 +15,11 @@ Changes wait under Unreleased until a release, which then gets a dated section o
   what each one breaks and what a correct application does, makes the values at a limit, and says why two
   texts that look the same are not equal. `nkb mcp` runs on your computer, opens no network connection,
   writes nothing and never types for the assistant.
+- Browser extension: **Check the form** in the side panel types one test value into every field of the
+  form you are in and lists what each one kept, what the browser's own check says and what the page said.
+  The values fit each field's kind and limits. Submitting the form is blocked meanwhile, **Put back** types
+  back what the fields held, and **Copy** gives the list for a ticket. For this check the extension reads
+  the other fields of that form, and only when you click the button. Passwords are still never read.
 
 ### Fixed
 
@@ -25,6 +30,8 @@ Changes wait under Unreleased until a release, which then gets a dated section o
   shortcuts go on working in your other tabs. Before, the panel said **Nothing sent yet** and every
   shortcut waited until the page responded. If the page responds later, the side panel shows what the
   field kept.
+- Browser extension: a shortcut with Space in it no longer also presses the button of the side panel you
+  clicked last.
 
 ## [0.7.0] - 2026-12-23
 

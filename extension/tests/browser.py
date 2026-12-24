@@ -93,6 +93,14 @@ What it requires:
   types after it, the comparison of two pasted texts says what they differ
   in, Esc closes the window, and opened again it still holds the texts.
 
+- "Check the form" in the side panel, the real one beside the page and clicked
+  with the mouse: a page the browser has not let the extension into is said to
+  need a shortcut, and that shortcut starts the check. Every field of the form
+  gets a value and no other does, the page submits nothing, Copy gives the
+  ticket, the next check types other values, "Put back" gives each field what
+  it held, and a page that hangs on a value stops the check, which is said while
+  it hangs (whole_form.py).
+
 The many cases of the field adapter run in fields.py, without the extension:
 here the content script runs in the extension's own world, which is what these
 few cases are for.
@@ -135,6 +143,7 @@ from pathlib import Path
 
 from kit import (ROOT, NotMeasured, Red, bring_to_front, chrome, chrome_extension, chrome_set_shortcut,
                  edge, firefox, start_screen, stop, until, wait_for, xdo)
+from whole_form import ChromePanel, FirefoxPanel, whole_form
 
 HERE = Path(__file__).resolve().parent
 
@@ -213,7 +222,8 @@ def serve():
     # The page names its encoding itself, in its first lines. A request names
     # one of these and is answered with a file named here, never with a path
     # taken from the request.
-    files = {"/page.html": ("page.html", "text/html"), "/page.js": ("page.js", "text/javascript")}
+    files = {"/page.html": ("page.html", "text/html"), "/page.js": ("page.js", "text/javascript"),
+             "/form.html": ("form.html", "text/html")}
 
     class Handler(http.server.BaseHTTPRequestHandler):
         def do_GET(self):
@@ -1589,6 +1599,26 @@ def panel_toggles(driver, keys, log):
     return problems
 
 
+def form_checked(driver, pages, keys, is_open, reads, clipboard, log):
+    """The check of a whole form, from a side panel opened anew: `is_open` says
+    whether one is open, and `reads` reads it. What went wrong, one sentence
+    each."""
+    # The shortcut that opens the panel lets the extension into the page in
+    # front, and going on to another origin takes that back.
+    driver.get(pages[0])
+    bring_to_front(TITLE)
+    for _ in range(1 + is_open()):
+        press(keys, "toggle-visibility")
+        time.sleep(PANEL_READY)
+    if not is_open():
+        raise NotMeasured("%s opened no side panel" % keys["toggle-visibility"])
+    panel = reads(driver)
+    try:
+        return whole_form(driver, pages[1].replace("/page.html", "/form.html"), keys, panel, clipboard, log)
+    finally:
+        panel.close()
+
+
 # ---- the runs -------------------------------------------------------------------------
 
 def run_chrome(folder, pages, packs, clipboard, log):
@@ -1668,6 +1698,8 @@ def run_chromium(name, start, folder, pages, packs, clipboard, log):
         problems += panel_answered_later(driver, keys, clipboard, panel, log)
         problems += page_that_hangs(driver, keys, clipboard, pages, log)
         problems += folder_imported(driver, panel, pages[1], keys, log)
+        problems += form_checked(driver, pages, keys, lambda: side_panels(driver) > 0, ChromePanel,
+                                 clipboard, log)
         if problems:
             raise Red("\n  ".join(problems))
     finally:
@@ -1698,6 +1730,9 @@ def run_firefox(folder, pages, packs, clipboard, log):
                                           lambda: firefox_query_line(driver))
             problems += page_answered_later(driver, keys, clipboard, pages[0], log)
             problems += page_that_hangs(driver, keys, clipboard, pages, log)
+            problems += form_checked(driver, pages, keys,
+                                     lambda: json.loads(firefox_sidebar(driver))["open"] is True,
+                                     FirefoxPanel, clipboard, log)
             if problems:
                 raise Red("\n  ".join(problems))
         finally:

@@ -22,26 +22,18 @@ Needs `pip install -r extension/tests/requirements.txt`. The browsers come from
 Selenium Manager, as in browser.py.
 """
 
-import argparse
-import http.server
 import json
-import shutil
 import sys
-import tempfile
-import threading
 from pathlib import Path
 from urllib.parse import urlsplit
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-from kit import ROOT, NotMeasured, Red, downloaded, started  # noqa: E402
+from kit import NotMeasured, Red, run_pages  # noqa: E402
 
 PAGE_FILES = ("fields.html", "fields-page.js")
 BUILT_FILES = ("field.js", "nkb_web.js", "nkb_web_bg.wasm")
-# The pages name their encoding themselves, in their first lines.
-TYPES = {".html": "text/html", ".js": "text/javascript", ".wasm": "application/wasm"}
-FRAME = b"<!doctype html><title>other</title><input>"
 
 KOWALSKI = "Kowalski "
 EMOJI = "ab\U0001F600c"
@@ -225,67 +217,6 @@ def flat(answer):
     return found
 
 
-# ---- the page -------------------------------------------------------------------------
-
-def serve(built):
-    files = {name: HERE / name for name in PAGE_FILES}
-    files.update({name: built / name for name in BUILT_FILES})
-
-    class Handler(http.server.BaseHTTPRequestHandler):
-        def do_GET(self):
-            name = self.path.split("?", 1)[0].lstrip("/")
-            if name == "frame.html":
-                body, kind = FRAME, TYPES[".html"]
-            elif name in files:
-                body, kind = files[name].read_bytes(), TYPES[files[name].suffix]
-            else:
-                self.send_error(404)
-                return
-            self.send_response(200)
-            self.send_header("Content-Type", kind)
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
-
-        def log_message(self, *args):
-            pass
-
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-    threading.Thread(target=server.serve_forever, daemon=True).start()
-    return server
-
-
-# ---- the browsers ---------------------------------------------------------------------
-
-def chrome(work):
-    from selenium import webdriver
-    from selenium.webdriver.chrome.service import Service
-
-    options = webdriver.ChromeOptions()
-    downloaded(options)
-    for argument in ("--headless=new", "--no-first-run", "--no-default-browser-check",
-                     "--user-data-dir=%s" % work, "--window-size=1200,900"):
-        options.add_argument(argument)
-    log = Path(work) / "chromedriver.log"
-    return started(lambda: webdriver.Chrome(options=options, service=Service(log_output=str(log))),
-                   log)
-
-
-def firefox(work):
-    from selenium import webdriver
-    from selenium.webdriver.firefox.service import Service
-
-    options = webdriver.FirefoxOptions()
-    downloaded(options)
-    options.add_argument("-headless")
-    log = Path(work) / "geckodriver.log"
-    return started(lambda: webdriver.Firefox(options=options, service=Service(log_output=str(log))),
-                   log)
-
-
-STARTS = {"chrome": chrome, "firefox": firefox}
-
-
 # ---- the cases ------------------------------------------------------------------------
 
 def undo_after_typing(driver):
@@ -353,39 +284,7 @@ def run_cases(browser, driver, page, show, log):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--browsers", default="chrome,firefox")
-    parser.add_argument("--extension", type=Path, default=ROOT / "target" / "extension" / "chrome",
-                        help="a folder build.py wrote (default: target/extension/chrome)")
-    parser.add_argument("--show", action="store_true", help="print every answer")
-    args = parser.parse_args(argv)
-    server = serve(args.extension)
-    page = "http://127.0.0.1:%d/fields.html" % server.server_address[1]
-    verdict = 0
-    try:
-        for browser in args.browsers.split(","):
-            def log(line, browser=browser):
-                print("%s: %s" % (browser, line), flush=True)
-            work = tempfile.mkdtemp(prefix="nkb-ext-fields-")
-            try:
-                driver = STARTS[browser](work)
-                try:
-                    log("%s %s" % (browser, driver.capabilities.get("browserVersion", "?")))
-                    run_cases(browser, driver, page, args.show, log)
-                finally:
-                    driver.quit()
-                log("PASS")
-            except Red as red:
-                log("FAIL:\n  %s" % red)
-                verdict = max(verdict, 1)
-            except NotMeasured as why:
-                log("NOT MEASURED: %s" % why)
-                verdict = 2
-            finally:
-                shutil.rmtree(work, ignore_errors=True)
-    finally:
-        server.shutdown()
-    return verdict
+    return run_pages(__doc__, "fields.html", PAGE_FILES, BUILT_FILES, run_cases, argv)
 
 
 if __name__ == "__main__":

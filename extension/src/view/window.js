@@ -3,13 +3,18 @@
 // drawing that leaves the list where it was scrolled to.
 //
 // "Find a value", the generators, the pack folder, Tools and About are
-// windows of the program drawn in the panel, one at a time.
+// windows of the program drawn in the panel, and "Check the form" is one of
+// the extension's own, one at a time.
 
 import { element, foundAgain, line } from "./parts.js";
 
-/** An empty window under its heading, as the screen reader names it. */
+/**
+ * An empty window under its heading, as the screen reader names it. It takes
+ * the keyboard from a click on no button of it, so Escape closes it after one.
+ */
 export function dialog(heading) {
   const made = element("div", "finder");
+  made.tabIndex = -1;
   made.setAttribute("role", "dialog");
   made.setAttribute("aria-label", heading);
   return made;
@@ -67,12 +72,15 @@ export function modifiersOf(event) {
 
 /**
  * Escape closes `made` from anywhere in it but a line that holds the keyboard,
- * which hands Escape to the module with every other key.
+ * which hands Escape to the module with every other key. It closes as the close
+ * button does, so the keyboard goes back to what opened the window also where
+ * no button had it.
  */
 export function closeOnEscape(made, close) {
   made.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && !event.target.closest(".query")) {
       event.preventDefault();
+      made.querySelector(".button.close").focus({ preventScroll: true });
       close();
     }
   });
@@ -107,6 +115,24 @@ function reveal(list, row) {
     list.scrollTop = row.offsetTop;
   } else if (row.offsetTop + row.offsetHeight > list.scrollTop + list.clientHeight) {
     list.scrollTop = row.offsetTop + row.offsetHeight - list.clientHeight;
+  }
+}
+
+/**
+ * Says `text` to a screen reader as it changes, in a line beside `root` that no
+ * one sees. The line is there from the first drawing and no drawing takes it
+ * away, because a reader says what changes in a line it knows, not a line drawn
+ * anew.
+ */
+export function announce(root, text) {
+  let spoken = root.nextElementSibling;
+  if (!spoken?.classList.contains("spoken")) {
+    spoken = element("div", "spoken");
+    spoken.setAttribute("role", "status");
+    root.after(spoken);
+  }
+  if (spoken.textContent !== text) {
+    spoken.textContent = text;
   }
 }
 
