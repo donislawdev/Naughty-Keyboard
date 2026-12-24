@@ -14,10 +14,10 @@
 // how each value meets the field - and the copy of a folder of the tester's own
 // packs, when one is imported, stay in the extension's storage. The session -
 // the place in the pack, the value that went out last with what the field
-// kept, and what the last press said - stays in the memory of this browser
-// session only. It names
-// the page a value went into by its address without query, fragment or
-// credentials, for the report block, and never holds what a field holds.
+// kept, and what the last press said - and the last check of a form stay in
+// the memory of this browser session only. Both name the page by its address
+// without query, fragment or credentials, for the text of a ticket, and
+// neither holds what a field holds.
 
 "use strict";
 
@@ -30,10 +30,10 @@ if (typeof importScripts === "function") {
 const ext = globalThis.browser ?? globalThis.chrome;
 
 // The files the extension puts into a page, in this order: the bridge that
-// wasm-bindgen writes for the module, the field adapter, then the script that
-// drives the two. All run in the extension's own world beside the page, never
-// in the page's.
-const PAGE_FILES = ["nkb_web.js", "field.js", "content.js"];
+// wasm-bindgen writes for the module, the field adapter, the form adapter that
+// builds on it, then the script that drives them. All run in the extension's
+// own world beside the page, never in the page's.
+const PAGE_FILES = ["nkb_web.js", "field.js", "form.js", "content.js"];
 
 // The module's file, part of the extension.
 const MODULE_FILE = "nkb_web_bg.wasm";
@@ -467,7 +467,7 @@ let busy = false;
  */
 async function run(action, press) {
   const nkb = await loadModule();
-  if (busy) {
+  if (busy || checkingForm) {
     await inTurn(async () => {
       const { session } = await kept();
       await keepSession(nkb.pressed_while_busy(session, action));
@@ -483,6 +483,153 @@ async function run(action, press) {
     busy = false;
   }
 }
+
+// Where the last check of a form is kept, as the module writes it, and the tab
+// it ran in, whose page alone holds what the fields held before.
+const FORM = "form";
+const FORM_TAB = "form-tab";
+
+// Whether a check of a form runs, or waits for a press to end. A shortcut
+// pressed meanwhile is said and dropped, as while a press runs.
+let checkingForm = false;
+
+async function formKept() {
+  const session = await ext.storage.session.get(FORM);
+  return session[FORM] ?? "";
+}
+
+async function keepForm(text) {
+  await ext.storage.session.set({ [FORM]: text });
+}
+
+/** Asks the page of the tab `tabId` for `func`: its answer, `NO_ANSWER` where
+ *  none came in time, or nothing where the page is gone. */
+function formAsked(tabId, func, args = []) {
+  return inTime(inTab(tabId, func, args), PAGE_WAIT_MS).catch(() => undefined);
+}
+
+/**
+ * Starts a check in the page in front: the tab and what the page answered,
+ * or the word of why there is none, and what it carries. Only a page where
+ * the tester pressed a shortcut of the extension lets it in: the browser names
+ * the address of no other.
+ */
+async function formStarted(packs, before, mode) {
+  const front = await pressedIn(undefined);
+  if (front?.id === undefined) {
+    return { refused: "no-page" };
+  }
+  if (!front.url) {
+    return { refused: "not-granted" };
+  }
+  try {
+    if (await inTime(ensureLoaded(front.id), PAGE_WAIT_MS) === NO_ANSWER) {
+      return { refused: "page-silent" };
+    }
+  } catch {
+    return { refused: "no-access" };
+  }
+  const at = [pageOf(front.url), await browserNamed()];
+  const started = await formAsked(front.id,
+    (...given) => globalThis.nkbField.formStart(...given), [[packs, before], mode, at, today()]);
+  if (typeof started?.form !== "string" && typeof started?.refused !== "string") {
+    return { refused: "page-silent" };
+  }
+  return { ...started, tabId: front.id };
+}
+
+/**
+ * One check of a form, field after field: the page is asked for one at a time,
+ * and the whole check is kept after each, so the panel shows how far it is
+ * and a page that hangs on a value stops it there. Half a second after the
+ * last field, when a page has answered what it answers late, all are read once
+ * more.
+ */
+async function formRun(mode) {
+  const nkb = await loadModule();
+  const [packs, before] = await Promise.all([packsKept(), formKept()]);
+  const started = await formStarted(packs, before, mode);
+  if (started.refused) {
+    await keepForm(nkb.form_refused(before, started.refused, started.detail ?? ""));
+    return;
+  }
+  let text = started.form;
+  await ext.storage.session.set({ [FORM]: text, [FORM_TAB]: started.tabId });
+  const ended = () => formAsked(started.tabId, () => globalThis.nkbField?.formEnd());
+  const stopped = async (answer) => {
+    await keepForm(nkb.form_stopped(text, answer === NO_ANSWER ? "silent" : "left"));
+  };
+  for (let at = 0; at < started.count; at += 1) {
+    const filled = await formAsked(started.tabId,
+      (field) => globalThis.nkbField?.formFill(field), [at]);
+    if (typeof filled !== "string") {
+      await stopped(filled);
+      // For when the page wakes up: it may send its form again.
+      ended();
+      return;
+    }
+    text = filled;
+    await keepForm(text);
+  }
+  if (started.count > 0) {
+    await new Promise((resolve) => {
+      setTimeout(resolve, PAGE_ANSWER_MS);
+    });
+  }
+  const last = await ended();
+  if (typeof last === "string") {
+    await keepForm(last);
+  } else {
+    await stopped(last);
+  }
+}
+
+/** Runs `task`, a check or a putting back, after the presses before it. A
+ *  second one asked for meanwhile is the second click of a double click: the
+ *  panel's buttons are off while one runs. */
+async function inForm(task) {
+  if (checkingForm) {
+    return;
+  }
+  checkingForm = true;
+  try {
+    await inTurn(task);
+  } finally {
+    checkingForm = false;
+  }
+}
+
+/** A check asked for in the panel: `again` with the values of the last one,
+ *  any other word with the next ones. */
+function formChecked({ form }) {
+  return inForm(() => formRun(form));
+}
+
+/** Puts back what the fields of the last check held before it, in the tab it
+ *  ran in. A page that is gone has nothing to put back, and that is said. */
+function formBack() {
+  return inForm(async () => {
+    const nkb = await loadModule();
+    const text = await formKept();
+    const session = await ext.storage.session.get(FORM_TAB);
+    const done = await formAsked(session[FORM_TAB], () => globalThis.nkbField?.formPutBack());
+    await keepForm(done === NO_ANSWER ? nkb.form_refused(text, "back-silent", "")
+      : nkb.form_put_back(text, done?.back ?? 0, done?.changed ?? 0, done?.gone ?? 0));
+  });
+}
+
+// A check the browser ended the background under, kept as one that runs: said
+// to have stopped, before anything else is done with it.
+inTurn(async () => {
+  const text = await formKept();
+  if (text) {
+    const nkb = await loadModule();
+    const now = nkb.form_stopped(text, "closed");
+    if (now !== text) {
+      await keepForm(now);
+    }
+  }
+}).catch((error) => console.error("Naughty Keyboard:", error));
 
 // The name of the port an open side panel of Chrome holds to the background.
 const PANEL_PORT = "panel";
@@ -726,6 +873,8 @@ const REQUESTS = [
   { is: (asked) => typeof asked.made === "string", run: madeChosen },
   { is: (asked) => Number.isFinite(asked.found), run: findTaken },
   { is: (asked) => typeof asked.way === "string", run: wayChosen },
+  { is: (asked) => ["next", "again"].includes(asked.form), run: formChecked },
+  { is: (asked) => asked.form === "back", run: formBack },
   { is: (asked) => ["copy", "report", "page"].includes(asked.failed), run: refusedInPanel },
   { is: (asked) => asked.gone === true, run: valueGone },
 ];

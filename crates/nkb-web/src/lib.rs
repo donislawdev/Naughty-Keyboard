@@ -16,9 +16,9 @@
 //! calls each by its name here, unchanged, so one search finds both the
 //! function and every call of it. Each takes and returns plain values -
 //! strings, numbers and arrays of numbers, and JSON text where an answer has
-//! parts - and two objects: the field of the page a press types into, which a
-//! script hands in ([`field::PageField`]), and the Tools window, which a
-//! script makes and asks ([`ToolsWindow`]).
+//! parts - and three objects: the field of the page a press types into, which a
+//! script hands in ([`field::PageField`]), and two a script makes and asks, the
+//! Tools window ([`ToolsWindow`]) and a check of a form ([`FormCheck`]).
 //!
 //! # What the extension keeps, it keeps as text of this module
 //!
@@ -49,6 +49,7 @@ mod field;
 mod find;
 pub mod firefox_keys;
 mod folder;
+mod form;
 #[cfg(test)]
 mod gallery;
 mod generator;
@@ -78,6 +79,7 @@ pub use answer::PageAnswer;
 pub use field::PageField;
 use field::{Field, Typed, refusal_of};
 use firefox_keys::Browser;
+pub use form::FormCheck;
 use imported::Packs;
 use nkb_adapters::i18n::browser::FieldRefusal;
 use press::Pressed;
@@ -723,6 +725,70 @@ fn text_of(
         .iter()
         .find(|candidate| candidate.id == value)?;
     value.definition.on(on).materialise().ok()
+}
+
+/// The window "Check the form" as JSON for its view, on the check `form`: the
+/// text a [`FormCheck`] or one of the functions below gave last, empty for
+/// none yet. `names`, `shortcuts` and `on` as [`panel_model`] takes them, and
+/// `copy` what came of the last Copy there: an empty text for a moment after
+/// the browser took it, and the browser's words where it did not.
+#[wasm_bindgen]
+#[must_use]
+pub fn form_model(
+    form: &str,
+    names: Vec<String>,
+    shortcuts: Vec<String>,
+    on: Vec<String>,
+    copy: Option<String>,
+) -> String {
+    form::model(
+        &form::Check::read(form),
+        &Shortcuts::on(&Browser::read(&on), &names, &shortcuts),
+        copy.as_deref(),
+    )
+}
+
+/// The check `form`, stopped before its last field: `silent` where the page
+/// gave no answer after a value, `left` where the page went away, and another
+/// word where the browser ended the extension's background. A check that is
+/// not running stays as it is.
+#[wasm_bindgen]
+#[must_use]
+pub fn form_stopped(form: &str, why: &str) -> String {
+    form::stopped(form, why)
+}
+
+/// The check `form`, saying why the next one did not start, or why nothing was
+/// put back: the word of the background's refusal, and what it carries.
+#[wasm_bindgen]
+#[must_use]
+pub fn form_refused(form: &str, word: &str, detail: &str) -> String {
+    form::refused(form, word, detail)
+}
+
+/// The check `form`, saying what putting back came to: how many fields hold
+/// what they held before it, how many something else, and how many are gone.
+#[wasm_bindgen]
+#[must_use]
+pub fn form_put_back(form: &str, back: u32, changed: u32, gone: u32) -> String {
+    let count = |fields| usize::try_from(fields).unwrap_or(usize::MAX);
+    form::put_back(
+        form,
+        form::Back {
+            back: count(back),
+            changed: count(changed),
+            gone: count(gone),
+        },
+    )
+}
+
+/// What each field of the check `form` kept, as text for a ticket, with the
+/// line ends of the browser's `system` as [`report_to_copy`] has them. Nothing
+/// where no value went to a field.
+#[wasm_bindgen]
+#[must_use]
+pub fn form_ticket(form: &str, system: &str) -> Option<String> {
+    form::ticket(form, system == WINDOWS)
 }
 
 #[cfg(test)]

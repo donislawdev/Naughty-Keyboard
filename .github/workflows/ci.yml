@@ -313,11 +313,12 @@ jobs:
           python -m venv "$RUNNER_TEMP/browser-venv"
           "$RUNNER_TEMP/browser-venv/bin/python" -m pip install --disable-pip-version-check --quiet --requirement extension/tests/requirements.txt
 
-      - name: Type into every kind of field in Chrome and in Firefox
+      - name: Type into every kind of field and form in Chrome and in Firefox
         env:
           PYTHONDONTWRITEBYTECODE: "1"
         run: |
           "$RUNNER_TEMP/browser-venv/bin/python" extension/tests/fields.py
+          "$RUNNER_TEMP/browser-venv/bin/python" extension/tests/forms.py
 
       # Every state of the side panel from its gallery, measured where it
       # would look broken: wider than the panel, a cut text with no tooltip, the

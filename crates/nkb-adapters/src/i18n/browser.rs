@@ -41,8 +41,8 @@ pub use folder::{
     pack_note,
 };
 pub use form::{
-    FormCount, FormLabel, LeftAlone, form_count, form_done, form_label, form_left,
-    form_module_failed, form_needs_shortcut, form_progress, form_put_back, form_sent,
+    FormCount, FormLabel, FormRefusal, LeftAlone, form_count, form_done, form_label, form_left,
+    form_progress, form_put_back, form_refusal, form_sent,
 };
 pub use page::{Invalid, PageSaid, in_seconds, page_note};
 pub use shortcut::{

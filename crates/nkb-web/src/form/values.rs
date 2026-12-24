@@ -20,9 +20,8 @@
 //!
 //! A field that declares a limit is asked first what it does just past it, and
 //! then, check after check, by turns: a value made for its rule, a value of a
-//! pack. Of the packs, the values written for fields of its kind come before
-//! those for any field, and the packs take turns too, so ten fields do not get
-//! ten values of one pack.
+//! pack. The packs take turns too, so ten fields do not get ten values of one
+//! pack, and a pack written for fields of its kind comes first in each turn.
 //!
 //! # Not here
 //!
@@ -37,11 +36,11 @@ use std::collections::BTreeMap;
 
 use nkb_adapters::TomlPackFormat;
 use nkb_adapters::boundary_text::EnglishBoundary;
+use nkb_app::MadeSet;
 use nkb_app::advance_sequence::RuleSide;
 use nkb_app::browse_packs::{PackEntry, list_packs};
 use nkb_app::ports::{CatalogueSource, PackOrigin};
 use nkb_app::send_value::ValueFacts;
-use nkb_app::MadeSet;
 use nkb_core::boundary::{
     self, DateNotation, DateRange, FieldRule, Fill, Generator, MadeValue, Side,
 };
@@ -94,8 +93,10 @@ type Group = (String, Vec<&'static str>);
 
 impl Values {
     pub fn read(packs: &Packs, today: Day) -> Self {
+        // What the module itself holds always lists.
         let packs = list_packs(packs.catalogue(), &TomlPackFormat)
-            .entries
+            .map(|listing| listing.entries)
+            .unwrap_or_default()
             .into_iter()
             .filter_map(|entry| match entry {
                 PackEntry::Loaded {
@@ -162,7 +163,11 @@ impl Values {
         if let Some(made) = &made
             && (round.is_multiple_of(2) || pool.is_empty())
         {
-            let at = if pool.is_empty() { round % rule_values.max(1) } else { round / 2 };
+            let at = if pool.is_empty() {
+                round % rule_values.max(1)
+            } else {
+                round / 2
+            };
             if let Some(&index) = made.order.get(at) {
                 return self.made(made, index);
             }
@@ -220,17 +225,24 @@ impl Values {
     }
 
     /// The values of the packs for the fields of `group`, in the order the
-    /// checks take them: those written for such a field, then those for any,
-    /// each time the ones the field can hold first and the halves of a pair
-    /// last - half a pair says little alone - and the packs by turns.
+    /// checks take them: a value of each pack, then the next one of each, and
+    /// in each turn the packs written for such a field first. Before the rest
+    /// come the values the field can hold, and last the halves of a pair: half
+    /// a pair says little alone.
     fn pool(&self, (kind, written): &Group) -> Vec<Place> {
         let mut found = Vec::new();
         for (at, loaded) in self.packs.iter().enumerate() {
             let pack = &loaded.pack;
-            let mut turns: BTreeMap<(usize, bool, bool), usize> = BTreeMap::new();
+            let half = |value: &PackValue| pack.halves_of(&value.id).next().is_some();
+            // Mostly pairs: a pack about two fields at once, not about one.
+            let paired =
+                2 * pack.values.iter().filter(|value| half(value)).count() > pack.values.len();
+            let mut turns: BTreeMap<(bool, bool), usize> = BTreeMap::new();
             for (index, value) in pack.values.iter().enumerate() {
-                let Some(tier) = tier_of(pack.fields_of(value), written) else {
-                    continue;
+                let suits = match suits(pack.fields_of(value), written) {
+                    Some(Suits::First) if paired => Suits::Also,
+                    Some(suits) => suits,
+                    None => continue,
                 };
                 if pack.risk_of(value) != Risk::Normal {
                     continue;
@@ -249,9 +261,9 @@ impl Values {
                 if !fits && is_set(kind) {
                     continue;
                 }
-                let half = pack.halves_of(&value.id).next().is_some();
-                let turn = turns.entry((tier, !fits, half)).or_default();
-                found.push(((tier, !fits, half, *turn), (at, index)));
+                let half = half(value);
+                let turn = turns.entry((!fits, half)).or_default();
+                found.push(((!fits, half, *turn, suits), (at, index)));
                 *turn += 1;
             }
         }
@@ -260,13 +272,26 @@ impl Values {
     }
 }
 
-/// How well a value for `fields` suits a field that `written` describes: 0 for
-/// one written for it, 1 for one written for any field, `None` for another.
-fn tier_of(fields: &[String], written: &[&str]) -> Option<usize> {
-    if fields.iter().any(|field| written.contains(&field.as_str())) {
-        Some(0)
-    } else {
-        fields.iter().any(|field| field == ANY).then_some(1)
+/// How well a value for `fields` suits a field that `written` describes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Suits {
+    /// The field is the first one the pack names: what it is about.
+    First,
+    /// The pack names the field further on, or is for any field.
+    Also,
+}
+
+fn suits(fields: &[String], written: &[&str]) -> Option<Suits> {
+    let named = fields
+        .iter()
+        .position(|field| written.contains(&field.as_str()));
+    match named {
+        Some(0) => Some(Suits::First),
+        Some(_) => Some(Suits::Also),
+        None => fields
+            .iter()
+            .any(|field| field == ANY)
+            .then_some(Suits::Also),
     }
 }
 
@@ -438,7 +463,10 @@ fn is_date(text: &str) -> bool {
     let [year, month, day] = parts.as_slice() else {
         return false;
     };
-    if year.len() < 4 || month.len() != 2 || day.len() != 2 || !parts.iter().all(|part| digits(part))
+    if year.len() < 4
+        || month.len() != 2
+        || day.len() != 2
+        || !parts.iter().all(|part| digits(part))
     {
         return false;
     }

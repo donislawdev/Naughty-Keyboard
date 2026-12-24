@@ -460,7 +460,7 @@
   }
 
   globalThis.nkbFieldAdapter = Object.freeze({
-    pageField, answerOf, fieldObject, innermost, described, put, textOf, howWritten, isOne,
-    frameDocument, editingHost,
+    pageField, answerOf, fieldObject, innermost, described, put, textOf, isOne, frameDocument,
+    editingHost,
   });
 })();

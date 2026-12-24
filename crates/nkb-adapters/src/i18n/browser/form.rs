@@ -121,10 +121,10 @@ const fn pattern_form_label(label: FormLabel) -> &'static str {
             "The check stopped: the browser ended the extension's work before the last field."
         }
         FormLabel::NothingToPutBack => {
-            "There is nothing to put back: the page was reloaded after the check, or the old contents are back already."
+            "There is nothing to put back. The page may have been reloaded since the check, or the old contents are back already."
         }
         FormLabel::PasswordsStay => {
-            "Password fields keep the test value: the extension never reads them, so it cannot put them back."
+            "Password fields cannot be put back: the extension never reads what they held."
         }
     }
 }
@@ -251,9 +251,6 @@ enum FormPattern {
     PutBackChanged,
     PutBackGone,
     Sent,
-    NeedsShortcut,
-    NeedsAnyShortcut,
-    Module,
 }
 
 const fn pattern_form(pattern: FormPattern) -> &'static str {
@@ -265,15 +262,6 @@ const fn pattern_form(pattern: FormPattern) -> &'static str {
         FormPattern::PutBackChanged => "Changed by the page as it went back: {count}.",
         FormPattern::PutBackGone => "No longer on the page: {count}.",
         FormPattern::Sent => "Times the page tried to submit the form, blocked: {count}.",
-        FormPattern::NeedsShortcut => {
-            "The browser lets the extension into a page only after one of its shortcuts was pressed there. Click into the form, press {shortcut}, which types nothing, and check the form then."
-        }
-        FormPattern::NeedsAnyShortcut => {
-            "The browser lets the extension into a page only after one of its shortcuts was pressed there. Click into the form, press any of them, and check the form then."
-        }
-        FormPattern::Module => {
-            "The extension could not start its module on this page: {detail}. Nothing was typed."
-        }
     }
 }
 
@@ -323,10 +311,11 @@ pub fn form_sent(count: usize) -> Option<String> {
 /// those checked.
 #[must_use]
 pub fn form_put_back(back: usize, changed: usize, gone: usize, passwords: bool) -> String {
-    if back + changed + gone == 0 {
-        return pattern_form_label(FormLabel::NothingToPutBack).to_owned();
-    }
-    let mut said = vec![with_count(pattern_form(FormPattern::PutBack), back)];
+    let mut said = vec![if back + changed + gone == 0 {
+        pattern_form_label(FormLabel::NothingToPutBack).to_owned()
+    } else {
+        with_count(pattern_form(FormPattern::PutBack), back)
+    }];
     for (pattern, count) in [
         (FormPattern::PutBackChanged, changed),
         (FormPattern::PutBackGone, gone),
@@ -341,28 +330,69 @@ pub fn form_put_back(back: usize, changed: usize, gone: usize, passwords: bool) 
     said.join(" ")
 }
 
-/// Why the check cannot reach the page, and what lets it: `shortcut` is one
-/// that types nothing, where the browser gave it a key.
-#[must_use]
-pub fn form_needs_shortcut(shortcut: Option<&str>) -> String {
-    shortcut.map_or_else(
-        || pattern_form(FormPattern::NeedsAnyShortcut).to_owned(),
-        |shortcut| {
-            fill(
-                pattern_form(FormPattern::NeedsShortcut),
-                &[("shortcut", shortcut)],
-            )
-        },
-    )
+/// Why a check did not start, or nothing was put back or copied.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum FormRefusal {
+    /// No shortcut of the extension was pressed on the page, which is what
+    /// lets it in. With the shortcut that types nothing, where it has a key.
+    NotGranted { shortcut: Option<String> },
+    /// The browser keeps every extension out of the page.
+    NoAccess,
+    /// The browser names no page in front.
+    NoPage,
+    /// The page did not start the extension's module, in the browser's words.
+    Module { detail: String },
+    /// The page gave no answer before anything was typed.
+    PageSilent,
+    /// The page gave no answer to putting back.
+    BackSilent,
+    /// The browser did not take the text for the clipboard, in its words.
+    NotCopied { detail: String },
 }
 
-/// The page did not start the extension's module, in the browser's words.
+const fn pattern_form_refusal(refusal: &FormRefusal) -> &'static str {
+    match refusal {
+        FormRefusal::NotGranted { shortcut: Some(_) } => {
+            "The browser lets the extension into a page only after one of its shortcuts was pressed there. Click into the form, press {shortcut}, which types nothing, and check the form then."
+        }
+        FormRefusal::NotGranted { shortcut: None } => {
+            "The browser lets the extension into a page only after one of its shortcuts was pressed there. Click into the form, press any of them, and check the form then."
+        }
+        FormRefusal::NoAccess => {
+            "The browser keeps extensions out of this page, so nothing was typed."
+        }
+        FormRefusal::NoPage => "The browser named no page to check, so nothing was typed.",
+        FormRefusal::Module { .. } => {
+            "The extension could not start its module on this page: {detail}. Nothing was typed."
+        }
+        FormRefusal::PageSilent => {
+            "The page is not answering, so nothing was typed. It may still be loading or be showing a message of its own. Check the form again once the page responds."
+        }
+        FormRefusal::BackSilent => {
+            "The page is not answering, so the fields may hold the test values still. Look at the page: it may be showing a message of its own."
+        }
+        FormRefusal::NotCopied { .. } => "The browser did not copy the text: {detail}.",
+    }
+}
+
+/// A refusal, as the window says it. The browser's words are escaped and cut
+/// ([`page_text`]).
 #[must_use]
-pub fn form_module_failed(detail: &str) -> String {
-    fill(
-        pattern_form(FormPattern::Module),
-        &[("detail", &page_text(detail))],
-    )
+pub fn form_refusal(refusal: &FormRefusal) -> String {
+    let pattern = pattern_form_refusal(refusal);
+    match refusal {
+        FormRefusal::NotGranted {
+            shortcut: Some(shortcut),
+        } => fill(pattern, &[("shortcut", shortcut)]),
+        FormRefusal::Module { detail } | FormRefusal::NotCopied { detail } => {
+            fill(pattern, &[("detail", &page_text(detail))])
+        }
+        FormRefusal::NotGranted { shortcut: None }
+        | FormRefusal::NoAccess
+        | FormRefusal::NoPage
+        | FormRefusal::PageSilent
+        | FormRefusal::BackSilent => pattern.to_owned(),
+    }
 }
 
 #[cfg(test)]
@@ -394,10 +424,17 @@ mod tests {
             form_put_back(3, 1, 2, false),
             "Put back: 3. Changed by the page as it went back: 1. No longer on the page: 2."
         );
-        assert!(form_put_back(0, 0, 0, true).starts_with("There is nothing to put back"));
+        // Password fields alone, or a page reloaded since: both sentences are
+        // true of either.
+        let none = form_put_back(0, 0, 0, true);
+        assert!(none.starts_with("There is nothing to put back."), "{none}");
+        assert!(
+            none.contains("Password fields cannot be put back"),
+            "{none}"
+        );
         let passwords = form_put_back(2, 0, 0, true);
         assert!(
-            passwords.starts_with("Put back: 2. Password fields keep"),
+            passwords.starts_with("Put back: 2. Password fields cannot"),
             "{passwords}"
         );
     }
@@ -408,10 +445,24 @@ mod tests {
             form_progress(3, 9),
             form_done(9),
             form_put_back(1, 1, 1, true),
-            form_needs_shortcut(Some("Alt+Shift+L")),
-            form_needs_shortcut(None),
-            form_module_failed("blocked\nby the page"),
         ];
+        let detail = "blocked\nby the page".to_owned();
+        for refusal in [
+            FormRefusal::NotGranted {
+                shortcut: Some("Alt+Shift+L".to_owned()),
+            },
+            FormRefusal::NotGranted { shortcut: None },
+            FormRefusal::NoAccess,
+            FormRefusal::NoPage,
+            FormRefusal::Module {
+                detail: detail.clone(),
+            },
+            FormRefusal::PageSilent,
+            FormRefusal::BackSilent,
+            FormRefusal::NotCopied { detail },
+        ] {
+            said.push(form_refusal(&refusal));
+        }
         said.extend(form_left(&LeftAlone::ALL.map(|why| (why, 1))));
         said.extend(form_sent(1));
         assert_eq!(form_sent(0), None);

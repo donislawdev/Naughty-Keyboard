@@ -8,9 +8,14 @@ with a window manager (openbox), and keys sent by `xdotool` through the X
 server's test extension.
 """
 
+import argparse
+import http.server
 import json
 import os
+import shutil
 import subprocess
+import tempfile
+import threading
 import time
 from pathlib import Path
 
@@ -255,3 +260,109 @@ def chrome_set_shortcut(driver, extension_id, command, chord):
         .then(() => done("ok")).catch((e) => done("ERR " + e));""", extension_id, command, chord)
     if answer != "ok":
         raise NotMeasured("Chrome did not set %s: %s" % (chord, answer))
+
+
+# ---- pages without the extension ------------------------------------------------------
+
+HERE = Path(__file__).resolve().parent
+# The pages name their encoding themselves, in their first lines.
+TYPES = {".html": "text/html", ".js": "text/javascript", ".wasm": "application/wasm"}
+# What a frame of another origin holds: this server under another name.
+FRAME = b"<!doctype html><title>other</title><input>"
+
+
+def serve_pages(pages, built, scripts):
+    """Serves the test pages `pages`, and beside them `scripts` of the built extension in `built`."""
+    files = {name: HERE / name for name in pages}
+    files.update({name: built / name for name in scripts})
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            name = self.path.split("?", 1)[0].lstrip("/")
+            if name == "frame.html":
+                body, kind = FRAME, TYPES[".html"]
+            elif name in files:
+                body, kind = files[name].read_bytes(), TYPES[files[name].suffix]
+            else:
+                self.send_error(404)
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", kind)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server
+
+
+def headless_chrome(work):
+    from selenium import webdriver
+    from selenium.webdriver.chrome.service import Service
+
+    options = webdriver.ChromeOptions()
+    downloaded(options)
+    for argument in ("--headless=new", "--no-first-run", "--no-default-browser-check",
+                     "--user-data-dir=%s" % work, "--window-size=1200,900"):
+        options.add_argument(argument)
+    log = Path(work) / "chromedriver.log"
+    return started(lambda: webdriver.Chrome(options=options, service=Service(log_output=str(log))),
+                   log)
+
+
+def headless_firefox(work):
+    from selenium import webdriver
+    from selenium.webdriver.firefox.service import Service
+
+    options = webdriver.FirefoxOptions()
+    downloaded(options)
+    options.add_argument("-headless")
+    log = Path(work) / "geckodriver.log"
+    return started(lambda: webdriver.Firefox(options=options, service=Service(log_output=str(log))),
+                   log)
+
+
+HEADLESS = {"chrome": headless_chrome, "firefox": headless_firefox}
+
+
+def run_pages(doc, page, pages, scripts, cases, argv):
+    """Runs `cases(browser, driver, address, show, log)` on `page` in each browser without a
+    screen, one after another: 0 where all of them passed, 1 where one was red, 2 where one
+    measured nothing."""
+    parser = argparse.ArgumentParser(description=doc.split("\n\n")[0])
+    parser.add_argument("--browsers", default="chrome,firefox")
+    parser.add_argument("--extension", type=Path, default=ROOT / "target" / "extension" / "chrome",
+                        help="a folder build.py wrote (default: target/extension/chrome)")
+    parser.add_argument("--show", action="store_true", help="print every answer")
+    args = parser.parse_args(argv)
+    server = serve_pages(pages, args.extension, scripts)
+    address = "http://127.0.0.1:%d/%s" % (server.server_address[1], page)
+    verdict = 0
+    try:
+        for browser in args.browsers.split(","):
+            def log(line, browser=browser):
+                print("%s: %s" % (browser, line), flush=True)
+            work = tempfile.mkdtemp(prefix="nkb-ext-pages-")
+            try:
+                driver = HEADLESS[browser](work)
+                try:
+                    log("%s %s" % (browser, driver.capabilities.get("browserVersion", "?")))
+                    cases(browser, driver, address, args.show, log)
+                finally:
+                    driver.quit()
+                log("PASS")
+            except Red as red:
+                log("FAIL:\n  %s" % red)
+                verdict = max(verdict, 1)
+            except NotMeasured as why:
+                log("NOT MEASURED: %s" % why)
+                verdict = 2
+            finally:
+                shutil.rmtree(work, ignore_errors=True)
+    finally:
+        server.shutdown()
+    return verdict

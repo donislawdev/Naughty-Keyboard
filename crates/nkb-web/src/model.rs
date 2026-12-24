@@ -337,7 +337,7 @@ impl Said {
         }
     }
 
-    fn json(&self) -> String {
+    pub fn json(&self) -> String {
         Object::new()
             .text("text", &self.text)
             .text_if("tone", self.tone.word())

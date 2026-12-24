@@ -289,8 +289,8 @@
    * the module needs to say of the check itself.
    */
   function formCheck(document, shadowRootOf) {
-    const { fields, left, scope, focused } = fieldsOf(document, shadowRootOf);
-    const held = sendingHeld(fields);
+    const found = fieldsOf(document, shadowRootOf);
+    const held = sendingHeld(found.fields);
     const typing = (field, text, replace) => {
       held.at = performance.now();
       keep(field);
@@ -299,15 +299,16 @@
       return took;
     };
     return {
-      scope,
-      left: [...left].flat().join(" "),
-      fields: fields.map((element) => adapter.fieldObject(() => stillThere(element), typing)),
+      scope: found.scope,
+      left: [...found.left].flat().join(" "),
+      fields: found.fields.map(
+        (element) => adapter.fieldObject(() => stillThere(element), typing)),
       /** Lets the page send its form again and gives the focus back: how many
        *  times the page tried to send it. */
       end() {
         held.release();
-        fields.forEach(leaves);
-        focusBack(focused);
+        found.fields.forEach(leaves);
+        focusBack(found.focused);
         return held.stopped;
       },
     };
@@ -316,7 +317,12 @@
   /** Types `text` back into `field`. Says whether the field holds it now. */
   function backInto(field, text) {
     visitAndPut(field, text, true);
-    if (adapter.textOf(field) !== text && field.kind !== "editable") {
+    if (field.kind === "editable") {
+      // Only an empty one was typed into, and Firefox leaves a line break in an
+      // editor emptied again.
+      return adapter.textOf(field).trim() === text.trim();
+    }
+    if (adapter.textOf(field) !== text) {
       // Longer than its own limit, or changed by the page as it arrived: set
       // whole, the way the page's own code put it there.
       adapter.put({ ...field, how: "set" }, text, true);

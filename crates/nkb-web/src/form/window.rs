@@ -7,22 +7,21 @@
 //! the same whether one press or a whole check typed it.
 
 use nkb_adapters::i18n::browser::{
-    FormCount, FormLabel, field_refusal, form_count, form_done,
-    form_label, form_left, form_module_failed, form_needs_shortcut, form_progress, form_put_back,
-    form_sent, page_text,
+    FormCount, FormLabel, FormRefusal, form_count, form_done, form_label, form_left, form_progress,
+    form_put_back, form_refusal, form_sent, page_text,
 };
 use nkb_adapters::i18n::{PaletteLabel, label};
 use nkb_adapters::json::{Object, array};
 use nkb_core::hotkeys::HotkeyAction;
 
 use super::{Back, Check, Outcome, Row, Stage};
-use crate::field::refusal_of;
 use crate::model::{Button, KeptShown, Pill, Said, Tone};
 use crate::view::Shortcuts;
 
-/// The window on the check `check`. `copied` for a moment after its text was
-/// copied.
-pub fn model(check: &Check, shortcuts: &Shortcuts, copied: bool) -> String {
+/// The window on the check `check`. `copy` is what came of the last Copy: an
+/// empty text for a moment after the browser took it, and the browser's words
+/// where it did not.
+pub fn model(check: &Check, shortcuts: &Shortcuts, copy: Option<&str>) -> String {
     let started = check.stage != Stage::NotStarted;
     let running = check.stage == Stage::Running;
     let lead: Vec<String> = if started {
@@ -32,7 +31,11 @@ pub fn model(check: &Check, shortcuts: &Shortcuts, copied: bool) -> String {
             .map(|label| form_label(label).to_owned())
             .to_vec()
     };
-    let address = |check: &Check| page_text(&check.page);
+    let mut said = said(check, shortcuts);
+    if let Some(detail) = copy.filter(|detail| !detail.is_empty()) {
+        let detail = detail.to_owned();
+        said.insert(0, risk(form_refusal(&FormRefusal::NotCopied { detail })));
+    }
     Object::new()
         .text("heading", form_label(FormLabel::Title))
         .raw(
@@ -46,13 +49,16 @@ pub fn model(check: &Check, shortcuts: &Shortcuts, copied: bool) -> String {
         )
         .raw("lead", &nkb_adapters::json::texts(&lead))
         .raw("buttons", &array(buttons(check).iter().map(Button::json)))
-        .text("page", &if started { address(check) } else { String::new() })
+        .text("page", &page_text(&check.page))
         .flag("running", running)
         .text("live", &live(check))
         .raw("counts", &array(counts(check).iter().map(Pill::json)))
-        .raw("said", &array(said(check, shortcuts).iter().map(Said::json)))
+        .raw("said", &array(said.iter().map(Said::json)))
         .text("fields", form_label(FormLabel::Fields))
-        .or_null("copy", copy(check, copied).map(|copy| copy.json()))
+        .or_null(
+            "copy",
+            copy_button(check, copy == Some("")).map(|copy| copy.json()),
+        )
         .raw("rows", &array(check.rows.iter().map(row_json)))
         .close()
 }
@@ -61,11 +67,7 @@ pub fn model(check: &Check, shortcuts: &Shortcuts, copied: bool) -> String {
 fn buttons(check: &Check) -> Vec<Button> {
     let make = |label, does, action| Button::new(form_label(label), does, form_label(action));
     let mut buttons = match check.stage {
-        Stage::NotStarted => vec![make(
-            FormLabel::Title,
-            "form-next",
-            FormLabel::CheckAction,
-        )],
+        Stage::NotStarted => vec![make(FormLabel::Title, "form-next", FormLabel::CheckAction)],
         _ => vec![
             make(FormLabel::Next, "form-next", FormLabel::NextAction),
             make(FormLabel::Again, "form-again", FormLabel::AgainAction),
@@ -80,7 +82,7 @@ fn buttons(check: &Check) -> Vec<Button> {
 }
 
 /// The Copy of the whole check, once there is something to copy.
-fn copy(check: &Check, copied: bool) -> Option<Button> {
+fn copy_button(check: &Check, copied: bool) -> Option<Button> {
     (check.typed() > 0 && check.stage != Stage::Running).then(|| {
         let mut copy = Button::new(
             label(PaletteLabel::Copy),
@@ -124,11 +126,7 @@ fn counts(check: &Check) -> Vec<Pill> {
         (FormCount::Silent, check.count(Outcome::Silent), Tone::Risk),
         (FormCount::Gone, check.count(Outcome::Gone), Tone::Plain),
         (FormCount::Unread, check.count(Outcome::Unread), Tone::Plain),
-        (
-            FormCount::Rejected,
-            marks(|row| row.rejected),
-            Tone::Plain,
-        ),
+        (FormCount::Rejected, marks(|row| row.rejected), Tone::Plain),
         (FormCount::Marked, marks(|row| row.marked), Tone::Plain),
     ]
     .into_iter()
@@ -137,13 +135,16 @@ fn counts(check: &Check) -> Vec<Pill> {
     .collect()
 }
 
+fn risk(text: String) -> Said {
+    Said {
+        text,
+        tone: Tone::Risk,
+    }
+}
+
 /// The sentences under the counts: why nothing started, why the check stopped,
 /// what was left alone, what putting back came to.
 fn said(check: &Check, shortcuts: &Shortcuts) -> Vec<Said> {
-    let risk = |text: String| Said {
-        text,
-        tone: Tone::Risk,
-    };
     let mut said = Vec::new();
     if let Some((word, detail)) = &check.refused {
         said.push(risk(why_not(word, detail, shortcuts)));
@@ -173,13 +174,22 @@ fn said(check: &Check, shortcuts: &Shortcuts) -> Vec<Said> {
     said
 }
 
-/// Why a check did not start, by the word of the background.
+/// Why a check did not start or nothing was put back, by the word of the
+/// background. A word this version does not know is a page it was kept out of.
 fn why_not(word: &str, detail: &str, shortcuts: &Shortcuts) -> String {
-    match word {
-        "not-granted" => form_needs_shortcut(shortcuts.of(HotkeyAction::OpenPacks)),
-        "module" => form_module_failed(detail),
-        _ => field_refusal(&refusal_of(word, detail)),
-    }
+    form_refusal(&match word {
+        // The one shortcut that reaches a page and types nothing.
+        "not-granted" => FormRefusal::NotGranted {
+            shortcut: shortcuts.of(HotkeyAction::OpenPacks).map(str::to_owned),
+        },
+        "no-page" => FormRefusal::NoPage,
+        "module" => FormRefusal::Module {
+            detail: detail.to_owned(),
+        },
+        "page-silent" => FormRefusal::PageSilent,
+        "back-silent" => FormRefusal::BackSilent,
+        _ => FormRefusal::NoAccess,
+    })
 }
 
 /// A field that held something else when it was read again says so.
