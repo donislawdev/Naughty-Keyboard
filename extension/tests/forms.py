@@ -171,6 +171,10 @@ CASES = [
     ("upper", 2, "by the tester", lambda answer, problems: problems.same(
         "the first field", answer["after"]["first"], "by the tester")),
     ("sends", 2, "by the tester", typed_between),
+    # Started on a page that answered too late, so nothing was typed: the page
+    # sends its form as ever.
+    ("whole", 0, None, lambda answer, problems: problems.same(
+        "held after", answer["after"], answer["before"])),
 ]
 
 

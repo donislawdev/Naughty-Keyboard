@@ -215,14 +215,14 @@ async function checkOnce(mode, previous) {
   }
   const text = check.end(found.end());
   check.free();
-  const model = JSON.parse(nkb.form_model(text, [], [], ["chromium", "linux", "en"], undefined));
+  const model = JSON.parse(nkb.form_model(text, [], [], ["chromium", "linux", "en"], []));
   return { text, count, scope: found.scope, left: found.left, said: model.said.map((said) => said.text),
-    rows: model.rows.map((row) => [row.field, row.value.kept?.pill?.text ?? ""]) };
+    rows: model.rows.map((row) => [row.field, row.pill?.text ?? ""]) };
 }
 
 /**
- * The case `name`: its form built, `checks` checks of it one after another,
- * then everything put back - or, where `typed` says, with the tester typing
+ * The case `name`: its form built, `checks` checks of it one after another -
+ * where that is none, one started and left there - then everything put back - or, where `typed` says, with the tester typing
  * that into the first field before the last check. As JSON text: the driver
  * cannot hand over a lone surrogate in a string.
  */
@@ -235,6 +235,10 @@ async function runForm(name, checks, typed) {
   focus.focus();
   const active = document.activeElement;
   const answer = { before, checks: [] };
+  if (checks === 0) {
+    // The extension gave the page up before it answered: nothing is typed.
+    nkbFormAdapter.formCheck(document, (element) => element.shadowRoot);
+  }
   let previous = "";
   for (let at = 0; at < checks; at += 1) {
     if (typed !== null && at === checks - 1) {

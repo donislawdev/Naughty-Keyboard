@@ -290,8 +290,11 @@
    */
   function formCheck(document, shadowRootOf) {
     const found = fieldsOf(document, shadowRootOf);
-    const held = sendingHeld(found.fields);
+    // Held from the first value on: a page that answered too late, after the
+    // extension gave the check up, sends its form as ever.
+    let held = null;
     const typing = (field, text, replace) => {
+      held ??= sendingHeld(found.fields);
       held.at = performance.now();
       keep(field);
       const took = visitAndPut(field, text, replace);
@@ -306,10 +309,10 @@
       /** Lets the page send its form again and gives the focus back: how many
        *  times the page tried to send it. */
       end() {
-        held.release();
+        held?.release();
         found.fields.forEach(leaves);
         focusBack(found.focused);
-        return held.stopped;
+        return held?.stopped ?? 0;
       },
     };
   }
