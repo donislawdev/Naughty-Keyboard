@@ -132,115 +132,19 @@ jobs:
             python .github/scripts/shape_gate.py
           fi
 
-      # Disk is the limit most likely to bite as the workspace grows, and it
-      # fails far from its cause, in a linker error. Printing the numbers on
-      # every run makes the approach visible long before the failure.
-      - name: Report disk use
+      # Only the command line program, as a release build, which is a different
+      # compilation from the debug one the tests use. In the job that has a
+      # runner of this system already: a job of its own waited for one again,
+      # and macOS runners are the scarcest there are.
+      - name: Build the command line program as a release
         if: ${{ !cancelled() }}
-        shell: bash
-        run: |
-          du -sh target 2>/dev/null || true
-          df -h . | tail -n 1
-
-  fmt:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Check out the code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up Rust
-        uses: ./.github/actions/setup-rust
-        with:
-          components: rustfmt
-          system-libraries: "false"
-          cache: "false"
-
-      - name: Check the formatting
-        run: cargo fmt --all --check
-
-  docs:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - name: Check out the code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Set up Rust
-        uses: ./.github/actions/setup-rust
-
-      # A broken link in a doc comment is a documented promise that points
-      # nowhere, and rustdoc says so only when asked to treat it as an error.
-      - name: Build the documentation
-        env:
-          RUSTDOCFLAGS: -D warnings
-        run: cargo doc --workspace --no-deps --locked
-
-  msrv:
-    name: minimum Rust version
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - name: Check out the code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      # The version is read from the manifest and not written here, so that the
-      # promise and the check of the promise cannot drift apart.
-      - name: Read the declared minimum
-        id: declared
-        shell: bash
-        run: |
-          version="$(sed -n 's/^rust-version = "\(.*\)"/\1/p' Cargo.toml)"
-          [ -n "$version" ] || {
-            echo "::error::No rust-version in the workspace Cargo.toml."
-            exit 1
-          }
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-
-      - name: Set up Rust
-        uses: ./.github/actions/setup-rust
-        with:
-          toolchain: ${{ steps.declared.outputs.version }}
-
-      # Compiling is the whole question here. The tests ran on stable above.
-      - name: Check that everything compiles on the minimum
-        run: cargo check --workspace --all-targets --locked
-
-  smoke:
-    name: smoke (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest, macos-26-intel]
-    steps:
-      - name: Check out the code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      # Only the command line program, as a release build. It links no
-      # graphical toolkit, so this is a short build. A release build is a
-      # different compilation from the debug one the tests use.
-      - name: Set up Rust
-        uses: ./.github/actions/setup-rust
-        with:
-          system-libraries: "false"
-
-      - name: Build the command line program
         run: cargo build --release --locked -p nkb-cli
 
       # This is the contract other people's pipelines depend on, run the way they
       # would run it: the version line, the exit codes, the shipped packs going
       # through the validator and through emit.
-      - name: Run it
+      - name: Run the command line program
+        if: ${{ !cancelled() }}
         shell: bash
         run: |
           nkb="target/release/nkb"
@@ -276,6 +180,58 @@ jobs:
           code=$?
           [ "$code" -eq 3 ] || fail "nkb lint of a missing file exited $code, expected 3."
           echo "The command line program behaves as documented."
+
+      # A broken link in a doc comment is a documented promise that points
+      # nowhere, and rustdoc says so only when asked to treat it as an error.
+      #
+      # Once, on Linux, where the code of the other two systems is not documented.
+      - name: Build the documentation
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        env:
+          RUSTDOCFLAGS: -D warnings
+        run: cargo doc --workspace --no-deps --locked
+
+      # Disk is the limit most likely to bite as the workspace grows, and it
+      # fails far from its cause, in a linker error. Printing the numbers on
+      # every run makes the approach visible long before the failure.
+      - name: Report disk use
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          du -sh target 2>/dev/null || true
+          df -h . | tail -n 1
+
+  msrv:
+    name: minimum Rust version
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The version is read from the manifest and not written here, so that the
+      # promise and the check of the promise cannot drift apart.
+      - name: Read the declared minimum
+        id: declared
+        shell: bash
+        run: |
+          version="$(sed -n 's/^rust-version = "\(.*\)"/\1/p' Cargo.toml)"
+          [ -n "$version" ] || {
+            echo "::error::No rust-version in the workspace Cargo.toml."
+            exit 1
+          }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Rust
+        uses: ./.github/actions/setup-rust
+        with:
+          toolchain: ${{ steps.declared.outputs.version }}
+
+      # Compiling is the whole question here. The tests ran on stable above.
+      - name: Check that everything compiles on the minimum
+        run: cargo check --workspace --all-targets --locked
 
   # The browser extension: its module built for WebAssembly, the two folders a
   # browser loads, its field adapter on every kind of field, every state of its
@@ -318,7 +274,21 @@ jobs:
       - name: Build the extension
         run: python extension/build.py
 
-      # The clippy job builds for the runner's own system, so the code only
+      # The question a release answers before it publishes the extension, and a
+      # store's review after it: the archives come out of the source file, twice, in
+      # two folders, the same to the byte. A release asks it on the machine a review
+      # uses. Here it is asked on every pull request, so a change to the build that
+      # breaks it is seen before it is merged.
+      - name: Build the archives from the source file, twice, and compare
+        run: |
+          python .github/scripts/release.py plan --event pull_request --ref-type branch --ref-name none --run-number 0 --output "$RUNNER_TEMP/plan"
+          TAG="$(sed -n 's/^tag=//p' "$RUNNER_TEMP/plan")"
+          DIST="$RUNNER_TEMP/from-source"
+          python .github/scripts/release.py extension-source --tag "$TAG" --out "$DIST"
+          python .github/scripts/release.py extension-from-source --tag "$TAG" --dir "$DIST"
+          python .github/scripts/release.py extension-from-source --tag "$TAG" --dir "$DIST" --compare
+
+      # Clippy in the test job builds for the runner's own system, so the code only
       # WebAssembly compiles - the bridge to the objects of a page - is held to
       # the same lints here.
       - name: Clippy for WebAssembly

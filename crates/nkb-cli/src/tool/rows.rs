@@ -5,8 +5,9 @@
 
 use crate::json::Json;
 use nkb_adapters::character_cells::{self, hex_bytes, hex_units, label, on_mark_base};
+use nkb_adapters::english::{listed, plural};
 use nkb_core::character::{Category, Unnamed};
-use nkb_core::inspect::{Described, Row};
+use nkb_core::inspect::{Described, Row, Summary};
 use nkb_core::text::LiteralText;
 
 /// How much text gathers before it goes out: 64 KiB.
@@ -52,6 +53,23 @@ impl<F: FnMut(&str) -> bool> Blocks<F> {
         self.gathered.clear();
         open
     }
+}
+
+/// What a text holds that the four counts of it leave out, as one phrase, or
+/// `None` when the counts say it all.
+pub(super) fn not_counted(counted: &Summary) -> Option<String> {
+    let mut apart = Vec::new();
+    if counted.bad_bytes > 0 {
+        let verb = if counted.bad_bytes == 1 { "is" } else { "are" };
+        apart.push(format!(
+            "{} that {verb} not UTF-8",
+            plural(counted.bad_bytes, "byte")
+        ));
+    }
+    if counted.lone_surrogates > 0 {
+        apart.push(plural(counted.lone_surrogates, "lone surrogate"));
+    }
+    (!apart.is_empty()).then(|| listed(&apart))
 }
 
 /// The version of the standard the names and categories come from.

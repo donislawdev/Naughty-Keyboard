@@ -27,13 +27,17 @@
 
 #![allow(clippy::panic, clippy::expect_used)]
 
+#[allow(dead_code)]
+mod keyboard;
+
+use keyboard::StandIn;
 use std::cell::RefCell;
 use std::rc::{Rc, Weak};
 use std::sync::mpsc;
 
 use nkb_gui::PacksWindow;
 use nkb_gui::live::{Command, in_use};
-use nkb_gui::packs::{Keyboard, Packs};
+use nkb_gui::packs::Packs;
 use slint::platform::software_renderer::{RepaintBufferType, SoftwareRenderer};
 use slint::platform::{
     LayoutConstraints, Platform, PlatformError, Renderer, WindowAdapter, WindowProperties,
@@ -91,19 +95,6 @@ impl Platform for Headless {
     }
 }
 
-/// A keyboard that is always there.
-struct Quiet;
-
-impl Keyboard for Quiet {
-    fn remember(&self) {}
-    fn take(&self, _window: Option<u64>) -> Result<(), String> {
-        Ok(())
-    }
-    fn give_back(&self, _window: Option<u64>) -> Result<(), String> {
-        Ok(())
-    }
-}
-
 /// The first constraints the newest window sent - after the zero-length timer
 /// the core starts when a window is made, and before any drawing.
 fn first_asked(adapters: &RefCell<Vec<Rc<Asking>>>) -> LayoutConstraints {
@@ -132,7 +123,7 @@ fn the_pack_window_asks_for_its_preferred_size_before_it_is_ever_shown() {
     let (commands, _worker) = mpsc::channel::<Command>();
     let packs = Packs::new(
         PacksWindow::new().expect("the pack window must build"),
-        Box::new(Quiet),
+        Box::new(StandIn::default()),
         commands,
         in_use(),
         Box::new(|_| {}),

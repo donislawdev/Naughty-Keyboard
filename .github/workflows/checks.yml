@@ -1,0 +1,314 @@
+name: Checks
+
+# The checks that compile nothing, in one job.
+#
+# Why one job. Each of these takes from five to forty seconds, and each used to be
+# a job of its own that waited for a runner of its own. Measured on 2026-12-23 over
+# six pull requests: zizmor worked for 10 seconds and waited up to 11 minutes, and
+# a pull request needed 17 to 24 runners where the account has 20 for all of its
+# repositories together. One job waits once.
+#
+# Every check still runs when an earlier one failed, so one red check never hides
+# the verdict of another. The job is red when any of them is.
+#
+# What the checks are, in the order they run:
+#
+# - formatting, by rustfmt.
+# - actionlint finds mistakes in the files of .github: a wrong key, an expression
+#   that cannot work, a shell script with an error in it (it runs shellcheck on the
+#   run steps). zizmor finds weaknesses there: a step that lets text from a pull
+#   request become a command, permissions wider than the job needs, a credential
+#   left on disk. A workflow that is wrong in either way still runs, so nothing
+#   else would notice.
+# - the tests of the scripts in .github/scripts, the gates below among them.
+# - the dependency review looks at what a pull request CHANGES in the dependency
+#   tree and fails when it brings in a dependency with a known vulnerability. It
+#   can only turn red for what the pull request itself added or moved.
+# - cargo-deny asks about the whole tree: licences, bans and sources, which depend
+#   only on this repository, and advisories, which depend on a database that
+#   changes by itself. They are two steps, so a new advisory never hides the
+#   licence verdict. The rules and the reason for each are in deny.toml.
+# - OSV-Scanner asks a second database (osv.dev) about every lock file: the RustSec
+#   advisories that cargo-deny reads, and the GitHub advisories and others beside
+#   them. Any advisory fails, unless osv-scanner.toml names it with the reason it
+#   does not apply.
+# - Semgrep scans the code. A finding of severity error or higher fails, and so
+#   does a scan that did not run.
+#
+# A new advisory against any crate in the tree, one inside Slint included, blocks
+# every merge until the crate is updated or the advisory is written into deny.toml
+# or osv-scanner.toml with the reason it does not apply to this project. That is
+# the strict choice, and the Monday run below is what tells before a pull request
+# does. A failed scheduled run is reported to whoever last edited the schedule.
+#
+# Who decides for Semgrep and OSV-Scanner. The scanners write reports and
+# semgrep_gate.py and osv_gate.py read them. An exit code is not enough. Semgrep's
+# `--severity ERROR --error` ignores every severity newer than ERROR: measured on
+# another project, a rule that declared HIGH gave 19 findings without the flag and
+# none with it. The OSV action turns "no lock file found" into success, and no exit
+# code says which files were read, so its gate is told which files must be. Each
+# gate is proved before it is trusted: something bad on purpose is scanned, written
+# during the run and kept out of the repository, and the gate has to block it.
+#
+# What is not pinned, and what leaves the runner. The rules of Semgrep are the
+# public packs of its registry (default, rust and github-actions), fetched when the
+# job runs, with no account and no secret, so the check is the same on a pull
+# request from a fork. A rule added to a pack tomorrow applies to the next run, and
+# the answer to a new finding is a change in the code or a `nosemgrep` comment that
+# says why it does not apply, never an older pack. The code is not sent anywhere.
+# The names and versions of the dependencies go to osv.dev, which is how the
+# question is asked. The OSV scanner is an image its action names by a tag, so the
+# pin holds the action and the version it asks for, not the bytes of the image.
+#
+# A release waits for this workflow (release.py REQUIRED_WORKFLOWS). There is no
+# paths filter, on purpose. A check that a branch rule requires and that never
+# started blocks the merge for good, and a filter is exactly how that happens.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  # Advisories and the rules of Semgrep arrive with no change here, so everything
+  # is asked again every Monday.
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+
+jobs:
+  checks:
+    # The name a branch rule requires, so it is written out and never changes.
+    name: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Rust
+        uses: ./.github/actions/setup-rust
+        with:
+          components: rustfmt
+          system-libraries: "false"
+          cache: "false"
+
+      - name: Formatting
+        id: formatting
+        if: ${{ !cancelled() }}
+        run: cargo fmt --all --check
+
+      # Built from source at an exact version. The Go module system checks what
+      # it downloads against a public log of checksums, so a release that was
+      # replaced after the fact is refused.
+      - name: Mistakes in the workflows (actionlint)
+        id: actionlint
+        if: ${{ !cancelled() }}
+        run: |
+          go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+          "$(go env GOPATH)/bin/actionlint" -color
+
+      # The findings are printed in the log. The other way is to send them to the
+      # code scanning tab, which needs a permission this job does not have.
+      - name: Weaknesses in the workflows (zizmor)
+        id: zizmor
+        if: ${{ !cancelled() }}
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          advanced-security: false
+
+      - name: Tests of the scripts
+        id: scripts
+        if: ${{ !cancelled() }}
+        run: python3 -m unittest discover -s .github/scripts -p "test_*.py"
+
+      # Only a pull request has a tree before and a tree after to compare. Moderate
+      # and above fails the check. Every scope is looked at, the test-only
+      # dependencies too: a vulnerable crate that is only used by the tests is still
+      # a crate somebody downloads and builds on the way to a green run. Licences are
+      # cargo-deny's job and are not checked twice. The summary stays in the run and
+      # is not posted as a comment, which would need a permission to write to the
+      # pull request that nothing else here has.
+      - name: New dependencies (dependency review)
+        id: review
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: moderate
+          fail-on-scopes: runtime, development, unknown
+          license-check: false
+          comment-summary-in-pr: never
+
+      - name: Licences, bans and sources (cargo-deny)
+        id: licences
+        if: ${{ !cancelled() }}
+        uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
+        with:
+          command: check bans licenses sources
+
+      - name: Advisories (cargo-deny)
+        id: advisories
+        if: ${{ !cancelled() }}
+        uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
+        with:
+          command: check advisories
+
+      # The licence question asked the way a release asks it: can every archive be
+      # described, with a bill of materials and the licence text of everything
+      # compiled into it. A crate that brings no licence text a notice can quote, or
+      # a file compiled in that the register does not name, fails here on its pull
+      # request and not on the day of a release. Nothing is written, and nothing is
+      # compiled. Every crate of every target is fetched, because the notices quote
+      # the licence files inside them.
+      - name: What every release archive contains
+        id: contents
+        if: ${{ !cancelled() }}
+        run: |
+          cargo fetch --locked
+          python3 .github/scripts/contents.py check
+
+      # A virtual environment, so that nothing is written into the Python that the
+      # runner image owns. The version is the one in the requirements file, which
+      # Dependabot keeps current.
+      - name: Install Semgrep
+        if: ${{ !cancelled() }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/semgrep-venv"
+          "$RUNNER_TEMP/semgrep-venv/bin/python" -m pip install --disable-pip-version-check --quiet --requirement .github/scripts/requirements.txt
+          "$RUNNER_TEMP/semgrep-venv/bin/semgrep" --version
+
+      # The file below runs a command through a shell with text it was handed, which
+      # the default pack reports at severity error.
+      - name: Prove the gate of Semgrep can block
+        id: semgrep-proof
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir "$RUNNER_TEMP/canary"
+          printf 'import subprocess\n\n\ndef run(command):\n    subprocess.call(command, shell=True)\n' > "$RUNNER_TEMP/canary/bad.py"
+          "$RUNNER_TEMP/semgrep-venv/bin/semgrep" scan --config p/default --metrics off --disable-version-check --json --output "$RUNNER_TEMP/canary.json" "$RUNNER_TEMP/canary"
+          python3 .github/scripts/semgrep_gate.py --canary "$RUNNER_TEMP/canary.json"
+
+      # Metrics are off, so no usage data is sent. Semgrep's own summary calls every
+      # finding blocking, an informational one too, so read the last line of the gate
+      # instead. When the registry cannot be reached the scan fails and the merge
+      # waits for a re-run: a gate that passed when the scan did not happen would be
+      # worse than one that waits.
+      - name: Static analysis (Semgrep)
+        id: semgrep
+        if: ${{ !cancelled() }}
+        run: |
+          "$RUNNER_TEMP/semgrep-venv/bin/semgrep" scan --config p/default --config p/rust --config p/github-actions --metrics off --disable-version-check --json --output "$RUNNER_TEMP/semgrep.json" .
+          python3 .github/scripts/semgrep_gate.py "$RUNNER_TEMP/semgrep.json"
+
+      # After Semgrep, which reads every file of the checkout and has no business in the
+      # reports written here.
+      #
+      # smallvec 1.6.0 has a published buffer overflow, RUSTSEC-2021-0003. If the
+      # gate lets it through, the scanner, the database or the gate is broken, and
+      # nothing said afterwards is worth reading.
+      - name: Write a lock file that is bad on purpose
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir .osv-run
+          printf 'version = 4\n\n[[package]]\nname = "smallvec"\nversion = "1.6.0"\nsource = "registry+https://github.com/rust-lang/crates.io-index"\n' > .osv-run/Cargo.lock
+
+      - name: Scan it
+        if: ${{ !cancelled() }}
+        uses: google/osv-scanner-action/osv-scanner-action@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
+        continue-on-error: true
+        with:
+          scan-args: |-
+            --lockfile=.osv-run/Cargo.lock
+            --allow-no-lockfiles=false
+            --config=osv-scanner.toml
+            --format=json
+            --output-file=.osv-run/canary.json
+
+      - name: Prove the gate of OSV-Scanner can block
+        id: osv-proof
+        if: ${{ !cancelled() }}
+        run: >
+          python3 .github/scripts/osv_gate.py .osv-run/canary.json --canary
+          --root /github/workspace --expect .osv-run/Cargo.lock
+
+      # The scanner exits with 1 when it finds an advisory and with another code
+      # when it fails, so the step goes on either way and the gate decides. A scan
+      # that failed leaves no report, and the gate refuses that. --no-resolve keeps
+      # the scanner to what a file pins: without it the scanner works out the rest of
+      # the tree of a requirements file by itself, and measured on 2026-10-14 it
+      # named versions older than the ones pip installs, with eleven advisories
+      # against them.
+      - name: Scan the lock files
+        if: ${{ !cancelled() }}
+        uses: google/osv-scanner-action/osv-scanner-action@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
+        continue-on-error: true
+        with:
+          scan-args: |-
+            --recursive
+            --no-resolve
+            --allow-no-lockfiles=false
+            --config=osv-scanner.toml
+            --x-exclude=.osv-run
+            --format=json
+            --all-packages
+            --output-file=.osv-run/osv.json
+            ./
+
+      - name: Advisories of a second database (OSV-Scanner)
+        id: osv
+        if: ${{ !cancelled() }}
+        run: >
+          python3 .github/scripts/osv_gate.py .osv-run/osv.json
+          --root /github/workspace
+          --expect Cargo.lock --expect .github/scripts/requirements.txt
+          --expect extension/tests/requirements.txt
+
+  # The advisories as GitHub shows them in its Security tab. A job of its own,
+  # because sending them needs a permission that no other check here has, and a run
+  # for a pull request never gets as far as asking for it.
+  security-tab:
+    name: advisories in the Security tab
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      security-events: write # to send the result to code scanning
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The scan of the job above in the format code scanning reads: the scanner
+      # writes one format per scan. The verdict is given there and not here, so a
+      # finding does not stop this step.
+      - name: Scan the lock files
+        uses: google/osv-scanner-action/osv-scanner-action@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
+        continue-on-error: true
+        with:
+          scan-args: |-
+            --recursive
+            --no-resolve
+            --allow-no-lockfiles=false
+            --config=osv-scanner.toml
+            --format=sarif
+            --output-file=osv.sarif
+            ./
+
+      - name: Send the result to the Security tab
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: osv.sarif
+          category: osv-scanner

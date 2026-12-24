@@ -597,17 +597,7 @@ fn cli_facts() -> Json {
 // ---- asking the catalogue --------------------------------------------------
 
 fn shape_json(fact: &ShapeFact) -> Json {
-    let (name, number) = match *fact {
-        ShapeFact::ZeroWidth(n) => ("zero-width", Some(n)),
-        ShapeFact::BidiControl(n) => ("bidi-control", Some(n)),
-        ShapeFact::SoftHyphen(n) => ("soft-hyphen", Some(n)),
-        ShapeFact::UnusualSpace(n) => ("unusual-space", Some(n)),
-        ShapeFact::Tab(n) => ("tab", Some(n)),
-        ShapeFact::LineBreak(n) => ("line-break", Some(n)),
-        ShapeFact::OtherControl(n) => ("other-control", Some(n)),
-        ShapeFact::LeadingSpace => ("leading-space", None),
-        ShapeFact::TrailingSpace => ("trailing-space", None),
-    };
+    let (name, number) = fact.name_and_count();
     Json::Object(vec![
         ("fact", text(name)),
         ("count", number.map_or(Json::Null, count)),

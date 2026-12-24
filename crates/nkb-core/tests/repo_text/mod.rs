@@ -12,6 +12,11 @@
 
 use std::path::{Path, PathBuf};
 
+#[path = "../source_files/mod.rs"]
+pub mod source_files;
+
+pub use source_files::workspace_root;
+
 /// Entries at the root that are the project memory. Checked against `.gitignore`.
 pub const MEMORY: [&str; 4] = ["docs", "tools", "CLAUDE.md", "CHANGELOG-DEV.md"];
 
@@ -958,14 +963,6 @@ pub fn code(source: &str, lexed: &Lexed) -> String {
 }
 
 // ---- the tree --------------------------------------------------------------
-
-pub fn workspace_root() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .and_then(Path::parent)
-        .expect("the workspace root must be two levels above this package")
-        .to_path_buf()
-}
 
 pub fn relative(root: &Path, path: &Path) -> String {
     let rel = path.strip_prefix(root).unwrap_or(path);

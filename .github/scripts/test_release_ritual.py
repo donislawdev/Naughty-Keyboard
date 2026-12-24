@@ -440,18 +440,25 @@ class TheExtension(unittest.TestCase):
         self.assertEqual(order, sorted(order))
         self.assertNotIn("release.py extension --tag", self.job)
 
-    def test_a_change_to_how_the_extension_is_built_runs_the_release_on_its_pull_request(self):
+    def test_every_pull_request_builds_the_archives_from_the_source_twice(self):
+        # Not by starting this workflow, which builds both programs for every
+        # system: the job of CI that has the tools already asks the same question.
+        job = jobs(read(os.path.join(WORKFLOWS, "ci.yml")))["extension"]
+        order = [job.index(marker) for marker in
+                 ("release.py extension-source", 'release.py extension-from-source --tag "$TAG" --dir "$DIST"\n',
+                  '--dir "$DIST" --compare')]
+        self.assertEqual(order, sorted(order))
+        self.assertNotIn("continue-on-error", job)
         pull = block(block(self.text, "on:", 0), "pull_request:", 2)
         for path in ("extension/build.py", ".github/actions/setup-wasm-bindgen/**"):
-            self.assertIn('"%s"' % path, pull)
+            self.assertNotIn(path, pull)
 
 
 class RequiredWorkflows(unittest.TestCase):
     def test_every_workflow_a_release_waits_for_runs_on_every_push_to_main(self):
         # A workflow that does not run on a push to main never has a run on the
         # commit a tag points at, and a release would wait for it for good.
-        self.assertEqual(release.REQUIRED_WORKFLOWS, ("ci.yml", "supply-chain.yml", "semgrep.yml",
-                                                      "workflow-lint.yml", "osv-scanner.yml"))
+        self.assertEqual(release.REQUIRED_WORKFLOWS, ("ci.yml", "checks.yml"))
         for name in release.REQUIRED_WORKFLOWS:
             with self.subTest(workflow=name):
                 on = block(read(os.path.join(WORKFLOWS, name)), "on:", 0)
@@ -467,6 +474,19 @@ class RequiredWorkflows(unittest.TestCase):
             pushes = re.search(r"(?m)^  push:\s*$", on) and "branches: [main]" in block(on, "push:", 2)
             with self.subTest(workflow=name):
                 self.assertEqual(bool(pushes), name in release.REQUIRED_WORKFLOWS)
+
+    def test_the_gate_waits_as_long_as_the_tests_may_run_and_its_job_lets_it(self):
+        # A gate that gives up before the tests may end fails a release with nothing
+        # wrong in it, and a job that ends before its gate gives no reason at all.
+        def minutes(workflow, job):
+            text = jobs(read(os.path.join(WORKFLOWS, workflow)))[job]
+            return int(re.search(r"(?m)^    timeout-minutes: ([0-9]+)$", text).group(1))
+
+        waits = release.WAIT_SECONDS / 60
+        self.assertGreaterEqual(waits, minutes("ci.yml", "test"))
+        self.assertGreaterEqual(waits, minutes("checks.yml", "checks"))
+        self.assertLess(waits, minutes("release.yml", "check"))
+        self.assertLess(waits, minutes("test-build.yml", "tested"))
 
     def test_ci_builds_for_the_oldest_macos_a_release_builds_for(self):
         # What a program links depends on it, so under another one the tests would

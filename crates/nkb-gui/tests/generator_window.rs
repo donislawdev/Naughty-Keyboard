@@ -20,9 +20,12 @@
 #![allow(clippy::panic, clippy::expect_used)]
 
 #[allow(dead_code)]
+mod keyboard;
+#[allow(dead_code)]
 mod offscreen;
 
-use std::cell::RefCell;
+use keyboard::{Recorded, StandIn, tap, type_text};
+
 use std::rc::Rc;
 use std::sync::mpsc::{self, Receiver};
 
@@ -35,11 +38,9 @@ use nkb_core::boundary::{
 use nkb_gui::GeneratorWindow;
 use nkb_gui::generator::{Asked, GeneratorView, Wiring};
 use nkb_gui::live::Command;
-use nkb_gui::packs::Keyboard;
 use nkb_gui::value_window::ValueWindow;
-use slint::platform::WindowEvent;
 use slint::platform::software_renderer::MinimalSoftwareWindow;
-use slint::{ComponentHandle, Model, SharedString};
+use slint::{ComponentHandle, Model};
 
 const WIDTH: u32 = 520;
 const HEIGHT: u32 = 640;
@@ -58,54 +59,17 @@ const RIGHT: &str = "\u{F703}";
 /// Copied rather than read, for the reason the palette test gives.
 const ACCENT: (u8, u8, u8) = (0x7A, 0xA2, 0xF7);
 
-fn tap(window: &GeneratorWindow, text: &str) {
-    for event in [
-        WindowEvent::KeyPressed {
-            text: SharedString::from(text),
-        },
-        WindowEvent::KeyReleased {
-            text: SharedString::from(text),
-        },
-    ] {
-        window.window().dispatch_event(event);
-    }
-}
-
-fn type_text(window: &GeneratorWindow, text: &str) {
-    for character in text.chars() {
-        tap(window, &character.to_string());
-    }
-}
-
-/// What the keyboard and the value window were asked, in order.
-type Record = Rc<RefCell<Vec<&'static str>>>;
-
-struct Keys(Record);
-
-impl Keyboard for Keys {
-    fn remember(&self) {
-        self.0.borrow_mut().push("remember");
-    }
-    fn take(&self, _window: Option<u64>) -> Result<(), String> {
-        self.0.borrow_mut().push("take");
-        Ok(())
-    }
-    fn give_back(&self, _window: Option<u64>) -> Result<(), String> {
-        self.0.borrow_mut().push("give back");
-        Ok(())
-    }
-}
-
 struct Opened {
     view: Rc<GeneratorView>,
-    record: Record,
+    /// What the keyboard and the value window were asked, in order.
+    record: Rc<Recorded>,
     commands: Receiver<Command>,
     asked: Asked,
 }
 
 impl Opened {
     fn asked(&self) -> Vec<&'static str> {
-        std::mem::take(&mut *self.record.borrow_mut())
+        self.record.taken()
     }
 
     fn window(&self) -> &GeneratorWindow {
@@ -122,12 +86,12 @@ impl Opened {
 
 /// The window, wired as `main.rs` wires it, not opened yet.
 fn wired() -> Opened {
-    let record = Record::default();
+    let record = Rc::new(Recorded::default());
     let (sent, commands) = mpsc::channel();
     let asked = Asked::default();
     let view = GeneratorView::new(
         GeneratorWindow::new().expect("the generator window must build"),
-        Box::new(Keys(Rc::clone(&record))),
+        Box::new(StandIn(Rc::clone(&record))),
         Wiring {
             commands: sent,
             asked: Rc::clone(&asked),
@@ -135,11 +99,11 @@ fn wired() -> Opened {
                 Rc::default(),
                 Box::new({
                     let record = Rc::clone(&record);
-                    move || record.borrow_mut().push("hand over")
+                    move || record.calls.borrow_mut().push("hand over")
                 }),
                 Box::new({
                     let record = Rc::clone(&record);
-                    move || record.borrow_mut().push("give way")
+                    move || record.calls.borrow_mut().push("give way")
                 }),
             ),
         },

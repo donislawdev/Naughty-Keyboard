@@ -24,7 +24,11 @@
 #![allow(clippy::panic, clippy::expect_used)]
 
 #[allow(dead_code)]
+mod keyboard;
+#[allow(dead_code)]
 mod offscreen;
+
+use keyboard::{Recorded, StandIn, tap, type_text};
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -36,9 +40,9 @@ use nkb_core::boundary::{FieldRule, Generator, Limit, Unit};
 use nkb_core::hotkeys::HotkeyChord;
 use nkb_gui::PacksWindow;
 use nkb_gui::live::{self, Command};
-use nkb_gui::packs::{Keyboard, Packs};
+use nkb_gui::packs::Packs;
 use slint::platform::WindowEvent;
-use slint::{ComponentHandle, Model, SharedString};
+use slint::{ComponentHandle, Model};
 
 /// The packs the tool carries.
 const PACKS: usize = 30;
@@ -52,78 +56,6 @@ const UP: &str = "\u{F700}";
 const DOWN: &str = "\u{F701}";
 const LEFT: &str = "\u{F702}";
 const RIGHT: &str = "\u{F703}";
-
-fn tap(window: &PacksWindow, text: &str) {
-    for event in [
-        WindowEvent::KeyPressed {
-            text: SharedString::from(text),
-        },
-        WindowEvent::KeyReleased {
-            text: SharedString::from(text),
-        },
-    ] {
-        window.window().dispatch_event(event);
-    }
-}
-
-fn type_text(window: &PacksWindow, text: &str) {
-    for c in text.chars() {
-        tap(window, &c.to_string());
-    }
-}
-
-/// A keyboard that records what it was asked, and fails when told to.
-#[derive(Default)]
-struct Recorded {
-    calls: RefCell<Vec<&'static str>>,
-    take_fails: RefCell<bool>,
-    give_back_fails: RefCell<bool>,
-    /// Whether the window was still shown at each give-back. The order is
-    /// measured (`slint.md` 2.30): once hidden, the system has already given
-    /// the foreground to somebody, and ours is no longer ours to give.
-    shown_at_give_back: RefCell<Vec<bool>>,
-    window_shown: RefCell<Option<Box<dyn Fn() -> bool>>>,
-}
-
-/// The stand-in the window gets, sharing its record with the test.
-struct Shared(Rc<Recorded>);
-
-impl Keyboard for Shared {
-    fn remember(&self) {
-        self.0.calls.borrow_mut().push("remember");
-    }
-    fn take(&self, _window: Option<u64>) -> Result<(), String> {
-        self.0.calls.borrow_mut().push("take");
-        if *self.0.take_fails.borrow() {
-            Err(String::from("kept elsewhere"))
-        } else {
-            Ok(())
-        }
-    }
-    fn pass_on(&self) -> Option<nkb_adapters::LentFocus> {
-        self.0.calls.borrow_mut().push("pass on");
-        None
-    }
-    fn give_back(&self, _window: Option<u64>) -> Result<(), String> {
-        self.0.calls.borrow_mut().push("give back");
-        let shown = self
-            .0
-            .window_shown
-            .borrow()
-            .as_ref()
-            .is_some_and(|shown| shown());
-        self.0.shown_at_give_back.borrow_mut().push(shown);
-        if *self.0.give_back_fails.borrow() {
-            Err(String::from("stayed here"))
-        } else {
-            Ok(())
-        }
-    }
-}
-
-fn calls(keyboard: &Rc<Recorded>) -> Vec<&'static str> {
-    std::mem::take(&mut *keyboard.calls.borrow_mut())
-}
 
 fn titles(window: &PacksWindow) -> Vec<String> {
     window
@@ -151,7 +83,7 @@ fn kit() -> Kit {
     let said: Rc<RefCell<Vec<String>>> = Rc::default();
     let packs = Packs::new(
         PacksWindow::new().expect("the pack window must build"),
-        Box::new(Shared(Rc::clone(&keyboard))),
+        Box::new(StandIn(Rc::clone(&keyboard))),
         choose,
         std::sync::Arc::clone(&in_use),
         Box::new({
@@ -210,7 +142,7 @@ fn the_pack_window_chooses_closes_and_always_hands_the_keyboard_back() {
     let heard = Rc::clone(&said);
     let packs = Packs::new(
         PacksWindow::new().expect("the pack window must build"),
-        Box::new(Shared(Rc::clone(&keyboard))),
+        Box::new(StandIn(Rc::clone(&keyboard))),
         choose,
         in_use,
         Box::new(move |line| heard.borrow_mut().push(line)),
@@ -242,7 +174,7 @@ fn the_pack_window_chooses_closes_and_always_hands_the_keyboard_back() {
     packs.open();
     assert!(packs.is_open());
     assert_eq!(
-        calls(&keyboard),
+        keyboard.taken(),
         vec!["remember"],
         "remembered before showing - the keyboard is taken once the handle exists"
     );
@@ -337,14 +269,14 @@ fn the_pack_window_chooses_closes_and_always_hands_the_keyboard_back() {
     );
     assert_eq!(commands.try_recv(), Err(mpsc::TryRecvError::Empty));
     tap(window, ESCAPE);
-    let _ = calls(&keyboard);
+    let _ = keyboard.taken();
     packs.open();
-    let _ = calls(&keyboard);
+    let _ = keyboard.taken();
 
     // ---- asked again while open: the same window, the same place ------------
     packs.open();
     assert!(
-        calls(&keyboard).is_empty(),
+        keyboard.taken().is_empty(),
         "reopening remembered the pack window itself as the place to go back to"
     );
 
@@ -364,13 +296,13 @@ fn the_pack_window_chooses_closes_and_always_hands_the_keyboard_back() {
         Ok(Command::Choose(String::from("unicode-text")))
     );
     assert!(!packs.is_open(), "a choice closes the window");
-    assert_eq!(calls(&keyboard), vec!["give back"]);
+    assert_eq!(keyboard.taken(), vec!["give back"]);
     assert!(said.borrow().is_empty(), "{:?}", said.borrow());
 
     // ---- a value found in another pack: Enter makes it the next one ---------
     // The owner's case (UX-GUI-002): PESEL is a value of `locale-pl`.
     packs.open();
-    let _ = calls(&keyboard);
+    let _ = keyboard.taken();
     type_text(window, "pesel");
     assert_eq!(titles(window)[0], "Values");
     tap(window, RETURN);
@@ -382,13 +314,13 @@ fn the_pack_window_chooses_closes_and_always_hands_the_keyboard_back() {
         })
     );
     assert!(!packs.is_open());
-    assert_eq!(calls(&keyboard), vec!["give back"]);
+    assert_eq!(keyboard.taken(), vec!["give back"]);
 
     // ---- with a next value known, the window still opens on the pack --------
     // Opened, the pack marks the next value with its pill.
     in_use_slot.lock().expect("the slot").next = Some(String::from("leading-space"));
     packs.open();
-    let _ = calls(&keyboard);
+    let _ = keyboard.taken();
     assert_eq!(selected_title(window), "Whitespace");
     tap(window, RIGHT);
     let next = window
@@ -402,12 +334,12 @@ fn the_pack_window_chooses_closes_and_always_hands_the_keyboard_back() {
     );
     tap(window, ESCAPE);
     in_use_slot.lock().expect("the slot").next = None;
-    let _ = calls(&keyboard);
+    let _ = keyboard.taken();
 
     // ---- the restart row: value one next, but no value chosen (D106) ------
     // Its own command, so the worker does not note value one as recent.
     packs.open();
-    let _ = calls(&keyboard);
+    let _ = keyboard.taken();
     tap(window, RIGHT);
     tap(window, RIGHT);
     assert_eq!(selected_title(window), "Restart pack");
@@ -420,7 +352,7 @@ fn the_pack_window_chooses_closes_and_always_hands_the_keyboard_back() {
         })
     );
     assert!(!packs.is_open());
-    assert_eq!(calls(&keyboard), vec!["give back"]);
+    assert_eq!(keyboard.taken(), vec!["give back"]);
 
     // ---- Escape closes and chooses nothing ---------------------------------
     packs.open();
@@ -429,22 +361,22 @@ fn the_pack_window_chooses_closes_and_always_hands_the_keyboard_back() {
         "",
         "every opening starts a fresh search"
     );
-    let _ = calls(&keyboard);
+    let _ = keyboard.taken();
     tap(window, DOWN);
     tap(window, ESCAPE);
     assert!(!packs.is_open());
     assert_eq!(commands.try_recv(), Err(mpsc::TryRecvError::Empty));
-    assert_eq!(calls(&keyboard), vec!["give back"]);
+    assert_eq!(keyboard.taken(), vec!["give back"]);
 
     // ---- Enter on the pack in use only closes ------------------------------
     // `7 / 34` must not go back to the start because the tester confirmed
     // what was already open.
     packs.open();
-    let _ = calls(&keyboard);
+    let _ = keyboard.taken();
     tap(window, RETURN);
     assert!(!packs.is_open());
     assert_eq!(commands.try_recv(), Err(mpsc::TryRecvError::Empty));
-    assert_eq!(calls(&keyboard), vec!["give back"]);
+    assert_eq!(keyboard.taken(), vec!["give back"]);
 
     // ---- nothing matches: Enter keeps the window open -----------------------
     packs.open();
@@ -458,10 +390,10 @@ fn the_pack_window_chooses_closes_and_always_hands_the_keyboard_back() {
     assert_eq!(commands.try_recv(), Err(mpsc::TryRecvError::Empty));
 
     // ---- the window's own close button hands the keyboard back as well -----
-    let _ = calls(&keyboard);
+    let _ = keyboard.taken();
     window.window().dispatch_event(WindowEvent::CloseRequested);
     assert!(!packs.is_open());
-    assert_eq!(calls(&keyboard), vec!["give back"]);
+    assert_eq!(keyboard.taken(), vec!["give back"]);
 
     // ---- the tester clicks another window: closed, and NOT handed back ------
     // The keyboard is where the tester put it, and handing it back would take
@@ -470,7 +402,7 @@ fn the_pack_window_chooses_closes_and_always_hands_the_keyboard_back() {
     // focus lost for `window-activation`.
     packs.open();
     type_text(window, "uni");
-    let _ = calls(&keyboard);
+    let _ = keyboard.taken();
     window
         .window()
         .dispatch_event(WindowEvent::WindowActiveChanged(true));
@@ -489,7 +421,7 @@ fn the_pack_window_chooses_closes_and_always_hands_the_keyboard_back() {
     slint::platform::update_timers_and_animations();
     assert!(!window.window().is_visible(), "closed means hidden");
     assert!(
-        calls(&keyboard).is_empty(),
+        keyboard.taken().is_empty(),
         "leaving hands nothing back - the keyboard stays where the tester put it"
     );
     assert_eq!(
@@ -502,7 +434,7 @@ fn the_pack_window_chooses_closes_and_always_hands_the_keyboard_back() {
     // ---- the next opening after leaving is a fresh one ----------------------
     packs.open();
     assert_eq!(
-        calls(&keyboard),
+        keyboard.taken(),
         vec!["remember"],
         "remembered anew - the old place to go back to is gone"
     );
@@ -513,12 +445,12 @@ fn the_pack_window_chooses_closes_and_always_hands_the_keyboard_back() {
     // window inactive - after the window is closed. That report must not do
     // anything a second time.
     tap(window, ESCAPE);
-    assert_eq!(calls(&keyboard), vec!["give back"]);
+    assert_eq!(keyboard.taken(), vec!["give back"]);
     window
         .window()
         .dispatch_event(WindowEvent::WindowActiveChanged(false));
     assert!(!packs.is_open());
-    assert!(calls(&keyboard).is_empty());
+    assert!(keyboard.taken().is_empty());
     assert!(said.borrow().is_empty(), "{:?}", said.borrow());
 
     // ---- a shortcut still held as the window comes in is not left held ------
@@ -545,7 +477,7 @@ fn the_pack_window_chooses_closes_and_always_hands_the_keyboard_back() {
     assert!(packs.is_open(), "coming in is not leaving");
     tap(window, ESCAPE);
     assert!(!packs.is_open());
-    let _ = calls(&keyboard);
+    let _ = keyboard.taken();
     assert!(said.borrow().is_empty(), "{:?}", said.borrow());
 
     // ---- a keyboard that stays elsewhere is said, in both directions --------
@@ -612,7 +544,7 @@ fn the_row_of_a_generator_asks_for_its_window_and_gives_way() {
         move |opening| asked.borrow_mut().push(opening)
     }));
     packs.open();
-    let _ = calls(&keyboard);
+    let _ = keyboard.taken();
     tap(window, UP);
     tap(window, UP);
     assert_eq!(
@@ -630,11 +562,11 @@ fn the_row_of_a_generator_asks_for_its_window_and_gives_way() {
         packs.is_open(),
         "the window went before the other one was ready"
     );
-    assert!(calls(&keyboard).is_empty());
+    assert!(keyboard.taken().is_empty());
     assert_eq!(commands.try_recv(), Err(mpsc::TryRecvError::Empty));
     assert!(said.borrow().is_empty(), "{:?}", said.borrow());
     packs.hand_keyboard_over();
-    assert_eq!(calls(&keyboard), ["pass on"]);
+    assert_eq!(keyboard.taken(), ["pass on"]);
     assert!(
         packs.is_open() && window.window().is_visible(),
         "handing the keyboard over closed the window: the field under test would hold the foreground until the other window took it"
@@ -643,13 +575,13 @@ fn the_row_of_a_generator_asks_for_its_window_and_gives_way() {
     assert!(!packs.is_open());
     assert!(!window.window().is_visible(), "giving way hides the window");
     assert!(
-        calls(&keyboard).is_empty(),
+        keyboard.taken().is_empty(),
         "giving way hands nothing over a second time, and never back"
     );
     packs.give_way();
     packs.hand_keyboard_over();
     assert!(
-        calls(&keyboard).is_empty(),
+        keyboard.taken().is_empty(),
         "a closed window gave way or handed over again"
     );
     // A number in the search is the limit: its row is first, Enter takes it,
@@ -672,7 +604,7 @@ fn the_row_of_a_generator_asks_for_its_window_and_gives_way() {
         }]
     );
     tap(window, ESCAPE);
-    let _ = calls(&keyboard);
+    let _ = keyboard.taken();
 
     // While the palette walks the values of a limit, the window opens on the
     // row of that limit, and no pack is the one in use.
@@ -732,19 +664,19 @@ fn the_row_and_the_button_of_own_packs_ask_for_their_window_and_give_way() {
     let ways: [&dyn Fn(&PacksWindow); 2] = [&by_enter, &by_button];
     for (way, ask) in ways.into_iter().enumerate() {
         packs.open();
-        let _ = calls(&keyboard);
+        let _ = keyboard.taken();
         ask(window);
         assert_eq!(asked.get(), way + 1);
         assert!(
             packs.is_open() && window.window().is_visible(),
             "the window went before the other one was ready"
         );
-        assert!(calls(&keyboard).is_empty());
+        assert!(keyboard.taken().is_empty());
         packs.hand_keyboard_over();
-        assert_eq!(calls(&keyboard), ["pass on"]);
+        assert_eq!(keyboard.taken(), ["pass on"]);
         packs.give_way();
         assert!(!packs.is_open() && !window.window().is_visible());
-        assert!(calls(&keyboard).is_empty(), "nothing is handed back");
+        assert!(keyboard.taken().is_empty(), "nothing is handed back");
     }
     assert_eq!(commands.try_recv(), Err(mpsc::TryRecvError::Empty));
     assert!(said.borrow().is_empty(), "{:?}", said.borrow());
@@ -781,7 +713,7 @@ fn a_minimized_window_is_left_and_comes_back_on_the_screen() {
     slint::platform::update_timers_and_animations();
     assert!(!shown(), "closed means hidden");
     assert_eq!(
-        calls(&keyboard),
+        keyboard.taken(),
         vec!["remember"],
         "leaving hands nothing back"
     );
@@ -812,18 +744,18 @@ fn a_minimized_window_is_left_and_comes_back_on_the_screen() {
     // A window that never got the keyboard is not left when it is minimized.
     type_text(window, "uni");
     window.window().set_minimized(true);
-    let _ = calls(&keyboard);
+    let _ = keyboard.taken();
     packs.open();
     assert!(!window.window().is_minimized());
     assert_eq!(window.get_query(), "uni", "the same opening, not a new one");
-    assert!(calls(&keyboard).is_empty(), "nothing remembered anew");
+    assert!(keyboard.taken().is_empty(), "nothing remembered anew");
 
     // ---- standing while closed: Esc, its close button and leaving hide it ---
     // The system can show a window its owner took for closed - the hide lost
     // inside the minimizing, then a click on the taskbar button.
     tap(window, ESCAPE);
     assert!(!packs.is_open() && !shown());
-    assert_eq!(calls(&keyboard), vec!["give back"]);
+    assert_eq!(keyboard.taken(), vec!["give back"]);
     window.window().show().expect("the system shows it");
     tap(window, ESCAPE);
     assert!(!shown(), "Esc closes a window left standing");
@@ -840,7 +772,7 @@ fn a_minimized_window_is_left_and_comes_back_on_the_screen() {
     slint::platform::update_timers_and_animations();
     assert!(!shown(), "leaving it hides it");
     assert!(
-        calls(&keyboard).is_empty(),
+        keyboard.taken().is_empty(),
         "nothing was lent, nothing is handed back"
     );
     assert!(!packs.is_open(), "standing is not opening");

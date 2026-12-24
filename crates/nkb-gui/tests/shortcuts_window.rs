@@ -20,7 +20,11 @@
 #![allow(clippy::panic, clippy::expect_used)]
 
 #[allow(dead_code)]
+mod keyboard;
+#[allow(dead_code)]
 mod offscreen;
+
+use keyboard::{Recorded, StandIn, tap, tap_key};
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -33,64 +37,9 @@ use nkb_app::ports::{GivenShortcut, ShortcutRegistration};
 use nkb_core::hotkeys::{HotkeyAction, HotkeyChord};
 use nkb_gui::ShortcutsWindow;
 use nkb_gui::live::{Command, DesktopNow, ShortcutsNow, Told};
-use nkb_gui::packs::Keyboard;
 use nkb_gui::shortcuts::{Shortcuts, SystemKeys};
 use slint::platform::{Key, WindowEvent};
-use slint::{ComponentHandle, Model, SharedString};
-
-fn tap(window: &ShortcutsWindow, text: &str) {
-    for event in [
-        WindowEvent::KeyPressed {
-            text: SharedString::from(text),
-        },
-        WindowEvent::KeyReleased {
-            text: SharedString::from(text),
-        },
-    ] {
-        window.window().dispatch_event(event);
-    }
-}
-
-fn tap_key(window: &ShortcutsWindow, key: Key) {
-    tap(window, SharedString::from(key).as_str());
-}
-
-/// A keyboard that records what it was asked, and whether the window was
-/// still shown when the keyboard went back.
-#[derive(Default)]
-struct Recorded {
-    calls: RefCell<Vec<&'static str>>,
-    take_fails: RefCell<bool>,
-    window_shown: RefCell<Option<Box<dyn Fn() -> bool>>>,
-    shown_at_give_back: RefCell<Vec<bool>>,
-}
-
-struct Shared(Rc<Recorded>);
-
-impl Keyboard for Shared {
-    fn remember(&self) {
-        self.0.calls.borrow_mut().push("remember");
-    }
-    fn take(&self, _window: Option<u64>) -> Result<(), String> {
-        self.0.calls.borrow_mut().push("take");
-        if *self.0.take_fails.borrow() {
-            Err(String::from("kept elsewhere"))
-        } else {
-            Ok(())
-        }
-    }
-    fn give_back(&self, _window: Option<u64>) -> Result<(), String> {
-        self.0.calls.borrow_mut().push("give back");
-        let shown = self
-            .0
-            .window_shown
-            .borrow()
-            .as_ref()
-            .is_some_and(|shown| shown());
-        self.0.shown_at_give_back.borrow_mut().push(shown);
-        Ok(())
-    }
-}
+use slint::{ComponentHandle, Model};
 
 /// The system's answers, as a test dictates them.
 struct Dictated {
@@ -111,10 +60,6 @@ impl SystemKeys for Dictated {
             Ok(())
         }
     }
-}
-
-fn calls(keyboard: &Rc<Recorded>) -> Vec<&'static str> {
-    std::mem::take(&mut *keyboard.calls.borrow_mut())
 }
 
 fn chord(text: &str) -> HotkeyChord {
@@ -162,7 +107,7 @@ fn the_shortcuts_window_pauses_records_and_always_takes_the_shortcuts_back() {
     let heard = Rc::clone(&said);
     let shortcuts = Shortcuts::new(
         ShortcutsWindow::new().expect("the shortcuts window must build"),
-        Box::new(Shared(Rc::clone(&keyboard))),
+        Box::new(StandIn(Rc::clone(&keyboard))),
         Box::new(Dictated {
             held: Rc::clone(&held),
             menu_fails: Rc::clone(&menu_fails),
@@ -190,7 +135,7 @@ fn the_shortcuts_window_pauses_records_and_always_takes_the_shortcuts_back() {
         !shortcuts.is_open(),
         "shown before the worker paused, it would say paused while the shortcuts were held"
     );
-    assert_eq!(calls(&keyboard), vec!["remember"]);
+    assert_eq!(keyboard.taken(), vec!["remember"]);
     shortcuts.open();
     assert_eq!(
         commands.try_recv(),
@@ -213,7 +158,7 @@ fn the_shortcuts_window_pauses_records_and_always_takes_the_shortcuts_back() {
 
     // ---- the keyboard and the menu, once the handle exists ------------------
     shortcuts.take_with(None);
-    assert_eq!(calls(&keyboard), vec!["take"]);
+    assert_eq!(keyboard.taken(), vec!["take"]);
     assert_eq!(*menus.borrow(), 1, "the menu is shut on every opening");
     assert!(said.borrow().is_empty(), "{:?}", said.borrow());
     *menu_fails.borrow_mut() = true;
@@ -227,7 +172,7 @@ fn the_shortcuts_window_pauses_records_and_always_takes_the_shortcuts_back() {
         ]
     );
     said.borrow_mut().clear();
-    let _ = calls(&keyboard);
+    let _ = keyboard.taken();
 
     // ---- Down, Enter, a chord: the change goes to the worker ---------------
     tap_key(window, Key::DownArrow);
@@ -287,7 +232,7 @@ fn the_shortcuts_window_pauses_records_and_always_takes_the_shortcuts_back() {
     tap_key(window, Key::Escape);
     assert!(!shortcuts.is_open());
     assert!(!window.window().is_visible());
-    assert_eq!(calls(&keyboard), vec!["give back"]);
+    assert_eq!(keyboard.taken(), vec!["give back"]);
     assert_eq!(*keyboard.shown_at_give_back.borrow(), vec![true]);
     assert_eq!(commands.try_recv(), Ok(Command::Resume));
 
@@ -295,7 +240,7 @@ fn the_shortcuts_window_pauses_records_and_always_takes_the_shortcuts_back() {
     shortcuts.open();
     assert_eq!(commands.try_recv(), Ok(Command::Pause));
     shortcuts.told(Told::Paused(now()));
-    let _ = calls(&keyboard);
+    let _ = keyboard.taken();
     window
         .window()
         .dispatch_event(WindowEvent::WindowActiveChanged(true));
@@ -308,7 +253,7 @@ fn the_shortcuts_window_pauses_records_and_always_takes_the_shortcuts_back() {
     slint::platform::update_timers_and_animations();
     assert!(!window.window().is_visible(), "closed means hidden");
     assert!(
-        calls(&keyboard).is_empty(),
+        keyboard.taken().is_empty(),
         "the keyboard was taken from where the tester put it"
     );
 
@@ -316,10 +261,10 @@ fn the_shortcuts_window_pauses_records_and_always_takes_the_shortcuts_back() {
     shortcuts.open();
     let _ = commands.try_recv();
     shortcuts.told(Told::Paused(now()));
-    let _ = calls(&keyboard);
+    let _ = keyboard.taken();
     window.window().dispatch_event(WindowEvent::CloseRequested);
     assert!(!shortcuts.is_open());
-    assert_eq!(calls(&keyboard), vec!["give back"]);
+    assert_eq!(keyboard.taken(), vec!["give back"]);
     assert_eq!(commands.try_recv(), Ok(Command::Resume));
 
     // ---- a pause nobody waits for does not leave the shortcuts paused ------

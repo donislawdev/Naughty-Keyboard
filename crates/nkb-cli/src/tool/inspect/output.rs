@@ -8,7 +8,7 @@
 
 use crate::json::Json;
 use crate::sent_notes::text_counts;
-use crate::tool::rows::{Cells, cells, padded, row_json, unicode};
+use crate::tool::rows::{Cells, cells, not_counted, padded, row_json, unicode};
 use nkb_adapters::english::{listed, plural};
 use nkb_adapters::i18n::shape_line;
 use nkb_core::inspect::{Item, Normalized, Summary, alike_forms, rows, summary};
@@ -58,19 +58,8 @@ fn summary_lines(counted: &Summary, empty: bool) -> Vec<String> {
         counted.bytes,
         counted.utf16_units,
     ));
-    let mut apart = Vec::new();
-    if counted.bad_bytes > 0 {
-        let verb = if counted.bad_bytes == 1 { "is" } else { "are" };
-        apart.push(format!(
-            "{} that {verb} not UTF-8",
-            plural(counted.bad_bytes, "byte")
-        ));
-    }
-    if counted.lone_surrogates > 0 {
-        apart.push(plural(counted.lone_surrogates, "lone surrogate"));
-    }
-    if !apart.is_empty() {
-        lines.push(format!("Not counted above: {}.", listed(&apart)));
+    if let Some(apart) = not_counted(counted) {
+        lines.push(format!("Not counted above: {apart}."));
     }
     if !counted.shape.is_empty() {
         lines.push(format!("Shape: {}", shape_line(&counted.shape)));
@@ -126,17 +115,7 @@ pub(super) fn write_text(items: &[Item], mut put: impl FnMut(&str) -> bool) {
 
 /// A shape fact by the names the website's facts give them.
 fn shape_json(fact: ShapeFact) -> Json {
-    let (name, count) = match fact {
-        ShapeFact::ZeroWidth(n) => ("zero-width", Some(n)),
-        ShapeFact::BidiControl(n) => ("bidi-control", Some(n)),
-        ShapeFact::SoftHyphen(n) => ("soft-hyphen", Some(n)),
-        ShapeFact::UnusualSpace(n) => ("unusual-space", Some(n)),
-        ShapeFact::Tab(n) => ("tab", Some(n)),
-        ShapeFact::LineBreak(n) => ("line-break", Some(n)),
-        ShapeFact::OtherControl(n) => ("other-control", Some(n)),
-        ShapeFact::LeadingSpace => ("leading-space", None),
-        ShapeFact::TrailingSpace => ("trailing-space", None),
-    };
+    let (name, count) = fact.name_and_count();
     Json::Object(vec![
         ("fact".to_owned(), Json::text(name)),
         ("count".to_owned(), count.map_or(Json::Null, Json::count)),

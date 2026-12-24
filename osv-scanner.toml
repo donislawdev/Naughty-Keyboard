@@ -1,5 +1,5 @@
 # Advisories that OSV-Scanner reports and that do not stop this project, read by
-# .github/workflows/osv-scanner.yml.
+# .github/workflows/checks.yml.
 #
 # Every entry names the advisory and says why it does not apply here. An entry
 # is added in a pull request of its own, where the check runs against this file

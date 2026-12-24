@@ -42,7 +42,10 @@
 // A failed expectation in a test is a failed test.
 #![allow(clippy::panic, clippy::expect_used)]
 
-use std::path::{Path, PathBuf};
+#[path = "../../nkb-core/tests/source_files/mod.rs"]
+mod source_files;
+
+use source_files::{rust_files, workspace_root};
 
 /// The doors, as `crates/<package>/src/<file>` with the number of calls each
 /// may hold. One: clearing the field. A second comes only with an automatic
@@ -51,28 +54,6 @@ use std::path::{Path, PathBuf};
 const DOORS: &[(&str, usize)] = &[("nkb-app/src/send_value.rs", 1)];
 
 const THE_CALL: &str = ".send_keystrokes(";
-
-fn workspace_root() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .and_then(Path::parent)
-        .expect("the workspace root must be two levels above this package")
-        .to_path_buf()
-}
-
-fn rust_files(dir: &Path, into: &mut Vec<PathBuf>) {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return;
-    };
-    for entry in entries.flatten() {
-        let path = entry.path();
-        if path.is_dir() {
-            rust_files(&path, into);
-        } else if path.extension().is_some_and(|ext| ext == "rs") {
-            into.push(path);
-        }
-    }
-}
 
 /// Source files of every package's `src/`, as (relative path, text).
 fn sources() -> Vec<(String, String)> {

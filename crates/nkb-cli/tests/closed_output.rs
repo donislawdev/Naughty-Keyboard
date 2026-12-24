@@ -52,18 +52,17 @@
 // A failed expectation in a test is a failed test.
 #![allow(clippy::panic, clippy::expect_used)]
 
+#[path = "../../nkb-core/tests/source_files/mod.rs"]
+mod source_files;
 #[path = "../../nkb-core/tests/test_files/mod.rs"]
 mod test_files;
 
+use source_files::{rust_files, workspace_root};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use test_files::shipped_part;
 
 const NKB: &str = env!("CARGO_BIN_EXE_nkb");
-
-fn workspace_root() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("..")
-}
 
 /// One command and the exit code it ends with when its output reaches nobody
 /// or reaches somebody, which must be the same.
@@ -314,20 +313,6 @@ fn macro_uses<'a>(code: &str, names: &[&'a str]) -> Vec<&'a str> {
 /// it governs.
 fn code_only(line: &str) -> &str {
     line.find("//").map_or(line, |cut| &line[..cut])
-}
-
-fn rust_files(dir: &Path, into: &mut Vec<PathBuf>) {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return;
-    };
-    for entry in entries {
-        let path = entry.expect("a directory entry").path();
-        if path.is_dir() {
-            rust_files(&path, into);
-        } else if path.extension().is_some_and(|e| e == "rs") {
-            into.push(path);
-        }
-    }
 }
 
 /// Every panicking writer in one file's shipped code, as `line: macro`.

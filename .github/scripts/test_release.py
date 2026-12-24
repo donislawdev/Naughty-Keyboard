@@ -168,14 +168,14 @@ class Waiting(unittest.TestCase):
             now[0] += step
 
         answers = release.wait_for_green("abc", run=run, sleep=sleep, clock=lambda: now[0],
-                                         workflows=("ci.yml", "semgrep.yml"), limit=limit)
+                                         workflows=("ci.yml", "checks.yml"), limit=limit)
         return answers, slept
 
     def test_it_waits_while_one_runs_and_passes_when_all_are_green(self):
         run = answered((0, self.GREEN, ""), (0, self.RUNNING, ""), (0, self.GREEN, ""), (0, self.GREEN, ""))
         answers, slept = self.wait(run)
         self.assertEqual(len(slept), 1)
-        self.assertEqual({w: a for w, (_, a) in answers.items()}, {"ci.yml": "success", "semgrep.yml": "success"})
+        self.assertEqual({w: a for w, (_, a) in answers.items()}, {"ci.yml": "success", "checks.yml": "success"})
         self.assertEqual(run.asked[0][:4], ["gh", "run", "list", "--workflow"])
         self.assertIn("abc", run.asked[0])
 
@@ -183,7 +183,7 @@ class Waiting(unittest.TestCase):
         run = answered((0, self.GREEN, ""), (0, self.RED, ""))
         with self.assertRaises(contents.Refused) as caught:
             self.wait(run)
-        self.assertTrue(any("semgrep.yml: failure" in p for p in caught.exception.problems))
+        self.assertTrue(any("checks.yml: failure" in p for p in caught.exception.problems))
 
     def test_a_workflow_that_never_ran_refuses(self):
         run = answered((0, self.GREEN, ""), (0, "[]", ""))

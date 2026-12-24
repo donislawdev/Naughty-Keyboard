@@ -45,6 +45,7 @@ mod repo_text;
 mod test_files;
 
 use nkb_core::text::needs_escaping;
+use repo_text::source_files::rust_files;
 use repo_text::{
     Syntax, blocks, code, lex, product_tree, prose, relative, site_language, workspace_root,
 };
@@ -883,21 +884,6 @@ fn the_vocabulary_says_where_it_came_from() {
 // ---------------------------------------------------------------------------
 // The shipped part of a source file
 // ---------------------------------------------------------------------------
-
-/// Every `.rs` file under `dir`.
-fn rust_files(dir: &Path, into: &mut Vec<PathBuf>) {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return;
-    };
-    for entry in entries {
-        let path = entry.expect("a directory entry").path();
-        if path.is_dir() {
-            rust_files(&path, into);
-        } else if path.extension().is_some_and(|e| e == "rs") {
-            into.push(path);
-        }
-    }
-}
 
 // ---------------------------------------------------------------------------
 // H5. The pure layer never throws a result away

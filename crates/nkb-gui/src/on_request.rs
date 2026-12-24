@@ -365,6 +365,25 @@ impl<T: Requested + 'static> Later<T> {
         })
     }
 
+    /// A window made out of parts it takes for its own, `wiring`, so there is one set of
+    /// them for the one time it is made. `window` names it in the reason of an opening
+    /// that would make it again, which `made` does not let happen.
+    #[must_use]
+    pub fn wired<W: 'static>(
+        window: &'static str,
+        wiring: W,
+        say: Box<dyn Fn(String)>,
+        make: impl Fn(W, Box<dyn Fn(String)>) -> Result<Rc<T>, slint::PlatformError> + 'static,
+    ) -> Rc<Self> {
+        let wiring = Cell::new(Some(wiring));
+        Self::new(say, move |say| match wiring.take() {
+            Some(wiring) => make(wiring, say),
+            None => Err(slint::PlatformError::Other(format!(
+                "{window} was made twice"
+            ))),
+        })
+    }
+
     /// Opens the window - made now, and opened once it is ready, if this is its
     /// first opening. Asked again while that opening waits, it does nothing
     /// more. A window that cannot be made says so in the palette, the way one

@@ -169,12 +169,12 @@ BRANDS = {"chrome": "Chromium", "firefox": "Firefox", "MicrosoftEdge": "Microsof
 def built_in():
     """The ids of the built-in packs, in the order of the list in the adapters'
     source, the one the extension's module is built from."""
-    listing = (ROOT / "crates" / "nkb-adapters" / "src" / "built_in.rs").read_text(encoding="utf-8")
-    # An entry stands on one line or, when rustfmt breaks it, over four.
-    listed = re.findall(r'\(\s*"([a-z0-9-]+)",\s*include_str!', listing)
-    files = listing.count('include_str!("../../../packs/')
+    source = (ROOT / "crates" / "nkb-adapters" / "src" / "built_in.rs").read_text(encoding="utf-8")
+    listing = re.search(r"= carried!\[\n(.*?)\n\];", source, re.DOTALL)
+    listed = re.findall(r'^ +"([a-z0-9-]+)",$', listing[1] if listing else "", re.MULTILINE)
+    files = len(list((ROOT / "packs").glob("*.toml")))
     if len(listed) != files:
-        raise NotMeasured("read %d pack names from built_in.rs, but it includes %d pack files"
+        raise NotMeasured("read %d pack names from built_in.rs, but packs/ holds %d files"
                           % (len(listed), files))
     return listed
 

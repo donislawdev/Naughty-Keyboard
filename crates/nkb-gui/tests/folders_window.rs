@@ -12,7 +12,11 @@
 #![allow(clippy::panic, clippy::expect_used)]
 
 #[allow(dead_code)]
+mod keyboard;
+#[allow(dead_code)]
 mod offscreen;
+
+use keyboard::StandIn;
 
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
@@ -24,34 +28,17 @@ use nkb_adapters::system_folders::{PickAnswer, PickRequest, Picked, ShowAnswer};
 use nkb_app::SourceSkipped;
 use nkb_gui::live::{Command, TeamFolderNews};
 use nkb_gui::pack_folders::{FolderLink, FolderSystem, Folders, Wiring};
-use nkb_gui::packs::Keyboard;
 use nkb_gui::value_window::ValueWindow;
 use nkb_gui::{FolderPlace, FoldersWindow};
 use slint::Model;
 
 #[derive(Default)]
 struct Recorded {
-    keyboard: RefCell<Vec<&'static str>>,
+    keyboard: Rc<keyboard::Recorded>,
     /// What the value window was asked, in order.
     value_window: RefCell<Vec<&'static str>>,
     picks: RefCell<Vec<PickRequest>>,
     shown: RefCell<Vec<PathBuf>>,
-}
-
-struct Keys(Rc<Recorded>);
-
-impl Keyboard for Keys {
-    fn remember(&self) {
-        self.0.keyboard.borrow_mut().push("remember");
-    }
-    fn take(&self, _window: Option<u64>) -> Result<(), String> {
-        self.0.keyboard.borrow_mut().push("take");
-        Ok(())
-    }
-    fn give_back(&self, _window: Option<u64>) -> Result<(), String> {
-        self.0.keyboard.borrow_mut().push("give back");
-        Ok(())
-    }
 }
 
 struct System(Rc<Recorded>);
@@ -101,7 +88,7 @@ fn opened(own: &Path) -> Opened {
     ));
     let folders = Folders::new(
         FoldersWindow::new().expect("the pack folders window must build"),
-        Box::new(Keys(Rc::clone(&recorded))),
+        Box::new(StandIn(Rc::clone(&recorded.keyboard))),
         Box::new(System(Rc::clone(&recorded))),
         Wiring {
             commands: sent,
@@ -185,7 +172,7 @@ fn a_run_without_a_team_folder_offers_to_choose_one_and_to_create_the_own_folder
     // The keyboard itself is taken once the window has a handle - which a
     // window with no screen never gets, so the poll is About's to test.
     assert_eq!(
-        *run.recorded.keyboard.borrow(),
+        *run.recorded.keyboard.calls.borrow(),
         ["remember"],
         "opened by itself, the window remembers who had the keyboard"
     );
@@ -365,7 +352,7 @@ fn the_window_stays_when_the_tester_leaves_and_then_hands_the_keyboard_to_nobody
     let scratch = Scratch::new("leave");
     let run = opened(&scratch.0.join("own"));
     let window = run.folders.window();
-    run.recorded.keyboard.borrow_mut().clear();
+    run.recorded.keyboard.calls.borrow_mut().clear();
 
     window.invoke_deactivated();
     assert!(
@@ -374,13 +361,13 @@ fn the_window_stays_when_the_tester_leaves_and_then_hands_the_keyboard_to_nobody
     );
     run.folders.close();
     assert!(
-        run.recorded.keyboard.borrow().is_empty(),
+        run.recorded.keyboard.calls.borrow().is_empty(),
         "the keyboard was taken from where the tester put it: {:?}",
-        run.recorded.keyboard.borrow()
+        run.recorded.keyboard.calls.borrow()
     );
 
     run.folders.open();
-    run.recorded.keyboard.borrow_mut().clear();
+    run.recorded.keyboard.calls.borrow_mut().clear();
     run.folders.close();
-    assert_eq!(*run.recorded.keyboard.borrow(), ["give back"]);
+    assert_eq!(*run.recorded.keyboard.calls.borrow(), ["give back"]);
 }

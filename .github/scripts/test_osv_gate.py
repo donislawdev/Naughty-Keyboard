@@ -22,7 +22,7 @@ import release
 from test_release_ritual import WORKFLOWS, block, jobs, read, steps
 
 ROOT = "/github/workspace"
-WORKFLOW = os.path.join(WORKFLOWS, "osv-scanner.yml")
+WORKFLOW = os.path.join(WORKFLOWS, "checks.yml")
 EXPECTED = ("Cargo.lock", ".github/scripts/requirements.txt")
 
 
@@ -176,56 +176,75 @@ class Canary(unittest.TestCase):
 class Workflow(unittest.TestCase):
     """The flags that keep the scan honest, read from the workflow itself."""
 
+    PROOF = "Prove the gate of OSV-Scanner can block"
+    VERDICT = "Advisories of a second database (OSV-Scanner)"
+
     def setUp(self):
         self.text = read(WORKFLOW)
-        self.job = jobs(self.text)["osv-scanner"]
-        self.steps = {re.search(r"name: (.*)", step).group(1).strip(): step for step in steps(self.job)}
+        self.jobs = jobs(self.text)
+        self.steps = self.named(self.jobs["checks"])
+        self.tab = self.named(self.jobs["security-tab"])
 
-    def scan_args(self, name):
-        return block(self.steps[name], "scan-args: |-", 10)
+    @staticmethod
+    def named(job):
+        return {re.search(r"name: (.*)", step).group(1).strip(): step for step in steps(job)}
+
+    @staticmethod
+    def scan_args(step):
+        return block(step, "scan-args: |-", 10)
 
     def test_every_scan_fails_on_no_lock_file_and_reads_the_one_list_of_exceptions(self):
-        for name in ("Scan it", "Scan the lock files", "Scan the lock files for the Security tab"):
-            with self.subTest(step=name):
-                args = self.scan_args(name)
+        for step in (self.steps["Scan it"], self.steps["Scan the lock files"], self.tab["Scan the lock files"]):
+            with self.subTest(step=step[:60]):
+                args = self.scan_args(step)
                 self.assertIn("--allow-no-lockfiles=false", args)
                 self.assertIn("--config=osv-scanner.toml", args)
                 self.assertNotIn("--no-ignore", args)
 
     def test_the_repository_is_scanned_whole_without_guessing_and_without_the_canary(self):
-        for name in ("Scan the lock files", "Scan the lock files for the Security tab"):
-            with self.subTest(step=name):
-                args = self.scan_args(name).split()
+        # The job of the Security tab has a checkout of its own, where nothing
+        # that is bad on purpose was ever written.
+        for job, left_out in ((self.steps, ["--x-exclude=.osv-run"]), (self.tab, [])):
+            with self.subTest(left_out=left_out):
+                args = self.scan_args(job["Scan the lock files"]).split()
                 self.assertIn("--recursive", args)
                 self.assertIn("--no-resolve", args)
                 self.assertEqual(args[-1], "./")
-                excluded = [a for a in args if a.startswith("--x-exclude")]
-                self.assertEqual(excluded, ["--x-exclude=.osv-run"])
+                self.assertEqual([a for a in args if a.startswith("--x-exclude")], left_out)
+        self.assertNotIn(".osv-run", self.jobs["security-tab"])
 
     def test_the_report_the_gate_reads_lists_every_package(self):
         # Without --all-packages a file with no finding is not in the report, and
         # the gate would refuse every clean run.
-        args = self.scan_args("Scan the lock files")
+        args = self.scan_args(self.steps["Scan the lock files"])
         self.assertIn("--all-packages", args)
         self.assertIn("--output-file=.osv-run/osv.json", args)
-        decide = self.steps["Decide"]
+        decide = self.steps[self.VERDICT]
         self.assertIn(".osv-run/osv.json", decide)
         for name in EXPECTED:
             self.assertIn("--expect " + name, decide)
 
     def test_the_canary_is_proved_before_the_verdict(self):
         names = list(self.steps)
-        self.assertLess(names.index("Prove the gate can block"), names.index("Decide"))
-        self.assertIn("--canary", self.steps["Prove the gate can block"])
-        self.assertNotIn("continue-on-error", self.steps["Prove the gate can block"])
-        self.assertNotIn("continue-on-error", self.steps["Decide"])
-        self.assertEqual(names[-1], "Decide")
+        self.assertLess(names.index(self.PROOF), names.index(self.VERDICT))
+        self.assertIn("--canary", self.steps[self.PROOF])
+
+    def test_no_check_of_the_job_is_skipped_or_forgiven(self):
+        # One job holds what used to be ten, so a red step must neither stop the
+        # ones after it nor be waved through. The two scans may fail, because a
+        # finding is a failure of theirs, and the gate after each reads the report.
+        for name, step in self.steps.items():
+            with self.subTest(step=name):
+                self.assertEqual("continue-on-error" in step, name in ("Scan it", "Scan the lock files"))
+                if name not in ("Check out the code", "Set up Rust"):
+                    self.assertIn("if: ${{ !cancelled()", step)
+        only_a_pull_request = [name for name, step in self.steps.items() if "github.event_name" in step]
+        self.assertEqual(only_a_pull_request, ["New dependencies (dependency review)"])
 
     def test_only_runs_on_main_send_anything_to_the_security_tab(self):
-        for name in ("Scan the lock files for the Security tab", "Send the result to the Security tab"):
-            with self.subTest(step=name):
-                self.assertIn("if: github.event_name != 'pull_request'", self.steps[name])
-        self.assertIn("category: osv-scanner", self.steps["Send the result to the Security tab"])
+        self.assertIn("    if: github.event_name != 'pull_request'\n", self.jobs["security-tab"])
+        self.assertIn("category: osv-scanner", self.tab["Send the result to the Security tab"])
+        self.assertNotIn("sarif", self.jobs["checks"])
 
     def test_it_starts_on_every_pull_request_and_push_to_main_and_every_week(self):
         on = block(self.text, "on:", 0)
@@ -234,15 +253,16 @@ class Workflow(unittest.TestCase):
         self.assertIn("cron:", block(on, "schedule:", 2))
         self.assertNotIn("paths", on)
 
-    def test_only_this_job_may_write_and_only_to_code_scanning(self):
+    def test_only_the_job_of_the_security_tab_may_write_and_only_to_code_scanning(self):
         self.assertIn("permissions:\n  contents: read\n", self.text)
-        allowed = block(self.job, "permissions:", 4)
+        self.assertNotIn("permissions:", self.jobs["checks"])
+        allowed = block(self.jobs["security-tab"], "permissions:", 4)
         self.assertEqual(sorted(line.split(":")[0].strip() for line in allowed.splitlines()
                                 if line.strip() and not line.strip().startswith("#")),
                          ["contents", "security-events"])
 
     def test_a_release_waits_for_it(self):
-        self.assertIn("osv-scanner.yml", release.REQUIRED_WORKFLOWS)
+        self.assertIn("checks.yml", release.REQUIRED_WORKFLOWS)
 
 
 if __name__ == "__main__":
