@@ -50,7 +50,8 @@ and keeps is in the main [README](../README.md#the-browser-extension).
   kind of field (`fields.py`), the form adapter on a page of every kind of form
   (`forms.py`), the gallery drawn in both browsers
   (`panel_render.py`), and the test that presses a shortcut in both browsers
-  (`browser.py`).
+  (`browser.py`) and there checks a whole form from the real side panel
+  (`whole_form.py`).
 
 The panel looks like the program's palette because it draws with the same
 design tokens: `build.py` writes `tokens.css` from
@@ -64,10 +65,11 @@ The catalogue, the packs' format, the walk through a pack and everything that
 decides what a value is come from `crates/nkb-web`, compiled to WebAssembly -
 the program's own sequence, the verdict on what a field kept of a value and
 the panel's model too. The module runs in three places: the background, the
-page a shortcut typed into, and the panel. What the extension keeps are three
+page a shortcut typed into, and the panel. What the extension keeps are four
 texts the module writes and reads, which the scripts only store: the settings,
-the session, and the copy of an imported pack folder - the pack files that lie
-in the folder itself, each checked by the rules of `nkb lint`. The scripts
+the session, the last check of a form, and the copy of an imported pack folder -
+the pack files that lie in the folder itself, each checked by the rules of
+`nkb lint`. The scripts
 here find the field, type into it and read it back, and keep nothing of the
 catalogue themselves.
 

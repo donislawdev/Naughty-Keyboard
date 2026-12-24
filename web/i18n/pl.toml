@@ -820,7 +820,7 @@ other = "nie prosi"
 other = "Wpuszcza je do strony z przodu, i to dopiero wtedy, gdy naciśniesz tam jeden z jego skrótów. Nie prosi o dostęp do żadnej witryny na stałe."
 
 [permission_scripting]
-other = "Uruchamia w tej stronie jego skrypt, który wpisuje wartość w pole, w którym jesteś, i czyta to jedno pole."
+other = "Uruchamia w tej stronie jego skrypt, który wpisuje wartość w pole, w którym jesteś, i czyta to jedno pole, a po kliknięciu Check the form robi to z każdym polem formularza."
 
 [permission_storage]
 other = "Trzyma w przeglądarce jego ustawienia, zaimportowane paczki i miejsce w paczce."

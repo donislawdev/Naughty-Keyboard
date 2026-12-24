@@ -41,6 +41,10 @@ All three stores.
 > - It says what happened. After a value goes in, it reads the field back and
 >   says whether the field kept it whole, cut it, trimmed it or changed it,
 >   and what the page said about it.
+> - It checks a whole form. Check the form types one test value into every
+>   field of the form, chosen for the field's kind and limits, and lists what
+>   each one kept and what the page said. Submitting the form is blocked
+>   meanwhile, and Put back types back what the fields held.
 > - It writes the bug report. One more shortcut copies a report block with
 >   the value written so that someone else can type it back, how large it is,
 >   and what the field kept.
@@ -50,12 +54,14 @@ All three stores.
 > - Find a value searches every pack, and Pack folder imports packs of your
 >   own, each checked by the same rules as the nkb lint command.
 >
-> What it reads: only the field you are typing into, and only when you press
-> one of its shortcuts or click its panel. It never reads another field, the
-> text of the page, cookies, or the address past its path, and it never reads
-> what a password field holds. The Tools window works on the text you type or
-> paste into it, and keeps none of it. Nothing it reads leaves your browser: it
-> connects to no server, has no account and collects nothing.
+> What it reads: only the field you are typing into, or, when you click Check
+> the form, the fields of that form (of the page, where the field is in no
+> form), and only when you press one of its shortcuts or click its panel. It
+> never reads any other field, the text of the page, cookies, or the address
+> past its path, and it never reads what a password field holds. The Tools
+> window works on the text you type or paste into it, and keeps none of it.
+> Nothing it reads leaves your browser: it connects to no server, has no
+> account and collects nothing.
 >
 > Use it only on software you are allowed to test.
 >
@@ -84,9 +90,10 @@ Firefox Add-ons: GNU General Public License v3.0. The packs inside are CC BY
 
 Chrome Web Store.
 
-> Types test values into the text field of a web page the user is in, one
-> value per shortcut, and reports what the field kept of each value, for
-> testing how web forms handle awkward input.
+> Types test values into the form fields of a web page the user is testing,
+> one value per shortcut or one into each field of a form at a click, and
+> reports what each field kept, for testing how web forms handle awkward
+> input.
 
 ## Why each permission
 
@@ -99,10 +106,12 @@ three only.
 - **scripting.** Runs the extension's own script in that page, which types
   the value into the focused field and reads that one field: its kind, its
   limits, its label, what it holds after the value goes in and what the page
-  says about it.
+  says about it. When the user clicks Check the form, it does the same with
+  each field of that form.
 - **storage.** Keeps the settings (the pack, how a value meets the field, the
   values chosen last), the packs the user imported from a folder, and until
-  the browser closes the place in the pack and the value sent last.
+  the browser closes the place in the pack, the value sent last and the
+  result of the last check of a form.
 - **sidePanel.** Shows the pack, the value that comes next and what the field
   kept in Chrome's side panel, which stays open while the user tests a page.
 - **offscreen.** Opens a page of the extension with no window, with the
@@ -126,8 +135,9 @@ Chrome Web Store: "No, I am not using remote code."
 ## Data use
 
 Chrome Web Store, the first group of checkboxes: **Website content**. The
-extension reads the one field the user types into, and the page's message
-about it, in the browser only. A text the user pastes into the Tools window
+extension reads the one field the user types into, or the fields of the form
+the user asks it to check, and the page's message about each, in the browser
+only. A text the user pastes into the Tools window
 stays in the panel until it closes. It transmits nothing.
 
 The three certifications: the extension does not sell or transfer user data
@@ -151,4 +161,5 @@ in Microsoft Edge Add-ons.
 >
 > To try it: open any page with a text field, put the cursor in the field and
 > press Alt+Shift+N (Option+Command+N in Firefox on macOS). The toolbar
-> button opens the panel. The extension makes no network request.
+> button opens the panel, and Check the form in it types a value into every
+> field of that form. The extension makes no network request.

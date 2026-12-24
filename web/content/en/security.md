@@ -45,7 +45,7 @@ Yes. The workspace forbids `unsafe`, and `nkb-sys`, the package that calls the o
 
 ## What about the browser extension?
 
-It types into the field you are in, in the page in front, after you press one of its shortcuts there, and reads only that field. Its scripts in a page may touch only the members of the page a closed list in its build names, and the build stops on any other. Its own pages may reach nothing but the extension's files, and the build stops on a script that names a way onto the network. It takes messages only from its own pages, so no web page and no other extension can steer it. It asks for no site of its own. [The browser extension](/docs/browser-extension/) lists every permission it asks for and why, and [Privacy](/privacy/) what it keeps and for how long.
+It types into the field you are in, in the page in front, after you press one of its shortcuts there, and reads only that field. When you click **Check the form** in its panel, it does the same with every field of that form, and stops the browser from submitting the form until the check ends. Its scripts in a page may touch only the members of the page a closed list in its build names, and the build stops on any other. Its own pages may reach nothing but the extension's files, and the build stops on a script that names a way onto the network. It takes messages only from its own pages, so no web page and no other extension can steer it. It asks for no site of its own. [The browser extension](/docs/browser-extension/) lists every permission it asks for and why, and [Privacy](/privacy/) what it keeps and for how long.
 
 ## What about AI assistants?
 
