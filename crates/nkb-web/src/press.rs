@@ -50,13 +50,13 @@ use nkb_adapters::report_text::{
 use nkb_adapters::typeface::SHIPPED;
 use nkb_adapters::{FolderCatalogue, TomlPackFormat};
 use nkb_app::PackCatalogue;
-use nkb_app::advance_sequence::{AdvanceSequence, ChooseError, Message, Ports, Sent};
+use nkb_app::advance_sequence::{AdvanceSequence, ChooseError, Message, Ports, RuleSide, Sent};
 use nkb_app::ports::{
     Availability, Clipboard, ClipboardError, Clock, Delivered, DeliveryError, Following, History,
     KeystrokeError, KeystrokeSender, Progress, ReportText, TargetInspector, TargetRef,
     ValueDelivery, Waiting,
 };
-use nkb_app::send_value::Clearing;
+use nkb_app::send_value::{Clearing, ValueFacts};
 use nkb_core::boundary::FieldRule;
 use nkb_core::calendar::Day;
 use nkb_core::hotkeys::HotkeyAction;
@@ -150,9 +150,9 @@ pub fn held(
 
 /// What came of one typing into the field: what the field answered and, for
 /// a field that is read, what it kept of the value.
-struct FieldResult {
-    typed: Typed,
-    kept: Option<Kept>,
+pub(crate) struct FieldResult {
+    pub typed: Typed,
+    pub kept: Option<Kept>,
 }
 
 /// The field as the loop's direct route.
@@ -294,7 +294,8 @@ impl ReportText for InPage<'_> {
         let text = self.route.result.borrow().as_ref().map_or_else(
             || report_text(block),
             |result| {
-                report_text_in_browser(block, &in_browser(result, self.route.way, self.pressed))
+                let at = (self.pressed.page, self.pressed.browser);
+                report_text_in_browser(block, &in_browser(result, self.route.way, at))
             },
         );
         // The session keeps the block with line feeds, whatever system this
@@ -305,8 +306,9 @@ impl ReportText for InPage<'_> {
     }
 }
 
-/// What the block says of the page and the field, from the press.
-fn in_browser(result: &FieldResult, way: Way, pressed: &Pressed<'_>) -> InBrowser {
+/// What the block says of the page and the field, from what came of the
+/// typing, on the page and in the browser `at` names.
+pub(crate) fn in_browser(result: &FieldResult, way: Way, at: (&str, &str)) -> InBrowser {
     let typed = &result.typed;
     let about = &typed.about;
     let attributes = [("id", &about.id), ("name", &about.name)]
@@ -316,8 +318,8 @@ fn in_browser(result: &FieldResult, way: Way, pressed: &Pressed<'_>) -> InBrowse
         .chain(typed.declared.all.iter().cloned())
         .collect();
     InBrowser {
-        browser: pressed.browser.to_owned(),
-        page: pressed.page.to_owned(),
+        browser: at.1.to_owned(),
+        page: at.0.to_owned(),
         element: PageElement {
             tag: about.tag.clone(),
             kind: if about.tag == "input" {
@@ -465,13 +467,40 @@ fn last_sent(
         day: pressed.today.days_since_1970(),
         reference: sent.facts.reference.clone(),
         made: held.made,
-        shown: shown(sent, result, way, pressed.page),
+        shown: shown(
+            &Went {
+                facts: &sent.facts,
+                offensive: sent.offensive,
+                side: sent.side,
+                utf16_units: sent.utf16_units,
+            },
+            result,
+            typed_into(&result.typed.kind, &result.typed.about.label, pressed.page),
+            // Said after a press alone: what a check of a whole form
+            // replaced can be put back.
+            way == Way::Replace && !result.typed.set && !result.typed.no_answer,
+        ),
         report: sent.report.clone().unwrap_or_default(),
     }
 }
 
-/// The band of the value that went out, every line finished.
-fn shown(sent: &Sent, result: &FieldResult, way: Way, page: &str) -> SentValue {
+/// The value that went out, as its band says it.
+pub(crate) struct Went<'a> {
+    pub facts: &'a ValueFacts,
+    pub offensive: bool,
+    pub side: Option<RuleSide>,
+    pub utf16_units: usize,
+}
+
+/// The band of the value that went out into the field `target` names, every
+/// line finished. `replaced` where it took the place of what the tester had
+/// there.
+pub(crate) fn shown(
+    sent: &Went<'_>,
+    result: &FieldResult,
+    target: String,
+    replaced: bool,
+) -> SentValue {
     let (line, elided) = preview_line(&sent.facts.preview);
     // The panel draws the preview in the typeface the palette carries, and
     // names, as the palette does, what it does not draw by itself - measured on
@@ -494,7 +523,7 @@ fn shown(sent: &Sent, result: &FieldResult, way: Way, page: &str) -> SentValue {
     if sent.facts.warnings > 0 {
         pills.push(Pill::new(&warnings(sent.facts.warnings), Tone::Risk));
     }
-    if way == Way::Replace && !result.typed.set && !result.typed.no_answer {
+    if replaced {
         pills.push(Pill::new(
             browser_label(BrowserLabel::Replaced),
             Tone::Plain,
@@ -502,7 +531,7 @@ fn shown(sent: &Sent, result: &FieldResult, way: Way, page: &str) -> SentValue {
     }
     SentValue {
         name: shown_prose(&sent.facts.name, SHOWN_NAME),
-        target: typed_into(&result.typed.kind, &result.typed.about.label, page),
+        target,
         preview: pieces(&line),
         facts,
         lines: vec![
@@ -521,7 +550,7 @@ fn shown(sent: &Sent, result: &FieldResult, way: Way, page: &str) -> SentValue {
 
 /// What the field kept, with what the page declares about it and what the
 /// browser's own checks say.
-fn kept_shown(result: &FieldResult) -> KeptShown {
+pub(crate) fn kept_shown(result: &FieldResult) -> KeptShown {
     let typed = &result.typed;
     if typed.no_answer {
         return KeptShown {

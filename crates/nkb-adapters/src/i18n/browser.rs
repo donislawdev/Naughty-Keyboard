@@ -31,6 +31,7 @@ use nkb_core::kept::{Cut, Kept};
 
 mod checks;
 mod folder;
+mod form;
 mod page;
 mod shortcut;
 
@@ -38,6 +39,10 @@ pub use checks::{Check, fails};
 pub use folder::{
     ImportLabel, ImportNews, PackNote, folder_from, import_label, import_news, more_lines,
     pack_note,
+};
+pub use form::{
+    FormCount, FormLabel, LeftAlone, form_count, form_done, form_label, form_left,
+    form_module_failed, form_needs_shortcut, form_progress, form_put_back, form_sent,
 };
 pub use page::{Invalid, PageSaid, in_seconds, page_note};
 pub use shortcut::{

@@ -14,8 +14,12 @@
 // What it reads is a closed list: extension/build.py refuses to build an
 // extension whose scripts in a page name anything not on that list. A list of
 // names cannot tell one field from another, so the contents of a password
-// field are kept out by pageField, which never asks a password field for its
+// field are kept out by fieldObject, which never asks a password field for its
 // value, and the tests on pages catch a read.
+//
+// The other fields of the form are the form adapter's (form.js), which finds
+// them only when the tester asks to check the form and types into each through
+// the same object made here.
 
 "use strict";
 
@@ -85,7 +89,9 @@
       if (!how) {
         return { refused: "not-text", kind: type };
       }
-      if (element.disabled) {
+      // Asked of the style, not of the attribute: a fieldset disables the
+      // fields inside it, and only this says so.
+      if (element.matches(":disabled")) {
         return { refused: "disabled", kind: type };
       }
       if (element.readOnly) {
@@ -105,14 +111,14 @@
   }
 
   /**
-   * The field with the focus, followed into frames of the page's own origin and
-   * into shadow roots, or why there is none to type into. Followed from the
-   * top rather than asked where the focus is: after a click in the extension's
-   * panel the page has no focus, and the field it had is still its active
-   * element. `shadowRootOf` sees into a shadow root, closed ones too where the
-   * browser lets the extension.
+   * The element with the focus, followed into frames of the page's own origin
+   * and into shadow roots - as `element` - or the frame of another origin that
+   * holds it. Followed from the top rather than asked where the focus is:
+   * after a click in the extension's panel the page has no focus, and the
+   * field it had is still its active element. `shadowRootOf` sees into a
+   * shadow root, closed ones too where the browser lets the extension.
    */
-  function find(document, shadowRootOf) {
+  function innermost(document, shadowRootOf) {
     let element = document.activeElement;
     for (;;) {
       if (isOne(element, "iframe", "frame")) {
@@ -125,10 +131,16 @@
       }
       const root = element ? shadowRootOf(element) : null;
       if (!root?.activeElement) {
-        return described(element);
+        return { element };
       }
       element = root.activeElement;
     }
+  }
+
+  /** The field with the focus, or why there is none to type into. */
+  function find(document, shadowRootOf) {
+    const focused = innermost(document, shadowRootOf);
+    return focused.refused ? focused : described(focused.element);
   }
 
   /** Makes the field's whole content the selection, and nothing outside it. */
@@ -370,12 +382,13 @@
   }
 
   /**
-   * The field of the page `document`, as the module's press asks for it: found
-   * with `find`, typed into with `put`, and read once after - each method named
-   * as in crates/nkb-web/src/field.rs. A password field is never read: `held`
-   * and `held_before` give nothing for one.
+   * A field as the module asks for it: found with `look`, which gives what
+   * `described` does, typed into with `type`, which takes what `put` does, and
+   * read after - each method named as in crates/nkb-web/src/field.rs. A
+   * password field is never read: `held` and `held_before` give nothing for
+   * one.
    */
-  function pageField(document, shadowRootOf) {
+  function fieldObject(look, type) {
     let field = null;
     let before;
     // The element the value went into, once it has.
@@ -383,7 +396,7 @@
     const form = () => field.kind !== "editable";
     return {
       find() {
-        field = find(document, shadowRootOf);
+        field = look();
         return field.refused ?? "";
       },
       detail() {
@@ -394,7 +407,7 @@
         // value apart from the text around it.
         before = !replace && field.how === "type" && !field.password ? textOf(field) : undefined;
         into = field.element;
-        return put(field, text, replace);
+        return type(field, text, replace);
       },
       put_into() {
         return into;
@@ -441,5 +454,13 @@
     };
   }
 
-  globalThis.nkbFieldAdapter = Object.freeze({ pageField, answerOf });
+  /** The field with the focus of the page `document`, for a press. */
+  function pageField(document, shadowRootOf) {
+    return fieldObject(() => find(document, shadowRootOf), put);
+  }
+
+  globalThis.nkbFieldAdapter = Object.freeze({
+    pageField, answerOf, fieldObject, innermost, described, put, textOf, howWritten, isOne,
+    frameDocument, editingHost,
+  });
 })();

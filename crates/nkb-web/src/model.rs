@@ -226,7 +226,7 @@ pub struct SentValue {
 }
 
 impl SentValue {
-    fn json(&self) -> String {
+    pub fn json(&self) -> String {
         Object::new()
             .text("name", &self.name)
             .text("target", &self.target)
