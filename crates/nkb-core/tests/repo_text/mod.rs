@@ -24,7 +24,10 @@ pub const MEMORY: [&str; 4] = ["docs", "tools", "CLAUDE.md", "CHANGELOG-DEV.md"]
 /// authors wrote them. A Markdown or TOML file there is ours and is read. The
 /// standard licence texts the release notices quote are the SPDX License List's
 /// bytes, and `.github/release/licence-texts/index.toml` pins their digests.
-pub const VERBATIM_DIRS: [&str; 4] = [
+/// The conversations of `nkb mcp` are messages of a protocol as they were sent, and
+/// each sentence in them is read where it is written, in the program or a pack.
+pub const VERBATIM_DIRS: [&str; 5] = [
+    "crates/nkb-cli/tests/mcp",
     "crates/nkb-core/unicode",
     "crates/nkb-gui/ui/fonts",
     "crates/nkb-web/firefox",

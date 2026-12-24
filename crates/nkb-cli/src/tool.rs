@@ -10,7 +10,7 @@
 //! and only a text keeps them so - the name of a tool and every option still
 //! has to be text.
 
-mod compare;
+pub(crate) mod compare;
 mod input;
 mod inspect;
 mod rows;

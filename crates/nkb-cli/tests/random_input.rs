@@ -52,6 +52,7 @@ const COMMANDS: &[(&str, &[&str])] = &[
     ("fmt", &["--dry-run"]),
     ("new-pack", &[]),
     ("tool", &["--json", "--text", "--file"]),
+    ("mcp", &["config", "codex", "claude-code"]),
     ("boundary", BOUNDARY),
     ("boundary", BOUNDARY),
     ("boundary", BOUNDARY),

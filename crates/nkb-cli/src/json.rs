@@ -1,8 +1,9 @@
-//! Writing JSON, in the small amount this tool needs and no more.
+//! Writing JSON, in the small amount this tool needs and no more. Reading it is
+//! `json/read.rs`.
 //!
 //! # Why this is written here rather than taken from a library
 //!
-//! The output is one shape, produced in one direction, and never read back.
+//! The output is one shape, produced in one direction, and never read back here.
 //! Against that, a serialisation library brings a dependency tree and a set of
 //! derive macros into the artifact that is meant to go into other people's
 //! continuous integration. The trade is not worth it for four kinds of value.
@@ -21,6 +22,8 @@
 //! produce the same bytes. A contribution check that stores its own output and
 //! compares it later needs that, and a map ordered by hash would take it away
 //! for no gain.
+
+pub(crate) mod read;
 
 use std::fmt::Write as _;
 
@@ -49,6 +52,17 @@ impl Json {
         Self::Number(i64::try_from(value).unwrap_or(i64::MAX))
     }
 
+    /// An object of these members, in this order.
+    #[must_use]
+    pub fn object<'a>(members: impl IntoIterator<Item = (&'a str, Self)>) -> Self {
+        Self::Object(
+            members
+                .into_iter()
+                .map(|(name, member)| (name.to_owned(), member))
+                .collect(),
+        )
+    }
+
     /// Renders the value with two-space indentation.
     ///
     /// Indented rather than packed onto one line because the first reader of
@@ -60,6 +74,44 @@ impl Json {
         self.write(&mut out, 0);
         out.push('\n');
         out
+    }
+
+    /// The value on one line, for a protocol that puts a message on each. Every
+    /// character `as_escape` says yes to is written as its escape.
+    #[must_use]
+    pub fn on_one_line(&self, as_escape: impl Fn(char) -> bool) -> String {
+        let mut out = String::new();
+        self.write_packed(&mut out);
+        escaped(&out, as_escape)
+    }
+
+    fn write_packed(&self, out: &mut String) {
+        let separate = |out: &mut String, index: usize| {
+            if index > 0 {
+                out.push(',');
+            }
+        };
+        match self {
+            Self::Array(items) => {
+                out.push('[');
+                for (index, item) in items.iter().enumerate() {
+                    separate(out, index);
+                    item.write_packed(out);
+                }
+                out.push(']');
+            }
+            Self::Object(members) => {
+                out.push('{');
+                for (index, (key, value)) in members.iter().enumerate() {
+                    separate(out, index);
+                    write_string(out, key);
+                    out.push(':');
+                    value.write_packed(out);
+                }
+                out.push('}');
+            }
+            Self::Null | Self::Bool(_) | Self::Number(_) | Self::Text(_) => self.write(out, 0),
+        }
     }
 
     /// The opening of a document written piece by piece: an object with the
@@ -137,6 +189,23 @@ impl Json {
             }
         }
     }
+}
+
+/// JSON text with every character `is` says yes to written as an escape. Outside
+/// its strings JSON is ASCII, so for a character past ASCII, or one no JSON is
+/// built of, the escape always stands where it means the same character.
+fn escaped(json: &str, is: impl Fn(char) -> bool) -> String {
+    let mut out = String::with_capacity(json.len());
+    for character in json.chars() {
+        if is(character) {
+            for unit in character.encode_utf16(&mut [0; 2]) {
+                let _ = write!(out, "\\u{unit:04x}");
+            }
+        } else {
+            out.push(character);
+        }
+    }
+    out
 }
 
 /// Shared shape of an array and an object: open, indented items, close.

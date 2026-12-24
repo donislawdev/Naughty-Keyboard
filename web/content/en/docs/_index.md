@@ -9,6 +9,7 @@ cards:
   - /docs/shortcuts
   - /docs/clipboard-mode
   - /docs/browser-extension
+  - /docs/ai-assistants
   - /docs/write-a-pack
   - /docs/cli
   - /packs

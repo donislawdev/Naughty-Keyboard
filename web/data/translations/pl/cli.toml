@@ -428,3 +428,11 @@ text = "pod tą ścieżką nie ma pliku"
 [tool.compare.exit_codes.5]
 source = "a15abe3e87c5"
 text = "któregoś pliku albo standardowego wejścia nie dało się odczytać albo ma więcej niż 1 MiB, albo odpowiedzi nie dało się zapisać na standardowe wyjście"
+
+[mcp.summary]
+source = "7eb24bb08d1e"
+text = "udostępnia katalog aplikacji z asystentem AI"
+
+[mcp.options.--help]
+source = "9014c4c690f2"
+text = "Pokazuje tę pomoc i kończy kodem 0"

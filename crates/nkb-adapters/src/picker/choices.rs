@@ -171,7 +171,7 @@ fn is_offensive(pack: &Pack) -> bool {
 
 /// Name and description, which the pack's row shows, and its id and tags,
 /// which it does not.
-fn haystack_of(pack: &Pack) -> Haystack {
+pub(super) fn haystack_of(pack: &Pack) -> Haystack {
     Haystack::new(
         &[pack.name.as_str(), pack.description.as_str()],
         std::iter::once((MatchPlace::Id, pack.id.as_str()))
@@ -182,7 +182,7 @@ fn haystack_of(pack: &Pack) -> Haystack {
 /// The value's own name, which its row shows, and its id, tags and fields and
 /// the name and id of each pair it is a half of, which it does not - a pair's
 /// name is the test the two values make together (`D134`).
-fn value_haystack_of(pack: &Pack, value: &PackValue) -> Haystack {
+pub(super) fn value_haystack_of(pack: &Pack, value: &PackValue) -> Haystack {
     Haystack::new(
         &[value.name.as_str()],
         std::iter::once((MatchPlace::Id, value.id.as_str()))

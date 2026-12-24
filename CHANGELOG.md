@@ -8,8 +8,18 @@ Changes wait under Unreleased until a release, which then gets a dated section o
 
 ## [Unreleased]
 
+### Added
+
+- AI assistant apps can use Naughty Keyboard. `nkb mcp config` prints what to add to Claude Code, Claude
+  Desktop, VS Code, Codex and others. The assistant then takes test values from the built-in packs, with
+  what each one breaks and what a correct application does, makes the values at a limit, and says why two
+  texts that look the same are not equal. `nkb mcp` runs on your computer, opens no network connection,
+  writes nothing and never types for the assistant.
+
 ### Fixed
 
+- `nkb lint` and `nkb fmt` stay fast on a pack with thousands of unknown keys in one table. 24,000 of
+  them took ten seconds and now take a fifth of one.
 - Browser extension: when a page hangs on the value you typed into it, shows a message of its own or
   is closed, **Last sent** and the report block now keep that value and say **no answer**, and the
   shortcuts go on working in your other tabs. Before, the panel said **Nothing sent yet** and every

@@ -6,7 +6,7 @@
 //! calls the core directly, and the only ways it can end are a success, a
 //! wrong call and an answer that could not be written.
 
-mod output;
+pub(crate) mod output;
 
 use crate::emit_output::{EmitFormat, Form};
 use crate::exit::ExitCode;

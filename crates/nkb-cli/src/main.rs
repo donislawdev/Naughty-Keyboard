@@ -19,6 +19,7 @@ mod folders;
 mod help;
 mod json;
 mod lint_json;
+mod mcp;
 mod on_the_way;
 mod output;
 mod pack_file;
@@ -106,6 +107,7 @@ fn run(args: &[String]) -> ExitCode {
         "lint" => lint(&args[1..]),
         "fmt" => fmt(&args[1..]),
         "new-pack" => new_pack_command(&args[1..]),
+        "mcp" => mcp::mcp(&args[1..]),
         unknown => {
             let mut err = crate::output::err();
             let _ = writeln!(err, "nkb: unknown command '{unknown}'");

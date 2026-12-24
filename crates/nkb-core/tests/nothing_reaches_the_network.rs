@@ -286,6 +286,13 @@ const ALLOWED: &[(&str, &str, &str)] = &[
          answers. It starts nothing else, and nothing reaches past this machine",
     ),
     (
+        "crates/nkb-cli/tests/mcp_conversations.rs",
+        "spawn",
+        "runs the `nkb mcp` this test run built and talks to it over its standard input and \
+         output, as an assistant app does. It starts nothing else, and nothing reaches past this \
+         machine",
+    ),
+    (
         "crates/nkb-cli/tests/random_input.rs",
         "spawn",
         "runs the `nkb` this test run built with random command lines and damaged pack files, to \

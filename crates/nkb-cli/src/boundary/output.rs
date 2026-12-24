@@ -112,24 +112,21 @@ pub(super) fn write(
 /// The members in front of the values: which document this is, and the rule
 /// the values answer.
 fn head(rule: FieldRule) -> Vec<(String, Json)> {
+    let (name, said) = rule_member(rule);
+    vec![
+        ("schema".to_owned(), Json::Number(SCHEMA)),
+        (name.to_owned(), said),
+    ]
+}
+
+/// The rule as a member of a document, under the name of its kind.
+pub(crate) fn rule_member(rule: FieldRule) -> (&'static str, Json) {
     let (name, members) = match rule {
         FieldRule::Length(limit) => ("limit", limit_members(limit)),
         FieldRule::Number(range) => ("number_range", number_members(range)),
         FieldRule::Date(range) => ("date_range", date_members(range)),
     };
-    vec![
-        ("schema".to_owned(), Json::Number(SCHEMA)),
-        (name.to_owned(), object(members)),
-    ]
-}
-
-fn object(members: Vec<(&str, Json)>) -> Json {
-    Json::Object(
-        members
-            .into_iter()
-            .map(|(name, member)| (name.to_owned(), member))
-            .collect(),
-    )
+    (name, Json::object(members))
 }
 
 fn limit_members(limit: Limit) -> Vec<(&'static str, Json)> {
@@ -245,7 +242,6 @@ impl Text {
 }
 
 fn as_json(value: &MadeValue, text: &Text, base64: bool) -> Json {
-    let sizes = value.sizes();
     let mut members = vec![
         ("id", Json::text(value.id())),
         ("name", Json::text(value_name(value))),
@@ -253,7 +249,15 @@ fn as_json(value: &MadeValue, text: &Text, base64: bool) -> Json {
         ("value", Json::Text(text.body(Form::Literal, base64))),
         ("escaped", Json::Text(text.body(Form::Escaped, base64))),
     ];
-    members.extend(own_members(value));
+    members.extend(about(value));
+    Json::object(members)
+}
+
+/// What a value is beside its text: what it was made of, whether a field that keeps
+/// to the rule takes it, and its four sizes.
+pub(crate) fn about(value: &MadeValue) -> Vec<(&'static str, Json)> {
+    let sizes = value.sizes();
+    let mut members = own_members(value);
     members.extend([
         (
             "within",
@@ -264,7 +268,7 @@ fn as_json(value: &MadeValue, text: &Text, base64: bool) -> Json {
         ("utf16_units", Json::count(sizes.utf16_units)),
         ("bytes", Json::count(sizes.bytes)),
     ]);
-    object(members)
+    members
 }
 
 fn csv_row(value: &MadeValue, text: &Text, form: Form, base64: bool) -> String {

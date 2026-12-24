@@ -535,9 +535,13 @@ class Trying(Folder):
         return directory
 
     def nkb(self, version=f"nkb {VERSION}\n"):
-        def run(command, **_):
+        def run(command, **options):
             if command[1:] == ["--version"]:
                 return subprocess.CompletedProcess(command, 0, version, "")
+            if command[1:] == ["mcp"]:
+                asked = options["stdin"].read().decode("utf-8")
+                answers = next(a for _, sent, a in release.kept_conversations(VERSION) if sent == asked)
+                return subprocess.CompletedProcess(command, 0, "".join(a + "\n" for a in answers), "")
             if command[1] == "emit":
                 return subprocess.CompletedProcess(command, 0, "[]\n", "")
             return subprocess.CompletedProcess(command, 0, "", "")
@@ -548,6 +552,51 @@ class Trying(Folder):
         problems = release.tried_programs(archive, VERSION, self.lay_out(archive), ["packs/whitespace.toml"],
                                           self.nkb())
         self.assertEqual(problems, [])
+
+    def asked_as_an_assistant(self, change):
+        """What the check of `nkb mcp` says of a server whose every reply went through `change`."""
+        honest = self.nkb()
+        return release.tried_assistant_server("nkb", VERSION, lambda *a, **k: change(honest(*a, **k)))
+
+    def test_the_server_for_assistant_apps_is_asked_every_kept_conversation(self):
+        asked = []
+
+        def heard(reply):
+            asked.append(reply.stdout.count("\n"))
+            return reply
+
+        self.assertEqual(self.asked_as_an_assistant(heard), [])
+        self.assertEqual(asked, [len(answers) for _, _, answers in release.kept_conversations(VERSION)])
+        self.assertGreaterEqual(len(asked), 3)
+        self.assertTrue(all(asked), asked)
+
+    def test_a_server_that_answers_otherwise_or_badly_ends_is_a_problem(self):
+        def reply(code, stdout):
+            return subprocess.CompletedProcess(["nkb", "mcp"], code, stdout, "")
+
+        for what, change in {
+            "another word": lambda r: reply(0, r.stdout.replace("tools", "tool", 1)),
+            "one answer short": lambda r: reply(0, r.stdout.split("\n", 1)[1]),
+            "one answer more": lambda r: reply(0, r.stdout + "{}\n"),
+            "silence": lambda r: reply(0, ""),
+            "a crash after the answers": lambda r: reply(101, r.stdout),
+            "the line of another version": lambda r: reply(0, r.stdout.replace(VERSION, "0.0.9")),
+        }.items():
+            with self.subTest(what):
+                self.assertTrue(self.asked_as_an_assistant(change))
+
+    def test_a_server_that_never_ends_is_a_problem_and_not_a_wait(self):
+        def run(command, timeout, **_):
+            raise subprocess.TimeoutExpired(command, timeout)
+
+        problems = release.tried_assistant_server("nkb", VERSION, run)
+        self.assertTrue(all("ended with 124" in p for p in problems), problems)
+        self.assertTrue(problems)
+
+    def test_no_kept_conversation_is_a_problem_and_not_a_pass(self):
+        os.makedirs(os.path.join(self.root, release.CONVERSATIONS))
+        problems = release.tried_assistant_server("nkb", VERSION, self.nkb(), self.root)
+        self.assertTrue(any("was not asked anything" in p for p in problems), problems)
 
     def test_a_machine_that_cannot_start_a_program_still_checks_the_rest(self):
         archive = archive_for("linux")

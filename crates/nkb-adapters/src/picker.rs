@@ -41,6 +41,7 @@ mod haystack;
 mod listed;
 mod own_packs;
 mod rows;
+mod search;
 mod stance;
 #[cfg(test)]
 mod test_support;
@@ -52,6 +53,7 @@ pub use folds::Folding;
 use generators::GeneratorRows;
 use listed::Item;
 pub use rows::{Badge, Row, RowKind};
+pub use search::{Search, search};
 pub use stance::Stance;
 
 /// The list, the query and the selected row.
