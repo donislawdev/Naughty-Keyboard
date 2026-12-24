@@ -21,6 +21,12 @@ The palette, `nkb-gui`, and the command line, `nkb`, type a value into the field
 
 They keep no history of what they typed or where.
 
+## What does an AI assistant get?
+
+Nothing, unless you connect one with [`nkb mcp`](/docs/ai-assistants/). Then the app with the assistant starts `nkb` on your machine and asks it questions. `nkb` reads those questions, with any text you asked the assistant to inspect or compare, and answers from the built-in packs. It never offers your own packs or the packs of your team, and it keeps nothing. Each time the assistant uses a tool, `nkb` writes one line, with the tool's name and never the text it looked at, and the app may keep those lines in its log.
+
+`nkb` still opens no network connection, but the app does. What you tell an assistant and what `nkb` answers it go to the assistant's provider, under that provider's privacy policy.
+
 ## What does the browser extension read?
 
 In the words it is held to:

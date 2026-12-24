@@ -144,7 +144,7 @@ over standard input and output, and listens on no port. It writes no file, opens
 names, and offers no way to type into a window or to touch the clipboard, so a text the assistant reads
 somewhere cannot make this tool act for whoever wrote it. The packs of your own folder and of your team are
 not offered. A text you ask the assistant to inspect reaches this tool from the assistant, which has
-already sent it to its maker. The test `every_command_has_a_tool_for_an_assistant_or_a_reason_why_not`
+already sent it to its provider. The test `every_command_has_a_tool_for_an_assistant_or_a_reason_why_not`
 names what each command gives an assistant, and why `send` gives nothing. In scope is a message that
 makes the server write, open or reach anything, or that stops it.
 

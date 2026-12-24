@@ -59,9 +59,9 @@ Read what the assistant wrote before you keep it. A model can still change a val
 - **It runs on your computer** and opens no network connection. It writes no file and opens no file the assistant names.
 - **It never types into a window and never touches the clipboard.** The command that types, [`nkb send`](/docs/cli/send/), is not among the tools, so no text the assistant reads somewhere can make it type for you.
 - **The assistant gets the built-in packs only.** Your own packs and the packs of your team stay with you.
-- **What you say to an assistant goes to its maker**, and so does a text you ask it to inspect or compare here. Naughty Keyboard changes nothing about that.
+- **What you say to an assistant goes to its provider**, and so does a text you ask it to inspect or compare here. Naughty Keyboard changes nothing about that.
 
-The app usually keeps a log of its servers. There `nkb` writes one line for each request: which tool was asked and whether it answered. A text you had inspected is not in it.
+The app usually keeps a log of its servers. There `nkb` writes one line each time the assistant uses a tool: which one, and whether it answered. A text you had it look at is never in it.
 
 ## What about values that look like attacks?
 

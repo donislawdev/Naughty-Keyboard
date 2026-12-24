@@ -19,7 +19,9 @@ use crate::json::read::{Members, Value, member, read};
 use nkb_app::Clock;
 use nkb_core::calendar::Day;
 use nkb_core::value::ValueBody;
+use std::cell::RefCell;
 use std::collections::BTreeSet;
+use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 #[derive(Debug)]
@@ -42,10 +44,12 @@ struct App {
 
 impl App {
     fn new() -> Self {
-        let connection = Connection::new(
-            Catalogue::with_clock(Box::new(Fixed)),
-            Box::new(drop::<String>) as Say,
-        );
+        Self::logging(Box::new(drop::<String>))
+    }
+
+    /// The same, with somebody reading the log.
+    fn logging(log: Say) -> Self {
+        let connection = Connection::new(Catalogue::with_clock(Box::new(Fixed)), log);
         let mut app = Self {
             connection,
             now: Instant::now(),
@@ -376,6 +380,43 @@ fn every_tool_is_described_and_changes_nothing() {
 
 /// Messages nobody would send: good ones with a few bytes changed, taken out or
 /// doubled. Every answer is one line of JSON, and the server goes on.
+/// The app may keep the log in a file, so a text somebody had looked at stays out of
+/// it, also when the tool refuses the call. The last call shows that the log would
+/// give one away: a name the tool does not know is repeated there.
+#[test]
+fn the_log_names_the_tool_and_never_the_text_it_looked_at() {
+    const SECRET: &str = "correct horse battery staple";
+    let log = Rc::new(RefCell::new(Vec::new()));
+    let kept = Rc::clone(&log);
+    let mut app = App::logging(Box::new(move |line| kept.borrow_mut().push(line)));
+
+    let secret = || Json::text(SECRET);
+    let too_long = || Json::Text(SECRET.repeat(LONGEST_TEXT / SECRET.len() + 1));
+    let calls = [
+        ("inspect_text", vec![("text", secret())]),
+        ("inspect_text", vec![("text", too_long())]),
+        ("inspect_text", vec![("text", secret()), ("page", secret())]),
+        (
+            "compare_texts",
+            vec![("first", secret()), ("second", Json::text("another"))],
+        ),
+        ("compare_texts", vec![("first", secret())]),
+        ("check_pack", vec![("toml", secret())]),
+        ("find_values", vec![("words", secret())]),
+    ];
+    for (tool, arguments) in calls {
+        let before = log.borrow().len();
+        let _ = app.call(tool, Json::object(arguments));
+        let lines = log.borrow()[before..].to_vec();
+        assert_eq!(lines.len(), 1, "{tool}: {lines:?}");
+        assert!(lines[0].starts_with(tool), "{lines:?}");
+        assert!(!lines[0].contains("horse"), "{lines:?}");
+    }
+
+    let _ = app.call("get_values", Json::object([("pack", secret())]));
+    assert!(log.borrow().last().expect("a line").contains(SECRET));
+}
+
 #[test]
 fn no_message_stops_the_server() {
     let whole: [&[u8]; 6] = [

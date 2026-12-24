@@ -1,5 +1,5 @@
 //! A long answer in pages. A model pays for every character it reads, and an app may
-//! cut a long answer off without a word, so each stays under [`LARGEST_ANSWER`].
+//! cut a long answer off without a word, so each stays under 16 KB.
 
 use super::arguments::Arguments;
 use crate::json::Json;

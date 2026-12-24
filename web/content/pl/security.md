@@ -48,6 +48,10 @@ Tak. Obszar roboczy zakazuje `unsafe`, a `nkb-sys`, pakiet, który woła system 
 
 Wpisuje w pole, w którym jesteś, na stronie z przodu, po tym, jak naciśniesz tam jeden z jego skrótów, i czyta tylko to pole. Jego skrypty na stronie mogą sięgać wyłącznie po te elementy strony, które wymienia zamknięta lista w jego budowie, a budowa zatrzymuje się na każdym innym. Jego własne strony nie sięgają po nic poza plikami rozszerzenia, a budowa zatrzymuje się na skrypcie, który nazywa jakąkolwiek drogę do sieci. Przyjmuje wiadomości tylko od własnych stron, więc żadna strona WWW ani inne rozszerzenie nie może nim sterować. Nie prosi o dostęp do żadnej witryny na stałe. Każde uprawnienie, o które prosi, i powód wymienia strona [Rozszerzenie przeglądarki](/docs/browser-extension/), a co trzyma i jak długo, strona [Prywatność](/privacy/).
 
+## A asystenci AI?
+
+Aplikacja z asystentem, którą połączysz przez [`nkb mcp`](/docs/ai-assistants/), dostaje wbudowane paczki i odpowiedzi o tekście, który sama przyśle, i nic więcej. Polecenie nie nasłuchuje na żadnym porcie, nie zapisuje plików i nie otwiera pliku, który wskaże asystent. Wpisywania w okna i schowka nie ma wśród jego narzędzi, więc tekst, który asystent gdzieś przeczyta, nie sprawi, że Naughty Keyboard zrobi coś dla autora tego tekstu. Test `every_command_has_a_tool_for_an_assistant_or_a_reason_why_not` wymienia, co daje asystentowi każde polecenie i czemu `nkb send` nie daje niczego.
+
 ## Jak zgłosić problem z bezpieczeństwem?
 
 Prywatnie, przez [prywatne zgłaszanie podatności na GitHubie](https://github.com/donislawdev/Naughty-Keyboard/security/advisories/new), a nie w publicznym zgłoszeniu. [SECURITY.md](https://github.com/donislawdev/Naughty-Keyboard/blob/main/SECURITY.md) mówi po angielsku, co jest w zakresie i co dołączyć. Program, który pisze w oknie na wierzchu, to sam produkt, więc zgłoszenie musi pokazać, że pisze w oknie, którego nikt nie wybrał, wysyła klawisze, o których mówi, że ich nie wysyła, albo czyta więcej, niż mówi, że czyta.

@@ -47,6 +47,10 @@ Yes. The workspace forbids `unsafe`, and `nkb-sys`, the package that calls the o
 
 It types into the field you are in, in the page in front, after you press one of its shortcuts there, and reads only that field. Its scripts in a page may touch only the members of the page a closed list in its build names, and the build stops on any other. Its own pages may reach nothing but the extension's files, and the build stops on a script that names a way onto the network. It takes messages only from its own pages, so no web page and no other extension can steer it. It asks for no site of its own. [The browser extension](/docs/browser-extension/) lists every permission it asks for and why, and [Privacy](/privacy/) what it keeps and for how long.
 
+## What about AI assistants?
+
+An assistant app that you connect with [`nkb mcp`](/docs/ai-assistants/) gets the built-in packs and answers about the text it sends, and nothing else. The command listens on no port, writes no file and opens no file the assistant names. Typing into a window and the clipboard are not among its tools, so a text the assistant reads somewhere cannot make Naughty Keyboard act for whoever wrote it. The test `every_command_has_a_tool_for_an_assistant_or_a_reason_why_not` names what each command gives an assistant and why `nkb send` gives nothing.
+
 ## How do I report a security problem?
 
 Privately, through [GitHub's private vulnerability reporting](https://github.com/donislawdev/Naughty-Keyboard/security/advisories/new), not in a public issue. [SECURITY.md](https://github.com/donislawdev/Naughty-Keyboard/blob/main/SECURITY.md) says what is in scope and what to include. A program that types into the window in front is the product, so a report has to show it typing into a window you did not choose, sending keys it says it never sends, or reading more than it says it reads.

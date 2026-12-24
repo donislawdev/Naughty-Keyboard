@@ -1,5 +1,6 @@
 ---
 title: Asystenci AI
+slug: asystenci-ai
 seoTitle: Dane testowe dla asystentów AI - serwer MCP w nkb
 description: Niech Claude Code, VS Code, Codex albo inny asystent AI bierze z Naughty Keyboard wartości, które psują formularze, gdy pisze Twoje testy.
 lead: "Niech asystent, który pisze Twoje testy, bierze wartości z Naughty Keyboard - każdą z opisem, co psuje i co robi z nią poprawna aplikacja."
@@ -59,9 +60,9 @@ Przeczytaj to, co napisał asystent, zanim to zostawisz. Model wciąż może zmi
 - **Działa na Twoim komputerze** i nie otwiera żadnego połączenia sieciowego. Nie zapisuje plików i nie otwiera pliku, który wskaże asystent.
 - **Nigdy nie wpisuje niczego w okna i nie dotyka schowka.** Polecenia, które wpisuje, czyli [`nkb send`](/docs/cli/send/), nie ma wśród narzędzi, więc żaden tekst, który asystent gdzieś przeczyta, nie sprawi, że zacznie pisać za Ciebie.
 - **Asystent dostaje tylko paczki wbudowane.** Twoje własne paczki i paczki zespołu zostają u Ciebie.
-- **To, co mówisz asystentowi, trafia do jego producenta**, a razem z tym tekst, który każesz mu tu obejrzeć albo porównać. Naughty Keyboard niczego w tym nie zmienia.
+- **To, co mówisz asystentowi, trafia do jego dostawcy**, a razem z tym tekst, który każesz mu tu obejrzeć albo porównać. Naughty Keyboard niczego w tym nie zmienia.
 
-Aplikacja zwykle prowadzi dziennik swoich serwerów. `nkb` zapisuje w nim jeden wiersz na każde zapytanie: o które narzędzie chodziło i czy odpowiedziało. Tekstu, który został obejrzany, tam nie ma.
+Aplikacja zwykle prowadzi dziennik swoich serwerów. `nkb` dopisuje tam jeden wiersz za każdym razem, gdy asystent użyje narzędzia: którego i czy odpowiedziało. Tekstu, który miało obejrzeć, nigdy tam nie ma.
 
 ## A wartości, które wyglądają jak atak?
 

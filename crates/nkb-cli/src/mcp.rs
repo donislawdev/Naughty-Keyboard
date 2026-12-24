@@ -14,7 +14,7 @@
 //!
 //! What would need one is not here. `nkb send` types into other windows, and a model
 //! does what a text it reads somewhere tells it to. The packs of the team and the
-//! tester's own may be private, and whatever an assistant reads goes to its maker.
+//! tester's own may be private, and whatever an assistant reads goes to its provider.
 //!
 //! # The parts
 //!

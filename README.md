@@ -426,7 +426,7 @@ text and say why two texts are not equal.
 
 The app starts `nkb` on your computer. It opens no network connection, writes nothing, opens no file the
 assistant names, never types into a window and never touches the clipboard. The assistant gets the
-built-in packs only, not your own. What you say to an assistant goes to its maker, as always. The website
+built-in packs only, not your own. What you say to an assistant goes to its provider, as always. The website
 has [the whole list of what it can ask](https://naughtykeyboard.donislawdev.com/docs/ai-assistants/).
 
 ## Why this exists

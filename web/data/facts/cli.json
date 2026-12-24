@@ -918,8 +918,8 @@
       "about": [
         "An assistant app, such as Claude Code, VS Code or Codex, starts this command and talks to it over standard input and output, in the Model Context Protocol. You add it to the app once: 'nkb mcp config' lists the apps it knows, and with the name of one it prints what to add there. It changes no settings itself.",
         "The assistant can then ask for test values for a kind of field, for the values at a limit, for what a text is made of and for why two texts are not equal. It gets the packs built into nkb, not your own packs or the ones of your team.",
-        "The command opens no network connection, writes no file, reads no file the assistant names, and never types into a window or touches the clipboard. What the assistant asks for goes to the maker of the assistant, as your conversation with it does.",
-        "Standard output carries only the protocol. What the assistant asked for is on standard error, one line for each request."
+        "The command opens no network connection, writes no file, reads no file the assistant names, and never types into a window or touches the clipboard. What the assistant asks for goes to the provider of the assistant, as your conversation with it does.",
+        "Standard output carries only the protocol. Standard error gets one line for each tool the assistant uses, and never the text it had looked at."
       ],
       "options": [
         {
@@ -937,7 +937,7 @@
       "formats": [],
       "exit_codes": [],
       "tools": [],
-      "help": "nkb mcp - offer the catalogue to an AI assistant app\n\nUsage:\n  nkb mcp\n  nkb mcp config [<app>]\n\nAn assistant app, such as Claude Code, VS Code or Codex, starts this command\nand talks to it over standard input and output, in the Model Context Protocol.\nYou add it to the app once: 'nkb mcp config' lists the apps it knows, and with\nthe name of one it prints what to add there. It changes no settings itself.\n\nThe assistant can then ask for test values for a kind of field, for the values\nat a limit, for what a text is made of and for why two texts are not equal.\nIt gets the packs built into nkb, not your own packs or the ones of your team.\n\nThe command opens no network connection, writes no file, reads no file the\nassistant names, and never types into a window or touches the clipboard. What\nthe assistant asks for goes to the maker of the assistant, as your conversation\nwith it does.\n\nStandard output carries only the protocol. What the assistant asked for is on\nstandard error, one line for each request.\n\nOptions:\n  -h, --help     Show this help and exit with 0\n"
+      "help": "nkb mcp - offer the catalogue to an AI assistant app\n\nUsage:\n  nkb mcp\n  nkb mcp config [<app>]\n\nAn assistant app, such as Claude Code, VS Code or Codex, starts this command\nand talks to it over standard input and output, in the Model Context Protocol.\nYou add it to the app once: 'nkb mcp config' lists the apps it knows, and with\nthe name of one it prints what to add there. It changes no settings itself.\n\nThe assistant can then ask for test values for a kind of field, for the values\nat a limit, for what a text is made of and for why two texts are not equal.\nIt gets the packs built into nkb, not your own packs or the ones of your team.\n\nThe command opens no network connection, writes no file, reads no file the\nassistant names, and never types into a window or touches the clipboard. What\nthe assistant asks for goes to the provider of the assistant, as your\nconversation with it does.\n\nStandard output carries only the protocol. Standard error gets one line for each\ntool the assistant uses, and never the text it had looked at.\n\nOptions:\n  -h, --help     Show this help and exit with 0\n"
     }
   ]
 }

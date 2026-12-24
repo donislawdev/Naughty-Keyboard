@@ -130,11 +130,11 @@ It gets the packs built into nkb, not your own packs or the ones of your team.
 
 The command opens no network connection, writes no file, reads no file the
 assistant names, and never types into a window or touches the clipboard. What
-the assistant asks for goes to the maker of the assistant, as your conversation
-with it does.
+the assistant asks for goes to the provider of the assistant, as your
+conversation with it does.
 
-Standard output carries only the protocol. What the assistant asked for is on
-standard error, one line for each request.
+Standard output carries only the protocol. Standard error gets one line for each
+tool the assistant uses, and never the text it had looked at.
 
 Options:
   -h, --help     Show this help and exit with 0"

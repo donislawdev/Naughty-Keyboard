@@ -22,6 +22,12 @@ Paleta, `nkb-gui`, i wiersz poleceń, `nkb`, wpisują wartość w pole, w który
 
 Nie prowadzą historii tego, co wpisały ani gdzie.
 
+## Co dostaje asystent AI?
+
+Nic, dopóki nie połączysz go przez [`nkb mcp`](/docs/ai-assistants/). Wtedy aplikacja z asystentem uruchamia `nkb` na Twoim komputerze i zadaje mu pytania. `nkb` czyta te pytania, razem z tekstem, który każesz asystentowi obejrzeć albo porównać, i odpowiada z wbudowanych paczek. Nigdy nie pokazuje Twoich własnych paczek ani paczek zespołu i niczego nie zachowuje. Za każdym razem, gdy asystent użyje narzędzia, `nkb` wypisuje jeden wiersz, z nazwą narzędzia i nigdy z oglądanym tekstem, a aplikacja może zachować te wiersze w swoim dzienniku.
+
+Samo `nkb` nadal nie otwiera połączenia sieciowego, ale aplikacja tak. To, co mówisz asystentowi, i to, co odpowie mu `nkb`, trafia do dostawcy asystenta, na zasadach prywatności tego dostawcy.
+
 ## Co czyta rozszerzenie przeglądarki?
 
 Słowami, których musi się trzymać (po angielsku, tak jak w README):
