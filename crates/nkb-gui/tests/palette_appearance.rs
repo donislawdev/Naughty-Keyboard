@@ -28,6 +28,10 @@ mod offscreen;
 use std::cell::Cell;
 use std::rc::Rc;
 
+use nkb_adapters::i18n::{self, PaletteLabel};
+use nkb_app::Message;
+use nkb_core::hotkeys::HotkeyAction;
+use nkb_core::report::{ControlKind, Target};
 use nkb_gui::{Marker, Palette, SentValue};
 use slint::platform::WindowEvent;
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
@@ -73,7 +77,7 @@ const MARKER_ONLY: &str = "\u{2423}\u{2423}\u{2423}\u{2423}";
 /// colours above are copies.
 const NOT_GUARANTEED_PREVIEW: &str = "\u{540D}\u{524D} \u{30C6}\u{30B9}\u{30C8} \u{1F600}";
 const NOT_GUARANTEED_NOTE: &str =
-    "not guaranteed by the bundled font: U+540D U+524D U+30C6 U+30B9 U+30C8 U+1F600";
+    "may not show in the palette's font: U+540D U+524D U+30C6 U+30B9 U+30C8 U+1F600";
 
 /// The counters at the format's ceiling: a million code points, four bytes and
 /// two UTF-16 units each - the longest line `i18n::counts` can compose from a
@@ -98,22 +102,28 @@ fn sent(palette: &Palette, change: impl FnOnce(&mut SentValue)) {
     palette.set_sent_value(value);
 }
 
-/// Specimen data. The literals are the test's own - the test is not the product,
-/// and what it feeds in is a sample to look at, the same job the gallery's
-/// labels do. The product fills these from `nkb-adapters::i18n`.
+/// Specimen data. The value is the test's own, a sample to look at. The words
+/// around it are the product's, from `nkb-adapters::i18n`, so the picture is
+/// the palette of whichever language the run is in (`NKB_RENDER_LANGUAGE`).
 fn fill(palette: &Palette) {
+    let label = |label: PaletteLabel| SharedString::from(i18n::label(label));
+    let bindings = nkb_adapters::default_bindings();
     palette.set_window_title("Naughty Keyboard".into());
     palette.set_pack("unicode-text".into());
     palette.set_counter("7 / 34".into());
     // What the counter counts (`UX-GUI-103`).
-    palette.set_counter_word("done".into());
+    palette.set_counter_word(label(PaletteLabel::CounterWord));
     palette.set_sent_value(SentValue {
         name: "Three zero-width spaces".into(),
         // Where it was typed, read at the press (UX8, D104).
-        sent_to: "to chrome.exe, a text field".into(),
+        sent_to: i18n::sent_to(&Target {
+            program: Some("chrome.exe".into()),
+            field: ControlKind::TextField,
+        })
+        .into(),
         has_sent_to: true,
         reference: "unicode-text/zero-width-spaces".into(),
-        counts: "graphemes: 7, code points: 7, bytes: 13, UTF-16 units: 7".into(),
+        counts: i18n::counts(7, 7, 13, 7).into(),
         // The preview and the shape, exactly as the sketch in `ux-spec.md` 2
         // draws them. The marker is U+2423, whose glyph is IN the shipped
         // typeface - measured from the file's `cmap`, so the marker cannot
@@ -128,40 +138,42 @@ fn fill(palette: &Palette) {
         // value that earns one.
         ..SentValue::default()
     });
-    palette.set_clipboard_mode_label("clipboard mode".into());
+    palette.set_clipboard_mode_label(label(PaletteLabel::ClipboardMode));
     // The way out of clipboard mode on its bar (D99).
-    palette.set_turn_off_label("Turn off".into());
+    palette.set_turn_off_label(label(PaletteLabel::TurnOff));
     // There IS a value, so the value band is gated by `compact` alone - which is
     // what the compact rule below is about, and what mutation M52 flips.
     palette.set_has_value(true);
-    palette.set_last_sent_label("Last sent".into());
+    palette.set_last_sent_label(label(PaletteLabel::LastSent));
     // Open, so every line of the value band below is drawn and measured. The
     // folded band, the product's start (the owner's point 7), has its own
     // measurement further down.
     palette.set_last_sent_open(true);
-    palette.set_copy_label("Copy".into());
+    palette.set_copy_label(label(PaletteLabel::Copy));
     // The next value (UX-GUI-001): a different value from the one above, so the
     // picture shows both bands telling two values apart.
     palette.set_has_next(true);
     palette.set_next_has_value(true);
-    palette.set_next_heading("Alt+Shift+N types: value 8 of 34".into());
+    palette.set_next_heading(
+        i18n::next_value(8, 34, Some(bindings.chord(HotkeyAction::NextValue))).into(),
+    );
     // The arrows that walk the pack (D120), each with the value it steps to
     // (the owner's point 1), and Back able to move - value 8 is not the first.
     palette.set_back(nkb_gui::ArrowWords {
         text: "7".into(),
-        action: "Back to value 7, without typing it".into(),
+        action: i18n::back_action(Some(7)).into(),
     });
     palette.set_skip(nkb_gui::ArrowWords {
         text: "9".into(),
-        action: "Skip to value 9, without typing it".into(),
+        action: i18n::skip_action(Some(9)).into(),
     });
     palette.set_can_go_back(true);
     // What the shortcut that steps back types (the owner's point 6).
     // And what the shortcut that repeats types (the owner's point 1,
     // 2026-11-16).
     palette.set_key_lines(nkb_gui::KeyLines {
-        previous: "Alt+Shift+P goes back and types value 6".into(),
-        repeat: "Alt+Shift+R types value 7 again".into(),
+        previous: i18n::previous_types(6, bindings.chord(HotkeyAction::PreviousValue)).into(),
+        repeat: i18n::repeat_types(7, bindings.chord(HotkeyAction::RepeatLast)).into(),
     });
     // The links in the header (the owner's points of 2026-10-14).
     nkb_gui::header_links::show(palette);
@@ -173,42 +185,38 @@ fn fill(palette: &Palette) {
         "A no-break space at the end survives the trim of most forms, so the name is saved with it and no search finds it.".into(),
     );
     palette.set_next_markers(ModelRc::new(VecModel::from(vec![Marker {
-        text: "offensive".into(),
+        text: label(PaletteLabel::Offensive),
         risky: true,
     }])));
 
     palette.set_markers(ModelRc::new(VecModel::from(vec![
         Marker {
-            text: "offensive".into(),
+            text: label(PaletteLabel::Offensive),
             risky: true,
         },
         Marker {
-            text: "cleared first".into(),
+            text: label(PaletteLabel::Cleared),
             risky: false,
         },
         Marker {
-            text: "pack warnings: 2".into(),
+            text: i18n::warnings(2).into(),
             risky: true,
         },
     ])));
 
     palette.set_messages(ModelRc::new(VecModel::from(vec![SharedString::from(
-        "End of pack (34/34). Press again to start over.",
+        i18n::message(&Message::EndOfPack { total: 34 }, &bindings),
     )])));
 
     // The button in the pack band, both words (UX-GUI-004), and the link under
     // the hint bar, so the picture shows the palette as the product fills it.
-    palette.set_collapse_label("Collapse".into());
-    palette.set_expand_label("Expand".into());
-    palette.set_shortcuts_links(words(&["Change shortcuts"]));
-    nkb_gui::header_links::show(palette);
+    palette.set_collapse_label(label(PaletteLabel::Collapse));
+    palette.set_expand_label(label(PaletteLabel::Expand));
+    palette.set_shortcuts_links(words(&[i18n::label(PaletteLabel::ShortcutsLink)]));
     // The two switches under the hint bar (the owner's point 2): values typed,
     // the line cleared first.
-    palette.set_route_label("Send by".into());
-    palette.set_route_options(words(&["Keyboard", "Clipboard"]));
+    nkb_gui::live::label_switches(palette);
     palette.set_route_selected(0);
-    palette.set_clearing_label("Each value".into());
-    palette.set_clearing_options(words(&["Clear line first", "Insert at cursor"]));
     palette.set_clearing_selected(0);
 
     // Every action the build carries out (UX-GUI-007), from `live::legend` for

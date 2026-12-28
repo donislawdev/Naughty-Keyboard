@@ -24,7 +24,7 @@ use crate::language::said;
 fn pattern_message(message: &Message) -> &'static str {
     said!(match message {
         Message::NoDirectRoute { .. } => {
-            "This build cannot type into other applications on {system}, so values now go to your clipboard, replacing what you had copied. Press your paste shortcut to insert each one."
+            "This version cannot type into other applications on {system}, so values now go to your clipboard, replacing what you had copied. Press your paste shortcut to insert each one."
         }
         // `D138`, ux-spec.md 6 A. The macOS permission, named as the person finds it.
         Message::NeedsPermission => {
@@ -37,27 +37,27 @@ fn pattern_message(message: &Message) -> &'static str {
             "Clipboard mode is off: from the next press, each value is typed into the field."
         }
         Message::HigherPrivileges => {
-            "This window runs with higher privileges than Naughty Keyboard, so the system blocks typing into it - values for it now go to your clipboard, replacing what you had copied. Press your paste shortcut to insert each one, or start the tool with the same privileges."
+            "This window runs with higher privileges than Naughty Keyboard, so the system blocks typing into it - values for it now go to your clipboard, replacing what you had copied. Press your paste shortcut to insert each one, or start Naughty Keyboard with the same privileges."
         }
         Message::NoTextField => {
-            "The system reports the keyboard focus outside a text field, so nothing was sent - keys there could press buttons or act on list items. Click into the field and press the shortcut again."
+            "The system says that the keyboard is not in a text field, so nothing was sent - keys there could press buttons or act on list items. Click into the field and press the shortcut again."
         }
         Message::ClearingSkipped => {
-            "Not cleared first: the system does not report this focus as a text field, and the clearing keys could reach beyond one. The value went in on top of what was there."
+            "Not cleared first: the system does not say that this is a text field, and outside one the clearing keys could change something else. The value was added to what was already there."
         }
         Message::ClearingSkippedInTerminal => {
-            "Not cleared first: this is a terminal, where the clearing keys go to the program running in it and could act beyond the line. The value went in on top of what was there."
+            "Not cleared first: this is a terminal, where the clearing keys go to the program running in it and could do more than clear the line. The value was added to what was already there."
         }
         // `D125`, `D139`, ux-spec.md 6 A. `{cause}` is the program's own, per system.
         Message::ClearingSkippedNoKeys => {
-            "Not cleared first: this build cannot press the clearing keys on this system yet, so the value went in on top of what was there."
+            "Not cleared first: this version cannot press the clearing keys on this system yet, so the value was added to what was already there."
         }
         Message::ClearingSkippedClosedToAccessibility => {
-            "Not cleared first: this window shows the system nothing inside it, so the clearing keys could reach beyond the field, and the value went in on top of what was there. {cause}"
+            "Not cleared first: this window does not tell the system what is inside it, so the clearing keys could change more than the field, and the value was added to what was already there. {cause}"
         }
         // `OBS-258`, ux-spec.md 6 A. The cause is time, so the sentence says a later press may do.
         Message::ClearingSkippedUnanswered => {
-            "Not cleared first: the system did not identify the focus in time, so the clearing keys could reach beyond the field, and the value went in on top of what was there. An application that is busy, or has just opened a page, answers late, so the next press may find it ready."
+            "Not cleared first: the system did not say in time where the keyboard is, so the clearing keys could change more than the field, and the value was added to what was already there. An application that is busy, or has just opened a page, answers late, so the next press may find it ready."
         }
         // `D139`, ux-spec.md 6 A. The settings are macOS's own, named as the person finds them.
         Message::MayBeAltered(_) => {
@@ -74,7 +74,7 @@ fn pattern_message(message: &Message) -> &'static str {
             "The value was not placed on the clipboard: {detail}. The counter did not move, so the same shortcut tries this value again."
         }
         Message::NotForClipboard { .. } => {
-            "Value \"{name}\" contains {character}, where clipboard text would be cut short, so it was not placed on the clipboard. Only direct input can deliver it whole."
+            "Value \"{name}\" contains {character}, where clipboard text would be cut short, so it was not placed on the clipboard. It arrives whole only when it is sent by keyboard."
         }
         // `OBS-236`. The keys and the input method of Linux refuse it by name.
         Message::CannotType { .. } => {
@@ -95,7 +95,7 @@ fn pattern_message(message: &Message) -> &'static str {
             "The field was cleared, but none of the value reached it: {reason}. The counter did not move, so the same shortcut tries this value again."
         }
         Message::NotPaced => {
-            "This application's pace could not be followed, so characters may be missing if it was busy. Check the field before testing."
+            "It is not known how fast this application takes keys, so characters may be missing if it was busy. Check the field before testing."
         }
         Message::HandedOver => {
             "The value was handed to the desktop's input method, which gives it to whatever has the keyboard focus. Check the field before testing."
@@ -123,13 +123,13 @@ fn pattern_message(message: &Message) -> &'static str {
             "The field could not be cleared, so nothing was sent. It may hold part of its old content - check it before trying again."
         }
         Message::ValueTooLarge { .. } => {
-            "Value \"{name}\" passed validation but describes more text than this build can hold, so it was not sent. This is a fault in the tool, not in the pack."
+            "Value \"{name}\" describes more text than the program can hold, so it was not sent. This is a fault in the program, not in the pack."
         }
         Message::Unhandled { .. } => {
-            "\"{action}\" is not wired in this build yet, so nothing happened. The shortcut stays reserved so another application cannot take it."
+            "\"{action}\" is not part of this version yet, so nothing happened. The palette keeps its shortcut, so another application cannot take it."
         }
         Message::PressedWhileBusy { .. } => {
-            "\"{action}\" arrived while the previous value was still going out, so it was dropped rather than queued. Press it again."
+            "\"{action}\" was pressed while the previous value was still being sent, so it was ignored. Press it again."
         }
         Message::ReportCopied { .. } => {
             "Report block for \"{name}\" copied. Paste it into the ticket."
@@ -732,7 +732,7 @@ pub(super) mod tests {
         );
         assert_eq!(
             out,
-            "Value \"Zero byte in text\" contains U+0000, where clipboard text would be cut short, so it was not placed on the clipboard. Only direct input can deliver it whole."
+            "Value \"Zero byte in text\" contains U+0000, where clipboard text would be cut short, so it was not placed on the clipboard. It arrives whole only when it is sent by keyboard."
         );
         assert!(!out.contains('\0'));
         // The keys of Linux refuse the same character, and say nothing of a clipboard.

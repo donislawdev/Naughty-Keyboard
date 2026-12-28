@@ -376,7 +376,7 @@ fn pattern_form_refusal(refusal: &FormRefusal) -> &'static str {
         }
         FormRefusal::NoPage => "The browser named no page to check, so nothing was typed.",
         FormRefusal::Module { .. } => {
-            "The extension could not start its module on this page: {detail}. Nothing was typed."
+            "The extension could not start on this page: {detail}. Nothing was typed."
         }
         FormRefusal::PageSilent => {
             "The page is not answering, so nothing was typed. It may still be loading or be showing a message of its own. Check the form again once the page responds."

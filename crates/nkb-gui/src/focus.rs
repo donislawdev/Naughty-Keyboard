@@ -152,7 +152,7 @@ pub fn refuse_focus(
                 say(
                     &palette,
                     &standing,
-                    &i18n::environment(Environment::FocusNotRefused, &error.to_string()),
+                    &i18n::environment(Environment::FocusNotRefused, &i18n::focus_reason(&error)),
                 );
             }
             if let Some(then) = then.take() {
@@ -174,7 +174,7 @@ pub fn refuse_focus(
             say(
                 &palette,
                 &standing,
-                &i18n::environment(Environment::FocusNotRefused, &error.to_string()),
+                &i18n::environment(Environment::FocusNotRefused, &i18n::focus_reason(&error)),
             );
         }
         #[cfg(target_os = "macos")]
@@ -184,7 +184,7 @@ pub fn refuse_focus(
             say(
                 &palette,
                 &standing,
-                &i18n::environment(Environment::NotOverFullScreen, &error.to_string()),
+                &i18n::environment(Environment::NotOverFullScreen, &i18n::spaces_reason(&error)),
             );
         }
         if let Some(then) = then.take() {
@@ -460,7 +460,10 @@ pub fn hand_back_on_press(palette: &Palette, standing: &Standing) {
                         say(
                             &palette,
                             &standing,
-                            &i18n::environment(Environment::FocusNotRefused, &error.to_string()),
+                            &i18n::environment(
+                                Environment::FocusNotRefused,
+                                &i18n::focus_reason(&error),
+                            ),
                         );
                     }
                 });

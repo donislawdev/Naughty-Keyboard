@@ -606,7 +606,7 @@ fn emit(args: &[String], folders: &PackFolders) -> ExitCode {
             );
             let _ = writeln!(
                 err,
-                "This is a fault in the tool, not in the pack. Nothing was printed."
+                "This is a fault in the program, not in the pack. Nothing was printed."
             );
             ExitCode::CheckFailed
         }

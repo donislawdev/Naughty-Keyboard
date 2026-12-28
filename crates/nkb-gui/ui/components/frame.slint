@@ -52,6 +52,7 @@ import { Tokens } from "../tokens.slint";
 import { TextTitle } from "typography.slint";
 import { ChromeBand, Hairline, Spacer, ScrollThumb } from "chrome.slint";
 import { PickerOpener } from "picker_opener.slint";
+import { HeaderLink, HeaderLinkKind, HeaderLinks } from "header_actions.slint";
 
 // The ground of a window and the column its pieces stand in.
 //
@@ -113,6 +114,9 @@ export component WindowFrame inherits Rectangle {
 // handed on as the four numbers the toolkit reports, and the arithmetic is the
 // program's, not the view's: where the press was, where the pointer is now,
 // both in the header's own coordinates, which move with the window.
+//
+// `links`: ways to other windows and pages, on a line of their own under the
+// title (`HeaderLinks` says why). None is no line.
 export component WindowHeader inherits Rectangle {
     in property <string> title;
     in property <bool> opens;
@@ -120,7 +124,9 @@ export component WindowHeader inherits Rectangle {
     in property <string> action;
     in property <bool> dimmed;
     in property <bool> draggable;
+    in property <[HeaderLink]> links;
     callback clicked();
+    callback open-link(HeaderLinkKind);
     callback dragged(length, length, length, length);
 
     height: band.preferred-height;
@@ -161,6 +167,12 @@ export component WindowHeader inherits Rectangle {
             // the right edge - and the title gives way before it does.
             Spacer { }
             @children
+        }
+        if root.links.length > 0: HeaderLinks {
+            links: root.links;
+            open-link(kind) => {
+                root.open-link(kind);
+            }
         }
     }
 }

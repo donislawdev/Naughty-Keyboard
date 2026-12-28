@@ -87,6 +87,7 @@ mod settings_window;
 mod shortcuts;
 mod stop;
 mod substitutions;
+mod system_reasons;
 mod tools;
 mod typing;
 mod welcome;
@@ -139,6 +140,7 @@ pub use shortcuts::{
 };
 pub use stop::stop_reason;
 pub use substitutions::substitution_names;
+pub use system_reasons::{focus_reason, menu_reason, spaces_reason, stacking_reason};
 pub use tools::{
     PasteNote, ToolsLabel, bad_byte_name, box_placeholder, box_placeholder_on, broken_items,
     change_heading, compare_waiting, evened_line_ends, inspect_empty, lone_surrogate_name,

@@ -114,7 +114,7 @@ fn covers_after(outcome: Option<&StackingError>) -> bool {
 fn said_after(outcome: Result<(), StackingError>) -> Option<String> {
     outcome
         .err()
-        .map(|error| i18n::environment(Environment::NotBackOnTop, &error.to_string()))
+        .map(|error| i18n::environment(Environment::NotBackOnTop, i18n::stacking_reason(&error)))
 }
 
 /// Runs on the MAIN thread: takes the palette off the top and keeps what it stood as.
@@ -171,7 +171,7 @@ mod tests {
     fn a_palette_that_could_not_come_back_says_why_and_how_to_bring_it_back() {
         for error in [StackingError::NotBack, StackingError::HandleUnavailable] {
             let line = said_after(Err(error.clone())).expect("a sentence");
-            assert!(line.contains(&error.to_string()), "{line}");
+            assert!(line.contains(i18n::stacking_reason(&error)), "{line}");
             assert!(line.contains("Restart"), "{line}");
         }
     }

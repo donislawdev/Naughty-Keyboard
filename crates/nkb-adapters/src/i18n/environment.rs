@@ -71,7 +71,7 @@ pub enum Environment {
 fn pattern_environment(limit: Environment) -> &'static str {
     said!(match limit {
         Environment::FocusNotRefused => {
-            "The palette could not refuse the keyboard focus: {reason}. Click into the field you are testing before pressing a shortcut."
+            "The palette may have taken the keyboard from the window you were in: {reason}. Click into the field you are testing before pressing a shortcut."
         }
         Environment::PacksFocusNotTaken => {
             "The pack window could not take the keyboard focus: {reason}. Click the pack window before typing, or the letters go to the application you are testing."

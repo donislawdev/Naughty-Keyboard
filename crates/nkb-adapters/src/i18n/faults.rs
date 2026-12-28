@@ -69,10 +69,10 @@ pub enum Fault {
 fn pattern_fault(fault: Fault) -> &'static str {
     said!(match fault {
         Fault::WorkerStopped => {
-            "The palette stopped answering its shortcuts after a fault in the tool: {reason}. Close it, start it again, and report the fault with this text."
+            "The palette stopped answering its shortcuts after a fault in the program: {reason}. Close it, start it again, and report the fault with this text."
         }
         Fault::WorkerStoppedWithoutReason => {
-            "The palette stopped answering its shortcuts after a fault in the tool. Close it, start it again, and report the fault."
+            "The palette stopped answering its shortcuts after a fault in the program. Close it, start it again, and report the fault."
         }
     })
 }

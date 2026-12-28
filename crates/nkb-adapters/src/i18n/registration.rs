@@ -137,7 +137,7 @@ pub fn registrations(
 fn pattern_unavailable(reason: &ShortcutsUnavailable) -> &'static str {
     said!(match reason {
         ShortcutsUnavailable::Unsupported { .. } => {
-            "This build has no way to register global shortcuts on {system}, so the palette cannot be driven from the keyboard here."
+            "This version has no way to register global shortcuts on {system}, so the palette cannot be driven from the keyboard here."
         }
         ShortcutsUnavailable::CouldNotStart => {
             "The shortcut listener could not start, so no shortcut will respond. Restart the palette to try again."

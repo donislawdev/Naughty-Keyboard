@@ -185,7 +185,7 @@ fn a_view_reaches_the_window_field_by_field() {
     );
     assert_eq!(
         palette.get_sent_value().not_guaranteed,
-        "not guaranteed by the bundled font: U+540D U+524D U+1F600"
+        "may not show in the palette's font: U+540D U+524D U+1F600"
     );
     assert!(palette.get_sent_value().has_not_guaranteed);
 
@@ -230,7 +230,7 @@ fn a_view_reaches_the_window_field_by_field() {
     assert!(!palette.get_sent_value().has_elided);
     assert_eq!(
         palette.get_sent_value().not_guaranteed,
-        "not guaranteed by the bundled font: U+1F600"
+        "may not show in the palette's font: U+1F600"
     );
 
     // ---- the second axis reaches the standing bar ---------------------

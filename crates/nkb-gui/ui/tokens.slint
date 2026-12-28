@@ -256,10 +256,12 @@ export global Tokens {
     // Its columns, each as wide as what it holds at the longest: the heading
     // "grapheme" over a number up to 65 536, one character drawn alone,
     // `U+10FFFF`, the heading "category" over two letters, four bytes in hex.
-    // The name takes the rest: at the least width some fifteen characters.
+    // The headings of the second and the third have room for a longer word in
+    // another language: "code point" is "punkt kodowy" in Polish. The name
+    // takes the rest: at the least width some ten characters.
     out property <length> column-grapheme: 56px;
-    out property <length> column-shown: 40px;
-    out property <length> column-code-point: 72px;
+    out property <length> column-shown: 56px;
+    out property <length> column-code-point: 88px;
     out property <length> column-category: 56px;
     out property <length> column-utf8: 88px;
     // The thumb that says a list scrolls. Thin, because it is a sign rather

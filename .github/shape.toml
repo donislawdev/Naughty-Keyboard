@@ -62,5 +62,5 @@ near = 7
 
 # A Slint file, the gallery excepted. The largest is ui/screens/palette.slint.
 [files.slint]
-ceiling = 271
+ceiling = 270
 near = 2

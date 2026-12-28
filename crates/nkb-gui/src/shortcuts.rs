@@ -96,7 +96,7 @@ impl SystemKeys for System {
     }
 
     fn keep_menu_shut(&self, window: Option<u64>) -> Result<(), String> {
-        nkb_adapters::no_keyboard_menu(window).map_err(|error| error.to_string())
+        nkb_adapters::no_keyboard_menu(window).map_err(|error| i18n::menu_reason(&error))
     }
 
     fn watch(&self, window: &slint::Window) {

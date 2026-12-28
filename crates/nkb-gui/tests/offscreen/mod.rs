@@ -9,6 +9,9 @@
 pub mod measure;
 
 use std::rc::Rc;
+use std::sync::OnceLock;
+
+use nkb_adapters::language::Words;
 
 use slint::platform::software_renderer::{
     MinimalSoftwareWindow, PremultipliedRgbaColor, RepaintBufferType, TargetPixel,
@@ -58,7 +61,15 @@ impl Platform for Headless {
 /// Panics if called twice, and that is the useful behaviour: a second call means
 /// two rendering tests ended up in one binary, where the second would silently
 /// draw into the first one's window.
+///
+/// `NKB_RENDER_LANGUAGE=pl` draws the windows of every appearance test in that
+/// language, from its file in `languages/`, into a folder of pictures of its
+/// own. The measurements then run on the translated window, so a sentence that
+/// does not fit fails the test that holds the English one.
 pub fn start(width: u32, height: u32) -> Rc<MinimalSoftwareWindow> {
+    if let Some(words) = asked_words() {
+        nkb_adapters::language::speak(Some(words));
+    }
     let window = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
     slint::platform::set_platform(Box::new(Headless {
         window: window.clone(),
@@ -66,6 +77,25 @@ pub fn start(width: u32, height: u32) -> Rc<MinimalSoftwareWindow> {
     .expect("no other platform may be installed in this process");
     window.set_size(slint::PhysicalSize::new(width, height));
     window
+}
+
+/// The language asked for in `NKB_RENDER_LANGUAGE`, or none for English.
+fn asked_language() -> Option<String> {
+    std::env::var("NKB_RENDER_LANGUAGE").ok()
+}
+
+/// The words of that language, from its file in `languages/`.
+pub fn asked_words() -> Option<&'static Words> {
+    static ASKED: OnceLock<Option<Words>> = OnceLock::new();
+    ASKED
+        .get_or_init(|| {
+            let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../../languages")
+                .join(format!("{}.toml", asked_language()?));
+            let text = std::fs::read_to_string(&file).expect("the language asked for has a file");
+            Some(Words::read(&text).expect("the language file reads"))
+        })
+        .as_ref()
 }
 
 pub fn draw(window: &Rc<MinimalSoftwareWindow>, width: u32, height: u32) -> Vec<Pixel> {
@@ -83,7 +113,11 @@ pub fn draw(window: &Rc<MinimalSoftwareWindow>, width: u32, height: u32) -> Vec<
 /// it. Inside `target/`, which git ignores, because a test may not leave
 /// artefacts in the working tree.
 pub fn save(buffer: &[Pixel], width: u32, height: u32, name: &str) -> std::path::PathBuf {
-    let out_dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("appearance");
+    let folder = asked_language().map_or_else(
+        || "appearance".to_owned(),
+        |code| format!("appearance-{code}"),
+    );
+    let out_dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(folder);
     std::fs::create_dir_all(&out_dir).expect("the output folder must be creatable");
     let path = out_dir.join(name);
 

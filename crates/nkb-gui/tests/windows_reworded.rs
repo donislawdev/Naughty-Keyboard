@@ -10,6 +10,10 @@
 //! Each picture is drawn on a thread of its own, because a thread has one
 //! platform, and the language belongs to the whole program. So this is one
 //! test: a second one beside it would hear this one's words.
+//!
+//! With `NKB_RENDER_LANGUAGE=pl` the language is the real one, and the picture
+//! of every window in it stays in `target/tmp/appearance-pl/window-*.png` -
+//! for a person to look for words that are cut or do not fit.
 
 #![allow(clippy::panic, clippy::expect_used)]
 
@@ -48,7 +52,6 @@ use nkb_gui::{
 };
 use slint::platform::software_renderer::MinimalSoftwareWindow;
 
-const WIDTH: u32 = 720;
 const HEIGHT: u32 = 900;
 
 /// In front of every sentence of the made-up language.
@@ -318,10 +321,10 @@ enum Heard {
 }
 
 /// One picture of the window, drawn on a thread of its own.
-fn picture(make: Make, told: Heard, words: &'static Words) -> Vec<offscreen::Pixel> {
+fn picture(make: Make, width: u32, told: Heard, words: &'static Words) -> Vec<offscreen::Pixel> {
     let drawing = std::thread::spawn(move || {
+        let surface: Rc<MinimalSoftwareWindow> = offscreen::start(width, HEIGHT);
         speak((told == Heard::Made).then_some(words));
-        let surface: Rc<MinimalSoftwareWindow> = offscreen::start(WIDTH, HEIGHT);
         let window = make();
         if told == Heard::Closed {
             speak(Some(words));
@@ -329,11 +332,11 @@ fn picture(make: Make, told: Heard, words: &'static Words) -> Vec<offscreen::Pix
         }
         window.open();
         if told == Heard::Open {
-            let _ = offscreen::draw(&surface, WIDTH, HEIGHT);
+            let _ = offscreen::draw(&surface, width, HEIGHT);
             speak(Some(words));
             window.reword();
         }
-        offscreen::draw(&surface, WIDTH, HEIGHT)
+        offscreen::draw(&surface, width, HEIGHT)
     });
     let drawn = drawing.join();
     speak(None);
@@ -342,25 +345,30 @@ fn picture(make: Make, told: Heard, words: &'static Words) -> Vec<offscreen::Pix
 
 #[test]
 fn a_window_told_of_another_language_looks_like_one_made_in_it() {
-    let words = made_up();
+    let asked = offscreen::asked_words();
+    let words = asked.unwrap_or_else(made_up);
     // The windows that stay when the tester goes elsewhere can stand open
-    // beside the Settings window. The others are closed by then.
-    let windows: [(&str, Make, bool); 7] = [
-        ("about", about, false),
-        ("generator", generator, false),
-        ("folders", folders, true),
-        ("settings", settings, true),
-        ("shortcuts", shortcuts, false),
-        ("tools", tools, true),
-        ("packs", packs, false),
+    // beside the Settings window. The others are closed by then. Each is drawn
+    // as wide as `tokens.slint` opens it.
+    let windows: [(&str, Make, u32, bool); 7] = [
+        ("about", about, 480, false),
+        ("generator", generator, 520, false),
+        ("folders", folders, 480, true),
+        ("settings", settings, 480, true),
+        ("shortcuts", shortcuts, 480, false),
+        ("tools", tools, 840, true),
+        ("packs", packs, 520, false),
     ];
-    for (name, make, stays) in windows {
-        let wanted = picture(make, Heard::Made, words);
+    for (name, make, width, stays) in windows {
+        let wanted = picture(make, width, Heard::Made, words);
         let save = |drawn: &[offscreen::Pixel], how: &str| {
-            offscreen::save(drawn, WIDTH, HEIGHT, &format!("reworded-{name}-{how}.png"))
+            offscreen::save(drawn, width, HEIGHT, &format!("reworded-{name}-{how}.png"))
         };
+        if asked.is_some() {
+            offscreen::save(&wanted, width, HEIGHT, &format!("window-{name}.png"));
+        }
         assert!(
-            picture(make, Heard::Never, words) != wanted,
+            picture(make, width, Heard::Never, words) != wanted,
             "the {name} window looks the same in English - this test sees nothing"
         );
         let mut ways = vec![(Heard::Closed, "closed")];
@@ -368,7 +376,7 @@ fn a_window_told_of_another_language_looks_like_one_made_in_it() {
             ways.push((Heard::Open, "open"));
         }
         for (told, how) in ways {
-            let drawn = picture(make, told, words);
+            let drawn = picture(make, width, told, words);
             assert!(
                 drawn == wanted,
                 "the {name} window, {how} when the language changed, does not look like one made \

@@ -6,7 +6,7 @@
 use crate::language::said;
 
 /// Why the window shows nothing, and what the tester can do, ready to end the
-/// sentence "... on top of what was there."
+/// sentence "... to what was already there."
 ///
 /// - Windows: Firefox does so while a setting of its own keeps accessibility
 ///   services out (`OBS-175`).
@@ -32,6 +32,6 @@ pub fn closed_window() -> &'static str {
     } else if cfg!(target_os = "linux") {
         "Firefox, Chromium, Qt and Slint applications show their fields to this program only while the accessibility of the desktop is on, as it is while a screen reader runs, and it is off now - so the line was not cleared."
     } else {
-        "Firefox does this while \"Prevent accessibility services from accessing your browser\" is on in its settings - turn it off and restart Firefox to have the line cleared."
+        "Firefox does this while accessibility.force_disabled is 1 in its about:config - set it to 0 and restart Firefox to have the line cleared."
     })
 }

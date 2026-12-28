@@ -592,22 +592,14 @@ export component Gallery inherits Window {
             Gear { ink: Tokens.accent; }
         }
 
-        // The right end of the palette's header, expanded and compact: the
-        // links to GitHub, the support page and the About window stand only in
-        // the first.
+        // The right end of the palette's header, expanded and compact. The
+        // links, on their line under it, stand further down with the header.
         HorizontalLayout {
             Spacer { }
             HeaderActions {
                 counter: "3 / 12";
                 counter-word: "done";
                 toggle-label: "Collapse";
-                links: [
-                    { kind: HeaderLinkKind.source-code, text: "GitHub" },
-                    { kind: HeaderLinkKind.donate, text: "Donate" },
-                    { kind: HeaderLinkKind.tools, text: "Tools" },
-                    { kind: HeaderLinkKind.about, text: "About" },
-                    { kind: HeaderLinkKind.settings, text: "Settings" },
-                ];
             }
         }
         HorizontalLayout {
@@ -615,15 +607,7 @@ export component Gallery inherits Window {
             HeaderActions {
                 counter: "3 / 12";
                 counter-word: "done";
-                compact: true;
                 toggle-label: "Expand";
-                links: [
-                    { kind: HeaderLinkKind.source-code, text: "GitHub" },
-                    { kind: HeaderLinkKind.donate, text: "Donate" },
-                    { kind: HeaderLinkKind.tools, text: "Tools" },
-                    { kind: HeaderLinkKind.about, text: "About" },
-                    { kind: HeaderLinkKind.settings, text: "Settings" },
-                ];
             }
         }
         // What the palette has to say, in the window's last band: the standing
@@ -664,17 +648,17 @@ export component Gallery inherits Window {
                 opens: true;
                 action: "Find a value";
                 draggable: true;
+                links: [
+                    { kind: HeaderLinkKind.source-code, text: "GitHub" },
+                    { kind: HeaderLinkKind.donate, text: "Donate" },
+                    { kind: HeaderLinkKind.tools, text: "Tools" },
+                    { kind: HeaderLinkKind.about, text: "About" },
+                    { kind: HeaderLinkKind.settings, text: "Settings" },
+                ];
                 HeaderActions {
                     counter: "3 / 12";
                     counter-word: "done";
                     toggle-label: "Collapse";
-                    links: [
-                        { kind: HeaderLinkKind.source-code, text: "GitHub" },
-                        { kind: HeaderLinkKind.donate, text: "Donate" },
-                        { kind: HeaderLinkKind.tools, text: "Tools" },
-                        { kind: HeaderLinkKind.about, text: "About" },
-                        { kind: HeaderLinkKind.settings, text: "Settings" },
-                    ];
                     own-frame: true;
                     close-label: "Close the palette";
                 }

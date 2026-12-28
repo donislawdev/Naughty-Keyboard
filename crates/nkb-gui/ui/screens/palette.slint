@@ -409,22 +409,21 @@ export component Palette inherits Window {
             dragged(pressed-x, pressed-y, now-x, now-y) => {
                 root.drag-header(pressed-x, pressed-y, now-x, now-y);
             }
-            // The links, the counter, and Collapse or Expand - the reasons for
-            // their order and states stand in the component.
+            links: root.compact ? [] : root.header-links;
+            open-link(kind) => {
+                root.open-link(kind);
+            }
+            // The counter, and Collapse or Expand - the reasons for their
+            // order and states stand in the component.
             HeaderActions {
                 counter: root.counter;
                 counter-word: root.counter-word;
-                compact: root.compact;
                 sending: root.sending;
                 toggle-label: root.compact ? root.expand-label : root.collapse-label;
-                links: root.header-links;
                 own-frame: root.own-frame;
                 close-label: root.close-label;
                 toggle-compact => {
                     root.toggle-compact();
-                }
-                open-link(kind) => {
-                    root.open-link(kind);
                 }
                 close => {
                     root.close-palette();

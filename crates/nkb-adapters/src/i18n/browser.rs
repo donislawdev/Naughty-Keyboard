@@ -345,7 +345,7 @@ fn pattern_field_refusal(refusal: &FieldRefusal) -> &'static str {
             "The panel can type only on a page where you pressed one of the extension's shortcuts first."
         }
         FieldRefusal::Module { .. } => {
-            "The extension could not start its module on this page: {detail}. Nothing was typed."
+            "The extension could not start on this page: {detail}. Nothing was typed."
         }
         FieldRefusal::NoTab => "The browser named no tab for the shortcut, so nothing was typed.",
         FieldRefusal::PageSilent => {

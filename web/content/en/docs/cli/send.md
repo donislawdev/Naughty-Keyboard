@@ -35,7 +35,7 @@ It refuses rather than guesses, and every refusal ends with exit code 4:
 - in a window running with higher privileges than `nkb`, such as an application started as administrator, because Windows would drop the keystrokes without a word,
 - when the keyboard focus is on a button, a link, a list item or a page that is not editable, because keys there act on that control.
 
-Where it cannot tell what has the focus, it sends. With `--clear` it clears only a focus it can confirm is a text field, and never a terminal, where those keys go to the program running in it. When it skips the clearing it says so, and the value goes in on top of what was there.
+Where it cannot tell what has the focus, it sends. With `--clear` it clears only a focus it can confirm is a text field, and never a terminal, where those keys go to the program running in it. When it skips the clearing it says so, and the value is added to what was already there.
 
 ## Can I stop it?
 

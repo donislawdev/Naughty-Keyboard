@@ -24,14 +24,18 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use nkb_adapters::i18n::{self, PaletteLabel};
-use nkb_gui::{HeaderLinkKind, HintRow, Palette, SentValue};
+use nkb_gui::{HeaderLink, HeaderLinkKind, HintRow, Palette, SentValue};
+use slint::platform::software_renderer::MinimalSoftwareWindow;
 use slint::platform::{PointerEventButton, WindowEvent};
 use slint::{ComponentHandle, LogicalPosition, ModelRc, VecModel};
 
 const WIDTH: u32 = offscreen::PALETTE_WIDTH;
 const HEIGHT: u32 = 460;
-/// The header's height, generously: one row of text and a button.
-const HEADER: u32 = 48;
+/// The height of the header's first line, generously: the pack's name, the
+/// counter and a button. The links stand under it.
+const HEADER: u32 = 40;
+/// The header with the line of links under it, generously.
+const HEADER_WITH_LINKS: u32 = 80;
 
 /// How much bluer than red a pixel must be to count as the accent's ink.
 ///
@@ -383,50 +387,15 @@ fn the_palette_links_answer_the_pointer_and_open_their_windows() {
     );
 
     // ---- the links in the header: GitHub, Donate and About, one callback ----
-    // At the top since the owner's points of 2026-10-14. The real list, built
-    // up from its right end: the header stands against the right edge, so each
-    // link added stands where it will stand, the ones already there stay put,
-    // and the ink it adds is its own box. Every box is found before the first
-    // click, because the pointer lights the link it stays over.
+    // At the top since the owner's points of 2026-10-14, on a line of their own
+    // under the pack's name. Every box is found before the first click, because
+    // the pointer lights the link it stays over.
     let windows_asked = asked.get();
     let clicked: Rc<RefCell<Vec<HeaderLinkKind>>> = Rc::default();
     let record = Rc::clone(&clicked);
     palette.on_open_link(move |link| record.borrow_mut().push(link));
     let links = nkb_gui::header_links::links();
-    let mut boxes = Vec::new();
-    for first in (0..links.len()).rev() {
-        let before = offscreen::draw(&surface, WIDTH, HEIGHT);
-        palette.set_header_links(ModelRc::new(VecModel::from(links[first..].to_vec())));
-        let after = offscreen::draw(&surface, WIDTH, HEIGHT);
-        let link = added(&before, &after);
-        let path = offscreen::save(
-            &after,
-            WIDTH,
-            HEIGHT,
-            &format!("palette-header-links-{first}.png"),
-        );
-        // Right of the pack's name, which keeps its place and its words: a
-        // link that pushed the name aside would show up here as a box reaching
-        // into it.
-        assert!(
-            link.left > name.right && link.bottom < HEADER,
-            "{:?} does not stand in the header right of the pack's name {name:?}: {link:?}. \
-             Look at {}",
-            links[first].kind,
-            path.display()
-        );
-        if let Some((next, _)) = boxes.first() {
-            let next: &Ink = next;
-            assert!(
-                link.right < next.left,
-                "{:?} does not stand before {:?}: {link:?} beside {next:?}. Look at {}",
-                links[first].kind,
-                links[first + 1].kind,
-                path.display()
-            );
-        }
-        boxes.insert(0, (link, path));
-    }
+    let boxes = link_boxes(&surface, &palette, &links, &name);
     for (index, (link, path)) in boxes.iter().enumerate() {
         press(
             &palette,
@@ -445,6 +414,61 @@ fn the_palette_links_answer_the_pointer_and_open_their_windows() {
             path.display()
         );
     }
+}
+
+/// Where each link of the header stands, found as the ink its words add when
+/// the links come one by one from the left - and that each stands under the
+/// pack's `name`, after the one before it.
+fn link_boxes(
+    surface: &Rc<MinimalSoftwareWindow>,
+    palette: &Palette,
+    links: &[HeaderLink],
+    name: &Ink,
+) -> Vec<(Ink, std::path::PathBuf)> {
+    let show = |links: &[HeaderLink]| {
+        palette.set_header_links(ModelRc::new(VecModel::from(links.to_vec())));
+        offscreen::draw(surface, WIDTH, HEIGHT)
+    };
+    let mut boxes: Vec<(Ink, std::path::PathBuf)> = Vec::new();
+    // The line is there before its first words.
+    let mut before = show(&[HeaderLink {
+        kind: HeaderLinkKind::Tools,
+        text: "".into(),
+    }]);
+    for (index, link) in links.iter().enumerate() {
+        let after = show(&links[..=index]);
+        let drawn = added(&before, &after);
+        let path = offscreen::save(
+            &after,
+            WIDTH,
+            HEIGHT,
+            &format!("palette-header-links-{index}.png"),
+        );
+        assert!(
+            drawn.top > name.bottom && drawn.bottom < HEADER_WITH_LINKS && drawn.right < WIDTH - 1,
+            "{:?} does not stand in the header under the pack's name {name:?}: {drawn:?}. \
+             Look at {}",
+            link.kind,
+            path.display()
+        );
+        match boxes.last() {
+            // The line starts in the column the pack's name starts in.
+            None => assert!(
+                drawn.left.abs_diff(name.left) <= 2,
+                "the first link starts at {drawn:?} and the pack's name at {name:?}"
+            ),
+            Some((last, _)) => assert!(
+                drawn.left > last.right,
+                "{:?} does not stand after the link before it: {drawn:?} beside {last:?}. \
+                 Look at {}",
+                link.kind,
+                path.display()
+            ),
+        }
+        boxes.push((drawn, path));
+        before = after;
+    }
+    boxes
 }
 
 /// The shipped pack names, read the way the palette shows them: the `name` of
@@ -471,56 +495,61 @@ fn header_agrees(a: &[offscreen::Pixel], b: &[offscreen::Pixel], from: u32, left
     })
 }
 
-/// The header with its real words: the links, a two-digit counter and
-/// Collapse take their whole width, and a pack name gives way to them. At
-/// 420 px they did not fit, and every link and every name was cut short
-/// (2026-10-14, `tokens.slint` beside the palette's width).
+/// The header with its real words. The links stand on a line of their own and
+/// take nothing from the line above them: until 2026-12-28 they stood beside
+/// the pack's name, and in Polish the name was down to three dots. A name too
+/// long for the line gives way to the counter and Collapse, never they to it.
 #[test]
-fn a_long_pack_name_gives_way_and_the_links_keep_their_words() {
+fn every_pack_name_stands_whole_and_the_links_take_no_room_from_it() {
     let surface = offscreen::start(WIDTH, HEIGHT);
     let palette = Palette::new().expect("the palette must build");
-    palette.set_counter("17 / 34".into());
-    // The word after it, as the palette shows it (`UX-GUI-103`).
-    palette.set_counter_word(i18n::label(PaletteLabel::CounterWord).into());
-    palette.set_collapse_label(i18n::label(PaletteLabel::Collapse).into());
     palette.set_no_value("Nothing sent yet.".into());
     palette.show().expect("the palette must show");
     let names = shipped_names();
     assert!(names.len() >= 18, "read only {} pack names", names.len());
-    let shortest = names
-        .iter()
-        .min_by_key(|name| name.chars().count())
-        .expect("a name");
-    let longest = names
-        .iter()
-        .max_by_key(|name| name.chars().count())
-        .expect("a name");
-
-    palette.set_pack(shortest.as_str().into());
-    let bare = offscreen::draw(&surface, WIDTH, HEIGHT);
-    let name = ink(&bare);
+    let draw = |name: &str| {
+        palette.set_pack(name.into());
+        offscreen::draw(&surface, WIDTH, HEIGHT)
+    };
+    // Alone on its line, where every name is whole.
+    let alone: Vec<_> = names.iter().map(|name| draw(name)).collect();
+    palette.set_counter("17 / 34".into());
+    // The word after it, as the palette shows it (`UX-GUI-103`).
+    palette.set_counter_word(i18n::label(PaletteLabel::CounterWord).into());
+    palette.set_collapse_label(i18n::label(PaletteLabel::Collapse).into());
     nkb_gui::header_links::show(&palette);
-    let short = offscreen::draw(&surface, WIDTH, HEIGHT);
-    let links = added(&bare, &short);
-    let short_path = offscreen::save(&short, WIDTH, HEIGHT, "palette-header-short-name.png");
-    // The name as it stood alone, every pixel of it: links that squeezed it
-    // would change it, and a box of what changed would only reach into it.
-    assert!(
-        links.left > name.right && header_agrees(&bare, &short, name.right + 1, true),
-        "the links took room from the shortest pack name, {shortest:?}: the header is fuller \
-         than its width. Look at {}",
-        short_path.display()
-    );
+    for (name, alone) in names.iter().zip(&alone) {
+        let full = draw(name);
+        let end = title_end(alone);
+        assert!(
+            header_agrees(alone, &full, end + 1, true),
+            "the pack name {name:?} is cut short, {end} pixels wide. Look at {}",
+            offscreen::save(&full, WIDTH, HEIGHT, "palette-header-name.png").display()
+        );
+    }
 
-    palette.set_pack(longest.as_str().into());
-    let long = offscreen::draw(&surface, WIDTH, HEIGHT);
-    let long_path = offscreen::save(&long, WIDTH, HEIGHT, "palette-header-long-name.png");
+    let short = draw(&names[0]);
+    // Where the counter starts: nothing of a name reaches it.
+    palette.set_counter("".into());
+    let counter = added(&draw(&names[0]), &short).left;
+    palette.set_counter("17 / 34".into());
+    let long = draw(&names.concat());
     assert!(
-        header_agrees(&short, &long, links.left, false),
-        "the longest pack name, {longest:?}, moved or cut the links, the counter or Collapse - \
-         the name is the one to give way. Look at {}",
-        long_path.display()
+        header_agrees(&short, &long, counter, false),
+        "a pack name longer than the line moved or cut the counter or Collapse - the name is \
+         the one to give way. Look at {}",
+        offscreen::save(&long, WIDTH, HEIGHT, "palette-header-long-name.png").display()
     );
+}
+
+/// The last column with ink on the header's first line, where only the pack's
+/// name and its mark stand.
+fn title_end(header: &[offscreen::Pixel]) -> u32 {
+    let ground = brightness(header[(4 * WIDTH + WIDTH / 2) as usize]);
+    (0..WIDTH)
+        .rev()
+        .find(|&x| (4..HEADER).any(|y| brightness(header[(y * WIDTH + x) as usize]) > ground + 60))
+        .expect("the pack's name is drawn")
 }
 
 /// The gear is the one link with no words, so its name stands in a tip while
@@ -536,13 +565,13 @@ fn the_gear_says_its_name_in_a_tip_under_the_pointer() {
     palette.set_no_value("Nothing sent yet.".into());
     palette.show().expect("the palette must show");
     let links = nkb_gui::header_links::links();
-    let (gear, _) = links.split_last().expect("the gear stands last");
+    let (gear, others) = links.split_last().expect("the gear stands last");
     assert_eq!(gear.kind, HeaderLinkKind::Settings);
+    palette.set_header_links(ModelRc::new(VecModel::from(others.to_vec())));
     let bare = offscreen::draw(&surface, WIDTH, HEIGHT);
-    palette.set_header_links(ModelRc::new(VecModel::from(vec![gear.clone()])));
+    palette.set_header_links(ModelRc::new(VecModel::from(links.clone())));
     let drawn = offscreen::draw(&surface, WIDTH, HEIGHT);
     let gear = added(&bare, &drawn);
-    palette.set_header_links(ModelRc::new(VecModel::from(links.clone())));
 
     let away = LogicalPosition::new(WIDTH as f32 - 2.0, HEIGHT as f32 - 2.0);
     offscreen::point(palette.window(), away);

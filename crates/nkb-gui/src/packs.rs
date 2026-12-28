@@ -148,13 +148,14 @@ impl Keyboard for SystemKeyboard {
             .get()
             .unwrap_or_else(LentFocus::remember)
             .take_for(window)
-            .map_err(|error| error.to_string())
+            .map_err(|error| i18n::focus_reason(&error))
     }
 
     fn give_back(&self, window: Option<u64>) -> Result<(), String> {
         // Nothing remembered means nothing was lent: the window never opened.
         self.lent.take().map_or(Ok(()), |lent| {
-            lent.give_back(window).map_err(|error| error.to_string())
+            lent.give_back(window)
+                .map_err(|error| i18n::focus_reason(&error))
         })
     }
 

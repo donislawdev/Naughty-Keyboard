@@ -259,7 +259,7 @@ fn a_check_that_did_not_start_says_what_to_do_and_leaves_the_last_one() {
     assert!(window(&text).contains("\"asksPress\":false"));
     let failed = window(&refused("", "module", "blocked"));
     assert!(failed.contains("\"asksPress\":false"), "{failed}");
-    assert!(failed.contains("could not start its module"), "{failed}");
+    assert!(failed.contains("could not start on this page"), "{failed}");
     // Every word of the background has a sentence of its own, and a word it
     // does not have yet reads as a page the extension was kept out of.
     let words = ["no-page", "no-access", "page-silent", "back-silent"];

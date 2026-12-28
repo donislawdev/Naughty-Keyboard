@@ -214,11 +214,11 @@ mod tests {
         // five above it - the form a tester can paste into a search.
         assert_eq!(
             not_guaranteed(&['\u{1F600}']).as_deref(),
-            Some("not guaranteed by the bundled font: U+1F600")
+            Some("may not show in the palette's font: U+1F600")
         );
         assert_eq!(
             not_guaranteed(&['\u{E9}', '\u{1D407}']).as_deref(),
-            Some("not guaranteed by the bundled font: U+00E9 U+1D407")
+            Some("may not show in the palette's font: U+00E9 U+1D407")
         );
 
         // Exactly as many as the note lists: named whole, no tail.

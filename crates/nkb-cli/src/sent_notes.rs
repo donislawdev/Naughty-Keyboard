@@ -48,7 +48,7 @@ pub(crate) fn say_pace(err: &mut impl Write, following: Following) {
         ),
         Following::System => writeln!(
             err,
-            "  this application's pace could not be followed, so characters may be missing if it was busy - check the field"
+            "  it is not known how fast this application takes keys, so characters may be missing if it was busy - check the field"
         ),
         Following::HandedOver => writeln!(
             err,
@@ -98,7 +98,10 @@ mod tests {
             application.contains("took every keystroke"),
             "{application}"
         );
-        assert!(system.contains("pace could not be followed"), "{system}");
+        assert!(
+            system.contains("not known how fast this application takes keys"),
+            "{system}"
+        );
         assert!(
             handed.contains("handed to the desktop's input method"),
             "{handed}"
