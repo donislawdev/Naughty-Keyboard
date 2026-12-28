@@ -142,7 +142,7 @@ import tomllib
 from pathlib import Path
 
 from kit import (ROOT, NotMeasured, Red, bring_to_front, chrome, chrome_extension, chrome_set_shortcut,
-                 edge, firefox, start_screen, stop, until, wait_for, xdo)
+                 edge, firefox, in_every_browser, start_screen, stop, until, wait_for, xdo)
 from whole_form import ChromePanel, FirefoxPanel, whole_form
 
 HERE = Path(__file__).resolve().parent
@@ -1762,29 +1762,20 @@ def main(argv=None):
     port = server.server_address[1]
     pages = ["http://127.0.0.1:%d/page.html" % port, "http://%s:%d/page.html" % (INSECURE_HOST, port)]
     clipboard = Clipboard()
-    verdict = 0
+
+    def run(browser, log):
+        RUNS[browser](args.extension / FOLDERS.get(browser, browser), pages, packs, clipboard, log)
+
     try:
         check_clipboard(clipboard)
-        for browser in args.browsers.split(","):
-            def log(line, browser=browser):
-                print("%s: %s" % (browser, line), flush=True)
-            try:
-                RUNS[browser](args.extension / FOLDERS.get(browser, browser), pages, packs, clipboard, log)
-                log("PASS")
-            except Red as red:
-                log("FAIL: %s" % red)
-                verdict = max(verdict, 1)
-            except NotMeasured as why:
-                log("NOT MEASURED: %s" % why)
-                verdict = 2
+        return in_every_browser(args.browsers, run)
     except NotMeasured as why:
         print("NOT MEASURED: %s" % why)
-        verdict = 2
+        return 2
     finally:
         clipboard.close()
         server.shutdown()
         stop(processes)
-    return verdict
 
 
 if __name__ == "__main__":

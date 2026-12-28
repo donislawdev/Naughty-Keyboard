@@ -44,7 +44,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-from kit import HEADLESS, ROOT, NotMeasured, Red  # noqa: E402
+from kit import ROOT, Red, headless, in_every_browser  # noqa: E402
 
 spec = importlib.util.spec_from_file_location("build", ROOT / "extension" / "build.py")
 build = importlib.util.module_from_spec(spec)
@@ -251,37 +251,21 @@ def main(argv=None):
     parser.add_argument("--out", type=Path, default=ROOT / "target" / "tmp" / "extension-render")
     args = parser.parse_args(argv)
     site = Path(tempfile.mkdtemp(prefix="nkb-ext-gallery-"))
-    verdict = 0
     try:
         assemble(site)
         server = serve(site)
         page = "http://127.0.0.1:%d/gallery.html" % server.server_address[1]
+
+        def run(browser, log):
+            with headless(browser, log) as driver:
+                render(browser, driver, page, args.out, log)
+
         try:
-            for browser in args.browsers.split(","):
-                def log(line, browser=browser):
-                    print("%s: %s" % (browser, line), flush=True)
-                work = tempfile.mkdtemp(prefix="nkb-ext-render-")
-                try:
-                    driver = HEADLESS[browser](work)
-                    try:
-                        log("%s %s" % (browser, driver.capabilities.get("browserVersion", "?")))
-                        render(browser, driver, page, args.out, log)
-                    finally:
-                        driver.quit()
-                    log("PASS")
-                except Red as red:
-                    log("FAIL:\n  %s" % red)
-                    verdict = max(verdict, 1)
-                except NotMeasured as why:
-                    log("NOT MEASURED: %s" % why)
-                    verdict = 2
-                finally:
-                    shutil.rmtree(work, ignore_errors=True)
+            return in_every_browser(args.browsers, run)
         finally:
             server.shutdown()
     finally:
         shutil.rmtree(site, ignore_errors=True)
-    return verdict
 
 
 if __name__ == "__main__":

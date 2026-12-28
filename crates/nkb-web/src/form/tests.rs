@@ -265,6 +265,7 @@ fn a_check_that_did_not_start_says_what_to_do_and_leaves_the_last_one() {
     let words = ["no-page", "no-access", "page-silent", "back-silent"];
     let mut sentences = words.map(|word| window(&refused("", word, ""))).to_vec();
     assert_eq!(sentences[1], window(&refused("", "?", "")));
+    sentences.sort();
     sentences.dedup();
     assert_eq!(sentences.len(), words.len());
 }

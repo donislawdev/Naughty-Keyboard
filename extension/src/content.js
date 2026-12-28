@@ -139,11 +139,21 @@
     const stopped = running?.found.end();
     try {
       running?.filled.forEach((when, at) => running.check.read_again(at, since(when)));
-      const text = running?.check.end(stopped);
-      running?.check.free();
-      return text;
+      return running?.check.end(stopped);
     } catch {
       return undefined;
+    } finally {
+      release(running?.check);
+    }
+  }
+
+  /** Gives the memory of a check back to the module. A module that failed in
+   *  the middle of a call refuses that too, and keeps it. */
+  function release(check) {
+    try {
+      check?.free();
+    } catch {
+      // The next load of the page starts the module anew.
     }
   }
 

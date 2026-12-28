@@ -221,13 +221,14 @@ async function checkOnce(mode, previous) {
 }
 
 /**
- * The case `name`: its form built, `checks` checks of it one after another -
- * where that is none, one started and left there - then everything put back - or, where `typed` says, with the tester typing
- * that into the first field before the last check. As JSON text: the driver
- * cannot hand over a lone surrogate in a string.
+ * The case `name`: its form built, `checks` checks of it one after another,
+ * then everything put back. With no checks one is started and left there, and
+ * with `typed` the tester types that into the first field before the last
+ * check. As JSON text: the driver cannot hand over a lone surrogate in a
+ * string.
  */
 async function runForm(name, checks, typed) {
-  seen = { heard: {}, submits: 0, reads: 0, wait: null };
+  seen = { heard: {}, submits: 0, reads: 0, wait: Promise.resolve() };
   watched = new Map();
   const focus = build(SCENES[name]) ?? stage.querySelector("input, select");
   await seen.wait;

@@ -9,6 +9,7 @@ server's test extension.
 """
 
 import argparse
+import contextlib
 import http.server
 import json
 import os
@@ -329,10 +330,47 @@ def headless_firefox(work):
 HEADLESS = {"chrome": headless_chrome, "firefox": headless_firefox}
 
 
+@contextlib.contextmanager
+def headless(browser, log):
+    """A driver of `browser` without a screen, which quits and leaves nothing on the disk."""
+    work = tempfile.mkdtemp(prefix="nkb-browser-")
+    try:
+        driver = HEADLESS[browser](work)
+        try:
+            log(driver.capabilities.get("browserVersion", "?"))
+            yield driver
+        finally:
+            driver.quit()
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
+# ---- the run --------------------------------------------------------------------------
+
+def in_every_browser(browsers, run):
+    """Calls `run(browser, log)` for each name in `browsers`, one after another, and gives the
+    exit code of them all: 1 where one was red, 2 where one measured nothing, 0 where all of
+    them passed. A red one counts whatever the others did: a fault stays found where another
+    browser did not start."""
+    verdict = 0
+    for browser in browsers.split(","):
+        def log(line, browser=browser):
+            print("%s: %s" % (browser, line), flush=True)
+        try:
+            run(browser, log)
+            log("PASS")
+        except Red as red:
+            log("FAIL:\n  %s" % red)
+            verdict = 1
+        except NotMeasured as why:
+            log("NOT MEASURED: %s" % why)
+            verdict = verdict or 2
+    return verdict
+
+
 def run_pages(doc, page, pages, scripts, cases, argv):
     """Runs `cases(browser, driver, address, show, log)` on `page` in each browser without a
-    screen, one after another: 0 where all of them passed, 1 where one was red, 2 where one
-    measured nothing."""
+    screen, and gives the exit code (`in_every_browser`)."""
     parser = argparse.ArgumentParser(description=doc.split("\n\n")[0])
     parser.add_argument("--browsers", default="chrome,firefox")
     parser.add_argument("--extension", type=Path, default=ROOT / "target" / "extension" / "chrome",
@@ -341,28 +379,12 @@ def run_pages(doc, page, pages, scripts, cases, argv):
     args = parser.parse_args(argv)
     server = serve_pages(pages, args.extension, scripts)
     address = "http://127.0.0.1:%d/%s" % (server.server_address[1], page)
-    verdict = 0
+
+    def run(browser, log):
+        with headless(browser, log) as driver:
+            cases(browser, driver, address, args.show, log)
+
     try:
-        for browser in args.browsers.split(","):
-            def log(line, browser=browser):
-                print("%s: %s" % (browser, line), flush=True)
-            work = tempfile.mkdtemp(prefix="nkb-ext-pages-")
-            try:
-                driver = HEADLESS[browser](work)
-                try:
-                    log("%s %s" % (browser, driver.capabilities.get("browserVersion", "?")))
-                    cases(browser, driver, address, args.show, log)
-                finally:
-                    driver.quit()
-                log("PASS")
-            except Red as red:
-                log("FAIL:\n  %s" % red)
-                verdict = max(verdict, 1)
-            except NotMeasured as why:
-                log("NOT MEASURED: %s" % why)
-                verdict = 2
-            finally:
-                shutil.rmtree(work, ignore_errors=True)
+        return in_every_browser(args.browsers, run)
     finally:
         server.shutdown()
-    return verdict

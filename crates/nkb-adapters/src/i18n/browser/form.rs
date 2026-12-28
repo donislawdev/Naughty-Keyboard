@@ -448,10 +448,10 @@ mod tests {
             none.contains("Password fields cannot be put back"),
             "{none}"
         );
-        let passwords = form_put_back(2, 0, 0, true);
+        let some = form_put_back(2, 0, 0, true);
         assert!(
-            passwords.starts_with("Put back: 2. Password fields cannot"),
-            "{passwords}"
+            some.starts_with("Put back: 2. Password fields cannot"),
+            "{some}"
         );
     }
 
