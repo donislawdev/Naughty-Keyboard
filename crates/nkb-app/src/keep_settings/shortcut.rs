@@ -428,12 +428,75 @@ mod tests {
         ));
     }
 
+    /// Every file that wishes one of `choices` for each of `actions`.
+    fn every_file(
+        actions: [HotkeyAction; 3],
+        choices: &[Option<HotkeyChord>],
+    ) -> Vec<Vec<(HotkeyAction, HotkeyChord)>> {
+        let mut files = vec![Vec::new()];
+        for action in actions {
+            files = files
+                .iter()
+                .flat_map(|file: &Vec<(HotkeyAction, HotkeyChord)>| {
+                    choices.iter().map(move |wish| {
+                        let mut file = file.clone();
+                        file.extend(wish.map(|wish| (action, wish)));
+                        file
+                    })
+                })
+                .collect();
+        }
+        files
+    }
+
+    /// One change over one file. What the window shows must be what the file it
+    /// saves gives the next start, and the change may move another action only
+    /// onto its own wish.
+    fn a_change_keeps_its_word(
+        file: &[(HotkeyAction, HotkeyChord)],
+        action: HotkeyAction,
+        request: Option<HotkeyChord>,
+    ) {
+        let case = format!("{file:?} {action:?} {request:?}");
+        let kept = wishing(file.to_vec());
+        let now = kept.bindings(DEFAULTS, &no_layout).0;
+        let mut after = kept.clone();
+        after.apply(SettingChange::Shortcut {
+            action,
+            chord: request,
+        });
+        let next_start = after.bindings(DEFAULTS, &no_layout).0;
+        match kept.consider(DEFAULTS, action, request) {
+            Considered::AlreadySo => assert_eq!(next_start, now, "{case}"),
+            Considered::Gives { bindings, also } => {
+                assert_eq!(bindings, next_start, "{case}");
+                let wanted = request.unwrap_or_else(|| DEFAULTS.chord(action));
+                assert_eq!(bindings.chord(action), wanted, "{case}");
+                for other in HotkeyAction::ALL.into_iter().filter(|it| *it != action) {
+                    let moved = bindings.chord(other) != now.chord(other);
+                    let wish = file
+                        .iter()
+                        .find_map(|(held, wish)| (*held == other).then_some(*wish));
+                    assert_eq!(also.contains(&other), moved, "{other:?}: {case}");
+                    assert!(
+                        !moved || wish == Some(bindings.chord(other)),
+                        "{other:?} moved off its own wish: {case}"
+                    );
+                }
+            }
+            Considered::Refused(refused) => {
+                assert_eq!(refused.action, action);
+                let Refusal::SameAs(holder) = refused.why;
+                assert_ne!(holder, action);
+                assert_eq!(now.chord(holder), refused.chord, "{case} {refused:?}");
+            }
+        }
+    }
+
     #[test]
     fn whatever_the_file_wishes_a_change_shows_what_the_next_start_will_use() {
         // Three actions, six chords - their three defaults, two free ones and
         // one that is no global shortcut - over every file and every change.
-        // What the window shows must be what the file it saves gives the next
-        // start, and a change may move another action only onto its own wish.
         let actions = [
             HotkeyAction::NextValue,
             HotkeyAction::PreviousValue,
@@ -448,74 +511,14 @@ mod tests {
             chord("Shift+Q"),
         ];
         let choices: Vec<Option<HotkeyChord>> = std::iter::once(None)
-            .chain(pool.iter().copied().map(Some))
+            .chain(pool.into_iter().map(Some))
             .collect();
         let mut cases = 0;
-        for a in &choices {
-            for b in &choices {
-                for c in &choices {
-                    let file: Vec<(HotkeyAction, HotkeyChord)> = actions
-                        .iter()
-                        .zip([a, b, c])
-                        .filter_map(|(action, wish)| wish.map(|wish| (*action, wish)))
-                        .collect();
-                    let kept = wishing(file.clone());
-                    let now = kept.bindings(DEFAULTS, &no_layout).0;
-                    for action in actions {
-                        for request in &choices {
-                            cases += 1;
-                            let considered = kept.consider(DEFAULTS, action, *request);
-                            let mut after = kept.clone();
-                            after.apply(SettingChange::Shortcut {
-                                action,
-                                chord: *request,
-                            });
-                            let next_start = after.bindings(DEFAULTS, &no_layout).0;
-                            let wish_of = |other: HotkeyAction| {
-                                file.iter()
-                                    .find_map(|(held, wish)| (*held == other).then_some(*wish))
-                            };
-                            match considered {
-                                Considered::AlreadySo => {
-                                    assert_eq!(next_start, now, "{file:?} {action:?} {request:?}")
-                                }
-                                Considered::Gives { bindings, also } => {
-                                    assert_eq!(
-                                        bindings, next_start,
-                                        "{file:?} {action:?} {request:?}"
-                                    );
-                                    let wanted = request.unwrap_or_else(|| DEFAULTS.chord(action));
-                                    assert_eq!(
-                                        bindings.chord(action),
-                                        wanted,
-                                        "{file:?} {action:?} {request:?}"
-                                    );
-                                    for other in HotkeyAction::ALL {
-                                        if other == action {
-                                            continue;
-                                        }
-                                        let moved = bindings.chord(other) != now.chord(other);
-                                        assert_eq!(also.contains(&other), moved);
-                                        assert!(
-                                            !moved || wish_of(other) == Some(bindings.chord(other)),
-                                            "{other:?} moved off its own wish: {file:?} \
-                                             {action:?} {request:?}"
-                                        );
-                                    }
-                                }
-                                Considered::Refused(refused) => {
-                                    assert_eq!(refused.action, action);
-                                    let Refusal::SameAs(holder) = refused.why;
-                                    assert_ne!(holder, action);
-                                    assert_eq!(
-                                        now.chord(holder),
-                                        refused.chord,
-                                        "{file:?} {action:?} {request:?} {refused:?}"
-                                    );
-                                }
-                            }
-                        }
-                    }
+        for file in every_file(actions, &choices) {
+            for action in actions {
+                for request in &choices {
+                    cases += 1;
+                    a_change_keeps_its_word(&file, action, *request);
                 }
             }
         }

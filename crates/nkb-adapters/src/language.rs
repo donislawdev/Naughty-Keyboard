@@ -191,7 +191,7 @@ pub fn section_of(module: &str) -> String {
 }
 
 /// The words spoken now. `None` is English.
-static SPOKEN: RwLock<Option<&'static Words>> = RwLock::new(None);
+static SPOKEN: RwLock<Option<&Words>> = RwLock::new(None);
 
 thread_local! {
     /// How many [`in_english`] calls this thread is inside.
