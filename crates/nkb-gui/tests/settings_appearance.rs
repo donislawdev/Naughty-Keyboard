@@ -48,6 +48,9 @@ const FITS: u32 = 720;
 const GUTTER: u32 = 16;
 const SURFACE: (u8, u8, u8) = (0x14, 0x16, 0x1A);
 const ACCENT: (u8, u8, u8) = (0x7A, 0xA2, 0xF7);
+/// Fewer rows than this is a corner or a line and not the side of a row. The
+/// row itself is as tall as the typeface of the system makes it.
+const ROW_AT_LEAST: usize = 12;
 
 /// How many rows the left side of the selected row's outline spans: the whole
 /// height of the row when all of it is in view, less its rounded corners.
@@ -158,7 +161,7 @@ fn the_settings_window_keeps_its_promises() {
     assert!(many > few, "twenty languages take no more room than three");
     let (whole, seen) = (outline(&first), outline(&last));
     assert!(
-        whole > 20 && seen == whole,
+        whole > ROW_AT_LEAST && seen == whole,
         "the last language is selected and {seen} rows of its outline are in view, of {whole} - \
          the list did not bring it whole into view"
     );
