@@ -6,6 +6,7 @@ use nkb_core::hotkeys::{ChordRisk, HotkeyAction, HotkeyChord, Refusal};
 
 use super::typing::{character_taken, command_modifiers};
 use super::{action_name, chord, fill};
+use crate::language::said;
 
 /// The words of the shortcuts window (`ux-spec.md` 5.4 and 6 L).
 ///
@@ -92,7 +93,7 @@ pub enum ShortcutsLabel {
 }
 
 fn pattern_shortcuts_label(label: ShortcutsLabel) -> &'static str {
-    match label {
+    said!(match label {
         ShortcutsLabel::Title => "Naughty Keyboard - shortcuts",
         ShortcutsLabel::Heading => "Shortcuts",
         ShortcutsLabel::Summary => "changed: {count} of {total}",
@@ -159,7 +160,7 @@ fn pattern_shortcuts_label(label: ShortcutsLabel) -> &'static str {
         ShortcutsLabel::DesktopChooses => {
             "The desktop chooses these shortcuts, so this window cannot change them. Change them in the settings of the desktop."
         }
-    }
+    })
 }
 
 /// A shortcuts window label that carries nothing, ready to show.

@@ -11,6 +11,7 @@
 
 use super::page_text;
 use crate::i18n::fill;
+use crate::language::said;
 
 /// The fixed words of the window.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -71,8 +72,8 @@ pub enum FormLabel {
     PasswordsStay,
 }
 
-const fn pattern_form_label(label: FormLabel) -> &'static str {
-    match label {
+fn pattern_form_label(label: FormLabel) -> &'static str {
+    said!(match label {
         FormLabel::Title => "Check the form",
         FormLabel::Offer => "Every field of a form at once",
         FormLabel::OpenAction => {
@@ -136,12 +137,12 @@ const fn pattern_form_label(label: FormLabel) -> &'static str {
         FormLabel::PasswordsStay => {
             "Password fields cannot be put back: the extension never reads what they held."
         }
-    }
+    })
 }
 
 /// A fixed word of the window.
 #[must_use]
-pub const fn form_label(label: FormLabel) -> &'static str {
+pub fn form_label(label: FormLabel) -> &'static str {
     pattern_form_label(label)
 }
 
@@ -201,8 +202,8 @@ impl LeftAlone {
     }
 }
 
-const fn pattern_left_alone(why: LeftAlone) -> &'static str {
-    match why {
+fn pattern_left_alone(why: LeftAlone) -> &'static str {
+    said!(match why {
         LeftAlone::Picked => "lists, tick boxes and options: {count}",
         LeftAlone::File => "file fields: {count}",
         LeftAlone::NoValue => "colour, slider, month or week: {count}",
@@ -212,7 +213,7 @@ const fn pattern_left_alone(why: LeftAlone) -> &'static str {
         LeftAlone::Frame => "frames from another site: {count}",
         LeftAlone::Editor => "editors: {count}",
         LeftAlone::More => "over the limit of one check: {count}",
-    }
+    })
 }
 
 /// What the fields of a checked form are counted by.
@@ -231,8 +232,8 @@ pub enum FormCount {
     Marked,
 }
 
-const fn pattern_form_count(what: FormCount) -> &'static str {
-    match what {
+fn pattern_form_count(what: FormCount) -> &'static str {
+    said!(match what {
         FormCount::Whole => "kept whole: {count}",
         FormCount::Cut => "cut: {count}",
         FormCount::Emptied => "emptied: {count}",
@@ -242,7 +243,7 @@ const fn pattern_form_count(what: FormCount) -> &'static str {
         FormCount::Unread => "not read: {count}",
         FormCount::Rejected => "browser rejects: {count}",
         FormCount::Marked => "page marks invalid: {count}",
-    }
+    })
 }
 
 /// How many fields came to `what`.
@@ -263,8 +264,8 @@ enum FormPattern {
     Sent,
 }
 
-const fn pattern_form(pattern: FormPattern) -> &'static str {
-    match pattern {
+fn pattern_form(pattern: FormPattern) -> &'static str {
+    said!(match pattern {
         FormPattern::Progress => "Checking field {at} of {total}",
         FormPattern::Done => "Fields checked: {count}",
         FormPattern::Left => "Left as they were - {what}.",
@@ -272,7 +273,7 @@ const fn pattern_form(pattern: FormPattern) -> &'static str {
         FormPattern::PutBackChanged => "Changed by the page as it went back: {count}.",
         FormPattern::PutBackGone => "No longer on the page: {count}.",
         FormPattern::Sent => "Times the page tried to submit the form, blocked: {count}.",
-    }
+    })
 }
 
 fn with_count(pattern: &str, count: usize) -> String {
@@ -362,8 +363,8 @@ pub enum FormRefusal {
     Unanswered,
 }
 
-const fn pattern_form_refusal(refusal: &FormRefusal) -> &'static str {
-    match refusal {
+fn pattern_form_refusal(refusal: &FormRefusal) -> &'static str {
+    said!(match refusal {
         FormRefusal::NotGranted { shortcut: Some(_) } => {
             "The browser lets the extension into a page only after one of its shortcuts was pressed there. Click into the form and press {shortcut}. The check starts with that press."
         }
@@ -387,7 +388,7 @@ const fn pattern_form_refusal(refusal: &FormRefusal) -> &'static str {
         FormRefusal::Unanswered => {
             "The browser ended the extension's work before it was done, so this list may not hold all that was typed. Look at the fields on the page, then try again."
         }
-    }
+    })
 }
 
 /// A refusal, as the window says it. The browser's words are escaped and cut

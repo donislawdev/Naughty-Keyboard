@@ -36,7 +36,7 @@
 use std::cell::RefCell;
 use std::sync::atomic::AtomicBool;
 
-use nkb_adapters::boundary_text::EnglishBoundary;
+use nkb_adapters::boundary_text::BoundaryWords;
 use nkb_adapters::i18n::browser::{
     self, BrowserLabel, FieldRefusal, browser_label, cut_notes, declares, fails, field_refusal,
     kept_pill, kept_sentence, page_note, page_text, transformed, typed_into,
@@ -108,7 +108,7 @@ pub fn held(
     let made = place.and_then(|place| place.made);
     let mut gone = None;
     if let Some(rule) = made {
-        advance.choose_rule(rule, &EnglishBoundary);
+        advance.choose_rule(rule, &BoundaryWords);
     } else if let Some(pack) = &settings.pack
         && let Err(why) = advance.choose_pack(packs, &TomlPackFormat, pack)
     {

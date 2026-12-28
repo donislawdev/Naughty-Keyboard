@@ -52,13 +52,13 @@ band = 0.7
 # nkb-gui/src/live/view.rs.
 [files.rust-product]
 ceiling = 602
-near = 17
+near = 16
 
 # A whole Rust file, its tests included. The largest is
-# nkb-app/src/keep_settings.rs.
+# nkb-core/src/sequence.rs.
 [files.rust-whole]
-ceiling = 1631
-near = 8
+ceiling = 1488
+near = 7
 
 # A Slint file, the gallery excepted. The largest is ui/screens/palette.slint.
 [files.slint]

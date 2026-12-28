@@ -8,6 +8,7 @@ use nkb_core::hotkeys::{Bindings, ChordError, HotkeyAction, Refusal, Refused};
 use super::foreign::shown_text;
 use super::typing::{character_taken, command_modifiers, pattern_file_risk};
 use super::{action_name, chord, chord_text, fill};
+use crate::language::said;
 use crate::settings_file::SCHEMA;
 
 /// How many unknown keys a sentence names before it counts the rest.
@@ -77,7 +78,7 @@ pub fn settings_message(
 /// that made `Taken` stop naming a settings screen that did not exist. A pack
 /// chosen there is remembered (`D84`), so the sentence needs no second half.
 fn pattern_settings_message(message: &SettingsMessage) -> Option<&'static str> {
-    match message {
+    said!(match message {
         SettingsMessage::Nowhere { .. } => Some(
             "Settings cannot be kept because {variable} does not name a folder, so nothing will be remembered after the palette closes. Set {variable} to a full path and start the palette again.",
         ),
@@ -97,7 +98,7 @@ fn pattern_settings_message(message: &SettingsMessage) -> Option<&'static str> {
         SettingsMessage::Unusable(_) | SettingsMessage::Note(_) | SettingsMessage::NotSaved(_) => {
             None
         }
-    }
+    })
 }
 
 /// The pattern for a file that is there and cannot be used. `ux-spec.md` 6,
@@ -108,7 +109,7 @@ fn pattern_settings_message(message: &SettingsMessage) -> Option<&'static str> {
 /// second half most, because it is why a collapse or a pack chosen now will not
 /// be remembered, and why the file they wrote is still exactly as they wrote it.
 fn pattern_settings_unusable(why: &SettingsUnusable) -> &'static str {
-    match why {
+    said!(match why {
         SettingsUnusable::Unreadable => {
             "The settings file {file} could not be read, so the palette starts from its defaults and saves nothing. Check that the file can be opened, then start the palette again."
         }
@@ -127,7 +128,7 @@ fn pattern_settings_unusable(why: &SettingsUnusable) -> &'static str {
         SettingsUnusable::SchemaTooNew { .. } => {
             "The settings file {file} was written for schema {found} and this version reads schema {supported}, so the palette starts from its defaults and will not save over it. Use the newer version, or remove the file."
         }
-    }
+    })
 }
 
 /// The sentence for a file that is there and cannot be used.
@@ -166,7 +167,7 @@ fn file_unusable(why: &SettingsUnusable, file: &str) -> String {
 /// key, the other names the first few and counts the rest. The count is never
 /// 1 - see `unknown_keys` - so "1 more keys" cannot be written.
 fn pattern_settings_note(note: &SettingsNote) -> &'static str {
-    match note {
+    said!(match note {
         SettingsNote::UnknownKeys { keys } if keys.len() <= UNKNOWN_KEYS_NAMED + 1 => {
             "The settings file {file} holds {keys}, which this version does not know - kept as written, with no effect. Check the spelling if you added them yourself."
         }
@@ -197,7 +198,10 @@ fn pattern_settings_note(note: &SettingsNote) -> &'static str {
         SettingsNote::NotAFolderPath { .. } => {
             "In the settings file {file}, {key} should be the full path of a folder, so no team folder is read. Fix the value, or remove the line."
         }
-    }
+        SettingsNote::NotALanguage { .. } => {
+            "In the settings file {file}, {key} should be the code of a language the program has, such as \"en\", so the language of the system is used. Choose a language in the Settings window, or remove the line."
+        }
+    })
 }
 
 /// The sentence for something in a readable file that was not used.
@@ -229,7 +233,8 @@ fn not_used(note: &SettingsNote, file: &str) -> String {
         | SettingsNote::NotATable { key }
         | SettingsNote::NotAPosition { key }
         | SettingsNote::NotARecentList { key }
-        | SettingsNote::NotAFolderPath { key } => fill(pattern, &[("file", file), ("key", key)]),
+        | SettingsNote::NotAFolderPath { key }
+        | SettingsNote::NotALanguage { key } => fill(pattern, &[("file", file), ("key", key)]),
     }
 }
 
@@ -252,7 +257,7 @@ fn unknown_keys(keys: &[String]) -> (String, usize) {
 /// Why a shortcut in the settings file did not read - the `{reason}` of
 /// `SettingsNote::NotAShortcut`, one per way the core's grammar refuses a text.
 fn pattern_shortcut_unreadable(why: &ShortcutUnreadable) -> &'static str {
-    match why {
+    said!(match why {
         ShortcutUnreadable::NotText => "it is not text in quotes",
         ShortcutUnreadable::Grammar(error) => match error {
             ChordError::Empty => "it is empty",
@@ -263,7 +268,7 @@ fn pattern_shortcut_unreadable(why: &ShortcutUnreadable) -> &'static str {
             ChordError::KeyNotLast(_) => "\"{part}\" comes after the key",
             ChordError::RepeatedModifier(_) => "\"{part}\" repeats a modifier",
         },
-    }
+    })
 }
 
 /// Why a shortcut in the settings file did not read, as part of a sentence.
@@ -292,7 +297,7 @@ fn shortcut_unreadable(why: &ShortcutUnreadable) -> String {
 /// `KeptSettings` does not even attempt a save after that. A sentence here
 /// would be a second telling of one fact.
 fn pattern_save_error(error: &SaveError) -> Option<&'static str> {
-    match error {
+    said!(match error {
         SaveError::Nowhere => None,
         SaveError::Unusable(_) => Some(
             "The settings file {file} can no longer be read, so it was not saved over and this change will be forgotten when the palette closes. Fix the file, then start the palette again.",
@@ -300,7 +305,7 @@ fn pattern_save_error(error: &SaveError) -> Option<&'static str> {
         SaveError::Unwritable => Some(
             "The settings could not be saved to {file}, so this change will be forgotten when the palette closes. Check that the folder can be written to and the file is not read-only.",
         ),
-    }
+    })
 }
 
 #[cfg(test)]

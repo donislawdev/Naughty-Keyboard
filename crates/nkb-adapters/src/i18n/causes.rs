@@ -3,6 +3,8 @@
 //! tester can change it, so the sentence says where, in the words of the
 //! program that holds the setting.
 
+use crate::language::said;
+
 /// Why the window shows nothing, and what the tester can do, ready to end the
 /// sentence "... on top of what was there."
 ///
@@ -25,11 +27,11 @@
 ///   of the tester.
 #[must_use]
 pub fn closed_window() -> &'static str {
-    if cfg!(target_os = "macos") {
+    said!(if cfg!(target_os = "macos") {
         "Chrome and other Chromium browsers, and applications built on Electron, do this until their accessibility is on, and typing a value switches it on there until they are restarted - so the next send has the line cleared."
     } else if cfg!(target_os = "linux") {
         "Firefox, Chromium, Qt and Slint applications show their fields to this program only while the accessibility of the desktop is on, as it is while a screen reader runs, and it is off now - so the line was not cleared."
     } else {
         "Firefox does this while \"Prevent accessibility services from accessing your browser\" is on in its settings - turn it off and restart Firefox to have the line cleared."
-    }
+    })
 }

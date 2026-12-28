@@ -41,6 +41,10 @@ pub use generated::*;
 // which only reads the command line.
 pub mod run;
 
+// The language of the windows: chosen in the settings, or the system's own,
+// with the words the program carries (`D224`).
+pub mod spoken;
+
 // The bridge between the shortcut thread and the window. It lives in the LIBRARY
 // rather than beside `main.rs` for one reason: in the binary it would be
 // unreachable from a test, and `apply` maps six fields onto six properties -

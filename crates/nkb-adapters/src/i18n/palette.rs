@@ -9,6 +9,7 @@ use nkb_core::report::{ControlKind, Target};
 
 use super::foreign::shown_text;
 use super::{action_name, chord, fill};
+use crate::language::said;
 
 // ---------------------------------------------------------------------------
 // The palette's own labels
@@ -311,7 +312,7 @@ pub enum PaletteLabel {
 }
 
 pub(super) fn pattern_palette_label(label: PaletteLabel) -> &'static str {
-    match label {
+    said!(match label {
         PaletteLabel::Title => "Naughty Keyboard",
         PaletteLabel::Counter => "{done} / {total}",
         PaletteLabel::CounterWord => "done",
@@ -417,7 +418,7 @@ pub(super) fn pattern_palette_label(label: PaletteLabel) -> &'static str {
         PaletteLabel::ControlNotTextField => "not a text field",
         PaletteLabel::ControlClosedToAccessibility => "a window closed to accessibility",
         PaletteLabel::ControlUnanswered => "a control not identified in time",
-    }
+    })
 }
 
 /// How much of a program's name the palette repeats. Longer than any program

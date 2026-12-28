@@ -18,6 +18,7 @@ use nkb_core::text::escaped_prose;
 use super::fill::fill;
 use super::foreign::shown_path;
 use crate::catalogue::PackFolders;
+use crate::language::said;
 use crate::pack_folder::{FOLDER_FILES_LIMIT, FOLDER_WAIT};
 
 /// How many misnamed files a note names before it counts the rest - the rule
@@ -72,7 +73,7 @@ enum FolderNote {
 }
 
 fn pattern_folder_note(note: FolderNote) -> &'static str {
-    match note {
+    said!(match note {
         FolderNote::OverridesBuiltIn => {
             "Pack \"{pack}\" comes from your {folder} and is used instead of the built-in pack of the same name."
         }
@@ -120,7 +121,7 @@ fn pattern_folder_note(note: FolderNote) -> &'static str {
         FolderNote::BadgeOwn => "own folder",
         FolderNote::TeamFolder => "team folder",
         FolderNote::OwnFolder => "own folder",
-    }
+    })
 }
 
 /// The pattern for one pack-choosing failure. `ux-spec.md` 6, section D.
@@ -135,7 +136,7 @@ fn pattern_folder_note(note: FolderNote) -> &'static str {
 /// names the command alone, and no built-in pack reaches it, because
 /// `shipped_packs.rs` checks every one before a release.
 fn pattern_choose_error(error: &ChooseError, in_folder: bool) -> &'static str {
-    match (error, in_folder) {
+    said!(match (error, in_folder) {
         (ChooseError::NotFound, _) => "Pack \"{pack}\" was not found. Run: nkb packs",
         (ChooseError::Unreadable { .. }, false) => {
             "Pack \"{pack}\" could not be read. Check that the file is there and is valid UTF-8."
@@ -161,7 +162,7 @@ fn pattern_choose_error(error: &ChooseError, in_folder: bool) -> &'static str {
         (ChooseError::Refused { .. }, true) => {
             "Pack \"{pack}\" in your {folder} has {errors} problems, which nkb lint \"{file}\" shows."
         }
-    }
+    })
 }
 
 /// What the palette says when a pack could not be chosen.

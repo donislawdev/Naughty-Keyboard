@@ -11,6 +11,7 @@ use super::generator::{Printed, printed_by};
 use super::palette::{PaletteLabel, label, pattern_palette_label};
 use super::stop::stop_reason;
 use super::{action_name, causes, chord_text, fill, substitutions};
+use crate::language::said;
 
 /// The pattern for one message key. `ux-spec.md` 6, section A, byte for byte.
 ///
@@ -21,7 +22,7 @@ use super::{action_name, causes, chord_text, fill, substitutions};
 /// written while nothing put a value on the clipboard, would have pasted
 /// whatever was there before.
 fn pattern_message(message: &Message) -> &'static str {
-    match message {
+    said!(match message {
         Message::NoDirectRoute { .. } => {
             "This build cannot type into other applications on {system}, so values now go to your clipboard, replacing what you had copied. Press your paste shortcut to insert each one."
         }
@@ -154,7 +155,7 @@ fn pattern_message(message: &Message) -> &'static str {
         Message::CopyGone => {
             "That value is not in the pack in use any more, so nothing was copied. Click {button} beside the value on screen now."
         }
-    }
+    })
 }
 
 /// What the palette says about one message, ready to show.

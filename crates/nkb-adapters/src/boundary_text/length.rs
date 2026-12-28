@@ -3,9 +3,7 @@
 use nkb_core::boundary::{Content, Fill, LengthValue, Limit, Recipe, Side, Unit};
 
 use crate::i18n::fill;
-
-/// The command that makes the values of any rule, before its options.
-pub(super) const COMMAND: &str = "nkb boundary";
+use crate::language::said;
 
 /// What mishandling `value` shows.
 pub(super) fn breaks(value: &LengthValue) -> &'static str {
@@ -70,11 +68,6 @@ enum LengthPhrase {
     BoundsAtMost,
     BoundsAtLeast,
     BoundsBetween,
-    /// The command that makes the same values, for a report block.
-    Command,
-    CommandMin,
-    CommandMax,
-    CommandContent,
     ExpectAccepted,
     /// Nothing typed, and no least to be under.
     ExpectEmptyAccepted,
@@ -99,7 +92,7 @@ enum LengthPhrase {
 }
 
 fn pattern_length_phrase(phrase: LengthPhrase) -> &'static str {
-    match phrase {
+    said!(match phrase {
         LengthPhrase::NameEmpty => "Empty value",
         LengthPhrase::NameCounterstring => "Counterstring of {length}",
         LengthPhrase::NameRepeated => "{count} x {character}",
@@ -114,10 +107,6 @@ fn pattern_length_phrase(phrase: LengthPhrase) -> &'static str {
         LengthPhrase::BoundsAtMost => "at most {max} {unit}",
         LengthPhrase::BoundsAtLeast => "at least {min} {unit}",
         LengthPhrase::BoundsBetween => "{min} to {max} {unit}",
-        LengthPhrase::Command => "{command}{bounds} --unit {unit}{content}",
-        LengthPhrase::CommandMin => " --min-length {min}",
-        LengthPhrase::CommandMax => " --max-length {max}",
-        LengthPhrase::CommandContent => " --content {content}",
         LengthPhrase::ExpectAccepted => {
             "Accepted: a length of {length} is inside the limit of {bounds}."
         }
@@ -167,13 +156,13 @@ fn pattern_length_phrase(phrase: LengthPhrase) -> &'static str {
         LengthPhrase::BreaksUrlTwoByte => {
             "A limit counted after the address is encoded for sending: each of these letters becomes six characters."
         }
-    }
+    })
 }
 
 /// The unit of a limit as a noun after a number. English inflects it, and a
 /// text that is English by decision may (`report_text.rs`).
 fn pattern_unit_noun(unit: Unit, one: bool) -> &'static str {
-    match unit {
+    said!(match unit {
         Unit::Graphemes if one => "grapheme",
         Unit::Graphemes => "graphemes",
         Unit::CodePoints if one => "code point",
@@ -182,7 +171,7 @@ fn pattern_unit_noun(unit: Unit, one: bool) -> &'static str {
         Unit::Utf16 => "UTF-16 units",
         Unit::Bytes if one => "byte",
         Unit::Bytes => "bytes",
-    }
+    })
 }
 
 /// What a person calls the value: how it is made, in plain ASCII. A character
@@ -289,29 +278,17 @@ fn bounds(limit: Limit) -> String {
 /// where it is the one the command counts in by itself: a report is read by
 /// somebody who does not know which one that is.
 pub(super) fn command(limit: Limit) -> String {
-    let option = |phrase, name, bound: Option<u32>| {
-        bound.map_or_else(String::new, |bound| {
-            fill(pattern_length_phrase(phrase), &[(name, &bound.to_string())])
-        })
-    };
-    let bounds = option(LengthPhrase::CommandMin, "min", limit.min())
-        + &option(LengthPhrase::CommandMax, "max", limit.max());
+    let written = |bound: Option<u32>| bound.map(|bound| bound.to_string());
     let content = match limit.content() {
-        Content::Text => String::new(),
-        other => fill(
-            pattern_length_phrase(LengthPhrase::CommandContent),
-            &[("content", other.id())],
-        ),
+        Content::Text => None,
+        other => Some(other.id().to_owned()),
     };
-    fill(
-        pattern_length_phrase(LengthPhrase::Command),
-        &[
-            ("command", COMMAND),
-            ("bounds", &bounds),
-            ("unit", limit.unit().id()),
-            ("content", &content),
-        ],
-    )
+    super::command_with(&[
+        ("--min-length", written(limit.min())),
+        ("--max-length", written(limit.max())),
+        ("--unit", Some(limit.unit().id().to_owned())),
+        ("--content", content),
+    ])
 }
 
 #[cfg(test)]

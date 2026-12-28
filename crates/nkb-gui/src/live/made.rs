@@ -12,7 +12,7 @@
 //! values were made, never the name.
 
 use nkb_adapters::TomlPackFormat;
-use nkb_adapters::boundary_text::EnglishBoundary;
+use nkb_adapters::boundary_text::BoundaryWords;
 use nkb_adapters::i18n::{self, PaletteLabel};
 use nkb_app::browse_packs::{Direction, neighbour};
 use nkb_core::boundary::FieldRule;
@@ -26,7 +26,7 @@ impl Worker<'_> {
     /// last from the catalogue, and the value sent last stays on screen, as it
     /// does when another pack opens.
     pub(super) fn use_made(&mut self, rule: FieldRule, start: Option<&str>) -> Carried {
-        self.sequence.choose_rule(rule, &EnglishBoundary);
+        self.sequence.choose_rule(rule, &BoundaryWords);
         if let Some(start) = start {
             // The window named a value of the very list made here, so it is
             // there. Were it not, the walk starts at the first value, which
@@ -232,7 +232,7 @@ mod tests {
         };
         let mut sequence = AdvanceSequence::new(Box::new(SystemClock));
         let mut pack = String::new();
-        sequence.choose_rule(at_most(8, Unit::Graphemes), &EnglishBoundary);
+        sequence.choose_rule(at_most(8, Unit::Graphemes), &BoundaryWords);
         assert_eq!(sequence.pack_id(), Some("boundary"));
         let first = open_pack(&mut sequence, &memory, &mut pack, "boundary");
         let again = open_pack(&mut sequence, &memory, &mut pack, "boundary");

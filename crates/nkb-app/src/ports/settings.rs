@@ -62,6 +62,13 @@ pub struct Settings {
     /// written. Only a full path arrives here: a relative one would mean a
     /// different folder for every place the palette is started from.
     pub team_folder: Option<String>,
+    /// The language of the windows the person chose (`[interface] language`,
+    /// `D224`), by its code. Only a language this version has arrives here.
+    /// `None` is the language of the system.
+    pub language: Option<String>,
+    /// Whether assistants may read the catalogue through `nkb mcp`
+    /// (`[assistants] allowed`, `D226`). Anything but `Some(true)` is a no.
+    pub assistants: Option<bool>,
 }
 
 /// One setting the tester changed. A save carries exactly one, so a save can
@@ -100,6 +107,13 @@ pub enum SettingChange {
     /// REMOVING the key, so a value the file holds and nobody could read goes
     /// with it.
     TeamFolder(Option<String>),
+    /// The language of the windows (`D224`): `Some` is the code of one, `None`
+    /// follows the system again - by REMOVING the key, for the reason a
+    /// restored shortcut removes its own.
+    Language(Option<String>),
+    /// Whether assistants may read the catalogue (`D226`). A no is written
+    /// too, so that the file says it rather than leaving it to be guessed.
+    Assistants(bool),
 }
 
 /// How many values the value window remembers as recent (`UX-GUI-016`, the
@@ -172,6 +186,10 @@ pub enum SettingsNote {
     /// not text, empty, or a path relative to wherever the program started.
     /// No team folder is read (`D173`).
     NotAFolderPath { key: String },
+    /// A key that must be the code of a language of the program holds
+    /// something else, which a newer version may know. The language of the
+    /// system is used.
+    NotALanguage { key: String },
 }
 
 /// Why a shortcut in the settings file did not read.

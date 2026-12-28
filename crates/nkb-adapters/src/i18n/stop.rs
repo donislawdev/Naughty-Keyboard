@@ -6,12 +6,13 @@
 use nkb_app::ports::StopReason;
 
 use super::fill;
+use crate::language::said;
 
 /// The pattern for one reason a send stopped. `ux-spec.md` 6, section A, byte
 /// for byte. A clause, not a sentence: it stands after a colon, the way
 /// `{detail}` does in `Message::ClipboardFailed`.
 fn pattern_stop_reason(reason: StopReason) -> &'static str {
-    match reason {
+    said!(match reason {
         StopReason::Dropped => {
             "the system did not deliver the keys - another program may be blocking input"
         }
@@ -25,7 +26,7 @@ fn pattern_stop_reason(reason: StopReason) -> &'static str {
         StopReason::NoField => "no field that takes typed text had the keyboard focus",
         // `D160`. X11, where a key of the layout types what the group in effect gives it.
         StopReason::LayoutChanged => "the keyboard layout changed",
-    }
+    })
 }
 
 /// Why a send stopped, ready to stand inside a sentence.

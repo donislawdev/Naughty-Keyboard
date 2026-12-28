@@ -3,6 +3,7 @@
 //! where it should stand.
 
 use super::fill::fill;
+use crate::language::said;
 
 /// Something about the machine or the session that stops the tool doing its job.
 ///
@@ -65,7 +66,7 @@ pub enum Environment {
 /// field under test moves the focus there, and measured 2026-09-22 the palette
 /// does not take it back on its own.
 fn pattern_environment(limit: Environment) -> &'static str {
-    match limit {
+    said!(match limit {
         Environment::FocusNotRefused => {
             "The palette could not refuse the keyboard focus: {reason}. Click into the field you are testing before pressing a shortcut."
         }
@@ -102,7 +103,7 @@ fn pattern_environment(limit: Environment) -> &'static str {
         Environment::NotBackOnTop => {
             "The palette may stay behind the other windows: {reason}. Restart it to bring it back."
         }
-    }
+    })
 }
 
 /// What the tool says when the environment limited it.
@@ -139,14 +140,14 @@ pub fn nothing_sent_for(why: OwnWindow) -> &'static str {
 /// The pattern for a press a window of the tool's own kept. `ux-spec.md` 6,
 /// section A, byte for byte.
 fn pattern_own_window(why: OwnWindow) -> &'static str {
-    match why {
+    said!(match why {
         OwnWindow::ChoosingFolder => {
             "The window for choosing a pack folder has the keyboard, so nothing was sent. Choose a folder or cancel, then press the shortcut again."
         }
         OwnWindow::DidNotClose => {
             "A Naughty Keyboard window has the keyboard and did not close in time, so nothing was sent. Close it and press the shortcut again."
         }
-    }
+    })
 }
 
 #[cfg(test)]

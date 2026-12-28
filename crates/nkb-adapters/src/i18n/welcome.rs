@@ -3,6 +3,7 @@
 use nkb_core::hotkeys::HotkeyChord;
 
 use super::{PaletteLabel, chord, fill, label};
+use crate::language::said;
 
 /// The words of the welcome window (`ux-spec.md` 5.1 and 6 N, UX7, `D105`).
 ///
@@ -46,7 +47,7 @@ pub enum WelcomeLabel {
 }
 
 fn pattern_welcome_label(label: WelcomeLabel) -> &'static str {
-    match label {
+    said!(match label {
         WelcomeLabel::Title => "Naughty Keyboard - welcome",
         WelcomeLabel::Heading => "Welcome to Naughty Keyboard",
         WelcomeLabel::TryHeading => "Try it here first",
@@ -72,7 +73,7 @@ fn pattern_welcome_label(label: WelcomeLabel) -> &'static str {
         }
         WelcomeLabel::Start => "Start testing",
         WelcomeLabel::StartAction => "Close the welcome and start testing",
-    }
+    })
 }
 
 /// A welcome window label that carries nothing, ready to show. A pattern

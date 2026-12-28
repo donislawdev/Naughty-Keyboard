@@ -43,7 +43,7 @@ use crate::focus::{self, Standing};
 use crate::live::{self, Command, InUse, PackAtStart, SettingsAtStart, Start, WorkerEnd};
 use crate::packs::SystemKeyboard;
 use crate::welcome::Welcome;
-use crate::{Palette, WelcomeWindow, own_frame, place, shortcuts};
+use crate::{Palette, WelcomeWindow, own_frame, place, shortcuts, spoken};
 
 mod clicks;
 mod palette;
@@ -106,6 +106,8 @@ pub fn run(
     // on the worker.
     let store = SettingsFile::for_this_user();
     let mut settings = SettingsAtStart::read(&store);
+    // Before the first word is put on a window.
+    spoken::speak_chosen(settings.kept.settings().language.as_deref());
     #[cfg(target_os = "linux")]
     let palette = focus::new_palette()?;
     #[cfg(not(target_os = "linux"))]

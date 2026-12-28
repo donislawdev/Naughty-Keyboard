@@ -81,6 +81,7 @@ import argparse
 import json
 import math
 import os
+import posixpath
 import re
 import subprocess
 import sys
@@ -344,7 +345,9 @@ def _member_of(manifest_path, members):
 def _finding(axis, body, threshold):
     spans = body.get("spans") or []
     span = next((s for s in spans if s.get("is_primary")), spans[0] if spans else {})
-    path = span.get("file_name", "?").replace("\\", "/")
+    # A test that shares a helper of another package names it through `../..`,
+    # and one file is one place however it is reached.
+    path = posixpath.normpath(span.get("file_name", "?").replace("\\", "/"))
     text = " ".join(part.get("text", "") for part in span.get("text") or [])
     name = FUNCTION.search(text)
     value = None

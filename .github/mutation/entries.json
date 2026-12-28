@@ -633,19 +633,19 @@
     {
       "id": "M317",
       "why": "a recorded chord that takes a key or a character is kept without a word - the shortcuts window warns of nothing (D189)",
-      "file": "crates/nkb-app/src/keep_settings.rs",
+      "file": "crates/nkb-app/src/keep_settings/shortcut.rs",
       "find": "                risk: defaults.risk(wanted, types),",
       "replace": "                risk: None,",
-      "test": "keep_settings::tests::a_chord_that_takes_a_key_or_a_character_is_given_and_says_what_it_takes",
+      "test": "keep_settings::shortcut::tests::a_chord_that_takes_a_key_or_a_character_is_given_and_says_what_it_takes",
       "runner": "rust:nkb-app:lib"
     },
     {
       "id": "M318",
       "why": "the trial registration says Taken and the change still goes through to the file - the file would name a shortcut that never answers",
-      "file": "crates/nkb-app/src/keep_settings.rs",
+      "file": "crates/nkb-app/src/keep_settings/shortcut.rs",
       "find": "                Trial::Taken => return (ShortcutChange::Taken { chord: wanted }, None),",
       "replace": "                Trial::Taken => None,",
-      "test": "keep_settings::tests::a_chord_the_system_will_not_give_is_refused_and_nothing_is_saved",
+      "test": "keep_settings::shortcut::tests::a_chord_the_system_will_not_give_is_refused_and_nothing_is_saved",
       "runner": "rust:nkb-app:lib"
     },
     {
@@ -3649,8 +3649,8 @@
       "id": "M1703",
       "why": "Stop using leaves team-folder in the settings file - the next start uses the team folder again (D175)",
       "file": "crates/nkb-adapters/src/settings_file/change.rs",
-      "find": "        SettingChange::TeamFolder(None) => (current.is_none(), None),",
-      "replace": "        SettingChange::TeamFolder(None) => (true, None),",
+      "find": "            (current.is_none(), None)",
+      "replace": "            (true, None)",
       "test": "settings_file::change::tests::the_team_folder_is_written_read_back_and_removed",
       "runner": "rust:nkb-adapters:lib"
     },
@@ -3766,8 +3766,8 @@
       "id": "M1754",
       "why": "the command a report block gives leaves the least out - it makes other values than the ones typed (D178)",
       "file": "crates/nkb-adapters/src/boundary_text/length.rs",
-      "find": "    let bounds = option(LengthPhrase::CommandMin, \"min\", limit.min())",
-      "replace": "    let bounds = option(LengthPhrase::CommandMin, \"min\", None)",
+      "find": "        (\"--min-length\", written(limit.min())),",
+      "replace": "        (\"--min-length\", None),",
       "test": "boundary_text::length::tests::the_command_writes_every_option_in_the_words_of_the_command",
       "runner": "rust:nkb-adapters:lib"
     },

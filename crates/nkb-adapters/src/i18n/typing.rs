@@ -13,13 +13,14 @@ use nkb_core::ChordRisk;
 use nkb_core::hotkeys::Convention;
 
 use super::foreign::shown_character;
+use crate::language::said;
 use crate::shortcuts::CONVENTION;
 
 /// The sentence the palette says at start about a shortcut of the settings file
 /// that is in use and takes something from every application. `{file}`,
 /// `{action}`, `{wanted}`, `{character}` and `{modifiers}` are filled by the caller.
 pub(super) fn pattern_file_risk(risk: ChordRisk) -> &'static str {
-    match risk {
+    said!(match risk {
         ChordRisk::NoCommandModifier => {
             "The settings file {file} gives \"{action}\" the shortcut {wanted}. Without {modifiers}, it stops working in every application while the palette runs, the palette's own windows included."
         }
@@ -29,7 +30,7 @@ pub(super) fn pattern_file_risk(risk: ChordRisk) -> &'static str {
         ChordRisk::OptionTypesCharacter(_) => {
             "The settings file {file} gives \"{action}\" the shortcut {wanted}. On a keyboard layout of this computer it types \"{character}\" with Option, so while the palette runs, \"{character}\" cannot be typed that way."
         }
-    }
+    })
 }
 
 /// The modifiers a global shortcut has to hold one of, named as the keyboard of
@@ -37,12 +38,12 @@ pub(super) fn pattern_file_risk(risk: ChordRisk) -> &'static str {
 /// chord with none. Windows prints `Ctrl`, `Alt` and `Win`, Linux `Ctrl`, `Alt`
 /// and `Super`, a Mac `Control`, `Option` and `Command` (`OBS-196`: the Windows
 /// words were said to a Mac, which has no key called either `Alt` or `Win`).
-pub(super) const fn command_modifiers() -> &'static str {
-    match CONVENTION {
+pub(super) fn command_modifiers() -> &'static str {
+    said!(match CONVENTION {
         Convention::Windows => "Ctrl, Alt or Win",
         Convention::Linux => "Ctrl, Alt or Super",
         Convention::MacOs => "Control, Option or Command",
-    }
+    })
 }
 
 /// What fills `{character}` in those sentences: the character a layout types

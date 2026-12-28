@@ -7,6 +7,7 @@ use nkb_core::preview::{ShapeFact, ValuePreview};
 use super::fill;
 use super::foreign::code_point;
 use super::palette::{PaletteLabel, pattern_palette_label};
+use crate::language::said;
 
 /// The pattern for one shape fact. `ux-spec.md` 6, section G.
 ///
@@ -23,7 +24,7 @@ use super::palette::{PaletteLabel, pattern_palette_label};
 /// `×` is `U+00D7`, already in the document's own sketch (`100 000 × "a"`), and
 /// present in the shipped typeface.
 fn pattern_shape(fact: ShapeFact) -> &'static str {
-    match fact {
+    said!(match fact {
         // Reordering first in the list the core builds, and named plainly here:
         // a tester who misses this reads the field backwards rather than seeing
         // a defect.
@@ -37,7 +38,7 @@ fn pattern_shape(fact: ShapeFact) -> &'static str {
         // No count: these are about WHERE, and there is only one of each end.
         ShapeFact::LeadingSpace => "leading space",
         ShapeFact::TrailingSpace => "trailing space",
-    }
+    })
 }
 
 /// One shape fact as a person reads it.

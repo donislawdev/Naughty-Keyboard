@@ -128,7 +128,7 @@ impl Worker<'_> {
             .memory
             .kept
             .borrow_mut()
-            .change_team_folder(self.memory.store, kept);
+            .save_now(self.memory.store, SettingChange::TeamFolder(kept));
         let team = folders.team().ok().map(Path::to_path_buf);
         self.memory.folders.replace(folders);
         let file = (!self.memory.file.is_empty()).then(|| Path::new(&self.memory.file));

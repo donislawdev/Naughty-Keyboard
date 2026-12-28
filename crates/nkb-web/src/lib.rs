@@ -64,7 +64,7 @@ mod unanswered;
 mod view;
 
 use nkb_adapters::TomlPackFormat;
-use nkb_adapters::boundary_text::EnglishBoundary;
+use nkb_adapters::boundary_text::BoundaryWords;
 use nkb_adapters::i18n::browser::{field_refusal, said as message_said};
 use nkb_adapters::json;
 use nkb_adapters::report_text::with_line_ends;
@@ -714,7 +714,7 @@ fn text_of(
 ) -> Option<String> {
     let (pack, version, value) = named;
     let parsed = match made {
-        Some(rule) if pack == MADE_SET_ID => MadeSet::new(rule, &EnglishBoundary).pack().clone(),
+        Some(rule) if pack == MADE_SET_ID => MadeSet::new(rule, &BoundaryWords).pack().clone(),
         _ => TomlPackFormat.parse(&packs.catalogue().find(pack)?.text.ok()?)?,
     };
     if version.is_some_and(|version| version != parsed.version) {
