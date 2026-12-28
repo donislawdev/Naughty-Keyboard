@@ -31,7 +31,7 @@ source: "aa22de773741"
 
 ## 長度和限制
 
-測試比限制少一個、正好等於限制、多一個，然後再測試遠遠超出的值。還要弄清楚限制數的是字元還是位元組：在 UTF-8 中，ASCII 以外的字母是一個字元，卻占兩個或更多位元組。[指定長度的文字](/character-limit-test-text/)裡有現成的文字可以複製。
+測試比限制少一個、正好等於限制、多一個，然後再測試遠遠超出的值。還要弄清楚限制是以字元還是以位元組計算：在 UTF-8 中，ASCII 以外的字母是一個字元，卻占兩個或更多位元組。[指定長度的文字](/character-limit-test-text/)裡有現成的文字可以複製。
 
 {{< values "length-bombs/len-255" "length-bombs/len-256" "length-bombs/bytes-vs-chars" "length-bombs/len-65535" >}}
 
@@ -75,10 +75,10 @@ source: "aa22de773741"
 
 用面板，每個值只需一次快速鍵：點一下欄位，按 {{< kbd "Alt+Shift+N" >}}，查看結果，再按一次就是下一個值。當某個值弄壞了什麼，按 {{< kbd "Alt+Shift+B" >}} 就能複製一份可以貼進工單的報告。[入門](/docs/getting-started/)大約需要兩分鐘。
 
-對於自動化測試，`nkb emit` 可以把任何資料包輸出成 JSON、CSV 或每行一個值：
+對於自動化測試，`nkb emit` 可以把任何資料集輸出成 JSON、CSV 或每行一個值：
 
 ```console
 $ nkb emit length-bombs --format json > length-bombs.json
 ```
 
-目錄中有 {{< count "value" >}} 個值和 {{< count "pack" >}} 個資料包，都可以在[資料包頁面](/packs/)查看。
+目錄中有 {{< count "value" >}} 個值和 {{< count "pack" >}} 個資料集，都可以在[資料集頁面](/packs/)查看。

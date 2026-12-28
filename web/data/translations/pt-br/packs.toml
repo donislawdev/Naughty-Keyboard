@@ -119,7 +119,7 @@ text = "Um nome de dispositivo reservado por um sistema operacional. Não dá pa
 
 [filenames-paths.trailing-dot.breaks]
 source = "d8241b737b49"
-text = "Alguns sistemas de arquivos removem pontos finais sem avisar, então o nome salvo não é o nome pedido."
+text = "Alguns sistemas de arquivos removem sem avisar os pontos no fim do nome, então o nome salvo não é o nome pedido."
 
 [filenames-paths.double-extension.breaks]
 source = "27df0a15f590"
@@ -127,4 +127,4 @@ text = "Interfaces que escondem extensões conhecidas mostram report.txt: a pess
 
 [filenames-paths.dotdot.breaks]
 source = "d77cc63159f1"
-text = "Dois pontos seguidos significam a pasta acima: o teste de path traversal mais curto que existe."
+text = "Um ponto seguido de outro significa a pasta acima: o teste de path traversal mais curto que existe."

@@ -54,4 +54,4 @@ source: "adbe95080659"
 
 ## 怎麼用它們測試我的表單？
 
-把它們輸入表單，看看儲存了什麼。[whitespace](/packs/whitespace/) 資料包裡有這些字元的現成值，並寫明每個會弄壞什麼，[Unicode 測試字串](/unicode-test-strings/)則涵蓋了其餘棘手的文字。在終端機裡，`nkb tool inspect` 對檔案給出同樣的結果：[nkb tool inspect](/docs/cli/tool/inspect/)。
+把它們輸入表單，看看儲存了什麼。[whitespace](/packs/whitespace/) 資料集裡有這些字元的現成值，並寫明每個會弄壞什麼，[Unicode 測試字串](/unicode-test-strings/)則涵蓋了其餘棘手的文字。在終端機裡，`nkb tool inspect` 對檔案給出同樣的結果：[nkb tool inspect](/docs/cli/tool/inspect/)。

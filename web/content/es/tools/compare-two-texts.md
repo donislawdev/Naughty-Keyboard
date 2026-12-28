@@ -28,7 +28,7 @@ Hay cinco motivos habituales, y la herramienta dice cuál es:
 
 Sí. Cada carácter cuenta, así que `Anna` y `anna` son distintos, y la herramienta muestra las dos letras.
 
-## ¿Cómo de largos pueden ser los textos?
+## ¿Qué longitud pueden tener los textos?
 
 Hasta 200.000 caracteres cada uno. Cuando los dos tienen poco en común no hay una lista de diferencias útil, y la herramienta lo dice en lugar de dibujar una.
 

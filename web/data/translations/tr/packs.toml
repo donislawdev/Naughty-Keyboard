@@ -127,4 +127,4 @@ text = "Bilinen uzantıları gizleyen arayüzler report.txt gösterir: bir belge
 
 [filenames-paths.dotdot.breaks]
 source = "d77cc63159f1"
-text = "İki nokta üst klasör demektir: var olan en kısa path traversal testi."
+text = "Yan yana iki nokta üst klasör demektir: var olan en kısa path traversal testi."

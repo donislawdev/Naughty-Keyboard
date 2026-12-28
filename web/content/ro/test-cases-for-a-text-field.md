@@ -59,7 +59,7 @@ Testează prima și ultima zi acceptată de câmp și zilele imediat din afara l
 
 {{< values "dates-impossible/feb-30" "dates-impossible/feb-29-non-leap" "dates-impossible/ambiguous-day-month" "dates-impossible/year-10000" >}}
 
-## Valori care se strică abia la export
+## Valori care fac probleme abia la export
 
 Testează ce se întâmplă după formular. O valoare care trece de validare poate strica totuși fișierul exportat de aplicație și foaia de calcul a celui care îl deschide.
 

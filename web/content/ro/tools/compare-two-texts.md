@@ -30,7 +30,7 @@ Da. Fiecare caracter contează, deci `Anna` și `anna` sunt diferite, iar instru
 
 ## Cât de lungi pot fi textele?
 
-Până la 200.000 de caractere fiecare. Când cele două au puține în comun, o listă utilă a diferențelor nu există, iar instrumentul spune asta în loc să deseneze una.
+Până la 200.000 de caractere fiecare. Când cele două au puține lucruri în comun, o listă utilă a diferențelor nu există, iar instrumentul spune asta în loc să deseneze una.
 
 ## Se poate și din linia de comandă?
 

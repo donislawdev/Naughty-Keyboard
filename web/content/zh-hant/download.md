@@ -8,7 +8,7 @@ source: "4b6358b9610b"
 
 ## 已經有發佈的版本了嗎？
 
-有。所有版本及其檔案都在[版本發佈頁面](https://github.com/donislawdev/Naughty-Keyboard/releases)，最新的始終是[最新版本](https://github.com/donislawdev/Naughty-Keyboard/releases/latest)。專案還很年輕，資料包的格式也還沒有定案：以後的版本可能會改變它，版本說明裡會寫明怎麼改變。
+有。所有版本及其檔案都在[版本發佈頁面](https://github.com/donislawdev/Naughty-Keyboard/releases)，最新的始終是[最新版本](https://github.com/donislawdev/Naughty-Keyboard/releases/latest)。專案還很年輕，資料集的格式也還沒有定案：以後的版本可能會改變它，版本說明裡會寫明怎麼改變。
 
 ## 我需要哪個檔案？
 
@@ -24,7 +24,7 @@ source: "4b6358b9610b"
 
 ## 有瀏覽器擴充功能嗎？
 
-有，支援 Chrome {{< oldest-browser "chrome" >}} 或更新版本、Microsoft Edge，以及 Firefox {{< oldest-browser "firefox" >}} 或更新版本。它把同樣的資料包中的值輸入到網頁的欄位裡，除了瀏覽器之外什麼都不需要。可以從 [Chrome 線上應用程式商店](https://chromewebstore.google.com/detail/naughty-keyboard/lihjaoiogegjhhggmajhfoflcbhldaoc)、[Microsoft Edge 附加元件](https://microsoftedge.microsoft.com/addons/detail/naughty-keyboard/idjifmlbchekbflmabdljhbambdfeokb)或 [Firefox 附加元件](https://addons.mozilla.org/firefox/addon/naughty-keyboard/)安裝。每個版本中它也以三個檔案的形式提供：用於 Chrome 和 Edge 的 `nkb-extension_VERSION_chrome.zip`，用於 Firefox 的 `nkb-extension_VERSION_firefox.zip`，以及建置這兩者的原始碼 `nkb-extension_VERSION_source.tar.gz`。[擴充功能的頁面](/docs/browser-extension/)說明了如何用這些檔案安裝，以及它會讀取什麼。
+有，支援 Chrome {{< oldest-browser "chrome" >}} 或更新版本、Microsoft Edge，以及 Firefox {{< oldest-browser "firefox" >}} 或更新版本。它把同樣的資料集中的值輸入到網頁的欄位裡，除了瀏覽器之外什麼都不需要。可以從 [Chrome 線上應用程式商店](https://chromewebstore.google.com/detail/naughty-keyboard/lihjaoiogegjhhggmajhfoflcbhldaoc)、[Microsoft Edge 附加元件](https://microsoftedge.microsoft.com/addons/detail/naughty-keyboard/idjifmlbchekbflmabdljhbambdfeokb)或 [Firefox 附加元件](https://addons.mozilla.org/firefox/addon/naughty-keyboard/)安裝。每個版本中它也以三個檔案的形式提供：用於 Chrome 和 Edge 的 `nkb-extension_VERSION_chrome.zip`，用於 Firefox 的 `nkb-extension_VERSION_firefox.zip`，以及建置這兩者的原始碼 `nkb-extension_VERSION_source.tar.gz`。[擴充功能的頁面](/docs/browser-extension/)說明了如何用這些檔案安裝，以及它會讀取什麼。
 
 ## 壓縮檔裡有什麼？
 

@@ -59,7 +59,7 @@ Prova il primo e l'ultimo giorno che il campo accetta e i giorni appena fuori, d
 
 {{< values "dates-impossible/feb-30" "dates-impossible/feb-29-non-leap" "dates-impossible/ambiguous-day-month" "dates-impossible/year-10000" >}}
 
-## Valori che si rompono solo nell'esportazione
+## Valori che danno problemi solo nell'esportazione
 
 Prova che cosa succede dopo il modulo. Un valore che supera la validazione può ancora rompere il file che l'applicazione esporta e il foglio di calcolo di chi lo apre.
 

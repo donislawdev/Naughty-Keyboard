@@ -77,6 +77,14 @@ class TheCheck(Fixture):
         self.write("docs/index.html", page("docs/", lang="", body='<h2 id="part">x</h2>'))
         self.assert_named("no lang")
 
+    def test_an_entity_shown_as_it_is_written_is_named(self) -> None:
+        self.write("docs/index.html", page("docs/", body='<h2 id="part">What&amp;rsquo;s new</h2>'))
+        self.assert_named("shows '&rsquo;'")
+
+    def test_an_entity_in_code_or_about_xml_is_no_problem(self) -> None:
+        self.write("docs/index.html", page("docs/", body='<h2 id="part">A&rsquo;s &amp;e;</h2><code>&amp;amp;</code>'))
+        self.assertEqual(self.problems(), [])
+
     def test_a_long_title_is_named(self) -> None:
         self.write("docs/index.html", page("docs/", title="x" * 61, body='<h2 id="part">x</h2>'))
         self.assert_named("a title of 61 characters")

@@ -69,6 +69,13 @@ TOOL_POLICY = {
 }
 
 
+#: An entity a reader sees as it is written, `&rsquo;` in place of an apostrophe: the text
+#: was escaped twice. One letter is left alone, the packs write `&e;` about XML.
+SHOWN_ENTITY = re.compile(r"&(?:[A-Za-z][A-Za-z0-9]{1,30}|#[0-9]{1,7});")
+#: Where a page shows code, and an entity is what it means to show.
+CODE = {"code", "pre", "samp", "kbd", "textarea"}
+
+
 class Page(HTMLParser):
     """What a page says about itself, read in one pass."""
 
@@ -89,12 +96,15 @@ class Page(HTMLParser):
         self.policy: str | None = None
         self.scripts = 0
         self.script_before_policy = False
+        self.shown_entities: list[str] = []
+        self._code = 0
         self._in_title = False
         self._in_json = False
         self._json = ""
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         a = dict(attrs)
+        self._code += tag in CODE
         if a.get("id"):
             self.ids.add(a["id"] or "")
         if tag == "html":
@@ -136,6 +146,7 @@ class Page(HTMLParser):
             self.loads.append(href)
 
     def handle_endtag(self, tag: str) -> None:
+        self._code -= tag in CODE
         if tag == "title":
             self._in_title = False
         elif tag == "script" and self._in_json:
@@ -147,6 +158,8 @@ class Page(HTMLParser):
             self.title += data
         if self._in_json:
             self._json += data
+        elif not self._code:
+            self.shown_entities += SHOWN_ENTITY.findall(data)
 
 
 def read(path: Path) -> Page:
@@ -196,7 +209,7 @@ class Site:
 
 def head_problems(page: Page, own: str) -> list[str]:
     """What the page says about itself: one heading, its language, title, description and address."""
-    found = []
+    found = [f"shows {entity!r} where the character belongs" for entity in page.shown_entities]
     if page.h1 != 1:
         found.append(f"{page.h1} h1 elements, and a page has one")
     if not page.lang:

@@ -54,4 +54,4 @@ source: "adbe95080659"
 
 ## 怎样用它们测试我的表单？
 
-把它们输入表单，看看保存了什么。[whitespace](/packs/whitespace/) 数据包里有这些字符的现成值，并写明每个会弄坏什么，[Unicode 测试字符串](/unicode-test-strings/)则涵盖了其余棘手的文本。在终端里，`nkb tool inspect` 对文件给出同样的结果：[nkb tool inspect](/docs/cli/tool/inspect/)。
+把它们输入表单，看看保存了什么。[whitespace](/packs/whitespace/) 数据集里有这些字符的现成值，并写明每个会弄坏什么，[Unicode 测试字符串](/unicode-test-strings/)则涵盖了其余棘手的文本。在终端里，`nkb tool inspect` 对文件给出同样的结果：[nkb tool inspect](/docs/cli/tool/inspect/)。

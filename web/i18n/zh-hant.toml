@@ -14,7 +14,7 @@ other = "文件"
 
 [nav_packs]
 hash = "74d3445d28ae"
-other = "資料包"
+other = "資料集"
 
 [nav_cli]
 hash = "c9b5f267f79e"
@@ -58,7 +58,7 @@ other = "本頁內容"
 
 [footer_note]
 hash = "66c59558be31"
-other = "會弄壞表單的測試資料，只要一個快速鍵。程式採用 GPL-3.0，資料包採用 CC BY 4.0。本網站不使用 Cookie，也不從其他伺服器載入任何內容。"
+other = "會弄壞表單的測試資料，只要一個快速鍵。程式採用 GPL-3.0，資料集採用 CC BY 4.0。本網站不使用 Cookie，也不從其他伺服器載入任何內容。"
 
 [footer_product]
 hash = "d81cd2c39507"

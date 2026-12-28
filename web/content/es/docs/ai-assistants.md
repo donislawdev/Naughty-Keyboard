@@ -45,7 +45,7 @@ El asistente elige entonces una de siete herramientas. Ves sus nombres cuando la
 
 | Herramienta | Qué responde |
 |---|---|
-| `list_packs` | Qué paquetes hay, para qué sirve cada uno y a qué tipos de campo les va bien |
+| `list_packs` | Qué paquetes hay, para qué sirve cada uno y con qué tipos de campo encaja |
 | `get_values` | Los valores para un tipo de campo, como `email` o `date`, o los de un paquete |
 | `find_values` | Los valores que corresponden a unas palabras en inglés, como «leap year» |
 | `boundary_values` | Los valores justo por dentro, en el borde y justo por fuera de un límite: una longitud, un rango de números o un rango de fechas |

@@ -34,4 +34,4 @@ source: "dd972eb98cfa"
 
 ## 可以在命令行里做吗？
 
-可以。`nkb tool compare` 对两个文件给出同样的答案，退出码说明是否有差异，所以脚本可以调用它。请看 [nkb tool compare](/docs/cli/tool/compare/)。要测试你自己的系统如何处理这样的成对文本，请使用 [look-alike-pairs](/packs/look-alike-pairs/) 数据包。
+可以。`nkb tool compare` 对两个文件给出同样的答案，退出码说明是否有差异，所以脚本可以调用它。请看 [nkb tool compare](/docs/cli/tool/compare/)。要测试你自己的系统如何处理这样的成对文本，请使用 [look-alike-pairs](/packs/look-alike-pairs/) 数据集。

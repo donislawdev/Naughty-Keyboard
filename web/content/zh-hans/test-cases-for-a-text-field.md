@@ -31,7 +31,7 @@ source: "aa22de773741"
 
 ## 长度和限制
 
-测试比限制少一个、正好等于限制、多一个，然后再测试远远超出的值。还要弄清限制数的是字符还是字节：在 UTF-8 中，ASCII 以外的字母是一个字符，却占两个或更多字节。[指定长度的文本](/character-limit-test-text/)里有现成的文本可以复制。
+测试比限制少一个、正好等于限制、多一个，然后再测试远远超出的值。还要弄清限制是按字符还是按字节计算：在 UTF-8 中，ASCII 以外的字母是一个字符，却占两个或更多字节。[指定长度的文本](/character-limit-test-text/)里有现成的文本可以复制。
 
 {{< values "length-bombs/len-255" "length-bombs/len-256" "length-bombs/bytes-vs-chars" "length-bombs/len-65535" >}}
 
@@ -75,10 +75,10 @@ source: "aa22de773741"
 
 用面板，每个值只需一次快捷键：点击输入框，按 {{< kbd "Alt+Shift+N" >}}，查看结果，再按一次就是下一个值。当某个值弄坏了什么，按 {{< kbd "Alt+Shift+B" >}} 就能复制一份可以贴进工单的报告。[入门](/docs/getting-started/)大约需要两分钟。
 
-对于自动化测试，`nkb emit` 可以把任何数据包输出为 JSON、CSV 或每行一个值：
+对于自动化测试，`nkb emit` 可以把任何数据集输出为 JSON、CSV 或每行一个值：
 
 ```console
 $ nkb emit length-bombs --format json > length-bombs.json
 ```
 
-目录中有 {{< count "value" >}} 个值和 {{< count "pack" >}} 个数据包，都可以在[数据包页面](/packs/)查看。
+目录中有 {{< count "value" >}} 个值和 {{< count "pack" >}} 个数据集，都可以在[数据集页面](/packs/)查看。

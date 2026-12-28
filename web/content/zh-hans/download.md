@@ -8,7 +8,7 @@ source: "4b6358b9610b"
 
 ## 已经有发布版本了吗？
 
-有。所有版本及其文件都在[版本发布页面](https://github.com/donislawdev/Naughty-Keyboard/releases)，最新的始终是[最新版本](https://github.com/donislawdev/Naughty-Keyboard/releases/latest)。项目还很年轻，数据包的格式也没有最终确定：以后的版本可能会改变它，发布说明里会写明怎样改变。
+有。所有版本及其文件都在[版本发布页面](https://github.com/donislawdev/Naughty-Keyboard/releases)，最新的始终是[最新版本](https://github.com/donislawdev/Naughty-Keyboard/releases/latest)。项目还很年轻，数据集的格式也没有最终确定：以后的版本可能会改变它，发布说明里会写明怎样改变。
 
 ## 我需要哪个文件？
 
@@ -24,7 +24,7 @@ source: "4b6358b9610b"
 
 ## 有浏览器扩展吗？
 
-有，支持 Chrome {{< oldest-browser "chrome" >}} 或更新版本、Microsoft Edge，以及 Firefox {{< oldest-browser "firefox" >}} 或更新版本。它把同样的数据包中的值输入到网页的输入框里，除了浏览器之外什么都不需要。可以从 [Chrome 应用商店](https://chromewebstore.google.com/detail/naughty-keyboard/lihjaoiogegjhhggmajhfoflcbhldaoc)、[Microsoft Edge 加载项](https://microsoftedge.microsoft.com/addons/detail/naughty-keyboard/idjifmlbchekbflmabdljhbambdfeokb)或 [Firefox 附加组件](https://addons.mozilla.org/firefox/addon/naughty-keyboard/)安装。每个版本中它也以三个文件的形式提供：用于 Chrome 和 Edge 的 `nkb-extension_VERSION_chrome.zip`，用于 Firefox 的 `nkb-extension_VERSION_firefox.zip`，以及构建这两者的源代码 `nkb-extension_VERSION_source.tar.gz`。[扩展的页面](/docs/browser-extension/)说明了如何用这些文件安装，以及它会读取什么。
+有，支持 Chrome {{< oldest-browser "chrome" >}} 或更新版本、Microsoft Edge，以及 Firefox {{< oldest-browser "firefox" >}} 或更新版本。它把同样的数据集中的值输入到网页的输入框里，除了浏览器之外什么都不需要。可以从 [Chrome 应用商店](https://chromewebstore.google.com/detail/naughty-keyboard/lihjaoiogegjhhggmajhfoflcbhldaoc)、[Microsoft Edge 加载项](https://microsoftedge.microsoft.com/addons/detail/naughty-keyboard/idjifmlbchekbflmabdljhbambdfeokb)或 [Firefox 附加组件](https://addons.mozilla.org/firefox/addon/naughty-keyboard/)安装。每个版本中它也以三个文件的形式提供：用于 Chrome 和 Edge 的 `nkb-extension_VERSION_chrome.zip`，用于 Firefox 的 `nkb-extension_VERSION_firefox.zip`，以及构建这两者的源代码 `nkb-extension_VERSION_source.tar.gz`。[扩展的页面](/docs/browser-extension/)说明了如何用这些文件安装，以及它会读取什么。
 
 ## 压缩包里有什么？
 

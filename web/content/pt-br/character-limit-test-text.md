@@ -45,7 +45,7 @@ Um texto de números e asteriscos, como `*3*5*7*10*`, em que cada número é a p
 
 ## 50 caracteres são sempre 50?
 
-Não. “50 caracteres” é um número diferente para cada parte de um aplicativo. O `maxlength` de um navegador conta unidades UTF-16, então um emoji vale duas. Uma coluna de banco de dados pode contar caracteres ou bytes, e uma letra fora do ASCII, como ã, ocupa dois bytes ou mais. Uma pessoa conta o que vê. Os mesmos 50 caracteres, feitos de letras diferentes:
+Não. “50 caracteres” é um número diferente para cada parte de um aplicativo. O `maxlength` de um navegador conta unidades UTF-16, então um emoji vale duas. Uma coluna de banco de dados pode contar caracteres ou bytes, e uma letra fora do ASCII, como o ã, ocupa dois bytes ou mais. Uma pessoa conta o que vê. Os mesmos 50 caracteres, feitos de letras diferentes:
 
 {{< limit-fills >}}
 

@@ -14,7 +14,7 @@ other = "文档"
 
 [nav_packs]
 hash = "74d3445d28ae"
-other = "数据包"
+other = "数据集"
 
 [nav_cli]
 hash = "c9b5f267f79e"
@@ -58,7 +58,7 @@ other = "本页内容"
 
 [footer_note]
 hash = "66c59558be31"
-other = "能弄坏表单的测试数据，只需一个快捷键。程序采用 GPL-3.0，数据包采用 CC BY 4.0。本网站不使用 Cookie，也不从其他服务器加载任何内容。"
+other = "能弄坏表单的测试数据，只需一个快捷键。程序采用 GPL-3.0，数据集采用 CC BY 4.0。本网站不使用 Cookie，也不从其他服务器加载任何内容。"
 
 [footer_product]
 hash = "d81cd2c39507"

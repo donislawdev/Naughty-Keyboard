@@ -34,4 +34,4 @@ source: "dd972eb98cfa"
 
 ## 可以在命令列裡做嗎？
 
-可以。`nkb tool compare` 對兩個檔案給出同樣的答案，結束代碼說明是否有差異，所以指令碼可以呼叫它。請看 [nkb tool compare](/docs/cli/tool/compare/)。要測試你自己的系統如何處理這樣的成對文字，請使用 [look-alike-pairs](/packs/look-alike-pairs/) 資料包。
+可以。`nkb tool compare` 對兩個檔案給出同樣的答案，結束代碼說明是否有差異，所以指令碼可以呼叫它。請看 [nkb tool compare](/docs/cli/tool/compare/)。要測試你自己的系統如何處理這樣的成對文字，請使用 [look-alike-pairs](/packs/look-alike-pairs/) 資料集。

@@ -127,4 +127,4 @@ text = "Interfețele care ascund extensiile cunoscute arată report.txt: vezi un
 
 [filenames-paths.dotdot.breaks]
 source = "d77cc63159f1"
-text = "Două puncte la rând înseamnă dosarul părinte: cel mai scurt test de path traversal care există."
+text = "Un punct urmat de altul înseamnă dosarul părinte: cel mai scurt test de path traversal care există."

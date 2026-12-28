@@ -127,4 +127,4 @@ text = "Le interfacce che nascondono le estensioni note mostrano report.txt: si 
 
 [filenames-paths.dotdot.breaks]
 source = "d77cc63159f1"
-text = "Due punti di seguito indicano la cartella superiore: il più breve controllo di path traversal che ci sia."
+text = "Un punto seguito da un altro indica la cartella superiore: il più breve controllo di path traversal che ci sia."

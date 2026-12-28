@@ -45,7 +45,7 @@ Un testo fatto di numeri e asterischi, come `*3*5*7*10*`, in cui ogni numero è 
 
 ## 50 caratteri sono sempre 50?
 
-No. «50 caratteri» è un numero diverso per ogni parte di un'applicazione. Il `maxlength` di un browser conta unità UTF-16, quindi un emoji vale due. Una colonna di database può contare caratteri o byte, e una lettera fuori dall'ASCII, come è, occupa due byte o più. Una persona conta quello che vede. Gli stessi 50 caratteri, fatti di lettere diverse:
+No. «50 caratteri» è un numero diverso per ogni parte di un'applicazione. Il `maxlength` di un browser conta unità UTF-16, quindi un emoji vale due. Una colonna di database può contare caratteri o byte, e una lettera fuori dall'ASCII, come la «è», occupa due byte o più. Una persona conta quello che vede. Gli stessi 50 caratteri, fatti di lettere diverse:
 
 {{< limit-fills >}}
 

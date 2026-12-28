@@ -127,4 +127,4 @@ text = "Las interfaces que ocultan las extensiones conocidas muestran report.txt
 
 [filenames-paths.dotdot.breaks]
 source = "d77cc63159f1"
-text = "Dos puntos seguidos significan el directorio superior: la prueba de path traversal más corta que existe."
+text = "Un punto seguido de otro significa el directorio superior: la prueba de path traversal más corta que existe."
