@@ -1,0 +1,130 @@
+# What the values shown on this language's pages break, translated from the program's English.
+# `source` is the digest of that English: layouts/_partials/translated.html.
+
+[magic-values.word-null.breaks]
+source = "3dc933af480c"
+text = "ตัวแปลงข้อมูลและ API ที่ไม่เข้มงวดเรื่องชนิดข้อมูลเปลี่ยนข้อความนี้เป็นค่าที่ไม่มีอยู่ ช่องดูเหมือนบันทึกแล้วแต่กลับมาว่างเปล่า"
+
+[export-breakers.formula-equals.breaks]
+source = "be1a97716c51"
+text = "สเปรดชีตถือว่าค่าที่ขึ้นต้นด้วยเครื่องหมายเท่ากับเป็นสูตร ไฟล์ที่ส่งออกจึงแสดงผลคำนวณแทนข้อมูล"
+
+[dates-impossible.feb-30.breaks]
+source = "38ec28b72401"
+text = "วันที่ที่ไม่มีทางมีจริง ตัวแปลงแบบง่ายเลื่อนไปเป็น 2 มีนาคมแทนที่จะปฏิเสธ"
+
+[whitespace.trailing-space.breaks]
+source = "ab0844a7bb18"
+text = "เบราว์เซอร์กับเซิร์ฟเวอร์เปรียบเทียบชื่อผู้ใช้และอีเมลคนละแบบ บัญชีถูกสร้างขึ้นแล้วกลับหาไม่เจอ"
+
+[magic-values.bool-no.breaks]
+source = "4701ebac448a"
+text = "YAML 1.1 และตัวอ่านไฟล์ตั้งค่าบางตัวอ่านคำว่า no ที่ไม่มีเครื่องหมายคำพูดเป็นค่าตรรกะ false - และ NO คือรหัสประเทศนอร์เวย์"
+
+[whitespace.zwsp-only.breaks]
+source = "82e8e5e7fc0f"
+text = "ช่องที่ดูว่างแต่ไม่ว่าง ผ่านการตรวจช่องบังคับ แล้วระเบียนก็ไม่มีชื่อที่ใช้งานได้"
+
+[length-bombs.len-65535.breaks]
+source = "8438d5cbfe6c"
+text = "ขีดจำกัดของคอลัมน์ข้อความชนิดที่พบบ่อยที่สุด เกินจากนี้มักเห็นข้อผิดพลาดดิบ ๆ จากฐานข้อมูล"
+
+[whitespace.space-only.breaks]
+source = "d054db65fd5b"
+text = "เบราว์เซอร์ถือว่าช่องมีข้อมูลแล้ว แต่เซิร์ฟเวอร์ถือว่าว่าง หรือกลับกัน"
+
+[whitespace.leading-space.breaks]
+source = "76439fa059e5"
+text = "เมื่อเรียงลำดับ ระเบียนจะขึ้นไปอยู่บนสุดของทุกรายการ และการค้นหาแบบตรงตัวไม่มีวันหาเจอ"
+
+[length-bombs.len-255.breaks]
+source = "aa100ef3fb26"
+text = "ความกว้างคอลัมน์ที่พบบ่อย น้อยกว่าขีดจำกัดหนึ่งตัว เท่าขีดจำกัดพอดี และเกินหนึ่งตัว เป็นสามเส้นทางที่ต่างกันในโค้ด"
+
+[length-bombs.len-256.breaks]
+source = "1e2558945f5e"
+text = "เกินขีดจำกัดที่พบบ่อยไปหนึ่งตัว ซึ่งเป็นจุดที่ข้อความถูกตัดเงียบ ๆ บ่อยที่สุด"
+
+[length-bombs.bytes-vs-chars.breaks]
+source = "73c1a94b37c6"
+text = "128 ตัวอักษร แต่เป็น 256 ไบต์ ช่องที่จำกัดเป็นไบต์จึงปฏิเสธค่าที่หน้าจอยอมรับไปแล้ว"
+
+[locale-pl.diacritics-full.breaks]
+source = "5d8a5b53bbdd"
+text = "การเข้ารหัสที่มีตัวอักษรไม่ครบจะแทนตัวเหล่านี้ด้วยเครื่องหมายคำถาม ชื่อจึงเสียตอนบันทึก"
+
+[unicode-text.combining-acute.breaks]
+source = "328c29be4a32"
+text = "ตัวอักษรเดียวกันที่เขียนเป็นตัวฐานกับเครื่องหมายแยก เมื่อเปรียบเทียบแล้วไม่เท่ากับแบบที่เป็นตัวเดียว"
+
+[unicode-text.emoji-in-name.breaks]
+source = "bf8e857d2fc4"
+text = "ตัวอักษรนอกระนาบพื้นฐานของ Unicode ในช่องชื่อทำให้ขีดจำกัดแบบไบต์และฐานข้อมูลที่ใช้การเข้ารหัสแคบพัง"
+
+[unicode-text.rtl-override.breaks]
+source = "d471c0701590"
+text = "ตัวอักษรที่เปลี่ยนทิศทางทำให้ข้อความแสดงกลับหลัง สิ่งที่เห็นจึงไม่ใช่สิ่งที่บันทึก"
+
+[magic-values.word-nan.breaks]
+source = "0cdb2cde98d9"
+text = "ตัวอ่านตัวเลขยอมรับค่านี้ แล้วทุกการเปรียบเทียบกับมันก็เป็นเท็จ ตัวกรองและการเรียงลำดับทำแถวหายไปเงียบ ๆ"
+
+[magic-values.word-undefined.breaks]
+source = "ed205d3215e6"
+text = "มักเป็นผลของข้อผิดพลาดที่อื่น จึงแยกไม่ออกว่าค่าที่เขียนแบบนี้เป็นค่าจริงหรือเป็นบั๊ก"
+
+[numbers-extreme.minus-one.breaks]
+source = "2ab57739760f"
+text = "ช่องจำนวน ราคา หรือการนับที่ไม่คาดว่าจะมีค่าติดลบ มักถูกยอมรับและไปเจออีกทีในใบแจ้งหนี้"
+
+[numbers-extreme.comma-decimal.breaks]
+source = "95af161580ad"
+text = "จุดทศนิยมของยุโรปส่วนใหญ่คือจุลภาค ตัวอ่านที่รอจุดจะอ่านเป็นตัวคั่นหลักพันหรือปฏิเสธ"
+
+[numbers-extreme.int32-max-plus-one.breaks]
+source = "c136284450de"
+text = "เกินขีดจำกัดของจำนวนเต็มที่พบบ่อยที่สุดไปหนึ่ง ซึ่งตัวนับ รหัส และจำนวนจะพลิกเป็นค่าติดลบ"
+
+[numbers-extreme.js-safe-plus-one.breaks]
+source = "40af135170a7"
+text = "เหนือค่านี้ เบราว์เซอร์และ API จำนวนมากเก็บจำนวนเต็มได้ไม่แม่นอีกต่อไป รหัสจากเซิร์ฟเวอร์จึงไม่ตรงกับบนหน้าจอ"
+
+[dates-impossible.feb-29-non-leap.breaks]
+source = "2dd2f441e265"
+text = "ใช้ได้ในบางปีและใช้ไม่ได้ในปีอื่น ค่าเดียวกันจึงถูกหรือผิดขึ้นอยู่กับช่องปีที่อยู่ข้าง ๆ"
+
+[dates-impossible.ambiguous-day-month.breaks]
+source = "c9e54bf876e5"
+text = "ข้อความเดียวกันหมายถึงมีนาคมหรือเมษายนแล้วแต่ลำดับการเขียน และไม่มีอะไรบนหน้าจอบอกว่าใช้แบบไหน"
+
+[dates-impossible.year-10000.breaks]
+source = "14b1233869b2"
+text = "ปีห้าหลักทำให้ตัวอ่านและคอลัมน์ความกว้างคงที่พังโดยไม่มีข้อผิดพลาดชัดเจน"
+
+[export-breakers.csv-comma.breaks]
+source = "3ef3b6851837"
+text = "จุลภาคในค่าแบ่งหนึ่งคอลัมน์ออกเป็นสอง หากไม่ได้ใส่เครื่องหมายคำพูดครอบอย่างถูกต้องในทุกขั้นของการส่งออก"
+
+[export-breakers.leading-zero-code.breaks]
+source = "f27c570e9541"
+text = "รหัสเสียเลขศูนย์นำหน้าทันทีที่สเปรดชีตถือว่าคอลัมน์เป็นตัวเลข"
+
+[export-breakers.sheet-precision.breaks]
+source = "04c111aab8d3"
+text = "สเปรดชีตเก็บเลขนัยสำคัญได้ราวสิบห้าหลัก รหัสยาวจึงกลับมาแบบปัดเศษและเป็นเลขยกกำลัง"
+
+[filenames-paths.reserved-con.breaks]
+source = "083432f924b5"
+text = "ชื่ออุปกรณ์ที่ระบบปฏิบัติการหนึ่งสงวนไว้ สร้างไฟล์ชื่อนี้ไม่ได้ และความล้มเหลวมักดูเหมือนข้อผิดพลาดทั่วไป"
+
+[filenames-paths.trailing-dot.breaks]
+source = "d8241b737b49"
+text = "ระบบไฟล์บางระบบลบจุดท้ายชื่อเงียบ ๆ ชื่อที่บันทึกจึงไม่ใช่ชื่อที่ขอไว้"
+
+[filenames-paths.double-extension.breaks]
+source = "27df0a15f590"
+text = "หน้าจอที่ซ่อนนามสกุลไฟล์ที่รู้จักจะแสดง report.txt คนเห็นเป็นเอกสารแต่ได้โปรแกรม"
+
+[filenames-paths.dotdot.breaks]
+source = "d77cc63159f1"
+text = "จุดสองจุดติดกันหมายถึงโฟลเดอร์ชั้นบน เป็นการทดสอบ path traversal ที่สั้นที่สุด"

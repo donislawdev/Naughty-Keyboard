@@ -1,0 +1,130 @@
+# What the values shown on this language's pages break, translated from the program's English.
+# `source` is the digest of that English: layouts/_partials/translated.html.
+
+[magic-values.word-null.breaks]
+source = "3dc933af480c"
+text = "ढीले टाइप वाले serializer और इंटरफ़ेस इस टेक्स्ट को गायब वैल्यू में बदल देते हैं। फ़ील्ड सेव हुआ दिखता है और खाली लौटता है।"
+
+[export-breakers.formula-equals.breaks]
+source = "be1a97716c51"
+text = "स्प्रेडशीट बराबर के निशान से शुरू होने वाली वैल्यू को फ़ॉर्मूला मान लेती है। एक्सपोर्ट की गई फ़ाइल में डेटा की जगह निकाला गया नतीजा दिखता है।"
+
+[dates-impossible.feb-30.breaks]
+source = "38ec28b72401"
+text = "ऐसी तारीख जो हो ही नहीं सकती। सीधे-सादे parser उसे ठुकराने के बजाय 2 मार्च पर खिसका देते हैं।"
+
+[whitespace.trailing-space.breaks]
+source = "ab0844a7bb18"
+text = "ब्राउज़र और सर्वर लॉगिन और ईमेल की तुलना अलग-अलग तरीके से करते हैं। खाता बन जाता है और फिर मिलता नहीं।"
+
+[magic-values.bool-no.breaks]
+source = "4701ebac448a"
+text = "YAML 1.1 और सेटिंग पढ़ने वाले कुछ parser बिना कोट वाले शब्द no को boolean false पढ़ते हैं - और NO नॉर्वे का देश कोड है।"
+
+[whitespace.zwsp-only.breaks]
+source = "82e8e5e7fc0f"
+text = "ऐसा फ़ील्ड जो खाली दिखता है पर है नहीं: ज़रूरी फ़ील्ड की जाँच पास हो जाती है और रिकॉर्ड के पास काम का कोई नाम नहीं होता।"
+
+[length-bombs.len-65535.breaks]
+source = "8438d5cbfe6c"
+text = "सबसे आम टेक्स्ट कॉलम की सीमा। इसके पार अक्सर डेटाबेस की कच्ची एरर दिख जाती है।"
+
+[whitespace.space-only.breaks]
+source = "d054db65fd5b"
+text = "ब्राउज़र फ़ील्ड को भरा हुआ मानता है और सर्वर खाली, या इसका उलटा।"
+
+[whitespace.leading-space.breaks]
+source = "76439fa059e5"
+text = "क्रम लगाने पर रिकॉर्ड हर सूची में सबसे ऊपर पहुँच जाता है और सटीक खोज उसे कभी नहीं ढूँढ पाती।"
+
+[length-bombs.len-255.breaks]
+source = "aa100ef3fb26"
+text = "कॉलम की जानी-मानी चौड़ाई: सीमा से एक कम, ठीक सीमा और एक ज़्यादा, कोड में ये तीन अलग रास्ते हैं।"
+
+[length-bombs.len-256.breaks]
+source = "1e2558945f5e"
+text = "जानी-मानी सीमा से एक कैरेक्टर ज़्यादा, जहाँ टेक्स्ट सबसे ज़्यादा बार चुपचाप काटा जाता है।"
+
+[length-bombs.bytes-vs-chars.breaks]
+source = "73c1a94b37c6"
+text = "128 कैरेक्टर, लेकिन 256 बाइट: बाइट में सीमित फ़ील्ड वह वैल्यू ठुकरा देता है जिसे इंटरफ़ेस ने मान लिया था।"
+
+[locale-pl.diacritics-full.breaks]
+source = "5d8a5b53bbdd"
+text = "जिस एन्कोडिंग में सारे अक्षर नहीं हैं, वह इनकी जगह प्रश्न चिह्न रख देती है और सेव करते समय नाम बिगड़ जाता है।"
+
+[unicode-text.combining-acute.breaks]
+source = "328c29be4a32"
+text = "वही अक्षर, जब मूल अक्षर और अलग चिह्न के रूप में लिखा हो, तो तुलना में एक कैरेक्टर वाले रूप के बराबर नहीं होता।"
+
+[unicode-text.emoji-in-name.breaks]
+source = "bf8e857d2fc4"
+text = "नाम के फ़ील्ड में Unicode के मूल तल से बाहर का कैरेक्टर बाइट की सीमाओं और सँकरी एन्कोडिंग वाले डेटाबेस को तोड़ देता है।"
+
+[unicode-text.rtl-override.breaks]
+source = "d471c0701590"
+text = "दिशा बदलने वाला कैरेक्टर टेक्स्ट को उलटा दिखाता है: जो दिखता है वह वही नहीं है जो सेव हुआ।"
+
+[magic-values.word-nan.breaks]
+source = "0cdb2cde98d9"
+text = "संख्या पढ़ने वाले parser इसे मान लेते हैं, और उसके बाद इसके साथ हर तुलना false होती है। फ़िल्टर और क्रम चुपचाप पंक्ति छोड़ देते हैं।"
+
+[magic-values.word-undefined.breaks]
+source = "ed205d3215e6"
+text = "अक्सर यह कहीं और हुई गलती का नतीजा होता है, इसलिए ऐसे लिखी असली वैल्यू को गड़बड़ी से अलग नहीं पहचाना जा सकता।"
+
+[numbers-extreme.minus-one.breaks]
+source = "2ab57739760f"
+text = "मात्रा, कीमत या गिनती के फ़ील्ड, जिन्हें ऋणात्मक वैल्यू की उम्मीद नहीं थी। अक्सर मान ली जाती है और बिल में ही पकड़ में आती है।"
+
+[numbers-extreme.comma-decimal.breaks]
+source = "95af161580ad"
+text = "यूरोप के ज़्यादातर हिस्सों में दशमलव का निशान कॉमा है। बिंदु की उम्मीद करने वाला parser इसे हज़ार का निशान पढ़ता है या ठुकरा देता है।"
+
+[numbers-extreme.int32-max-plus-one.breaks]
+source = "c136284450de"
+text = "पूर्णांक की सबसे आम सीमा से एक ज़्यादा, जहाँ गिनती, पहचान संख्या और मात्रा पलटकर ऋणात्मक हो जाती हैं।"
+
+[numbers-extreme.js-safe-plus-one.breaks]
+source = "40af135170a7"
+text = "इस वैल्यू के ऊपर ब्राउज़र और कई इंटरफ़ेस पूर्णांक को सटीक नहीं रख पाते, और सर्वर से आई पहचान संख्या स्क्रीन वाली से मेल नहीं खाती।"
+
+[dates-impossible.feb-29-non-leap.breaks]
+source = "2dd2f441e265"
+text = "कुछ सालों में सही, कुछ में नहीं, इसलिए वही इनपुट पास वाले साल के फ़ील्ड के हिसाब से सही या गलत होता है।"
+
+[dates-impossible.ambiguous-day-month.breaks]
+source = "c9e54bf876e5"
+text = "वही टेक्स्ट लिखने के तरीके के हिसाब से मार्च या अप्रैल होता है, और स्क्रीन पर कुछ नहीं बताता कि कौन सा तरीका चला।"
+
+[dates-impossible.year-10000.breaks]
+source = "14b1233869b2"
+text = "पाँच अंकों वाले साल parser और तय चौड़ाई वाले कॉलम को बिना किसी साफ़ एरर के तोड़ देते हैं।"
+
+[export-breakers.csv-comma.breaks]
+source = "3ef3b6851837"
+text = "वैल्यू के अंदर का कॉमा एक कॉलम को दो में बाँट देता है, अगर एक्सपोर्ट के हर चरण में वैल्यू ठीक से कोट में न रखी जाए।"
+
+[export-breakers.leading-zero-code.breaks]
+source = "f27c570e9541"
+text = "जैसे ही स्प्रेडशीट कॉलम को संख्या मानती है, कोड के शुरुआती शून्य गायब हो जाते हैं।"
+
+[export-breakers.sheet-precision.breaks]
+source = "04c111aab8d3"
+text = "स्प्रेडशीट करीब पंद्रह सार्थक अंक रखती है, इसलिए लंबी पहचान संख्याएँ गोल होकर और घातांक के रूप में लौटती हैं।"
+
+[filenames-paths.reserved-con.breaks]
+source = "083432f924b5"
+text = "एक ऑपरेटिंग सिस्टम में आरक्षित डिवाइस का नाम। इस नाम की फ़ाइल नहीं बन सकती, और विफलता अक्सर एक आम एरर जैसी दिखती है।"
+
+[filenames-paths.trailing-dot.breaks]
+source = "d8241b737b49"
+text = "कुछ फ़ाइल सिस्टम अंत के बिंदु चुपचाप हटा देते हैं, इसलिए सेव हुआ नाम वह नहीं होता जो माँगा गया था।"
+
+[filenames-paths.double-extension.breaks]
+source = "27df0a15f590"
+text = "जो इंटरफ़ेस जाने-पहचाने एक्सटेंशन छिपाते हैं वे report.txt दिखाते हैं: दिखता दस्तावेज़ है और मिलता प्रोग्राम है।"
+
+[filenames-paths.dotdot.breaks]
+source = "d77cc63159f1"
+text = "लगातार दो बिंदु का मतलब है एक स्तर ऊपर का फ़ोल्डर: path traversal का सबसे छोटा टेस्ट।"

@@ -180,6 +180,20 @@ publishDir = "public"
   contentDir = "content/ar"
   params.ogLocale = "ar_AR"
 
+[languages.hi]
+  label = "हिन्दी"
+  locale = "hi"
+  weight = 18
+  contentDir = "content/hi"
+  params.ogLocale = "hi_IN"
+
+[languages.th]
+  label = "ไทย"
+  locale = "th"
+  weight = 19
+  contentDir = "content/th"
+  params.ogLocale = "th_TH"
+
 [markup.goldmark.renderer]
   # Content is Markdown written for this site, and raw HTML in it would be a
   # second way of writing a page that no template controls.
