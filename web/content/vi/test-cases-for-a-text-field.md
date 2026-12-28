@@ -27,7 +27,7 @@ Hãy thử ranh giới giữa trống và đã điền. Một ô bỏ khoảng t
 
 {{< values "whitespace/space-only" "whitespace/zwsp-only" "whitespace/leading-space" "whitespace/trailing-space" >}}
 
-Muốn biết văn bản bạn đang có có giấu ký tự như vậy không, hãy dán nó vào trang [Tìm ký tự ẩn trong văn bản](/tools/hidden-characters/).
+Muốn biết văn bản sẵn có của bạn có giấu ký tự như vậy không, hãy dán nó vào trang [Tìm ký tự ẩn trong văn bản](/tools/hidden-characters/).
 
 ## Độ dài và giới hạn
 

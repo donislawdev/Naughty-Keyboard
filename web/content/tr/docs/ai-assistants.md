@@ -70,4 +70,4 @@ Uygulama genellikle sunucularının günlüğünü tutar. Asistan bir aracı her
 
 ## Peki ya saldırıya benzeyen değerler?
 
-Birkaç paket, palette `offensive` olarak işaretlenmiş klasik kaçış denetimlerini içerir. Asistan onları aynı işaretle ve yalnızca size ait olan ya da test etme izniniz olan sistemlerde kullanma uyarısıyla alır. Bu sizin için de geçerlidir.
+Birkaç paket, palette `offensive` olarak işaretlenmiş klasik kaçış karakteri denetimlerini içerir. Asistan onları aynı işaretle ve yalnızca size ait olan ya da test etme izniniz olan sistemlerde kullanma uyarısıyla alır. Bu sizin için de geçerlidir.

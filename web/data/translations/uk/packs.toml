@@ -19,7 +19,7 @@ text = "Браузер і сервер по-різному порівнюють 
 
 [magic-values.bool-no.breaks]
 source = "4701ebac448a"
-text = "YAML 1.1 і деякі парсери налаштувань читають слово no без лапок як логічне false - а NO це код Норвегії."
+text = "YAML 1.1 і деякі парсери налаштувань читають слово no без лапок як логічне false. А NO - це код Норвегії."
 
 [whitespace.zwsp-only.breaks]
 source = "82e8e5e7fc0f"

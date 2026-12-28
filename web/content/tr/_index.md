@@ -30,7 +30,7 @@ text = "Gizli karakterleri bulun, iki metnin nerede ayrıldığını görün ya 
 [catalogue]
 eyebrow = "Katalog"
 title = "Formunuzun hiç görmediği değerler"
-text = "Ne kurnazca ne de gizliler. Çoğu gerçek kullanıcılardan ve gerçek verilerden geliyor, birkaçı klasik kaçış denetimi, ve sıkıcı olduğu için kimse bunları elle yazmıyor."
+text = "Zekice değiller, gizli de değiller. Çoğu gerçek kullanıcılardan ve gerçek verilerden geliyor, birkaçı klasik kaçış karakteri denetimi, ve sıkıcı olduğu için kimse bunları elle yazmıyor."
 examples = [
   "whitespace/trailing-space",
   "export-breakers/formula-equals",
@@ -47,7 +47,7 @@ title = "Üç adım, ve imleç alandan çıkmaz"
 items = [
   { title = "Bir alana tıklayın", text = "Herhangi bir uygulamada: tarayıcı, masaüstü programı, terminal." },
   { title = "Basın", chord = "Alt+Shift+N", text = "Palet satırı temizler ve paketin sıradaki değerini yazar. Klavye odağını hiçbir zaman almaz, bu yüzden imleç bıraktığınız yerde kalır." },
-  { title = "Sonuca bakın", text = "Bir değer bir şeyi bozduğunda [[Alt+Shift+B]] kayıt için bir rapor bloğu kopyalar: hangi değer, nasıl yazıldı, ne kadar büyük ve tamamı ulaştı mı." },
+  { title = "Sonuca bakın", text = "Bir değer bir şeyi bozduğunda [[Alt+Shift+B]] hata kaydı için bir rapor bloğu kopyalar: hangi değer, nasıl yazıldı, ne kadar büyük ve tamamı ulaştı mı." },
 ]
 
 [packs]

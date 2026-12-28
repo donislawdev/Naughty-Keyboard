@@ -73,7 +73,7 @@ Değeri dosya adına dönüşen bir alanı, dosya sisteminin reddettiği ya da b
 
 ## Hepsini hızlıca nasıl denerim?
 
-Paletle, her değer için bir kısayol: alana tıklayın, {{< kbd "Alt+Shift+N" >}} tuşlarına basın, sonuca bakın ve sonraki için yeniden basın. Bir değer bir şeyi bozduğunda {{< kbd "Alt+Shift+B" >}} kayıt için bir rapor bloğu kopyalar. [İlk adımlar](/docs/getting-started/) yaklaşık iki dakika sürer.
+Paletle, her değer için bir kısayol: alana tıklayın, {{< kbd "Alt+Shift+N" >}} tuşlarına basın, sonuca bakın ve sonraki için yeniden basın. Bir değer bir şeyi bozduğunda {{< kbd "Alt+Shift+B" >}} hata kaydı için bir rapor bloğu kopyalar. [İlk adımlar](/docs/getting-started/) yaklaşık iki dakika sürer.
 
 Otomatik bir test için `nkb emit`, istediğiniz paketi JSON, CSV ya da her satırda bir değer olarak yazdırır:
 

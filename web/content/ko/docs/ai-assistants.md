@@ -35,10 +35,10 @@ Claude Desktop, Claude Code, VS Code, Codex, Gemini CLI, Grok Build, Kimi Code, 
 
 사람에게 말하듯 쓰면 됩니다. 몇 가지 예입니다.
 
-- «가입 폼의 이메일 입력란 테스트를 작성해 줘. 값은 Naughty Keyboard에서 가져와.»
-- «댓글은 255자까지 쓸 수 있어. 무엇을 입력해 봐야 할까?»
-- «이 두 이름은 똑같아 보이는데 비교가 실패해. 왜 그럴까?»
-- «이 텍스트에 숨은 것이 있어?»
+- “가입 폼의 이메일 입력란 테스트를 작성해 줘. 값은 Naughty Keyboard에서 가져와.”
+- “댓글은 255자까지 쓸 수 있어. 무엇을 입력해 봐야 할까?”
+- “이 두 이름은 똑같아 보이는데 비교가 실패해. 왜 그럴까?”
+- “이 텍스트에 숨은 것이 있어?”
 
 그러면 어시스턴트가 일곱 가지 도구 중 하나를 고릅니다. 도구를 써도 되는지 앱이 물을 때 이 이름들이 보입니다.
 
@@ -46,7 +46,7 @@ Claude Desktop, Claude Code, VS Code, Codex, Gemini CLI, Grok Build, Kimi Code, 
 |---|---|
 | `list_packs` | 어떤 팩이 있는지, 각각 무엇에 쓰는지, 어떤 종류의 입력란에 맞는지 |
 | `get_values` | `email`이나 `date` 같은 한 종류의 입력란에 쓸 값, 또는 팩 하나의 값 |
-| `find_values` | «leap year»처럼 영어 단어로 찾은 값 |
+| `find_values` | “leap year”처럼 영어 단어로 찾은 값 |
 | `boundary_values` | 한계 바로 안쪽, 정확히 한계, 바로 바깥의 값: 길이, 숫자 범위, 날짜 범위 |
 | `inspect_text` | 아무도 보지 못하는 문자까지 포함해 텍스트에 무엇이 있는지 |
 | `compare_texts` | 똑같아 보이는 두 텍스트가 왜 같지 않은지 |

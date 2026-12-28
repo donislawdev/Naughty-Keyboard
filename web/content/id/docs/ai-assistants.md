@@ -10,7 +10,7 @@ source: "be8cd94d99a9"
 
 ## Apa yang diterima asisten?
 
-Minta tes untuk sebuah kolom formulir, dan asisten bisa mengambil nilai dari paket alih-alih mengarangnya. Setiap nilai datang dengan apa yang biasanya dirusaknya dan apa yang dilakukan aplikasi yang benar terhadapnya, jadi tesnya bisa memeriksa lebih dari sekadar tidak ada yang macet. Karakter yang tidak terlihat datang sebagai urutan escape, misalnya `\u200b`, dan tidak hilang di jalan menuju kode Anda.
+Minta tes untuk sebuah kolom formulir, dan asisten bisa mengambil nilai dari paket alih-alih mengarangnya. Setiap nilai datang dengan apa yang biasanya dirusaknya dan apa yang dilakukan aplikasi yang benar terhadapnya, jadi tesnya bisa memeriksa lebih dari sekadar tidak ada yang crash. Karakter yang tidak terlihat datang sebagai urutan escape, misalnya `\u200b`, dan tidak hilang di jalan menuju kode Anda.
 
 Penghubungnya adalah Model Context Protocol, MCP, yang dipahami sebagian besar aplikasi asisten. Aplikasi menjalankan `nkb mcp` di komputer Anda saat membutuhkannya dan menghentikannya setelah selesai.
 
