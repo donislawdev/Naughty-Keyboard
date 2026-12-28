@@ -4,15 +4,15 @@ url: /nl/mcp-server/
 linkTitle: AI-assistenten (MCP)
 seoTitle: MCP-server met testdata voor Claude Code en Codex
 description: Laat Claude Code, VS Code, Codex of een andere AI-assistent de waarden waarop formulieren stuklopen uit Naughty Keyboard halen als hij je tests schrijft.
-lead: Laat de AI-assistent die je tests schrijft zijn waarden uit Naughty Keyboard halen, elk met wat ze stukmaakt en wat een goede applicatie doet.
+lead: Laat de AI-assistent die je tests schrijft zijn waarden uit Naughty Keyboard halen, elk met wat die stukmaakt en wat een goede applicatie doet.
 source: "be8cd94d99a9"
 ---
 
 ## Wat krijgt de assistent?
 
-Vraag hem om tests voor een veld van een formulier, en hij kan de waarden uit de pakketten halen in plaats van ze te verzinnen. Elke waarde komt met wat ze meestal stukmaakt en wat een goede applicatie ermee doet, dus de test kan meer controleren dan of er niets crasht. Een teken dat niemand ziet, komt als escape-reeks aan, bijvoorbeeld `\u200b`, en raakt onderweg naar je code niet kwijt.
+Vraag hem om tests voor een veld van een formulier, en hij kan de waarden uit de pakketten halen in plaats van ze te verzinnen. Elke waarde komt met wat die meestal stukmaakt en wat een goede applicatie ermee doet, dus de test kan meer controleren dan of er niets crasht. Een teken dat niemand ziet, komt als escape-reeks aan, bijvoorbeeld `\u200b`, en raakt onderweg naar je code niet kwijt.
 
-De verbinding is het Model Context Protocol, MCP, dat de meeste apps met een assistent spreken. De app start `nkb mcp` op je computer als ze het nodig heeft en stopt het als ze klaar is.
+De verbinding is het Model Context Protocol, MCP, dat de meeste apps met een assistent spreken. De app start `nkb mcp` op je computer wanneer dat nodig is en stopt het daarna weer.
 
 ## Hoe voeg ik het toe?
 
@@ -41,9 +41,9 @@ Schrijf zoals aan een mens. Een paar voorbeelden:
 - ‘Deze twee namen lijken gelijk en de vergelijking mislukt. Waarom?’
 - ‘Zit er iets verborgen in deze tekst?’
 
-De assistent kiest dan een van de zeven tools. Je ziet hun namen als de app vraagt of ze er een mag gebruiken:
+De assistent kiest dan een van de zeven tools. Je ziet hun namen als de app vraagt of hij er een mag gebruiken:
 
-| Tool | Wat ze beantwoordt |
+| Tool | Geeft antwoord op |
 |---|---|
 | `list_packs` | Welke pakketten er zijn, waar elk voor dient en bij welke soorten velden het past |
 | `get_values` | De waarden voor een soort veld, zoals `email` of `date`, of die van één pakket |
@@ -66,7 +66,7 @@ Hetzelfde kan gebeuren met een tekst die jij hem geeft. Als een model overneemt 
 - **De assistent krijgt alleen de ingebouwde pakketten.** Die van jou en van je team blijven bij jou.
 - **Wat je een assistent vertelt, gaat naar zijn aanbieder**, en dus ook een tekst die je hier laat bekijken of vergelijken. Naughty Keyboard verandert daar niets aan.
 
-De app houdt meestal een logboek van haar servers bij. `nkb` schrijft daar één regel elke keer dat de assistent een tool gebruikt: welke, en of ze antwoord gaf. De tekst die je liet bekijken, staat er nooit in.
+De app houdt meestal een logboek van zijn servers bij. `nkb` schrijft daar één regel elke keer dat de assistent een tool gebruikt: welke, en of die antwoord gaf. De tekst die je liet bekijken, staat er nooit in.
 
 ## En waarden die op aanvallen lijken?
 

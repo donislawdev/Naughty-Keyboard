@@ -9,17 +9,17 @@ source: "aa22de773741"
 
 ## Waarmee moet je een tekstveld testen?
 
-Met wat gebruikers en gegevens er echt in zetten, naast de naam waarvoor het formulier is bedacht: helemaal niets, spaties die niemand ziet, een waarde precies op de lengtelimiet en een net erover, letters buiten ASCII, getallen en datums die anders zijn geschreven, woorden die een parser als iets anders leest, en tekens die pas bij de export problemen geven. De onderdelen hieronder nemen ze een voor een door. Elke waarde komt uit de [catalogus](/packs/), met wat ze meestal stukmaakt, en leidt naar wat een goede applicatie in plaats daarvan doet.
+Met wat gebruikers en gegevens er echt in zetten, naast de naam waarvoor het formulier is bedacht: helemaal niets, spaties die niemand ziet, een waarde precies op de lengtelimiet en een net erover, letters buiten ASCII, getallen en datums die anders zijn geschreven, woorden die een parser als iets anders leest, en tekens die pas bij de export problemen geven. De onderdelen hieronder nemen ze een voor een door. Elke waarde komt uit de [catalogus](/packs/), met wat die meestal stukmaakt, en leidt naar wat een goede applicatie in plaats daarvan doet.
 
 ## Wat controleer ik na elke waarde?
 
 Elke keer dezelfde vijf dingen:
 
-1. **Is ze opgeslagen zoals getypt?** Open het record opnieuw en vergelijk.
+1. **Is de waarde opgeslagen zoals getypt?** Open het record opnieuw en vergelijk.
 2. **Zijn browser en server het eens?** Een waarde die het formulier accepteert en de server weigert, of andersom, is een van de meest voorkomende vondsten.
 3. **Noemt de melding het probleem?** ‘Ongeldige invoer’ bij een waarde die één teken te lang is, is zelf al een defect.
-4. **Overleeft ze de hele route?** Zoek haar op, bewerk haar, bekijk haar in een lijst.
-5. **Overleeft ze de export?** Open de CSV of de spreadsheet die de applicatie maakt.
+4. **Overleeft de waarde de hele route?** Zoek hem op, bewerk hem, bekijk hem in een lijst.
+5. **Overleeft de waarde de export?** Open de CSV of de spreadsheet die de applicatie maakt.
 
 ## Leeg, spaties en onzichtbare tekens
 
@@ -75,7 +75,7 @@ Test een veld waarvan de waarde een bestandsnaam wordt met namen die een bestand
 
 Met het palet, één sneltoets per waarde: klik in het veld, druk op {{< kbd "Alt+Shift+N" >}}, bekijk het resultaat en druk opnieuw voor de volgende. Maakt een waarde iets stuk, dan kopieert {{< kbd "Alt+Shift+B" >}} een meldingsblok voor het ticket. De [eerste stappen](/docs/getting-started/) kosten ongeveer twee minuten.
 
-Voor een geautomatiseerde test drukt `nkb emit` elk pakket af als JSON, CSV of één waarde per regel:
+Voor een geautomatiseerde test geeft `nkb emit` elk pakket als JSON, CSV of één waarde per regel:
 
 ```console
 $ nkb emit length-bombs --format json > length-bombs.json

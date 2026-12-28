@@ -7,7 +7,7 @@ description = "Typ lastige testwaarden met één sneltoets in elk veld: onzichtb
 eyebrow = "GUI + CLI"
 title = "Je formulier werkt."
 turn = "Tot iemand dit typt."
-lead = "**Naughty Keyboard** typt met één sneltoets de volgende lastige waarde in het veld voor je. {values} waarden in {packs} pakketten, en elke waarde zegt wat ze meestal stukmaakt en wat een goede applicatie in plaats daarvan doet."
+lead = "**Naughty Keyboard** typt met één sneltoets de volgende lastige waarde in het veld voor je. {values} waarden in {packs} pakketten, en elke waarde zegt wat die meestal stukmaakt en wat een goede applicatie in plaats daarvan doet."
 facts = [
   "Gratis en open source, GPL-3.0",
   "Geen telemetrie, geen netwerkverbinding",
@@ -53,13 +53,13 @@ items = [
 [packs]
 eyebrow = "{packs} pakketten, {values} waarden"
 title = "Kies een pakket bij wat je test"
-text = "Elke waarde zegt wat ze meestal stukmaakt en wat een goede applicatie doet. De pakketten zijn gratis te gebruiken onder CC BY 4.0."
+text = "Elke waarde zegt wat die meestal stukmaakt en wat een goede applicatie doet. De pakketten zijn gratis te gebruiken onder CC BY 4.0."
 link = "Alle pakketten en waarden"
 
 [cli]
 eyebrow = "Opdrachtregel"
 title = "Ook gemaakt voor scripts"
-text = "`nkb` drukt elk pakket af als JSON, CSV of één waarde per regel, met escapes of kaal. Waarden gaan naar de standaarduitvoer en het verslag naar de foutuitvoer, dus een omgeleid bestand bevat alleen waarden. Elke opdracht heeft exitcodes waarop een pipeline kan beslissen."
+text = "`nkb` geeft elk pakket als JSON, CSV of één waarde per regel, met escapes of kaal. Waarden gaan naar de standaarduitvoer en het verslag naar de foutuitvoer, dus een omgeleid bestand bevat alleen waarden. Elke opdracht heeft exitcodes waarop een pipeline kan beslissen."
 link = "Alle opdrachten en opties"
 terminal_title = "nkb emit"
 terminal = """

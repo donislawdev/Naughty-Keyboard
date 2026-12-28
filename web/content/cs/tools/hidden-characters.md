@@ -12,7 +12,7 @@ source: "adbe95080659"
 
 ## Co je neviditelný znak?
 
-Znak, který v textu zabírá místo a na obrazovce neukazuje nic, nebo jen mezeru. Většina má svůj důvod: jeden říká, kde se smí dlouhé slovo zalomit, jiný spojuje několik emoji do jednoho, třetí drží číslo a jednotku na stejném řádku. Potíže nastanou, když se se zkopírovaným textem dostanou tam, kde je nikdo nečeká. Heslo s mezerou nulové šířky na konci je jiné heslo. Jméno s pevnou mezerou uvnitř nenajdete, když ho hledáte s mezerou běžnou.
+Znak, který v textu zabírá místo a na obrazovce neukazuje nic, nebo jen mezeru. Většina má svůj důvod: jeden říká, kde se smí dlouhé slovo zalomit, jiný spojuje několik emoji do jednoho, třetí drží číslo a jednotku na stejném řádku. Potíže nastanou, když se dostanou se zkopírovaným textem tam, kde je nikdo nečeká. Heslo s mezerou nulové šířky na konci je jiné heslo. Jméno s pevnou mezerou uvnitř nenajdete, když ho hledáte s mezerou běžnou.
 
 Nejčastější jsou tyto:
 
