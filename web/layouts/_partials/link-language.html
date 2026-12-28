@@ -1,0 +1,8 @@
+{{- /*
+  The attribute of a link to a page in another language, which here is always
+  the English one, and nothing for a page in the language being built. The
+  style marks such a link, so nobody lands on an English page unwarned.
+*/ -}}
+{{- $attribute := "" }}
+{{- if ne .Language.Lang site.Language.Lang }}{{ $attribute = printf ` hreflang="%s"` .Language.Locale }}{{ end }}
+{{- return (safeHTMLAttr $attribute) }}

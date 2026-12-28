@@ -49,6 +49,8 @@ Przetestuj nazwisko zapisane wielkimi literami, jak w dokumentach, nazwisko dłu
 
 {{< values "names-identity/all-caps-surname" "names-identity/very-long-name" "look-alike-pairs/nbsp-name" "whitespace/trailing-space" >}}
 
+Gdy dwa nazwiska wyglądają tak samo, a aplikacja uważa je za różne, [porównaj dwa teksty](/tools/compare-two-texts/), żeby zobaczyć, który znak się różni.
+
 ## Jak szybko przejść przez wszystkie?
 
 Paletą, jeden skrót na nazwisko: wybierz paczkę **Imiona, nazwiska i tożsamość**, kliknij pole, naciśnij {{< kbd "Alt+Shift+N" >}}, spójrz na wynik i naciśnij go jeszcze raz dla następnego. Gdy nazwisko coś psuje, {{< kbd "Alt+Shift+B" >}} kopiuje blok do zgłoszenia. [Pierwsze kroki](/docs/getting-started/) zajmują około dwóch minut.

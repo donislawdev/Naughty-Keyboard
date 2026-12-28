@@ -99,6 +99,10 @@ class Publishing(unittest.TestCase):
         self.assertIn("persist-credentials: false", checkout)
         self.assertNotIn("workflow_run.head_", block(self.build, "steps:", 4))
 
+    def test_a_translation_behind_the_english_stops_the_build(self):
+        step = step_named(self.build, "compare the translations with the English")
+        self.assertEqual(runs(step), ["python3 .github/scripts/site_translations.py"])
+
     def test_the_pages_handed_over_are_the_ones_just_built_and_checked(self):
         names = [re.search(r"name: (.*)", step).group(1).strip() for step in steps(self.build)]
         self.assertEqual(names[-5:], ["build the tools", "build", "check every page",

@@ -27,6 +27,9 @@
       {{- end }}
     </div>
     <p>{{ T "pack_how" (dict "chord" (partial "chord.html" "Alt+Shift+N") "command" (printf "nkb emit %s" $pack.id)) | safeHTML }}</p>
+    {{- with index hugo.Data.menus.tools.packs $pack.id }}
+    <p>{{ T "pack_tool" (dict "tool" (partial "page-link.html" (dict "to" . "text" (partial "find-page.html" .).LinkTitle))) | safeHTML }}</p>
+    {{- end }}
     {{- if where $pack.values "risk" "offensive" }}
     <p>{{ T "pack_offensive_note" }}</p>
     {{- end }}

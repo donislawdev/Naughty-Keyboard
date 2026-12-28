@@ -1,9 +1,10 @@
 # The project website, built with Hugo.
 #
 # English is served at the root and every other language under its own
-# prefix. A language is listed here only once every one of its pages is
-# translated, because an English page served under another language's address
-# is a duplicate to a search engine and a dead end to a reader.
+# prefix. English and Polish have every page (`whole`). The other languages
+# have the pages listed in `everywhere` and no more, and link to the English
+# page for the rest. An English page is never served under another language's
+# address: that is a duplicate to a search engine and a surprise to a reader.
 
 baseURL = "https://naughtykeyboard.donislawdev.com/"
 defaultContentLanguage = "en"
@@ -11,7 +12,10 @@ defaultContentLanguageInSubdir = false
 # English lives at the root, so the alias page Hugo would write at /en/ is an
 # address nobody needs.
 disableDefaultSiteRedirect = true
-disableKinds = ["taxonomy", "term", "rss"]
+title = "Naughty Keyboard"
+# GitHub Pages serves the 404 page at the root and no other, so English alone
+# has one, and takes this list again without it.
+disableKinds = ["404", "taxonomy", "term", "rss"]
 enableRobotsTXT = true
 # Hugo publishes into public/ next to this file, and nothing there is kept.
 publishDir = "public"
@@ -25,14 +29,42 @@ publishDir = "public"
   titleLimit = 60
   # The same for a description.
   descriptionLimit = 160
+  # The pages every language has: the ones people look for in their own
+  # language, and the way from them to the program. What teaches the program in
+  # depth and the catalogue itself are in the languages with `whole`.
+  # .github/scripts/site_translations.py holds the other languages to this list.
+  everywhere = [
+    "/",
+    "/download",
+    "/tools",
+    "/tools/hidden-characters",
+    "/tools/character-counter",
+    "/tools/compare-two-texts",
+    "/character-limit-test-text",
+    "/test-cases-for-a-text-field",
+    "/docs/ai-assistants",
+  ]
+
+# A page of the documentation brings its section with it, and in a language
+# without the documentation's first page that section is a page with no words.
+[[cascade]]
+  [cascade.build]
+    render = "never"
+    list = "never"
+  [cascade.target]
+    path = "/docs"
+    kind = "section"
+    [cascade.target.sites.matrix]
+      languages = ["! en", "! pl"]
 
 [languages.en]
   label = "English"
   locale = "en"
-  title = "Naughty Keyboard"
+  disableKinds = ["taxonomy", "term", "rss"]
   weight = 1
   contentDir = "content/en"
   [languages.en.params]
+    whole = true
     # The locale a link preview asks for, which is a language and a country.
     ogLocale = "en_US"
 
@@ -41,16 +73,155 @@ publishDir = "public"
 [languages.pl]
   label = "Polski"
   locale = "pl"
-  title = "Naughty Keyboard"
-  weight = 2
+  weight = 10
   contentDir = "content/pl"
-  # GitHub Pages serves the 404 page at the root and no other, so a language
-  # other than English has none. A language's own list replaces the site's,
-  # so it names the site's three kinds again. A language that leaves out
-  # "404" writes a page the check of the built site names.
-  disableKinds = ["404", "taxonomy", "term", "rss"]
   [languages.pl.params]
+    whole = true
     ogLocale = "pl_PL"
+
+# The languages with the pages of `everywhere`. `weight` is the place in the list of
+# languages: English, then by the name each language has for itself.
+
+[languages.id]
+  label = "Bahasa Indonesia"
+  locale = "id"
+  weight = 2
+  contentDir = "content/id"
+  params.ogLocale = "id_ID"
+
+[languages.cs]
+  label = "Čeština"
+  locale = "cs"
+  weight = 3
+  contentDir = "content/cs"
+  params.ogLocale = "cs_CZ"
+
+[languages.de]
+  label = "Deutsch"
+  locale = "de"
+  weight = 4
+  contentDir = "content/de"
+  params.ogLocale = "de_DE"
+
+[languages.es]
+  label = "Español"
+  locale = "es"
+  weight = 5
+  contentDir = "content/es"
+  params.ogLocale = "es_ES"
+
+[languages.fr]
+  label = "Français"
+  locale = "fr"
+  weight = 6
+  contentDir = "content/fr"
+  params.ogLocale = "fr_FR"
+
+[languages.it]
+  label = "Italiano"
+  locale = "it"
+  weight = 7
+  contentDir = "content/it"
+  params.ogLocale = "it_IT"
+
+[languages.nl]
+  label = "Nederlands"
+  locale = "nl"
+  weight = 9
+  contentDir = "content/nl"
+  params.ogLocale = "nl_NL"
+
+[languages.pt-br]
+  label = "Português (Brasil)"
+  locale = "pt-BR"
+  weight = 11
+  contentDir = "content/pt-br"
+  params.ogLocale = "pt_BR"
+
+[languages.ro]
+  label = "Română"
+  locale = "ro"
+  weight = 12
+  contentDir = "content/ro"
+  params.ogLocale = "ro_RO"
+
+[languages.vi]
+  label = "Tiếng Việt"
+  locale = "vi"
+  weight = 13
+  contentDir = "content/vi"
+  params.ogLocale = "vi_VN"
+
+[languages.tr]
+  label = "Türkçe"
+  locale = "tr"
+  weight = 14
+  contentDir = "content/tr"
+  params.ogLocale = "tr_TR"
+
+[languages.ru]
+  label = "Русский"
+  locale = "ru"
+  weight = 15
+  contentDir = "content/ru"
+  params.ogLocale = "ru_RU"
+
+[languages.uk]
+  label = "Українська"
+  locale = "uk"
+  weight = 16
+  contentDir = "content/uk"
+  params.ogLocale = "uk_UA"
+
+[languages.ar]
+  label = "العربية"
+  locale = "ar"
+  direction = "rtl"
+  weight = 17
+  contentDir = "content/ar"
+  params.ogLocale = "ar_AR"
+
+[languages.hi]
+  label = "हिन्दी"
+  locale = "hi"
+  weight = 18
+  contentDir = "content/hi"
+  params.ogLocale = "hi_IN"
+
+[languages.th]
+  label = "ไทย"
+  locale = "th"
+  weight = 19
+  contentDir = "content/th"
+  params.ogLocale = "th_TH"
+
+[languages.ko]
+  label = "한국어"
+  locale = "ko"
+  weight = 20
+  contentDir = "content/ko"
+  params.ogLocale = "ko_KR"
+
+[languages.ja]
+  label = "日本語"
+  locale = "ja"
+  weight = 21
+  contentDir = "content/ja"
+  params.ogLocale = "ja_JP"
+
+[languages.zh-hans]
+  label = "简体中文"
+  locale = "zh-Hans"
+  weight = 22
+  contentDir = "content/zh-hans"
+  params.ogLocale = "zh_CN"
+
+[languages.zh-hant]
+  label = "繁體中文"
+  locale = "zh-Hant"
+  weight = 23
+  contentDir = "content/zh-hant"
+  params.ogLocale = "zh_TW"
 
 [markup.goldmark.renderer]
   # Content is Markdown written for this site, and raw HTML in it would be a

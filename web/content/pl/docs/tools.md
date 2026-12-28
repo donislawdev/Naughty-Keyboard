@@ -59,6 +59,10 @@ Narzędzia, nazwy i werdykty są te same. Okno otwiera się nad panelem bocznym,
 - **Pola trzymają tekst do zamknięcia panelu.** Zamknięcie samego okna go zostawia, jak w palecie.
 - **W Firefoksie na Windows i macOS wklejony tekst traci rodzaj końców wiersza.** Firefox zamienia każdy z nich na LF, zanim tekst zobaczy strona albo rozszerzenie, więc LF na liście mógł być w skopiowanym tekście jako CR LF albo CR. Okno mówi o tym pod polem. W Chrome i Edge oraz w Firefoksie na Linuksie lista pokazuje końce wierszy tak, jak je skopiowano, tak samo paleta na każdym systemie.
 
+## Czy da się to zrobić bez programu?
+
+Tak, na tej stronie. [Wykrywacz niewidocznych znaków](/tools/hidden-characters/) pokazuje ukryte znaki w tekście i je usuwa, a [porównanie dwóch tekstów](/tools/compare-two-texts/) mówi, w czym teksty się różnią. Oba działają w przeglądarce, a tekst nie opuszcza strony.
+
 ## Czy skrypt może zrobić to samo?
 
 Tak. [nkb tool inspect](/docs/cli/tool/inspect/) i [nkb tool compare](/docs/cli/tool/compare/) dają te same odpowiedzi dla tekstu podanego jako słowo, plik albo potok, w tabeli albo w JSON. Okno i polecenia używają tych samych nazw i tych samych zdań.

@@ -21,6 +21,11 @@ rows = [
   { ref = "whitespace/trailing-space", says = "konta nie znaleziono" },
 ]
 
+[tools]
+eyebrow = "Narzędzia online"
+title = "Sprawdź tekst od razu tutaj, bez instalowania"
+text = "Znajdź ukryte znaki, policz te, które widać, porównaj dwa podobne teksty albo zrób tekst o dokładnej długości. Narzędzia działają w przeglądarce, a tekst nie opuszcza strony."
+
 [catalogue]
 eyebrow = "Katalog"
 title = "Wartości, których Twój formularz jeszcze nie widział"
@@ -48,6 +53,7 @@ items = [
 eyebrow = "Paczki: {packs}, wartości: {values}"
 title = "Wybierz paczkę według tego, co testujesz"
 text = "Każda wartość mówi, co zwykle psuje i co robi poprawna aplikacja. Paczek można używać za darmo, na licencji CC BY 4.0."
+link = "Wszystkie paczki i wartości"
 
 [cli]
 eyebrow = "Wiersz poleceń"

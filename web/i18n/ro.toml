@@ -1,0 +1,581 @@
+# The words of the website's interface. English, in en.toml, says what each one is for.
+
+[skip_to_content]
+hash = "f2550aa5849e"
+other = "Sari la conținut"
+
+[nav_label]
+hash = "dfedf9784ecf"
+other = "Meniul principal"
+
+[nav_docs]
+hash = "7721aa1330ce"
+other = "Documentație"
+
+[nav_packs]
+hash = "74d3445d28ae"
+other = "Pachete"
+
+[nav_cli]
+hash = "c9b5f267f79e"
+other = "CLI"
+
+[nav_download]
+hash = "75f922516403"
+other = "Descarcă"
+
+[link_github]
+hash = "46815c9be82d"
+other = "GitHub"
+
+[menu]
+hash = "51f33760ded1"
+other = "Meniu"
+
+[language]
+hash = "d3fd2c167e9d"
+other = "Limbă"
+
+[home]
+hash = "ac60c866395f"
+other = "Acasă"
+
+[pager_label]
+hash = "d25e3a8472b7"
+other = "Pagina anterioară și cea următoare"
+
+[previous]
+hash = "e222808cbab5"
+other = "Înapoi"
+
+[next]
+hash = "e290ffe02270"
+other = "Înainte"
+
+[on_this_page]
+hash = "63d12430b011"
+other = "Pe această pagină"
+
+[footer_note]
+hash = "66c59558be31"
+other = "Date de test care strică formularele, la o scurtătură distanță. Programul este sub GPL-3.0, iar pachetele sub CC BY 4.0. Acest site nu folosește cookie-uri și nu încarcă nimic de pe alte servere."
+
+[footer_product]
+hash = "d81cd2c39507"
+other = "Produs"
+
+[footer_docs]
+hash = "7721aa1330ce"
+other = "Documentație"
+
+[footer_guides]
+hash = "d91ef19dba92"
+other = "Ghiduri"
+
+[footer_project]
+hash = "07f0d9f42059"
+other = "Proiect"
+
+[link_releases]
+hash = "af1d94ac06d2"
+other = "Versiuni"
+
+[link_suggest]
+hash = "002d34165387"
+other = "Propune o valoare"
+
+[link_report_security]
+hash = "307ca7cb5b44"
+other = "Raportează o problemă de securitate"
+
+[side_start]
+hash = "a7b37cef2e01"
+other = "Primii pași"
+
+[side_guides]
+hash = "d91ef19dba92"
+other = "Ghiduri"
+
+[picture_alt]
+hash = "1406511b4152"
+other = "Naughty Keyboard: formularul tău funcționează, până când cineva scrie asta. Valori precum null, =1+1, 30.02.2026 și un spațiu la sfârșit, și ce face fiecare cu un formular."
+
+[get_it]
+hash = "8da24283db25"
+other = "Descarcă"
+
+[read_the_docs]
+hash = "29c692273121"
+other = "Citește documentația"
+
+[view_on_github]
+hash = "7b5044e60b82"
+other = "Vezi pe GitHub"
+
+[invisible_character]
+hash = "089df45ba647"
+other = "caracter invizibil"
+
+[graphemes]
+hash = "75668c200ce2"
+one = "grafem"
+few = "grafeme"
+other = "de grafeme"
+
+[code_points]
+hash = "454dc04a0f00"
+one = "punct de cod"
+few = "puncte de cod"
+other = "de puncte de cod"
+
+[bytes]
+hash = "620dcab898b5"
+one = "octet"
+few = "octeți"
+other = "de octeți"
+
+[utf16_units]
+hash = "5eb1d4ed17d6"
+one = "unitate UTF-16"
+few = "unități UTF-16"
+other = "de unități UTF-16"
+
+[shape_leading_space]
+hash = "2b22040917dc"
+other = "începe cu un spațiu"
+
+[shape_trailing_space]
+hash = "e5c690bf79f9"
+other = "se termină cu un spațiu"
+
+[online_tools]
+hash = "93a16388edee"
+other = "Instrumente online"
+
+[tool_more]
+hash = "c42488e72d3c"
+other = "Alte instrumente online"
+
+[tool_your_text]
+hash = "85bb1660eaf9"
+other = "Textul tău"
+
+[tool_example]
+hash = "bad88db35743"
+other = "Încearcă un exemplu"
+
+[tool_clear]
+hash = "0cc28c61e4fe"
+other = "Golește"
+
+[tool_promise]
+hash = "eebc20e6ff9b"
+other = "Verificat aici, în browserul tău. Textul nu este trimis și nu este păstrat."
+
+[tool_no_script]
+hash = "93cab3d4e86b"
+other = "Acest instrument are nevoie de JavaScript, care este dezactivat în acest browser. Restul paginii funcționează și fără el."
+
+[tool_loading]
+hash = "4d97fa60f342"
+other = "Instrumentul se încarcă."
+
+[tool_broken]
+hash = "9ffcc5355226"
+other = "Acest browser nu a putut porni instrumentul. Unul mai nou poate."
+
+[tool_too_long]
+hash = "1e6678c4c8df"
+one = "Acest text are {{ .n }} caracter, iar instrumentul citește cel mult {{ .limit }}, așa că nu s-a verificat nimic."
+few = "Acest text are {{ .n }} caractere, iar instrumentul citește cel mult {{ .limit }}, așa că nu s-a verificat nimic."
+other = "Acest text are {{ .n }} de caractere, iar instrumentul citește cel mult {{ .limit }}, așa că nu s-a verificat nimic."
+
+[tool_copied]
+hash = "2da2e1c6d8ce"
+other = "Copiat"
+
+[tool_copy_refused]
+hash = "46606a99f59a"
+other = "Browserul nu a permis. Textul este selectat, copiază-l de la tastatură."
+
+[tool_project]
+hash = "d92e10167f15"
+other = "Acest instrument face parte din **Naughty Keyboard**, un program gratuit și open source care scrie date de test dificile în orice câmp, cu o singură scurtătură: caractere ascunse, texte lungi, emoji, date calendaristice care nu există."
+
+[tool_project_github]
+hash = "3d992e5230c3"
+other = "Naughty Keyboard pe GitHub"
+
+[tool_project_home]
+hash = "f34374c76b48"
+other = "Ce face programul"
+
+[tool_empty_hidden]
+hash = "78435ccc9d92"
+other = "Lipește sau scrie un text mai sus. Aici va apărea fiecare caracter pe care îl conține și pe care nu îl poți vedea."
+
+[tool_none_hidden]
+hash = "4dc09d6c2fd0"
+other = "Niciun caracter ascuns în acest text."
+
+[tool_found_hidden]
+hash = "e7757c5965c1"
+one = "{{ .n }} caracter ascuns găsit"
+few = "{{ .n }} caractere ascunse găsite"
+other = "{{ .n }} de caractere ascunse găsite"
+
+[tool_count_removed]
+hash = "d444b266635b"
+one = "{{ .n }} este eliminat"
+few = "{{ .n }} sunt eliminate"
+other = "{{ .n }} sunt eliminate"
+
+[tool_count_replaced]
+hash = "15886860295a"
+one = "{{ .n }} devine un spațiu sau un sfârșit de rând obișnuit"
+few = "{{ .n }} devin spații sau sfârșituri de rând obișnuite"
+other = "{{ .n }} devin spații sau sfârșituri de rând obișnuite"
+
+[tool_count_kept]
+hash = "67eec10bbfab"
+one = "{{ .n }} rămâne, pentru că textul are nevoie de el"
+few = "{{ .n }} rămân, pentru că textul are nevoie de ele"
+other = "{{ .n }} rămân, pentru că textul are nevoie de ele"
+
+[tool_copy_clean]
+hash = "b4679529262a"
+other = "Copiază textul curat"
+
+[tool_messages]
+hash = "1423c2c2b01f"
+other = "Un mesaj scris cu caractere ascunse"
+
+[tool_messages_why]
+hash = "7bf27f6a934d"
+other = "Aceste caractere nu arată nimic pe ecran, dar un program care citește textul, inclusiv un chatbot, le poate citi. Iată ce spun:"
+
+[tool_message_at]
+hash = "3acea0bc84ce"
+one = "De la caracterul {{ .n }}"
+few = "De la caracterul {{ .n }}"
+other = "De la caracterul {{ .n }}"
+
+[tool_where_hidden]
+hash = "d8aedeb5eb26"
+other = "Unde se află"
+
+[tool_not_drawn]
+hash = "67606a3a1e24"
+one = "După această parte mai urmează {{ .n }} caracter. A fost verificat și el."
+few = "După această parte mai urmează {{ .n }} caractere. Au fost verificate și ele."
+other = "După această parte mai urmează {{ .n }} de caractere. Au fost verificate și ele."
+
+[tool_what_hidden]
+hash = "4f9fc9444aff"
+other = "Ce sunt"
+
+[tool_col_character]
+hash = "14c65da9dfc0"
+other = "Caracter"
+
+[tool_col_name]
+hash = "4223ec69257d"
+other = "Nume Unicode"
+
+[tool_col_count]
+hash = "3a48c48c70b4"
+other = "Câte"
+
+[tool_col_first]
+hash = "a27c396d2fc3"
+other = "Prima poziție"
+
+[tool_col_fate]
+hash = "e1436a492f4b"
+other = "În textul curat"
+
+[tool_more_rows]
+hash = "fbf66f932f9b"
+one = "Mai arată {{ .n }}"
+few = "Mai arată {{ .n }}"
+other = "Mai arată {{ .n }}"
+
+[tool_fate_removed]
+hash = "5ff410bc1b15"
+other = "eliminat"
+
+[tool_fate_space]
+hash = "f2ace9c646df"
+other = "un spațiu obișnuit"
+
+[tool_fate_line_break]
+hash = "d3a5df49a46e"
+other = "un sfârșit de rând obișnuit"
+
+[tool_fate_kept_emoji]
+hash = "6aeda7021f1c"
+other = "rămâne, un emoji are nevoie de el"
+
+[tool_fate_kept_script]
+hash = "e72c90fe122b"
+other = "rămâne, cuvântul se scrie cu el"
+
+[tool_clean]
+hash = "4572dcf17d36"
+other = "Textul curat"
+
+[tool_two_texts]
+hash = "dacaae3980ae"
+other = "Două texte"
+
+[tool_first_text]
+hash = "ec307e039393"
+other = "Primul text"
+
+[tool_second_text]
+hash = "b258830064f7"
+other = "Al doilea text"
+
+[tool_empty_compare]
+hash = "d1f5e11477a2"
+other = "Pune câte un text în fiecare casetă. Aici vei vedea dacă sunt la fel și fiecare caracter care diferă."
+
+[tool_verdict_identical]
+hash = "eca3c587dd57"
+other = "Cele două texte sunt la fel, caracter cu caracter."
+
+[tool_verdict_same_after_nfc]
+hash = "7ab27874af29"
+other = "Sunt aceleași litere scrise în două feluri: într-un text o literă cu accentul ei, în celălalt o literă urmată de un accent separat."
+
+[tool_verdict_same_after_nfkc]
+hash = "ea02d22c1375"
+other = "Diferă doar prin forma unor caractere, de exemplu o literă lată în locul uneia obișnuite sau două litere unite într-un singur semn."
+
+[tool_verdict_white_space_at_ends]
+hash = "3603210790f2"
+other = "Diferă doar prin spații sau sfârșituri de rând la început sau la final."
+
+[tool_verdict_invisible_characters]
+hash = "1b23adfff2fc"
+other = "Diferă doar prin caractere care nu se văd."
+
+[tool_verdict_different]
+hash = "994805108be6"
+other = "Cele două texte sunt diferite."
+
+[tool_characters]
+hash = "5969a67c3ae1"
+one = "caracter"
+few = "caractere"
+other = "de caractere"
+
+[tool_same_start]
+hash = "33341d5d30db"
+one = "Primul caracter este la fel."
+few = "Primele {{ .n }} caractere sunt la fel."
+other = "Primele {{ .n }} de caractere sunt la fel."
+
+[tool_where_different]
+hash = "1c6a5c01552b"
+other = "Unde diferă"
+
+[tool_too_different]
+hash = "3124e97b280c"
+other = "Diferă în prea multe locuri pentru a arăta o listă."
+
+[tool_nothing_here]
+hash = "cd84f1aa900f"
+other = "nimic aici"
+
+[tool_place]
+hash = "c510599c7f24"
+other = "caracterul {{ .n }}"
+
+[tool_more_changes]
+hash = "13134faf6d8e"
+one = "Mai există {{ .n }} diferență care nu apare în listă."
+few = "Mai există {{ .n }} diferențe care nu apar în listă."
+other = "Mai există {{ .n }} de diferențe care nu apar în listă."
+
+[tool_example_first]
+hash = "8c6becc79681"
+other = "Anna Kowalska"
+
+[tool_example_second]
+hash = "fb576140d835"
+other = "\u0410nna\u00A0Kowalska"
+
+[tool_length]
+hash = "902462088495"
+other = "Lungime"
+
+[tool_unit]
+hash = "2fc3963667ae"
+other = "Măsurată în"
+
+[tool_unit_code_points]
+hash = "4fa8e8955f8b"
+other = "caractere (puncte de cod)"
+
+[tool_unit_utf16]
+hash = "448b71abb6ed"
+other = "unități UTF-16, cum numără maxlength"
+
+[tool_unit_bytes]
+hash = "05ed855c218f"
+other = "octeți, în UTF-8"
+
+[tool_unit_graphemes]
+hash = "f63534bfb6f6"
+other = "caractere, așa cum le vede un om"
+
+[tool_fill]
+hash = "73a411db74e6"
+other = "Făcut din"
+
+[tool_copy_text]
+hash = "6d8cad53f2da"
+other = "Copiază textul"
+
+[tool_made_text]
+hash = "ad33c4a2ea6f"
+other = "Textul"
+
+[tool_length_range]
+hash = "148beba216b7"
+other = "Scrie un număr întreg de la 1 la {{ .limit }}."
+
+[tool_length_impossible]
+hash = "17a07cba0d40"
+other = "Un astfel de text nu există: un singur caracter de acest fel este deja mai lung."
+
+[tool_example_hidden]
+hash = "270bd69abfc4"
+other = "Aici sunt\u200B caractere ascunse\u00A0la vedere.\U000E0049\U000E0020\U000E0061\U000E006D\U000E0020\U000E0068\U000E0069\U000E0064\U000E0064\U000E0065\U000E006E Un emoji ca \U0001F468\u200D\U0001F469\u200D\U0001F467 are nevoie de ale lui, așa că ele rămân. "
+
+[system]
+hash = "19d9416f8aa4"
+other = "Sistem"
+
+[system_windows]
+hash = "380b70190001"
+other = "Windows 10 sau 11, x64"
+
+[system_macos]
+hash = "a206bfac76e4"
+other = "macOS {{ .minimum }} sau mai nou, Apple silicon"
+
+[system_linux]
+hash = "22fd3412bb78"
+other = "Linux x64 cu glibc 2.35 sau mai nou"
+
+[limit_text_within]
+hash = "43f376e98d91"
+one = "{{ .count }} caracter, în limită"
+few = "{{ .count }} caractere, în limită"
+other = "{{ .count }} de caractere, în limită"
+
+[limit_text_over]
+hash = "eb409b72e6c4"
+one = "{{ .count }} caracter, cu unul peste limită"
+few = "{{ .count }} caractere, cu unul peste limită"
+other = "{{ .count }} de caractere, cu unul peste limită"
+
+[limit_fill]
+hash = "9e66e37e962f"
+other = "Conținut"
+
+[limit_fill_text]
+hash = "582f42135781"
+one = "{{ .count }} caracter"
+few = "{{ .count }} caractere"
+other = "{{ .count }} de caractere"
+
+[limit_fill_sizes]
+hash = "2289b8503d18"
+other = "Cât de lung e pentru un program"
+
+[fill_letters]
+hash = "60fcabfe6d0a"
+other = "Litera a"
+
+[fill_counterstring]
+hash = "a940c598e217"
+other = "Counterstring"
+
+[fill_two_byte]
+hash = "8b3f8d22b5ca"
+other = "O literă de doi octeți"
+
+[fill_three_byte]
+hash = "e471db5ff50c"
+other = "Un semn de trei octeți"
+
+[fill_four_byte]
+hash = "530666f6e5a7"
+other = "Un emoji de patru octeți"
+
+[fill_cluster]
+hash = "94911d253c74"
+other = "Un emoji cu o familie"
+
+[tool_words]
+hash = "43a1282397a2"
+one = "cuvânt"
+few = "cuvinte"
+other = "de cuvinte"
+
+[tool_without_spaces]
+hash = "ab5a458ea2b6"
+other = "fără spații"
+
+[tool_lines]
+hash = "7cb2489e33f1"
+one = "rând"
+few = "rânduri"
+other = "de rânduri"
+
+[tool_words_unspaced]
+hash = "694f916c75fc"
+other = "Cuvintele din limbile care nu pun spații între ele, cum sunt chineza, japoneza și thailandeza, nu se numără."
+
+[tool_limit]
+hash = "1f3b47ceb158"
+other = "Limita, dacă există"
+
+[tool_limit_none]
+hash = "daf6ead318bf"
+other = "Introdu o limită ca să vezi dacă textul încape în ea."
+
+[tool_limit_fits]
+hash = "fd7e1016401e"
+other = "Textul încape în limită, oricum ai număra."
+
+[tool_limit_over]
+hash = "63bd425a3b75"
+other = "Textul depășește limita, oricum ai număra."
+
+[tool_limit_depends]
+hash = "c11ca2385a80"
+other = "Dacă textul încape sau nu depinde de ce numără limita."
+
+[tool_against]
+hash = "333cbf271514"
+other = "Până la limită"
+
+[tool_left]
+hash = "fe15db291082"
+other = "încă {{ .n }}"
+
+[tool_too_many]
+hash = "c5f8fa9a9fc8"
+other = "{{ .n }} în plus"
+
+[tool_count_too_long]
+hash = "057ae1dec52e"
+other = "Textul este prea lung pentru pagina aceasta, așa că nu s-a numărat nimic. Numără-l pe bucăți."
+
+[tool_example_count]
+hash = "8f424dc8cc2e"
+other = "Ne vedem sâmbătă la cafenea! \U0001F468\u200D\U0001F469\u200D\U0001F467"

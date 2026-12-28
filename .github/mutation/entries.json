@@ -1810,8 +1810,8 @@
       "id": "M883",
       "why": "the checkout takes the commit the triggering run names - outside code with the rights of the repository",
       "file": ".github/workflows/site.yml",
-      "find": "        with:\n          persist-credentials: false\n\n      - name: install Hugo",
-      "replace": "        with:\n          persist-credentials: false\n          ref: ${{ github.event.workflow_run.head_sha }}\n\n      - name: install Hugo",
+      "find": "        with:\n          persist-credentials: false\n\n      - name: compare the translations with the English",
+      "replace": "        with:\n          persist-credentials: false\n          ref: ${{ github.event.workflow_run.head_sha }}\n\n      - name: compare the translations with the English",
       "test": "test_the_checkout_never_takes_a_commit_the_triggering_run_names",
       "runner": "pyunit:.github/scripts:test_site_workflow"
     },

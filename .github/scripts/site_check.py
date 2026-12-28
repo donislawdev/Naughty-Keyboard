@@ -14,7 +14,7 @@ What it checks, on every page but the 404:
 - a canonical address on the site's own host, which is the page itself,
 - `hreflang` alternates that name the page itself and `x-default`, that
   every alternate names back, and that the page is there in every language
-  the site has,
+  with `whole` in hugo.toml, and in all of the others or none of them,
 - every link inside the site leads to a page, and every `#fragment` to an
   element of that page,
 - nothing loaded from another host: no script, stylesheet, picture or frame,
@@ -69,6 +69,13 @@ TOOL_POLICY = {
 }
 
 
+#: An entity a reader sees as it is written, `&rsquo;` in place of an apostrophe: the text
+#: was escaped twice. One letter is left alone, the packs write `&e;` about XML.
+SHOWN_ENTITY = re.compile(r"&(?:[A-Za-z][A-Za-z0-9]{1,30}|#\d{1,7});")
+#: Where a page shows code, and an entity is what it means to show.
+CODE = {"code", "pre", "samp", "kbd", "textarea"}
+
+
 class Page(HTMLParser):
     """What a page says about itself, read in one pass."""
 
@@ -89,12 +96,15 @@ class Page(HTMLParser):
         self.policy: str | None = None
         self.scripts = 0
         self.script_before_policy = False
+        self.shown_entities: list[str] = []
+        self._code = 0
         self._in_title = False
         self._in_json = False
         self._json = ""
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         a = dict(attrs)
+        self._code += tag in CODE
         if a.get("id"):
             self.ids.add(a["id"] or "")
         if tag == "html":
@@ -112,7 +122,7 @@ class Page(HTMLParser):
                 self.policy = a.get("content") or ""
         elif tag == "link":
             self._link(a)
-        elif tag == "a" and a.get("href"):
+        elif tag == "a" and "href" in a:
             self.links.append(a["href"] or "")
         elif tag == "script" and a.get("type") == "application/ld+json":
             self._in_json = True
@@ -136,6 +146,7 @@ class Page(HTMLParser):
             self.loads.append(href)
 
     def handle_endtag(self, tag: str) -> None:
+        self._code -= tag in CODE
         if tag == "title":
             self._in_title = False
         elif tag == "script" and self._in_json:
@@ -147,6 +158,8 @@ class Page(HTMLParser):
             self.title += data
         if self._in_json:
             self._json += data
+        elif not self._code:
+            self.shown_entities += SHOWN_ENTITY.findall(data)
 
 
 def read(path: Path) -> Page:
@@ -196,7 +209,7 @@ class Site:
 
 def head_problems(page: Page, own: str) -> list[str]:
     """What the page says about itself: one heading, its language, title, description and address."""
-    found = []
+    found = [f"shows {entity!r} where the character belongs" for entity in page.shown_entities]
     if page.h1 != 1:
         found.append(f"{page.h1} h1 elements, and a page has one")
     if not page.lang:
@@ -279,6 +292,9 @@ def link_problems(site: Site, path: Path, page: Page, read_page) -> list[str]:
     """Every link inside the site that leads nowhere, or to a fragment that is not there."""
     found = []
     for href in page.links:
+        if not href:
+            found.append("has a link to nowhere: its href is empty")
+            continue
         target = site.file_of(href, path)
         if target is None:
             continue
@@ -294,25 +310,35 @@ def link_problems(site: Site, path: Path, page: Page, read_page) -> list[str]:
     return found
 
 
-def alternate_problems(site: Site, pages: dict[Path, Page]) -> list[str]:
+def alternate_problems(site: Site, pages: dict[Path, Page], short: frozenset[str]) -> list[str]:
     """A language version that does not name back is ignored by a search engine,
-    and a page the site has in one language only leaves the others incomplete."""
+    and a page the site has in one language only leaves the others incomplete.
+    `short` are the languages with some of the pages: a page is in all of them or in none."""
     found = []
     languages = {language for page in pages.values() for language, _ in page.alternates} - {"x-default"}
     for path, page in pages.items():
         own = site.url_of(path)
-        for language in sorted(languages - {language for language, _ in page.alternates}):
-            found.append(f"{own}: there is no {language} version of it")
-        for language, href in page.alternates:
-            if language == "x-default":
-                continue
-            target = site.file_of(href)
-            other = pages.get(target) if target else None
-            if other is None:
-                found.append(f"{own}: the {language} alternate {href!r} is not a page")
-            elif own not in dict(other.alternates).values():
-                found.append(f"{own}: the {language} alternate {href!r} does not name it back")
+        has = {language for language, _ in page.alternates}
+        wanted = languages if has & short else languages - short
+        found += [f"{own}: there is no {language} version of it" for language in sorted(wanted - has)]
+        found += [f"{own}: the {language} alternate {href!r} {fault}" for language, href in page.alternates
+                  if language != "x-default" and (fault := alternate_fault(site, pages, own, href))]
     return found
+
+
+def alternate_fault(site: Site, pages: dict[Path, Page], own: str, href: str) -> str | None:
+    """What is wrong with the page another language is said to be at, if anything."""
+    target = site.file_of(href)
+    other = pages.get(target) if target else None
+    if other is None:
+        return "is not a page"
+    return None if own in dict(other.alternates).values() else "does not name it back"
+
+
+def short_languages(config: dict) -> frozenset[str]:
+    """The languages of hugo.toml that have only the pages of `everywhere`: the ones without `whole`."""
+    return frozenset(language["locale"] for language in config["languages"].values()
+                     if not language.get("params", {}).get("whole"))
 
 
 def sitemap_addresses(site: Site, path: Path) -> list[str]:
@@ -370,7 +396,7 @@ def site_problems(site: Site, pages: dict[Path, Page]) -> list[str]:
     return found
 
 
-def check(root: Path, base: str) -> list[str]:
+def check(root: Path, base: str, short: frozenset[str] = frozenset()) -> list[str]:
     site = Site(root, base)
     cache: dict[Path, Page] = {}
 
@@ -387,7 +413,7 @@ def check(root: Path, base: str) -> list[str]:
         where = site.url_of(path)
         found += [f"{where}: {p}" for p in page_problems(site, path, page)]
         found += [f"{where}: {p}" for p in link_problems(site, path, page, read_page)]
-    found += alternate_problems(site, pages)
+    found += alternate_problems(site, pages, short)
     found += site_problems(site, pages)
     return found
 
@@ -399,11 +425,12 @@ def main(argv: list[str] | None = None) -> int:
     where.add_argument("--config", type=Path, help="the site's hugo.toml, whose baseURL is the address")
     where.add_argument("--base", help="the address the site is served at")
     args = parser.parse_args(argv)
-    base = args.base
+    base, short = args.base, frozenset()
     if args.config:
-        with args.config.open("rb") as config:
-            base = tomllib.load(config)["baseURL"]
-    found = check(args.public, base)
+        with args.config.open("rb") as file:
+            config = tomllib.load(file)
+        base, short = config["baseURL"], short_languages(config)
+    found = check(args.public, base, short)
     pages = len(list(args.public.rglob("*.html")))
     if found:
         print(f"site: {len(found)} problems in {pages} pages")

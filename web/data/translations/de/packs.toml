@@ -1,0 +1,130 @@
+# What the values shown on this language's pages break, translated from the program's English.
+# `source` is the digest of that English: layouts/_partials/translated.html.
+
+[magic-values.word-null.breaks]
+source = "3dc933af480c"
+text = "Serialisierer und lose typisierte Schnittstellen machen aus dem Text einen fehlenden Wert. Das Feld wirkt gespeichert und kommt leer zurück."
+
+[export-breakers.formula-equals.breaks]
+source = "be1a97716c51"
+text = "Eine Tabellenkalkulation behandelt einen Wert, der mit einem Gleichheitszeichen beginnt, als Formel. Die exportierte Datei zeigt ein berechnetes Ergebnis statt der Daten."
+
+[dates-impossible.feb-30.breaks]
+source = "38ec28b72401"
+text = "Ein Datum, das es nicht geben kann. Einfache Parser machen daraus den 2. März, statt es abzulehnen."
+
+[whitespace.trailing-space.breaks]
+source = "ab0844a7bb18"
+text = "Browser und Server vergleichen Login und E-Mail unterschiedlich. Das Konto wird angelegt, ist aber nicht zu finden."
+
+[magic-values.bool-no.breaks]
+source = "4701ebac448a"
+text = "YAML 1.1 und mehrere Konfigurationsparser lesen das Wort no ohne Anführungszeichen als booleschen Wert false - und NO ist der Ländercode von Norwegen."
+
+[whitespace.zwsp-only.breaks]
+source = "82e8e5e7fc0f"
+text = "Ein Feld, das leer aussieht und es nicht ist: Die Pflichtfeldprüfung ist zufrieden, und der Datensatz hat keinen brauchbaren Namen."
+
+[length-bombs.len-65535.breaks]
+source = "8438d5cbfe6c"
+text = "Die Grenze des gängigsten Datenbanktyps für Text. Wer sie überschreitet, bekommt meistens einen rohen Datenbankfehler zu sehen."
+
+[whitespace.space-only.breaks]
+source = "d054db65fd5b"
+text = "Der Browser hält das Feld für ausgefüllt und der Server für leer, oder umgekehrt."
+
+[whitespace.leading-space.breaks]
+source = "76439fa059e5"
+text = "Beim Sortieren steht der Datensatz ganz oben in jeder Liste, und die exakte Suche findet ihn nie."
+
+[length-bombs.len-255.breaks]
+source = "aa100ef3fb26"
+text = "Die klassische Spaltenbreite: Ein Zeichen unter dem Limit, genau am Limit und eins darüber sind drei verschiedene Wege durch den Code."
+
+[length-bombs.len-256.breaks]
+source = "1e2558945f5e"
+text = "Ein Zeichen über dem klassischen Limit. Genau hier wird meistens stillschweigend abgeschnitten."
+
+[length-bombs.bytes-vs-chars.breaks]
+source = "73c1a94b37c6"
+text = "128 Zeichen, aber 256 Bytes: Ein in Bytes begrenztes Feld lehnt einen Wert ab, den die Oberfläche in Ordnung fand."
+
+[locale-pl.diacritics-full.breaks]
+source = "5d8a5b53bbdd"
+text = "Eine Kodierung, die nicht alle Zeichen kennt, ersetzt diese durch Fragezeichen, und der Name wird beim Speichern beschädigt."
+
+[unicode-text.combining-acute.breaks]
+source = "328c29be4a32"
+text = "Derselbe Buchstabe, geschrieben als Grundbuchstabe plus Akzentzeichen, gilt beim Vergleich als verschieden von der Form aus einem Zeichen."
+
+[unicode-text.emoji-in-name.breaks]
+source = "bf8e857d2fc4"
+text = "Ein Zeichen außerhalb der Basisebene von Unicode sprengt in einem Namensfeld Byte-Limits und Datenbanken mit schmaler Kodierung."
+
+[unicode-text.rtl-override.breaks]
+source = "d471c0701590"
+text = "Ein Zeichen für die Schreibrichtung zeigt den Text rückwärts an: Was man sieht, ist nicht das, was gespeichert ist."
+
+[magic-values.word-nan.breaks]
+source = "0cdb2cde98d9"
+text = "Parser für Zahlen nehmen es an, und danach ist jeder Vergleich damit falsch. Filter und Sortierung lassen die Zeile stillschweigend weg."
+
+[magic-values.word-undefined.breaks]
+source = "ed205d3215e6"
+text = "Oft die Folge eines Fehlers an anderer Stelle. Ein echter Wert in dieser Schreibweise lässt sich davon nicht unterscheiden."
+
+[numbers-extreme.minus-one.breaks]
+source = "2ab57739760f"
+text = "Felder für Menge, Preis und Anzahl, die nie mit einem negativen Wert gerechnet haben. Oft wird er angenommen und fällt erst auf der Rechnung auf."
+
+[numbers-extreme.comma-decimal.breaks]
+source = "95af161580ad"
+text = "Das Dezimaltrennzeichen in weiten Teilen Europas. Parser, die einen Punkt erwarten, lesen es als Tausendertrennzeichen oder lehnen es ab."
+
+[numbers-extreme.int32-max-plus-one.breaks]
+source = "c136284450de"
+text = "Eins über der häufigsten Grenze für ganze Zahlen. Zähler, Kennungen und Mengen springen hier in eine negative Zahl."
+
+[numbers-extreme.js-safe-plus-one.breaks]
+source = "40af135170a7"
+text = "Über diesem Wert stellen Browser und viele Schnittstellen ganze Zahlen nicht mehr exakt dar. Die Kennung vom Server stimmt dann nicht mehr mit der angezeigten überein."
+
+[dates-impossible.feb-29-non-leap.breaks]
+source = "2dd2f441e265"
+text = "In manchen Jahren gültig, in anderen nicht. Dieselbe Eingabe ist also je nach Jahr daneben richtig oder falsch."
+
+[dates-impossible.ambiguous-day-month.breaks]
+source = "c9e54bf876e5"
+text = "Derselbe Text bedeutet je nach Schreibweise März oder April, und nichts auf dem Bildschirm sagt, was angenommen wurde."
+
+[dates-impossible.year-10000.breaks]
+source = "14b1233869b2"
+text = "Fünfstellige Jahre sprengen Parser und Spaltenformate mit fester Breite, ohne dass ein Fehler auffällt."
+
+[export-breakers.csv-comma.breaks]
+source = "3ef3b6851837"
+text = "Ein Komma im Wert macht aus einer Spalte zwei, wenn der Wert nicht bei jedem Exportschritt richtig in Anführungszeichen steht."
+
+[export-breakers.leading-zero-code.breaks]
+source = "f27c570e9541"
+text = "Codes verlieren ihre führenden Nullen, sobald eine Tabellenkalkulation die Spalte als Zahl behandelt."
+
+[export-breakers.sheet-precision.breaks]
+source = "04c111aab8d3"
+text = "Tabellenkalkulationen behalten etwa fünfzehn signifikante Stellen. Lange Kennungen kommen gerundet und in Exponentialschreibweise zurück."
+
+[filenames-paths.reserved-con.breaks]
+source = "083432f924b5"
+text = "Ein Gerätename, den ein Betriebssystem für sich reserviert. Eine Datei mit diesem Namen lässt sich nicht anlegen, und oft erscheint nur ein allgemeiner Fehler."
+
+[filenames-paths.trailing-dot.breaks]
+source = "d8241b737b49"
+text = "Manche Dateisysteme entfernen Punkte am Ende stillschweigend. Der gespeicherte Name ist dann ein anderer als der gewünschte."
+
+[filenames-paths.double-extension.breaks]
+source = "27df0a15f590"
+text = "Oberflächen, die bekannte Endungen ausblenden, zeigen report.txt an. Man sieht ein Dokument und bekommt ein Programm."
+
+[filenames-paths.dotdot.breaks]
+source = "d77cc63159f1"
+text = "Zwei Punkte bedeuten das übergeordnete Verzeichnis: der kürzeste Test auf Path Traversal."

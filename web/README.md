@@ -1,7 +1,8 @@
 # The project website
 
 The source of `naughtykeyboard.donislawdev.com`, built with [Hugo](https://gohugo.io/). It is the
-documentation and the catalogue, in English, and in more languages as each one is finished.
+documentation and the catalogue in English and in Polish, and the pages people look for in their own
+language, the online tools among them, in twenty more.
 
 ## What it may say
 
@@ -71,8 +72,11 @@ python web/tests/tools.py web/public
 
 English is served at the root and every other language under its own prefix, with its paths
 translated where the language is written in the Latin alphabet and kept in English where it is not.
-A language goes live only when every page is translated: an English page under another language's
-address is a duplicate to a search engine.
+
+English and Polish have every page: `whole` in `hugo.toml`. The other twenty languages have the pages
+listed there in `everywhere`, the ones people look for in their own language, and nothing else. A link
+from them to any other page opens the English one and carries a small `EN` mark. An English page is
+never served under another language's address: that is a duplicate to a search engine.
 
 A language lives in three places, and its words may live nowhere else (a test in `nkb-core` holds
 that line):
@@ -85,14 +89,25 @@ Each translation of a sentence of the program carries `source`, the first twelve
 SHA-256 of the English it was made from. When the program changes that sentence, the build stops and
 names the new digest, to be written once the translation has been checked against the new English.
 
-The site is in English and Polish. A new language takes:
+In the twenty shorter languages the pages and the words of the interface carry the same digest of the
+English page or word they were made from. After a change to an English page of `everywhere`,
 
-1. an entry under `[languages]` in `hugo.toml`, with `disableKinds` naming `404` as well as the
-   site's own three kinds, because GitHub Pages serves one 404 page, at the root,
+```
+python .github/scripts/site_translations.py
+```
+
+names every translation to go over, and also a link, a block of code or a name in code type that a
+translation lost. Once a page is right in every language, `--stamp /download` writes the new digest
+into all of them. The site is not published while a translation is behind the English.
+
+A new page goes into `everywhere` only when people look for it in most languages, because it is then
+written, and kept true, twenty times. A new language takes:
+
+1. an entry under `[languages]` in `hugo.toml`,
 2. its three places above, with the same file names under `content/<language>/` as under
-   `content/en/` (that is how Hugo pairs a page with its translations) and a `slug` where the path
-   is translated,
-3. a build and `site_check.py`, which names every page the new language does not have.
+   `content/en/` (that is how Hugo pairs a page with its translations), a `url` where the path is
+   translated, and in `data/translations/` one file, `packs.toml`, with the values those pages show,
+3. `site_translations.py`, a build and `site_check.py`.
 
 The words of the program, its help and its output stay English on every page, because that is what
 the program prints.

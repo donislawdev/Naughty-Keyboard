@@ -1,0 +1,130 @@
+# What the values shown on this language's pages break, translated from the program's English.
+# `source` is the digest of that English: layouts/_partials/translated.html.
+
+[magic-values.word-null.breaks]
+source = "3dc933af480c"
+text = "Serializers en losjes getypeerde interfaces maken van de tekst een ontbrekende waarde. Het veld lijkt opgeslagen en komt leeg terug."
+
+[export-breakers.formula-equals.breaks]
+source = "be1a97716c51"
+text = "Een spreadsheet behandelt een waarde die met een isgelijkteken begint als formule. Het geëxporteerde bestand toont een berekend resultaat in plaats van de gegevens."
+
+[dates-impossible.feb-30.breaks]
+source = "38ec28b72401"
+text = "Een datum die niet kan bestaan. Naïeve parsers schuiven door naar 2 maart in plaats van hem te weigeren."
+
+[whitespace.trailing-space.breaks]
+source = "ab0844a7bb18"
+text = "Browser en server vergelijken gebruikersnaam en e-mail verschillend. Het account wordt aangemaakt, maar is niet te vinden."
+
+[magic-values.bool-no.breaks]
+source = "4701ebac448a"
+text = "YAML 1.1 en verschillende configuratieparsers lezen het woord no zonder aanhalingstekens als de booleaanse waarde false - en NO is de landcode van Noorwegen."
+
+[whitespace.zwsp-only.breaks]
+source = "82e8e5e7fc0f"
+text = "Een veld dat leeg lijkt en het niet is: de controle op verplichte velden slaagt, en het record heeft geen bruikbare naam."
+
+[length-bombs.len-65535.breaks]
+source = "8438d5cbfe6c"
+text = "De limiet van het meest gebruikte type tekstkolom. Wie eroverheen gaat, krijgt vaak een kale databasefout te zien."
+
+[whitespace.space-only.breaks]
+source = "d054db65fd5b"
+text = "De browser vindt het veld ingevuld en de server vindt het leeg, of andersom."
+
+[whitespace.leading-space.breaks]
+source = "76439fa059e5"
+text = "Bij het sorteren komt het record boven aan elke lijst, en exact zoeken vindt het nooit."
+
+[length-bombs.len-255.breaks]
+source = "aa100ef3fb26"
+text = "De klassieke kolombreedte: één teken onder de limiet, precies op de limiet en één erboven zijn drie verschillende paden in de code."
+
+[length-bombs.len-256.breaks]
+source = "1e2558945f5e"
+text = "Eén teken over de klassieke limiet, waar tekst het vaakst stilletjes wordt afgekapt."
+
+[length-bombs.bytes-vs-chars.breaks]
+source = "73c1a94b37c6"
+text = "128 tekens, maar 256 bytes: een veld met een limiet in bytes weigert een waarde die de interface goedvond."
+
+[locale-pl.diacritics-full.breaks]
+source = "5d8a5b53bbdd"
+text = "Een codering die niet alle tekens kent, vervangt deze door vraagtekens, en de naam raakt bij het opslaan beschadigd."
+
+[unicode-text.combining-acute.breaks]
+source = "328c29be4a32"
+text = "Dezelfde letter, geschreven als basisletter plus combinerend accent, is bij het vergelijken niet gelijk aan de vorm met één teken."
+
+[unicode-text.emoji-in-name.breaks]
+source = "bf8e857d2fc4"
+text = "Een teken buiten het basisvlak van Unicode in een naamveld breekt limieten in bytes en databases met een te smalle codering."
+
+[unicode-text.rtl-override.breaks]
+source = "d471c0701590"
+text = "Een teken dat de richting verandert, laat de tekst achterstevoren zien: wat je ziet is niet wat er is opgeslagen."
+
+[magic-values.word-nan.breaks]
+source = "0cdb2cde98d9"
+text = "Getalparsers accepteren het, en daarna is elke vergelijking ermee onwaar. Filters en sortering laten de rij stilletjes vallen."
+
+[magic-values.word-undefined.breaks]
+source = "ed205d3215e6"
+text = "Vaak het gevolg van een fout ergens anders, dus een echte waarde die zo geschreven is, valt niet van een defect te onderscheiden."
+
+[numbers-extreme.minus-one.breaks]
+source = "2ab57739760f"
+text = "Velden voor aantal, prijs of telling die nooit een negatieve waarde verwachtten. Vaak wordt die geaccepteerd en valt het pas op bij de factuur."
+
+[numbers-extreme.comma-decimal.breaks]
+source = "95af161580ad"
+text = "Het decimaalteken in bijna heel Europa. Een parser die een punt verwacht, leest het als duizendtalscheiding of weigert de waarde."
+
+[numbers-extreme.int32-max-plus-one.breaks]
+source = "c136284450de"
+text = "Eén boven de meest gebruikte limiet voor gehele getallen, waar tellers, id's en aantallen omslaan naar een negatief getal."
+
+[numbers-extreme.js-safe-plus-one.breaks]
+source = "40af135170a7"
+text = "Boven deze waarde geven browsers en veel interfaces gehele getallen niet meer exact weer, en komt het id van de server niet overeen met het id op het scherm."
+
+[dates-impossible.feb-29-non-leap.breaks]
+source = "2dd2f441e265"
+text = "In het ene jaar geldig en in het andere niet, dus dezelfde invoer is goed of fout, afhankelijk van het jaarveld ernaast."
+
+[dates-impossible.ambiguous-day-month.breaks]
+source = "c9e54bf876e5"
+text = "Dezelfde tekst betekent maart of april, afhankelijk van de conventie, en niets op het scherm zegt welke is gebruikt."
+
+[dates-impossible.year-10000.breaks]
+source = "14b1233869b2"
+text = "Jaartallen van vijf cijfers breken parsers en kolommen met vaste breedte zonder duidelijke fout."
+
+[export-breakers.csv-comma.breaks]
+source = "3ef3b6851837"
+text = "Een komma in de waarde splitst een kolom in tweeën als de waarde niet bij elke stap van de export goed tussen aanhalingstekens staat."
+
+[export-breakers.leading-zero-code.breaks]
+source = "f27c570e9541"
+text = "Codes verliezen hun voorloopnullen zodra een spreadsheet de kolom als getallen behandelt."
+
+[export-breakers.sheet-precision.breaks]
+source = "04c111aab8d3"
+text = "Spreadsheets bewaren ongeveer vijftien significante cijfers, dus lange id's komen afgerond en in wetenschappelijke notatie terug."
+
+[filenames-paths.reserved-con.breaks]
+source = "083432f924b5"
+text = "Een apparaatnaam die een besturingssysteem heeft gereserveerd. Een bestand met die naam kun je niet maken, en de fout verschijnt vaak als een algemene melding."
+
+[filenames-paths.trailing-dot.breaks]
+source = "d8241b737b49"
+text = "Sommige bestandssystemen halen punten aan het einde stilletjes weg, dus de opgeslagen naam is niet de gevraagde naam."
+
+[filenames-paths.double-extension.breaks]
+source = "27df0a15f590"
+text = "Interfaces die bekende extensies verbergen, tonen report.txt: je ziet een document en krijgt een programma."
+
+[filenames-paths.dotdot.breaks]
+source = "d77cc63159f1"
+text = "Twee punten betekenen de bovenliggende map: de kortste test op path traversal die er is."

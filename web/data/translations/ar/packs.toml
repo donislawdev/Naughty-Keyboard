@@ -1,0 +1,130 @@
+# What the values shown on this language's pages break, translated from the program's English.
+# `source` is the digest of that English: layouts/_partials/translated.html.
+
+[magic-values.word-null.breaks]
+source = "3dc933af480c"
+text = "تحوّل بعض المحوّلات والواجهات متساهلة الأنواع هذا النص إلى قيمة غائبة. يبدو الحقل محفوظًا ثم يعود فارغًا."
+
+[export-breakers.formula-equals.breaks]
+source = "be1a97716c51"
+text = "يعامل جدول البيانات القيمة التي تبدأ بعلامة يساوي على أنها معادلة. فيعرض الملف المصدّر نتيجة محسوبة بدل البيانات."
+
+[dates-impossible.feb-30.breaks]
+source = "38ec28b72401"
+text = "تاريخ لا يمكن أن يوجد. المحللات البسيطة تنقله إلى 2 مارس بدل أن ترفضه."
+
+[whitespace.trailing-space.breaks]
+source = "ab0844a7bb18"
+text = "يقارن المتصفح والخادم اسم المستخدم والبريد بطريقتين مختلفتين. يُنشأ الحساب ثم يتعذر العثور عليه."
+
+[magic-values.bool-no.breaks]
+source = "4701ebac448a"
+text = "يقرأ YAML 1.1 وعدد من محللات الإعدادات كلمة no دون علامات اقتباس على أنها القيمة المنطقية false - وNO هو رمز بلد النرويج."
+
+[whitespace.zwsp-only.breaks]
+source = "82e8e5e7fc0f"
+text = "حقل يبدو فارغًا وليس كذلك: يجتاز فحص الحقل الإلزامي، ويبقى السجل دون اسم يمكن استخدامه."
+
+[length-bombs.len-65535.breaks]
+source = "8438d5cbfe6c"
+text = "حد أكثر أنواع أعمدة النصوص شيوعًا. وتجاوزه يُظهر كثيرًا خطأً خامًا من قاعدة البيانات."
+
+[whitespace.space-only.breaks]
+source = "d054db65fd5b"
+text = "يعد المتصفح الحقل مملوءًا ويعده الخادم فارغًا، أو العكس."
+
+[whitespace.leading-space.breaks]
+source = "76439fa059e5"
+text = "عند الترتيب يصعد السجل إلى أعلى كل قائمة، ولا يعثر عليه البحث المطابق أبدًا."
+
+[length-bombs.len-255.breaks]
+source = "aa100ef3fb26"
+text = "العرض المعتاد للعمود: أقل من الحد بحرف، والحد نفسه، وأكثر منه بحرف، ثلاثة مسارات مختلفة في الشيفرة."
+
+[length-bombs.len-256.breaks]
+source = "1e2558945f5e"
+text = "أكثر من الحد المعتاد بحرف واحد، حيث يُقص النص بصمت في أغلب الأحيان."
+
+[length-bombs.bytes-vs-chars.breaks]
+source = "73c1a94b37c6"
+text = "128 حرفًا لكنها 256 بايتًا: الحقل المحدود بالبايتات يرفض قيمة قبلتها الواجهة."
+
+[locale-pl.diacritics-full.breaks]
+source = "5d8a5b53bbdd"
+text = "الترميز الذي لا يشمل كل الحروف يستبدل بهذه علامات استفهام، فيتلف الاسم عند الحفظ."
+
+[unicode-text.combining-acute.breaks]
+source = "328c29be4a32"
+text = "الحرف نفسه مكتوبًا كحرف أساسي مع علامة مركبة لا يساوي عند المقارنة صورته المكونة من حرف واحد."
+
+[unicode-text.emoji-in-name.breaks]
+source = "bf8e857d2fc4"
+text = "حرف خارج المستوى الأساسي ليونيكود في حقل الاسم يكسر الحدود المحسوبة بالبايتات وقواعد البيانات ذات الترميز الضيق."
+
+[unicode-text.rtl-override.breaks]
+source = "d471c0701590"
+text = "حرف يغيّر الاتجاه يجعل النص يظهر معكوسًا: ما يُرى ليس ما حُفظ."
+
+[magic-values.word-nan.breaks]
+source = "0cdb2cde98d9"
+text = "تقبلها محللات الأرقام، وبعدها تكون كل مقارنة بها خاطئة. وتُسقط عوامل التصفية والترتيب الصف بصمت."
+
+[magic-values.word-undefined.breaks]
+source = "ed205d3215e6"
+text = "كثيرًا ما تكون نتيجة خطأ في مكان آخر، فلا يمكن تمييز قيمة حقيقية مكتوبة هكذا عن خلل."
+
+[numbers-extreme.minus-one.breaks]
+source = "2ab57739760f"
+text = "حقول الكمية والسعر والعدد التي لم تتوقع قيمة سالبة. تُقبل غالبًا ولا يُلاحظ الأمر إلا في الفاتورة."
+
+[numbers-extreme.comma-decimal.breaks]
+source = "95af161580ad"
+text = "الفاصلة العشرية في معظم أوروبا. المحلل الذي ينتظر نقطة يقرؤها على أنها فاصل آلاف أو يرفضها."
+
+[numbers-extreme.int32-max-plus-one.breaks]
+source = "c136284450de"
+text = "أكثر بواحد من أشيع حد للأعداد الصحيحة، حيث تقفز العدادات والمعرّفات والكميات إلى عدد سالب."
+
+[numbers-extreme.js-safe-plus-one.breaks]
+source = "40af135170a7"
+text = "فوق هذه القيمة لا تعود المتصفحات وواجهات كثيرة تحفظ الأعداد الصحيحة بدقة، ولا يطابق المعرّف القادم من الخادم ما يظهر على الشاشة."
+
+[dates-impossible.feb-29-non-leap.breaks]
+source = "2dd2f441e265"
+text = "صالح في بعض السنوات وغير صالح في غيرها، فالإدخال نفسه صحيح أو خاطئ بحسب حقل السنة المجاور."
+
+[dates-impossible.ambiguous-day-month.breaks]
+source = "c9e54bf876e5"
+text = "يعني النص نفسه مارس أو أبريل بحسب طريقة الكتابة، ولا شيء على الشاشة يقول أيهما استُخدم."
+
+[dates-impossible.year-10000.breaks]
+source = "14b1233869b2"
+text = "السنوات ذات الخمسة أرقام تكسر المحللات والأعمدة ثابتة العرض دون خطأ واضح."
+
+[export-breakers.csv-comma.breaks]
+source = "3ef3b6851837"
+text = "الفاصلة داخل القيمة تقسم العمود الواحد إلى عمودين إذا لم توضع القيمة بين علامات اقتباس صحيحة في كل خطوة من التصدير."
+
+[export-breakers.leading-zero-code.breaks]
+source = "f27c570e9541"
+text = "تفقد الرموز أصفارها الأولى بمجرد أن يعامل جدول البيانات العمود على أنه أرقام."
+
+[export-breakers.sheet-precision.breaks]
+source = "04c111aab8d3"
+text = "تحتفظ جداول البيانات بنحو خمسة عشر رقمًا معنويًا، فتعود المعرّفات الطويلة مقرّبة وبالصيغة العلمية."
+
+[filenames-paths.reserved-con.breaks]
+source = "083432f924b5"
+text = "اسم جهاز محجوز في أحد أنظمة التشغيل. لا يمكن إنشاء ملف بهذا الاسم، ويظهر الفشل غالبًا كخطأ عام."
+
+[filenames-paths.trailing-dot.breaks]
+source = "d8241b737b49"
+text = "بعض أنظمة الملفات تحذف النقاط الأخيرة بصمت، فلا يكون الاسم المحفوظ هو الاسم المطلوب."
+
+[filenames-paths.double-extension.breaks]
+source = "27df0a15f590"
+text = "الواجهات التي تخفي الامتدادات المعروفة تعرض report.txt: يرى المستخدم مستندًا ويحصل على برنامج."
+
+[filenames-paths.dotdot.breaks]
+source = "d77cc63159f1"
+text = "نقطتان متتاليتان تعنيان المجلد الأعلى: أقصر اختبار ممكن لثغرة path traversal."

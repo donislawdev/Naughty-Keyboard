@@ -43,6 +43,8 @@ Test what a person types without noticing: an address in capitals, and a space c
 
 {{< values "emails-urls/uppercase-local" "whitespace/trailing-space" "whitespace/leading-space" "whitespace/zero-width-space-x3" >}}
 
+To see whether an address you copied brought something hidden along, paste it into the [invisible character detector](/tools/hidden-characters/).
+
 ## And the website field next to it
 
 A form with an email field often has a link field too. Test a link typed the way people type links, one that carries a password, and one long enough to break every column it is shown in.
