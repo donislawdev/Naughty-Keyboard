@@ -538,6 +538,9 @@ async function formStarted(packs, before, mode) {
   return { ...started, tabId: front.id };
 }
 
+/** Ends the check in the page: what the fields hold by now. Runs in the page. */
+const formEnded = () => globalThis.nkbField?.formEnd();
+
 /**
  * One check of a form, field after field: the page is asked for one at a time,
  * and the whole check is kept after each, so the panel shows how far it is
@@ -555,7 +558,6 @@ async function formRun(mode) {
   }
   let text = started.form;
   await ext.storage.session.set({ [FORM]: text, [FORM_TAB]: started.tabId });
-  const ended = () => formAsked(started.tabId, () => globalThis.nkbField?.formEnd());
   const stopped = async (answer) => {
     await keepForm(nkb.form_stopped(text, answer === NO_ANSWER ? "silent" : "left"));
   };
@@ -564,8 +566,9 @@ async function formRun(mode) {
       (field) => globalThis.nkbField?.formFill(field), [at]);
     if (typeof filled !== "string") {
       await stopped(filled);
-      // For when the page wakes up: it may send its form again.
-      ended();
+      // For when the page wakes up: it may send its form again. Nothing here
+      // waits for that.
+      inTab(started.tabId, formEnded).catch(() => {});
       return;
     }
     text = filled;
@@ -576,7 +579,7 @@ async function formRun(mode) {
       setTimeout(resolve, PAGE_ANSWER_MS);
     });
   }
-  const last = await ended();
+  const last = await formAsked(started.tabId, formEnded);
   if (typeof last === "string") {
     await keepForm(last);
   } else {
