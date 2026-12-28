@@ -71,7 +71,7 @@ TOOL_POLICY = {
 
 #: An entity a reader sees as it is written, `&rsquo;` in place of an apostrophe: the text
 #: was escaped twice. One letter is left alone, the packs write `&e;` about XML.
-SHOWN_ENTITY = re.compile(r"&(?:[A-Za-z][A-Za-z0-9]{1,30}|#[0-9]{1,7});")
+SHOWN_ENTITY = re.compile(r"&(?:[A-Za-z][A-Za-z0-9]{1,30}|#\d{1,7});")
 #: Where a page shows code, and an entity is what it means to show.
 CODE = {"code", "pre", "samp", "kbd", "textarea"}
 
@@ -320,18 +320,19 @@ def alternate_problems(site: Site, pages: dict[Path, Page], short: frozenset[str
         own = site.url_of(path)
         has = {language for language, _ in page.alternates}
         wanted = languages if has & short else languages - short
-        for language in sorted(wanted - has):
-            found.append(f"{own}: there is no {language} version of it")
-        for language, href in page.alternates:
-            if language == "x-default":
-                continue
-            target = site.file_of(href)
-            other = pages.get(target) if target else None
-            if other is None:
-                found.append(f"{own}: the {language} alternate {href!r} is not a page")
-            elif own not in dict(other.alternates).values():
-                found.append(f"{own}: the {language} alternate {href!r} does not name it back")
+        found += [f"{own}: there is no {language} version of it" for language in sorted(wanted - has)]
+        found += [f"{own}: the {language} alternate {href!r} {fault}" for language, href in page.alternates
+                  if language != "x-default" and (fault := alternate_fault(site, pages, own, href))]
     return found
+
+
+def alternate_fault(site: Site, pages: dict[Path, Page], own: str, href: str) -> str | None:
+    """What is wrong with the page another language is said to be at, if anything."""
+    target = site.file_of(href)
+    other = pages.get(target) if target else None
+    if other is None:
+        return "is not a page"
+    return None if own in dict(other.alternates).values() else "does not name it back"
 
 
 def short_languages(config: dict) -> frozenset[str]:

@@ -55,8 +55,9 @@ COMBINING_ACUTE = chr(0x0301)
 PHONE = (375, 812)
 DESKTOP = (1280, 900)
 NARROWEST = (320, 812)
-# Around the width at which the bar at the top changes from a menu to a row of links.
-BAR_WIDTHS = (375, 700, 961, 1024, 1170, 1280)
+# The narrowest window with a row of links in the bar at the top (over 63rem), the narrowest with
+# all of them (over 78rem), and the usual ones around them.
+BAR_WIDTHS = (375, 700, 1009, 1024, 1249, 1280)
 
 # Asks for an address from inside the page, as a script that wanted to send a text would.
 SENDS = """

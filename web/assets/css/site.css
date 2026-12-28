@@ -39,7 +39,7 @@
   --size-h3: 1.25rem;
   --size-h2: clamp(1.5rem, 1.2rem + 1.2vw, 2rem);
   --size-h1: clamp(2rem, 1.5rem + 2vw, 2.75rem);
-  --size-display: clamp(2.5rem, 1.4rem + 4.6vw, 4.5rem);
+  --size-display: clamp(2.25rem, 1.4rem + 4.6vw, 4.5rem);
   --leading-tight: 1.08;
   --leading-heading: 1.25;
   --leading-body: 1.65;
@@ -290,7 +290,18 @@ html:not(:lang(en)) .card[hreflang="en"] .from::after {
   white-space: nowrap;
 }
 
-@media (max-width: 72rem) {
+/* The bar holds the longest words of any language in the widest typeface a system
+   gives for sans-serif, DejaVu Sans on Linux. In Ukrainian that is 1216px with every
+   link, and 1001px without the wide ones and with less room around the rest. */
+@media (max-width: 78rem) {
+  .site-header .container {
+    gap: var(--space-3);
+  }
+
+  .nav a {
+    padding-inline: var(--space-2);
+  }
+
   .nav .wide {
     display: none;
   }
@@ -362,7 +373,7 @@ html:not(:lang(en)) .card[hreflang="en"] .from::after {
   margin-inline-start: auto;
 }
 
-@media (max-width: 60rem) {
+@media (max-width: 63rem) {
   .nav,
   .site-header .languages {
     display: none;
@@ -612,6 +623,7 @@ a.card:hover {
 .hero {
   padding-block: var(--space-8) var(--space-8);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-7);
   align-items: center;
 }
@@ -625,6 +637,7 @@ a.card:hover {
 
 .hero-text {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);
   justify-items: start;
 }
@@ -769,15 +782,17 @@ a.card:hover {
 
 .pack-card {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
   align-content: start;
 }
 
 .pack-card .name {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: var(--space-1) var(--space-3);
 }
 
 .pack-card h3 {
