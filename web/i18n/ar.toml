@@ -1,0 +1,575 @@
+# The words of the website's interface. English, in en.toml, says what each one is for.
+
+[skip_to_content]
+hash = "f2550aa5849e"
+other = "الانتقال إلى المحتوى"
+
+[nav_label]
+hash = "dfedf9784ecf"
+other = "القائمة الرئيسية"
+
+[nav_docs]
+hash = "7721aa1330ce"
+other = "التوثيق"
+
+[nav_packs]
+hash = "74d3445d28ae"
+other = "الحزم"
+
+[nav_cli]
+hash = "c9b5f267f79e"
+other = "CLI"
+
+[nav_download]
+hash = "75f922516403"
+other = "تنزيل"
+
+[link_github]
+hash = "46815c9be82d"
+other = "GitHub"
+
+[menu]
+hash = "51f33760ded1"
+other = "القائمة"
+
+[language]
+hash = "d3fd2c167e9d"
+other = "اللغة"
+
+[home]
+hash = "ac60c866395f"
+other = "الرئيسية"
+
+[pager_label]
+hash = "d25e3a8472b7"
+other = "الصفحة السابقة والتالية"
+
+[previous]
+hash = "e222808cbab5"
+other = "السابق"
+
+[next]
+hash = "e290ffe02270"
+other = "التالي"
+
+[on_this_page]
+hash = "63d12430b011"
+other = "في هذه الصفحة"
+
+[footer_note]
+hash = "66c59558be31"
+other = "بيانات اختبار تكسر النماذج، على بعد اختصار واحد. البرنامج برخصة GPL-3.0 والحزم برخصة CC BY 4.0. لا يستخدم هذا الموقع ملفات تعريف الارتباط ولا يحمّل شيئًا من خوادم أخرى."
+
+[footer_product]
+hash = "d81cd2c39507"
+other = "المنتج"
+
+[footer_docs]
+hash = "7721aa1330ce"
+other = "التوثيق"
+
+[footer_guides]
+hash = "d91ef19dba92"
+other = "الأدلة"
+
+[footer_project]
+hash = "07f0d9f42059"
+other = "المشروع"
+
+[link_releases]
+hash = "af1d94ac06d2"
+other = "الإصدارات"
+
+[link_suggest]
+hash = "002d34165387"
+other = "اقتراح قيمة"
+
+[link_report_security]
+hash = "307ca7cb5b44"
+other = "الإبلاغ عن مشكلة أمنية"
+
+[side_start]
+hash = "a7b37cef2e01"
+other = "البداية"
+
+[side_guides]
+hash = "d91ef19dba92"
+other = "الأدلة"
+
+[picture_alt]
+hash = "1406511b4152"
+other = "Naughty Keyboard: نموذجك يعمل إلى أن يكتب أحدهم هذا. قيم مثل null و=1+1 و30.02.2026 ومسافة في النهاية، وما تفعله كل منها بالنموذج."
+
+[get_it]
+hash = "8da24283db25"
+other = "تنزيل"
+
+[read_the_docs]
+hash = "29c692273121"
+other = "قراءة التوثيق"
+
+[view_on_github]
+hash = "7b5044e60b82"
+other = "عرض على GitHub"
+
+[invisible_character]
+hash = "089df45ba647"
+other = "حرف غير مرئي"
+
+[graphemes]
+hash = "75668c200ce2"
+zero = "وحدة كتابية"
+one = "وحدة كتابية"
+two = "وحدة كتابية"
+few = "وحدات كتابية"
+many = "وحدة كتابية"
+other = "وحدة كتابية"
+
+[code_points]
+hash = "454dc04a0f00"
+zero = "نقطة ترميز"
+one = "نقطة ترميز"
+two = "نقطة ترميز"
+few = "نقاط ترميز"
+many = "نقطة ترميز"
+other = "نقطة ترميز"
+
+[bytes]
+hash = "620dcab898b5"
+zero = "بايت"
+one = "بايت"
+two = "بايت"
+few = "بايتات"
+many = "بايت"
+other = "بايت"
+
+[utf16_units]
+hash = "5eb1d4ed17d6"
+zero = "وحدة UTF-16"
+one = "وحدة UTF-16"
+two = "وحدة UTF-16"
+few = "وحدات UTF-16"
+many = "وحدة UTF-16"
+other = "وحدة UTF-16"
+
+[shape_leading_space]
+hash = "2b22040917dc"
+other = "يبدأ بمسافة"
+
+[shape_trailing_space]
+hash = "e5c690bf79f9"
+other = "ينتهي بمسافة"
+
+[online_tools]
+hash = "93a16388edee"
+other = "أدوات على الإنترنت"
+
+[tool_more]
+hash = "c42488e72d3c"
+other = "أدوات أخرى على الإنترنت"
+
+[tool_your_text]
+hash = "85bb1660eaf9"
+other = "نصك"
+
+[tool_example]
+hash = "bad88db35743"
+other = "تجربة مثال"
+
+[tool_clear]
+hash = "0cc28c61e4fe"
+other = "مسح"
+
+[tool_promise]
+hash = "eebc20e6ff9b"
+other = "يُفحص هنا في متصفحك. لا يُرسل النص إلى أي مكان ولا يُحفظ."
+
+[tool_no_script]
+hash = "93cab3d4e86b"
+other = "تحتاج هذه الأداة إلى JavaScript، وهو معطل في هذا المتصفح. بقية الصفحة تعمل من دونه."
+
+[tool_loading]
+hash = "4d97fa60f342"
+other = "جارٍ تحميل الأداة."
+
+[tool_broken]
+hash = "9ffcc5355226"
+other = "تعذر على هذا المتصفح تشغيل الأداة. يستطيع ذلك متصفح أحدث."
+
+[tool_too_long]
+hash = "1e6678c4c8df"
+zero = "في هذا النص {{ .n }} حرف، وتقرأ الأداة {{ .limit }} على الأكثر، لذلك لم يُفحص شيء."
+one = "في هذا النص {{ .n }} حرف، وتقرأ الأداة {{ .limit }} على الأكثر، لذلك لم يُفحص شيء."
+two = "في هذا النص {{ .n }} حرف، وتقرأ الأداة {{ .limit }} على الأكثر، لذلك لم يُفحص شيء."
+few = "في هذا النص {{ .n }} أحرف، وتقرأ الأداة {{ .limit }} على الأكثر، لذلك لم يُفحص شيء."
+many = "في هذا النص {{ .n }} حرفًا، وتقرأ الأداة {{ .limit }} على الأكثر، لذلك لم يُفحص شيء."
+other = "في هذا النص {{ .n }} حرف، وتقرأ الأداة {{ .limit }} على الأكثر، لذلك لم يُفحص شيء."
+
+[tool_copied]
+hash = "2da2e1c6d8ce"
+other = "تم النسخ"
+
+[tool_copy_refused]
+hash = "46606a99f59a"
+other = "لم يسمح المتصفح بذلك. النص محدد، ويمكن نسخه من لوحة المفاتيح."
+
+[tool_project]
+hash = "d92e10167f15"
+other = "هذه الأداة جزء من **Naughty Keyboard**، وهو برنامج مجاني مفتوح المصدر يكتب بيانات اختبار صعبة في أي حقل باختصار واحد: حروف مخفية ونصوص طويلة ورموز تعبيرية وتواريخ لا وجود لها."
+
+[tool_project_github]
+hash = "3d992e5230c3"
+other = "Naughty Keyboard على GitHub"
+
+[tool_project_home]
+hash = "f34374c76b48"
+other = "ماذا يفعل البرنامج"
+
+[tool_empty_hidden]
+hash = "78435ccc9d92"
+other = "الصق نصًا أعلاه أو اكتبه. سيظهر هنا كل حرف فيه لا يمكنك رؤيته."
+
+[tool_none_hidden]
+hash = "4dc09d6c2fd0"
+other = "لا توجد حروف مخفية في هذا النص."
+
+[tool_found_hidden]
+hash = "e7757c5965c1"
+zero = "عُثر على {{ .n }} حرف مخفي"
+one = "عُثر على {{ .n }} حرف مخفي"
+two = "عُثر على {{ .n }} حرف مخفي"
+few = "عُثر على {{ .n }} حروف مخفية"
+many = "عُثر على {{ .n }} حرفًا مخفيًا"
+other = "عُثر على {{ .n }} حرف مخفي"
+
+[tool_count_removed]
+hash = "d444b266635b"
+zero = "يُحذف منها {{ .n }}"
+one = "يُحذف منها {{ .n }}"
+two = "يُحذف منها {{ .n }}"
+few = "يُحذف منها {{ .n }}"
+many = "يُحذف منها {{ .n }}"
+other = "يُحذف منها {{ .n }}"
+
+[tool_count_replaced]
+hash = "15886860295a"
+zero = "يتحول منها {{ .n }} إلى مسافة أو فاصل أسطر عادي"
+one = "يتحول منها {{ .n }} إلى مسافة أو فاصل أسطر عادي"
+two = "يتحول منها {{ .n }} إلى مسافة أو فاصل أسطر عادي"
+few = "يتحول منها {{ .n }} إلى مسافات أو فواصل أسطر عادية"
+many = "يتحول منها {{ .n }} إلى مسافات أو فواصل أسطر عادية"
+other = "يتحول منها {{ .n }} إلى مسافات أو فواصل أسطر عادية"
+
+[tool_count_kept]
+hash = "67eec10bbfab"
+zero = "يبقى منها {{ .n }} لأن النص يحتاج إليها"
+one = "يبقى منها {{ .n }} لأن النص يحتاج إليه"
+two = "يبقى منها {{ .n }} لأن النص يحتاج إليهما"
+few = "يبقى منها {{ .n }} لأن النص يحتاج إليها"
+many = "يبقى منها {{ .n }} لأن النص يحتاج إليها"
+other = "يبقى منها {{ .n }} لأن النص يحتاج إليها"
+
+[tool_copy_clean]
+hash = "b4679529262a"
+other = "نسخ النص النظيف"
+
+[tool_messages]
+hash = "1423c2c2b01f"
+other = "رسالة مكتوبة بحروف مخفية"
+
+[tool_messages_why]
+hash = "7bf27f6a934d"
+other = "لا تُظهر هذه الحروف شيئًا على الشاشة، لكن أي برنامج يقرأ النص، ومنه روبوتات الدردشة، يستطيع قراءتها. وهذا ما تقوله:"
+
+[tool_message_at]
+hash = "3acea0bc84ce"
+zero = "بدءًا من الحرف رقم {{ .n }}"
+one = "بدءًا من الحرف رقم {{ .n }}"
+two = "بدءًا من الحرف رقم {{ .n }}"
+few = "بدءًا من الحرف رقم {{ .n }}"
+many = "بدءًا من الحرف رقم {{ .n }}"
+other = "بدءًا من الحرف رقم {{ .n }}"
+
+[tool_where_hidden]
+hash = "d8aedeb5eb26"
+other = "أين توجد"
+
+[tool_not_drawn]
+hash = "67606a3a1e24"
+zero = "بعد هذا الجزء {{ .n }} حرف آخر، وقد فُحص أيضًا."
+one = "بعد هذا الجزء {{ .n }} حرف آخر، وقد فُحص أيضًا."
+two = "بعد هذا الجزء {{ .n }} حرف آخر، وقد فُحصت كلها أيضًا."
+few = "بعد هذا الجزء {{ .n }} أحرف أخرى، وقد فُحصت كلها أيضًا."
+many = "بعد هذا الجزء {{ .n }} حرفًا آخر، وقد فُحصت كلها أيضًا."
+other = "بعد هذا الجزء {{ .n }} حرف آخر، وقد فُحصت كلها أيضًا."
+
+[tool_what_hidden]
+hash = "4f9fc9444aff"
+other = "ما هي"
+
+[tool_col_character]
+hash = "14c65da9dfc0"
+other = "الحرف"
+
+[tool_col_name]
+hash = "4223ec69257d"
+other = "الاسم في يونيكود"
+
+[tool_col_count]
+hash = "3a48c48c70b4"
+other = "العدد"
+
+[tool_col_first]
+hash = "a27c396d2fc3"
+other = "أول موضع"
+
+[tool_col_fate]
+hash = "e1436a492f4b"
+other = "في النص النظيف"
+
+[tool_more_rows]
+hash = "fbf66f932f9b"
+zero = "عرض {{ .n }} إضافية"
+one = "عرض {{ .n }} إضافي"
+two = "عرض {{ .n }} إضافية"
+few = "عرض {{ .n }} إضافية"
+many = "عرض {{ .n }} إضافية"
+other = "عرض {{ .n }} إضافية"
+
+[tool_fate_removed]
+hash = "5ff410bc1b15"
+other = "يُحذف"
+
+[tool_fate_space]
+hash = "f2ace9c646df"
+other = "مسافة عادية"
+
+[tool_fate_line_break]
+hash = "d3a5df49a46e"
+other = "فاصل أسطر عادي"
+
+[tool_fate_kept_emoji]
+hash = "6aeda7021f1c"
+other = "يبقى، يحتاج إليه رمز تعبيري"
+
+[tool_fate_kept_script]
+hash = "e72c90fe122b"
+other = "يبقى، تُكتب به الكلمة"
+
+[tool_clean]
+hash = "4572dcf17d36"
+other = "النص النظيف"
+
+[tool_two_texts]
+hash = "dacaae3980ae"
+other = "نصان"
+
+[tool_first_text]
+hash = "ec307e039393"
+other = "النص الأول"
+
+[tool_second_text]
+hash = "b258830064f7"
+other = "النص الثاني"
+
+[tool_empty_compare]
+hash = "d1f5e11477a2"
+other = "ضع نصًا في كل مربع. سترى هنا هل هما متطابقان، وكل حرف يختلف بينهما."
+
+[tool_verdict_identical]
+hash = "eca3c587dd57"
+other = "النصان متطابقان حرفًا بحرف."
+
+[tool_verdict_same_after_nfc]
+hash = "7ab27874af29"
+other = "الحروف نفسها مكتوبة بطريقتين: في أحد النصين حرف مع علامته، وفي الآخر حرف تليه علامة منفصلة."
+
+[tool_verdict_same_after_nfkc]
+hash = "ea02d22c1375"
+other = "يختلفان فقط في شكل بعض الحروف، مثل حرف عريض بدل الحرف العادي أو حرفين مدمجين في رمز واحد."
+
+[tool_verdict_white_space_at_ends]
+hash = "3603210790f2"
+other = "يختلفان فقط في مسافات أو فواصل أسطر في البداية أو النهاية."
+
+[tool_verdict_invisible_characters]
+hash = "1b23adfff2fc"
+other = "يختلفان فقط في حروف لا يمكن رؤيتها."
+
+[tool_verdict_different]
+hash = "994805108be6"
+other = "النصان مختلفان."
+
+[tool_characters]
+hash = "5969a67c3ae1"
+zero = "حرف"
+one = "حرف"
+two = "حرف"
+few = "أحرف"
+many = "حرفًا"
+other = "حرف"
+
+[tool_same_start]
+hash = "33341d5d30db"
+zero = "لا يتطابق أي حرف في البداية."
+one = "الحرف الأول متطابق."
+two = "الحرفان الأولان متطابقان."
+few = "أول {{ .n }} أحرف متطابقة."
+many = "أول {{ .n }} حرفًا متطابقة."
+other = "أول {{ .n }} حرف متطابقة."
+
+[tool_where_different]
+hash = "1c6a5c01552b"
+other = "أين يختلفان"
+
+[tool_too_different]
+hash = "3124e97b280c"
+other = "يختلفان في مواضع أكثر من أن تُعرض في قائمة."
+
+[tool_nothing_here]
+hash = "cd84f1aa900f"
+other = "لا شيء هنا"
+
+[tool_place]
+hash = "c510599c7f24"
+other = "الحرف رقم {{ .n }}"
+
+[tool_more_changes]
+hash = "13134faf6d8e"
+zero = "لا توجد اختلافات أخرى خارج القائمة."
+one = "يوجد اختلاف آخر لا يظهر هنا."
+two = "يوجد اختلافان آخران لا يظهران هنا."
+few = "توجد {{ .n }} اختلافات أخرى لا تظهر هنا."
+many = "يوجد {{ .n }} اختلافًا آخر لا يظهر هنا."
+other = "يوجد {{ .n }} اختلاف آخر لا يظهر هنا."
+
+[tool_example_first]
+hash = "8c6becc79681"
+other = "Anna Kowalska"
+
+[tool_example_second]
+hash = "fb576140d835"
+other = "\u0410nna\u00A0Kowalska"
+
+[tool_length]
+hash = "902462088495"
+other = "الطول"
+
+[tool_unit]
+hash = "2fc3963667ae"
+other = "وحدة العد"
+
+[tool_unit_code_points]
+hash = "4fa8e8955f8b"
+other = "حروف (نقاط ترميز)"
+
+[tool_unit_utf16]
+hash = "448b71abb6ed"
+other = "وحدات UTF-16، كما يعد maxlength"
+
+[tool_unit_bytes]
+hash = "05ed855c218f"
+other = "بايتات بترميز UTF-8"
+
+[tool_unit_graphemes]
+hash = "f63534bfb6f6"
+other = "حروف كما يراها الإنسان"
+
+[tool_fill]
+hash = "73a411db74e6"
+other = "مكوّن من"
+
+[tool_copy_text]
+hash = "6d8cad53f2da"
+other = "نسخ النص"
+
+[tool_made_text]
+hash = "ad33c4a2ea6f"
+other = "النص"
+
+[tool_length_range]
+hash = "148beba216b7"
+other = "اكتب عددًا صحيحًا من 1 إلى {{ .limit }}."
+
+[tool_length_impossible]
+hash = "17a07cba0d40"
+other = "لا وجود لنص كهذا: حرف واحد من هذا النوع أطول من ذلك."
+
+[tool_example_hidden]
+hash = "270bd69abfc4"
+other = "توجد هنا\u200B حروف مخفية\u00A0أمام عينيك.\U000E0049\U000E0020\U000E0061\U000E006D\U000E0020\U000E0068\U000E0069\U000E0064\U000E0064\U000E0065\U000E006E رمز تعبيري مثل \U0001F468\u200D\U0001F469\u200D\U0001F467 يحتاج إلى حروفه الخاصة، لذلك تبقى. "
+
+[system]
+hash = "19d9416f8aa4"
+other = "النظام"
+
+[system_windows]
+hash = "380b70190001"
+other = "Windows 10 أو 11، بمعمارية x64"
+
+[system_macos]
+hash = "a206bfac76e4"
+other = "macOS {{ .minimum }} أو أحدث، Apple silicon"
+
+[system_linux]
+hash = "22fd3412bb78"
+other = "Linux بمعمارية x64 مع glibc 2.35 أو أحدث"
+
+[limit_text_within]
+hash = "43f376e98d91"
+zero = "{{ .count }} حرف، ضمن الحد"
+one = "{{ .count }} حرف، ضمن الحد"
+two = "{{ .count }} حرف، ضمن الحد"
+few = "{{ .count }} أحرف، ضمن الحد"
+many = "{{ .count }} حرفًا، ضمن الحد"
+other = "{{ .count }} حرف، ضمن الحد"
+
+[limit_text_over]
+hash = "eb409b72e6c4"
+zero = "{{ .count }} حرف، أكثر من الحد بواحد"
+one = "{{ .count }} حرف، أكثر من الحد بواحد"
+two = "{{ .count }} حرف، أكثر من الحد بواحد"
+few = "{{ .count }} أحرف، أكثر من الحد بواحد"
+many = "{{ .count }} حرفًا، أكثر من الحد بواحد"
+other = "{{ .count }} حرف، أكثر من الحد بواحد"
+
+[limit_fill]
+hash = "9e66e37e962f"
+other = "المحتوى"
+
+[limit_fill_text]
+hash = "582f42135781"
+zero = "{{ .count }} حرف"
+one = "{{ .count }} حرف"
+two = "{{ .count }} حرف"
+few = "{{ .count }} أحرف"
+many = "{{ .count }} حرفًا"
+other = "{{ .count }} حرف"
+
+[limit_fill_sizes]
+hash = "2289b8503d18"
+other = "كم طوله بالنسبة إلى البرنامج"
+
+[fill_letters]
+hash = "60fcabfe6d0a"
+other = "الحرف a"
+
+[fill_counterstring]
+hash = "a940c598e217"
+other = "Counterstring"
+
+[fill_two_byte]
+hash = "8b3f8d22b5ca"
+other = "حرف من بايتين"
+
+[fill_three_byte]
+hash = "e471db5ff50c"
+other = "رمز من ثلاثة بايتات"
+
+[fill_four_byte]
+hash = "530666f6e5a7"
+other = "رمز تعبيري من أربعة بايتات"
+
+[fill_cluster]
+hash = "94911d253c74"
+other = "رمز تعبيري لعائلة"
