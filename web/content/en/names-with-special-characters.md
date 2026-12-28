@@ -49,6 +49,8 @@ Test a surname written in capitals, as on documents, a name longer than the colu
 
 {{< values "names-identity/all-caps-surname" "names-identity/very-long-name" "look-alike-pairs/nbsp-name" "whitespace/trailing-space" >}}
 
+When two names look the same and the application says they are not, [compare the two texts](/tools/compare-two-texts/) to see which character differs.
+
 ## How do I go through all of them quickly?
 
 With the palette, one shortcut per name: choose the pack **Names and identity**, click the field, press {{< kbd "Alt+Shift+N" >}}, look at the result, and press it again for the next. When a name breaks something, {{< kbd "Alt+Shift+B" >}} copies a report block for the ticket. [Getting started](/docs/getting-started/) takes about two minutes.

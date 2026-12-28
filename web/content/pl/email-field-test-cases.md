@@ -43,6 +43,8 @@ Przetestuj to, co człowiek wpisuje, nie zauważając tego: adres wielkimi liter
 
 {{< values "emails-urls/uppercase-local" "whitespace/trailing-space" "whitespace/leading-space" "whitespace/zero-width-space-x3" >}}
 
+Czy ze skopiowanym adresem przyszło coś ukrytego, sprawdzisz, wklejając go do [wykrywacza niewidocznych znaków](/tools/hidden-characters/).
+
 ## A obok pole na stronę internetową
 
 Formularz z polem e-mail ma często także pole na link. Przetestuj link wpisany tak, jak ludzie wpisują linki, link z hasłem w środku i link tak długi, że psuje każdą kolumnę, w której jest pokazywany.

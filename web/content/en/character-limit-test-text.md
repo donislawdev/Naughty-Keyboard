@@ -1,7 +1,8 @@
 ---
-title: Character limit test text
+title: Text of an exact length for testing a character limit
+linkTitle: Text generator by length
 url: /guides/character-limit-test-text/
-seoTitle: Character limit test text - 10 to 1000 characters
+seoTitle: Text generator by length - 255, 500 or 1000 characters
 description: Make a text of any length up to 100,000 characters, or copy one of 10 to 1000 - one under, at and one over the limit, as counterstrings that show the cut.
 lead: "To test a character limit you need text of an exact length: one under the limit, exactly at it and one over it. Make one of any length here, or copy one for the limits fields state most often."
 webTool: text-of-length

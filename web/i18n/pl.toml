@@ -324,11 +324,11 @@ other = "kończy się spacją"
 
 # ---- the tools a page runs ---------------------------------------------------
 
-[nav_tools]
-other = "Narzędzia"
-
-[side_tools]
+[online_tools]
 other = "Narzędzia online"
+
+[tool_more]
+other = "Inne narzędzia online"
 
 [tool_your_text]
 other = "Twój tekst"
@@ -595,6 +595,9 @@ other = "{{ .count }} wartości, każda z tym, co psuje, i z tym, co zamiast teg
 
 [pack_version]
 other = "wersja {{ .version }}, aktualizacja {{ .updated }}"
+
+[pack_tool]
+other = "Jest do tego także narzędzie online: {{ .tool }}."
 
 [pack_how]
 other = "Wpisuj je po jednej skrótem {{ .chord }} w palecie albo weź wszystkie do skryptu poleceniem <code>{{ .command }}</code>."

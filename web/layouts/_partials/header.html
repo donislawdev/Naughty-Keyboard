@@ -5,9 +5,9 @@
     <nav class="nav" aria-label="{{ T "nav_label" }}">
       {{- range hugo.Data.menus.main }}
       {{- $page := partial "find-page.html" .page }}
-      <a href="{{ $page.RelPermalink }}"{{ partial "link-language.html" $page }}{{ if eq $page $here }} aria-current="page"{{ end }}>{{ T .key }}</a>
+      <a{{ if .wide }} class="wide"{{ end }} href="{{ $page.RelPermalink }}"{{ partial "link-language.html" $page }}{{ if eq $page $here }} aria-current="page"{{ end }}>{{ T .key }}</a>
       {{- end }}
-      <a href="{{ (index hugo.Data.menus.project 0).url }}">{{ T "link_github" }}</a>
+      <a class="wide" href="{{ (index hugo.Data.menus.project 0).url }}">{{ T "link_github" }}</a>
     </nav>
     {{ partial "languages.html" . }}
     <details class="menu">

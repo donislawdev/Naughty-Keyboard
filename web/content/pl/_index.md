@@ -21,6 +21,11 @@ rows = [
   { ref = "whitespace/trailing-space", says = "konta nie znaleziono" },
 ]
 
+[tools]
+eyebrow = "Narzędzia online"
+title = "Sprawdź tekst od razu tutaj, bez instalowania"
+text = "Znajdź ukryte znaki, zobacz, czym różnią się dwa teksty, albo zrób tekst o dokładnej długości. Narzędzia działają w przeglądarce, a tekst nie opuszcza strony."
+
 [catalogue]
 eyebrow = "Katalog"
 title = "Wartości, których Twój formularz jeszcze nie widział"

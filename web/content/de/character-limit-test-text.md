@@ -6,7 +6,7 @@ seoTitle: Text mit 1000 Zeichen - Testtext in jeder Länge
 description: Testtext mit genau 10, 50, 100, 255, 500 oder 1000 Zeichen kopieren oder in jeder Länge bis 100.000 erzeugen. Er zeigt, wo ein Feld ihn abschneidet.
 lead: "Um ein Zeichenlimit zu testen, brauchst du Text mit exakter Länge: einen knapp unter dem Limit, einen genau am Limit und einen, der um eins darüber liegt. Erzeuge hier jede Länge oder kopiere einen Text für die häufigsten Limits."
 webTool: text-of-length
-source: "e0bdc8e4d67f"
+source: "e03aa62b7bad"
 ---
 
 {{< web-tool >}}

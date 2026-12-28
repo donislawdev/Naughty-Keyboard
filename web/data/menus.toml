@@ -6,6 +6,21 @@
 # file. A path with no page stops the build, so a menu cannot lead to a page
 # that is not there.
 
+# What runs on the page itself, in one list: the cards on the home page, on /tools
+# and under each tool, and every group below with `tools` read it.
+[tools]
+pages = ["/tools/hidden-characters", "/tools/compare-two-texts", "/character-limit-test-text"]
+
+# The packs whose page leads to a tool: the one that does for a text of your own
+# what the values of the pack are about.
+[tools.packs]
+whitespace = "/tools/hidden-characters"
+unicode-text = "/tools/hidden-characters"
+pasted-from-word = "/tools/hidden-characters"
+look-alike-pairs = "/tools/compare-two-texts"
+case-folding = "/tools/compare-two-texts"
+length-bombs = "/character-limit-test-text"
+
 [[main]]
 key = "nav_docs"
 page = "/docs"
@@ -15,12 +30,15 @@ key = "nav_packs"
 page = "/packs"
 
 [[main]]
-key = "nav_tools"
+key = "online_tools"
 page = "/tools"
 
+# `wide` leaves an entry out of the bar where the window is too narrow for all of
+# them. The first that go are the ones the foot of the page has too.
 [[main]]
 key = "nav_cli"
 page = "/docs/cli"
+wide = true
 
 [[main]]
 key = "nav_download"
@@ -31,6 +49,11 @@ page = "/download"
 [[sidebar]]
 key = "side_start"
 pages = ["/docs", "/docs/getting-started", "/download", "/docs/browser-extension", "/docs/ai-assistants", "/docs/limits"]
+
+[[sidebar]]
+key = "online_tools"
+pages = ["/tools"]
+tools = true
 
 [[sidebar]]
 key = "side_palette"
@@ -74,15 +97,9 @@ pages = [
   "/email-field-test-cases",
   "/names-with-special-characters",
   "/unicode-test-strings",
-  "/character-limit-test-text",
   "/big-list-of-naughty-strings",
   "/bug-magnet",
 ]
-
-# What runs on the page itself.
-[[sidebar]]
-key = "side_tools"
-pages = ["/tools", "/tools/hidden-characters", "/tools/compare-two-texts"]
 
 [[sidebar]]
 key = "side_trust"
@@ -93,7 +110,12 @@ pages = ["/docs/verify-a-download", "/security", "/privacy", "/faq"]
 [[footer]]
 key = "footer_product"
 english = true
-pages = ["/download", "/docs/browser-extension", "/packs", "/tools", "/security", "/privacy", "/faq"]
+pages = ["/download", "/docs/browser-extension", "/packs", "/security", "/privacy", "/faq"]
+
+[[footer]]
+key = "online_tools"
+pages = []
+tools = true
 
 [[footer]]
 key = "footer_docs"
@@ -113,7 +135,6 @@ pages = [
   "/email-field-test-cases",
   "/names-with-special-characters",
   "/unicode-test-strings",
-  "/character-limit-test-text",
   "/big-list-of-naughty-strings",
   "/bug-magnet",
 ]

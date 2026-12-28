@@ -1,5 +1,5 @@
 +++
-source = "3d51c439a284"
+source = "64632274fe08"
 title = "Naughty Keyboard: Testdaten, an denen Formulare scheitern"
 description = "Schwierige Testwerte per Tastenkürzel in jedes Feld tippen: unsichtbare Leerzeichen, unmögliche Daten, Formeln, lange Texte. Kostenlos, offline, Open Source."
 
@@ -21,6 +21,11 @@ rows = [
   { ref = "dates-impossible/feb-30", says = "wird zum 2. März" },
   { ref = "whitespace/trailing-space", says = "Konto nicht gefunden" },
 ]
+
+[tools]
+eyebrow = "Online-Werkzeuge"
+title = "Prüfe einen Text gleich hier, ohne Installation"
+text = "Finde versteckte Zeichen, sieh, worin sich zwei Texte unterscheiden, oder erstelle einen Text mit genauer Länge. Die Werkzeuge laufen in deinem Browser, und der Text verlässt die Seite nicht."
 
 [catalogue]
 eyebrow = "Der Katalog"

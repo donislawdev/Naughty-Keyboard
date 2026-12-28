@@ -303,11 +303,11 @@ other = "ends with a space"
 #
 # The script of a tool fills in {n} and {limit} (layouts/_partials/tools/words.html).
 
-[nav_tools]
-other = "Tools"
-
-[side_tools]
+[online_tools]
 other = "Online tools"
+
+[tool_more]
+other = "More online tools"
 
 [tool_your_text]
 other = "Your text"
@@ -547,6 +547,9 @@ other = "{{ .count }} values, each with what it breaks and what a correct applic
 
 [pack_version]
 other = "version {{ .version }}, updated {{ .updated }}"
+
+[pack_tool]
+other = "There is an online tool for this too: {{ .tool }}."
 
 [pack_how]
 other = "Type them one at a time with {{ .chord }} in the palette, or take them all into a script with <code>{{ .command }}</code>."

@@ -5,7 +5,9 @@
 */ -}}
 {{- $group := . }}
 {{- $pages := slice }}
-{{- range .pages }}
+{{- $paths := .pages }}
+{{- if .tools }}{{ $paths = $paths | append hugo.Data.menus.tools.pages }}{{ end }}
+{{- range $paths }}
   {{- $page := partial "find-page.html" . }}
   {{- if or $group.english (eq $page.Language.Lang site.Language.Lang) }}{{ $pages = $pages | append $page }}{{ end }}
 {{- end }}

@@ -144,13 +144,13 @@ other = "beginnt mit einem Leerzeichen"
 hash = "e5c690bf79f9"
 other = "endet mit einem Leerzeichen"
 
-[nav_tools]
-hash = "02a3cdc28b01"
-other = "Werkzeuge"
-
-[side_tools]
+[online_tools]
 hash = "93a16388edee"
 other = "Online-Werkzeuge"
+
+[tool_more]
+hash = "c42488e72d3c"
+other = "Weitere Online-Werkzeuge"
 
 [tool_your_text]
 hash = "85bb1660eaf9"

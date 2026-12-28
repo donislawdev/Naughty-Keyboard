@@ -21,6 +21,11 @@ rows = [
   { ref = "whitespace/trailing-space", says = "account not found" },
 ]
 
+[tools]
+eyebrow = "Online tools"
+title = "Check a text right here, nothing to install"
+text = "Find hidden characters, see why two texts differ, or make a text of an exact length. The tools run in your browser, and the text never leaves the page."
+
 [catalogue]
 eyebrow = "The catalogue"
 title = "Values your form has never met"

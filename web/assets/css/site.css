@@ -267,6 +267,13 @@ html:not(:lang(en)) a[hreflang="en"]:not(.languages a)::after {
   font-size: var(--size-small);
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-small);
+  white-space: nowrap;
+}
+
+@media (max-width: 72rem) {
+  .nav .wide {
+    display: none;
+  }
 }
 
 .nav a:hover,
@@ -335,7 +342,7 @@ html:not(:lang(en)) a[hreflang="en"]:not(.languages a)::after {
   margin-inline-start: auto;
 }
 
-@media (max-width: 52rem) {
+@media (max-width: 60rem) {
   .nav,
   .site-header .languages {
     display: none;

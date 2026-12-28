@@ -40,7 +40,7 @@ from pathlib import Path
 
 WEB = Path(__file__).resolve().parents[2] / "web"
 #: The front matter whose value is not words: a translation keeps it as it is.
-KEPT = {"webTool", "cards", "ref", "chord", "examples", "page", "terminal", "terminal_title"}
+KEPT = {"webTool", "cards", "toolCards", "ref", "chord", "examples", "page", "terminal", "terminal_title"}
 #: The front matter a translation may have or leave out: its address, and the
 #: short forms of its title.
 OWN = {"url", "slug", "source", "linkTitle", "seoTitle"}

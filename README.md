@@ -72,6 +72,11 @@ needs it finds out it exists.
 - **See what is inside a text** - **Tools** in the palette and in the browser extension lists every
   character of a text you paste, also the invisible ones, with its code point and Unicode name, and says
   whether two texts that look the same are the same. On the command line it is `nkb tool`.
+- **Online tools, nothing to install** - on the website you can
+  [find and remove invisible characters](https://naughtykeyboard.donislawdev.com/tools/invisible-character-detector/),
+  [compare two texts that look the same](https://naughtykeyboard.donislawdev.com/tools/compare-two-texts/) and
+  [make a text of an exact length](https://naughtykeyboard.donislawdev.com/guides/character-limit-test-text/).
+  They run in your browser, and the text never leaves the page.
 - **In the browser too** - an extension for Chrome, Edge and Firefox types the values into a field of a
   web page, on shortcuts with the palette's letters, and shows the pack in the browser's side panel. It
   reads that one field, so it fills in the field's own limits and says what the field kept of a

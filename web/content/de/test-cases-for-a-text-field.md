@@ -4,7 +4,7 @@ url: /de/anleitungen/testfaelle-fuer-ein-textfeld/
 seoTitle: Testfälle für ein Textfeld - Beispiele mit echten Werten
 description: "Testfälle für ein Eingabefeld, Wert für Wert: leere und unsichtbare Eingaben, Längengrenzen, Unicode, Zahlen, Datumsangaben, Exporte und Dateinamen."
 lead: Ein Textfeld testet man mit den Werten, die ihm wirklich begegnen, nicht nur mit dem, für den das Formular gedacht war. Hier sind die Testfälle, jeder mit einem echten Wert und dem, was er meistens kaputt macht.
-source: "3b19a5968475"
+source: "aa22de773741"
 ---
 
 ## Womit sollte man ein Textfeld testen?
@@ -26,6 +26,8 @@ Jedes Mal dieselben fünf Dinge:
 Teste die Grenze zwischen leer und ausgefüllt. Ein Feld, das Leerzeichen auf der einen Seite entfernt und auf der anderen nicht, hat am Ende einen Wert, der für die eine Schicht leer und für die nächste ausgefüllt ist.
 
 {{< values "whitespace/space-only" "whitespace/zwsp-only" "whitespace/leading-space" "whitespace/trailing-space" >}}
+
+Ob in einem Text, den du schon hast, so ein Zeichen steckt, zeigt die Seite [Unsichtbare Zeichen finden](/tools/hidden-characters/).
 
 ## Länge und Limits
 

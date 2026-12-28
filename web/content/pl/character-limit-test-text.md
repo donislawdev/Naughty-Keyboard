@@ -1,7 +1,8 @@
 ---
-title: Tekst do testu limitu znaków
+title: Tekst o dokładnej długości do testu limitu znaków
+linkTitle: Tekst o dokładnej długości
 url: /pl/poradniki/tekst-do-testu-limitu-znakow/
-seoTitle: Tekst do testu limitu znaków - od 10 do 1000 znaków
+seoTitle: Generator tekstu o podanej długości - np. 1000 znaków
 description: Zrób tekst o dowolnej długości do 100 000 znaków albo skopiuj gotowy, od 10 do 1000 - o jeden mniej niż limit, równo i o jeden więcej.
 lead: "Do testu limitu znaków potrzebny jest tekst o dokładnej długości: o jeden znak krótszy od limitu, równy mu i o jeden dłuższy. Tutaj zrobisz tekst o dowolnej długości albo skopiujesz gotowy dla limitów, które pola podają najczęściej."
 webTool: text-of-length

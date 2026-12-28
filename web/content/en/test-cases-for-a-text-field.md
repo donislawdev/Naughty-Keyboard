@@ -26,6 +26,8 @@ Test the boundary between empty and filled in. A field that trims spaces on one 
 
 {{< values "whitespace/space-only" "whitespace/zwsp-only" "whitespace/leading-space" "whitespace/trailing-space" >}}
 
+To see whether a text you already have hides such a character, paste it into the [invisible character detector](/tools/hidden-characters/).
+
 ## Length and limits
 
 Test one character under the limit, the limit itself and one over it, then a value far beyond it. Check whether the limit counts characters or bytes: in UTF-8 a letter outside ASCII is one character and two bytes or more. [Character limit test text](/character-limit-test-text/) has text of an exact length ready to copy.
