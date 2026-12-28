@@ -1,5 +1,5 @@
 +++
-source = "64632274fe08"
+source = "e20a421c1dc0"
 title = "Naughty Keyboard: dati di test che rompono i moduli"
 description = "Digita valori di test difficili in qualsiasi campo con una scorciatoia: spazi invisibili, date impossibili, formule, testi lunghi. Gratis e offline."
 
@@ -25,7 +25,7 @@ rows = [
 [tools]
 eyebrow = "Strumenti online"
 title = "Controlla un testo qui, senza installare niente"
-text = "Trova i caratteri nascosti, scopri in che cosa differiscono due testi o crea un testo di lunghezza esatta. Gli strumenti funzionano nel browser e il testo non lascia la pagina."
+text = "Trova i caratteri nascosti, conta quelli che vedi, confronta due testi che sembrano uguali o crea un testo di lunghezza esatta. Gli strumenti funzionano nel browser e il testo non lascia la pagina."
 
 [catalogue]
 eyebrow = "Il catalogo"

@@ -1,5 +1,5 @@
 +++
-source = "64632274fe08"
+source = "e20a421c1dc0"
 title = "Naughty Keyboard: testovací data, která rozbijí formulář"
 description = "Pište zapeklité testovací hodnoty do jakéhokoli pole jednou zkratkou: neviditelné mezery, nemožná data, vzorce, dlouhé texty. Zdarma, offline, open source."
 
@@ -25,7 +25,7 @@ rows = [
 [tools]
 eyebrow = "Online nástroje"
 title = "Zkontrolujte text přímo tady, bez instalace"
-text = "Najděte skryté znaky, zjistěte, v čem se dva texty liší, nebo vytvořte text přesné délky. Nástroje běží ve vašem prohlížeči a text stránku neopustí."
+text = "Najděte skryté znaky, spočítejte ty viditelné, porovnejte dva stejně vypadající texty nebo vytvořte text přesné délky. Nástroje běží ve vašem prohlížeči a text stránku neopustí."
 
 [catalogue]
 eyebrow = "Katalog"

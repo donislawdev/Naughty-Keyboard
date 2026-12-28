@@ -534,6 +534,54 @@ other = "Anna Kowalska"
 [tool_example_second]
 other = "\u0410nna\u00A0Kowalska"
 
+[tool_words]
+one = "słowo"
+few = "słowa"
+many = "słów"
+other = "słowa"
+
+[tool_without_spaces]
+other = "bez spacji"
+
+[tool_lines]
+one = "wiersz"
+few = "wiersze"
+many = "wierszy"
+other = "wiersza"
+
+[tool_words_unspaced]
+other = "Słowa z języków, które nie oddzielają ich spacją, na przykład z chińskiego, japońskiego i tajskiego, nie są liczone."
+
+[tool_limit]
+other = "Limit, jeśli jest"
+
+[tool_limit_none]
+other = "Podaj limit, a zobaczysz, czy tekst się w nim mieści."
+
+[tool_limit_fits]
+other = "Tekst mieści się w limicie, niezależnie od sposobu liczenia."
+
+[tool_limit_over]
+other = "Tekst przekracza limit, niezależnie od sposobu liczenia."
+
+[tool_limit_depends]
+other = "To, czy tekst się mieści, zależy od tego, co liczy limit."
+
+[tool_against]
+other = "Do limitu"
+
+[tool_left]
+other = "jeszcze {{ .n }}"
+
+[tool_too_many]
+other = "o {{ .n }} za dużo"
+
+[tool_count_too_long]
+other = "Ten tekst jest za długi dla tej strony, więc nic nie zostało policzone. Policz go w częściach."
+
+[tool_example_count]
+other = "Do zobaczenia w kawiarni w pi\u0105tek! \U0001F468\u200D\U0001F469\u200D\U0001F467"
+
 [tool_length]
 other = "Długość"
 

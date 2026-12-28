@@ -501,3 +501,61 @@ other = "Dört baytlık bir emoji"
 [fill_cluster]
 hash = "94911d253c74"
 other = "Aile emojisi"
+
+[tool_words]
+hash = "43a1282397a2"
+one = "kelime"
+other = "kelime"
+
+[tool_without_spaces]
+hash = "ab5a458ea2b6"
+other = "boşluksuz"
+
+[tool_lines]
+hash = "7cb2489e33f1"
+one = "satır"
+other = "satır"
+
+[tool_words_unspaced]
+hash = "694f916c75fc"
+other = "Çince, Japonca ve Tayca gibi kelimelerin arasına boşluk koymayan dillerin kelimeleri sayılmaz."
+
+[tool_limit]
+hash = "1f3b47ceb158"
+other = "Sınır, varsa"
+
+[tool_limit_none]
+hash = "daf6ead318bf"
+other = "Metnin sığıp sığmadığını görmek için bir sınır girin."
+
+[tool_limit_fits]
+hash = "fd7e1016401e"
+other = "Nasıl sayılırsa sayılsın, metin sınıra sığıyor."
+
+[tool_limit_over]
+hash = "63bd425a3b75"
+other = "Nasıl sayılırsa sayılsın, metin sınırı aşıyor."
+
+[tool_limit_depends]
+hash = "c11ca2385a80"
+other = "Metnin sığıp sığmadığı, sınırın neyi saydığına bağlı."
+
+[tool_against]
+hash = "333cbf271514"
+other = "Sınıra göre"
+
+[tool_left]
+hash = "fe15db291082"
+other = "{{ .n }} kaldı"
+
+[tool_too_many]
+hash = "c5f8fa9a9fc8"
+other = "{{ .n }} fazla"
+
+[tool_count_too_long]
+hash = "057ae1dec52e"
+other = "Bu metin bu sayfa için çok uzun, bu yüzden hiçbir şey sayılmadı. Parça parça sayın."
+
+[tool_example_count]
+hash = "8f424dc8cc2e"
+other = "Cuma günü kafede görüşürüz! \U0001F468\u200D\U0001F469\u200D\U0001F467"

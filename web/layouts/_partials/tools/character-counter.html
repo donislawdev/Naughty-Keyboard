@@ -1,0 +1,42 @@
+{{- /*
+  How long a text is, as a person counts it and as programs do, and whether it fits a limit.
+  The numbers stand on the page from the start, at zero, so that nothing moves when the
+  script arrives.
+*/ -}}
+{{- $none := dict "count" 0 "n" 0 -}}
+<div class="card tool" data-tool="character-counter">
+  {{ partial "tools/words.html" (dict
+    "plain" (slice "tool_broken" "tool_limit_none" "tool_limit_fits" "tool_limit_over" "tool_limit_depends"
+      "tool_length_range" "tool_count_too_long" "tool_example_count")
+    "counted" (slice "tool_characters" "tool_without_spaces" "tool_words" "tool_lines"
+      "tool_found_hidden" "tool_left" "tool_too_many")
+  ) }}
+  <div class="tool-head">
+    <label for="tool-text">{{ T "tool_your_text" }}</label>
+    <button type="button" class="button small" data-do="example">{{ T "tool_example" }}</button>
+    <button type="button" class="button small" data-do="clear">{{ T "tool_clear" }}</button>
+  </div>
+  <textarea id="tool-text" class="tool-text" dir="auto" rows="6" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+  {{ partial "tools/promise.html" . }}
+  <ul class="tool-totals">
+    {{- range slice "tool_characters" "tool_without_spaces" "tool_words" "tool_lines" }}
+    <li data-total="{{ . }}"><strong>0</strong> <span>{{ T . $none }}</span></li>
+    {{- end }}
+  </ul>
+  <p class="tool-note" data-note="unspaced" hidden>{{ T "tool_words_unspaced" }}</p>
+  <p class="tool-note" data-note="hidden" hidden><span></span>. {{ partial "page-link.html" (dict "to" "/tools/hidden-characters" "text" (partial "link-title.html" (partial "find-page.html" "/tools/hidden-characters"))) }}</p>
+  <div class="tool-limit">
+    <label>{{ T "tool_limit" }}
+      <input type="number" name="limit" min="1" step="1" inputmode="numeric" autocomplete="off">
+    </label>
+    <p class="tool-verdict" role="status">{{ T "tool_loading" }}</p>
+  </div>
+  <div class="table-wrap"><table class="tool-units">
+    <thead><tr><th>{{ T "tool_unit" }}</th><th>{{ T "tool_length" }}</th><th data-against hidden>{{ T "tool_against" }}</th></tr></thead>
+    <tbody>
+      {{- range slice "graphemes" "code_points" "utf16" "bytes" }}
+      <tr data-unit="{{ . }}"><td>{{ T (printf "tool_unit_%s" .) }}</td><td data-length>0</td><td data-against hidden></td></tr>
+      {{- end }}
+    </tbody>
+  </table></div>
+</div>

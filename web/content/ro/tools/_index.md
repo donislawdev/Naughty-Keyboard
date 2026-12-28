@@ -2,9 +2,9 @@
 title: Instrumente online pentru texte
 url: /ro/instrumente/
 linkTitle: Instrumente online
-seoTitle: Instrumente online de verificat și comparat texte
-description: "Instrumente gratuite în browserul tău: găsește și elimină caractere invizibile, compară două texte, creează un text de lungime exactă. Nimic nu este trimis."
+seoTitle: Instrumente de text online - numără, compară, verifică
+description: "Instrumente gratuite în browserul tău: numără caractere, găsește și elimină caractere invizibile, compară două texte, creează un text de lungime exactă."
 lead: Instrumente mici pentru un text care nu se poartă cum trebuie. Rulează în browserul tău, textul nu părăsește niciodată pagina, iar răspunsurile urmează aceleași reguli ca programul.
 toolCards: true
-source: "e8ae1a689df4"
+source: "367ba68d8a4e"
 ---

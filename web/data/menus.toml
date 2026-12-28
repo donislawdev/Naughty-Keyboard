@@ -9,7 +9,12 @@
 # What runs on the page itself, in one list: the cards on the home page, on /tools
 # and under each tool, and every group below with `tools` read it.
 [tools]
-pages = ["/tools/hidden-characters", "/tools/compare-two-texts", "/character-limit-test-text"]
+pages = [
+  "/tools/hidden-characters",
+  "/tools/character-counter",
+  "/tools/compare-two-texts",
+  "/character-limit-test-text",
+]
 
 # The packs whose page leads to a tool: the one that does for a text of your own
 # what the values of the pack are about.
@@ -20,6 +25,7 @@ pasted-from-word = "/tools/hidden-characters"
 look-alike-pairs = "/tools/compare-two-texts"
 case-folding = "/tools/compare-two-texts"
 length-bombs = "/character-limit-test-text"
+emoji-complex = "/tools/character-counter"
 
 [[main]]
 key = "nav_docs"

@@ -24,7 +24,7 @@ rows = [
 [tools]
 eyebrow = "Online tools"
 title = "Check a text right here, nothing to install"
-text = "Find hidden characters, see why two texts differ, or make a text of an exact length. The tools run in your browser, and the text never leaves the page."
+text = "Find hidden characters, count the ones you see, compare two texts that look the same, or make a text of an exact length. The tools run in your browser, and the text never leaves the page."
 
 [catalogue]
 eyebrow = "The catalogue"

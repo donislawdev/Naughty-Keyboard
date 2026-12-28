@@ -501,3 +501,61 @@ other = "Ein Emoji mit vier Bytes"
 [fill_cluster]
 hash = "94911d253c74"
 other = "Ein Familien-Emoji"
+
+[tool_words]
+hash = "43a1282397a2"
+one = "Wort"
+other = "Wörter"
+
+[tool_without_spaces]
+hash = "ab5a458ea2b6"
+other = "ohne Leerzeichen"
+
+[tool_lines]
+hash = "7cb2489e33f1"
+one = "Zeile"
+other = "Zeilen"
+
+[tool_words_unspaced]
+hash = "694f916c75fc"
+other = "Wörter in Sprachen, die keine Leerzeichen dazwischen setzen, zum Beispiel Chinesisch, Japanisch und Thai, werden nicht gezählt."
+
+[tool_limit]
+hash = "1f3b47ceb158"
+other = "Limit, falls es eins gibt"
+
+[tool_limit_none]
+hash = "daf6ead318bf"
+other = "Gib ein Limit an und sieh, ob der Text hineinpasst."
+
+[tool_limit_fits]
+hash = "fd7e1016401e"
+other = "Der Text passt in das Limit, egal wie gezählt wird."
+
+[tool_limit_over]
+hash = "63bd425a3b75"
+other = "Der Text ist länger als das Limit, egal wie gezählt wird."
+
+[tool_limit_depends]
+hash = "c11ca2385a80"
+other = "Ob der Text passt, hängt davon ab, was das Limit zählt."
+
+[tool_against]
+hash = "333cbf271514"
+other = "Zum Limit"
+
+[tool_left]
+hash = "fe15db291082"
+other = "noch {{ .n }}"
+
+[tool_too_many]
+hash = "c5f8fa9a9fc8"
+other = "{{ .n }} zu viel"
+
+[tool_count_too_long]
+hash = "057ae1dec52e"
+other = "Dieser Text ist zu lang für diese Seite, deshalb wurde nichts gezählt. Zähle ihn in Teilen."
+
+[tool_example_count]
+hash = "8f424dc8cc2e"
+other = "Bis Freitag im Café! \U0001F468\u200D\U0001F469\u200D\U0001F467"

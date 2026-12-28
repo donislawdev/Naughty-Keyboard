@@ -483,3 +483,59 @@ other = "อีโมจิสี่ไบต์"
 [fill_cluster]
 hash = "94911d253c74"
 other = "อีโมจิครอบครัว"
+
+[tool_words]
+hash = "43a1282397a2"
+other = "คำ"
+
+[tool_without_spaces]
+hash = "ab5a458ea2b6"
+other = "ไม่รวมช่องว่าง"
+
+[tool_lines]
+hash = "7cb2489e33f1"
+other = "บรรทัด"
+
+[tool_words_unspaced]
+hash = "694f916c75fc"
+other = "ไม่นับคำในภาษาที่ไม่เว้นวรรคระหว่างคำ เช่น ไทย จีน และญี่ปุ่น"
+
+[tool_limit]
+hash = "1f3b47ceb158"
+other = "ขีดจำกัด ถ้ามี"
+
+[tool_limit_none]
+hash = "daf6ead318bf"
+other = "ใส่ขีดจำกัดเพื่อดูว่าข้อความเกินหรือไม่"
+
+[tool_limit_fits]
+hash = "fd7e1016401e"
+other = "ข้อความไม่เกินขีดจำกัด ไม่ว่าจะนับแบบไหน"
+
+[tool_limit_over]
+hash = "63bd425a3b75"
+other = "ข้อความเกินขีดจำกัด ไม่ว่าจะนับแบบไหน"
+
+[tool_limit_depends]
+hash = "c11ca2385a80"
+other = "ข้อความเกินหรือไม่ ขึ้นอยู่กับว่าขีดจำกัดนับอะไร"
+
+[tool_against]
+hash = "333cbf271514"
+other = "เทียบกับขีดจำกัด"
+
+[tool_left]
+hash = "fe15db291082"
+other = "เหลือ {{ .n }}"
+
+[tool_too_many]
+hash = "c5f8fa9a9fc8"
+other = "เกิน {{ .n }}"
+
+[tool_count_too_long]
+hash = "057ae1dec52e"
+other = "ข้อความนี้ยาวเกินไปสำหรับหน้านี้ จึงไม่ได้นับอะไร ลองนับทีละส่วน"
+
+[tool_example_count]
+hash = "8f424dc8cc2e"
+other = "เจอกันวันศุกร์ที่ร้านกาแฟนะ \U0001F468\u200D\U0001F469\u200D\U0001F467"

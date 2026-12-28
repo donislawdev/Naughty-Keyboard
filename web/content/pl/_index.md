@@ -24,7 +24,7 @@ rows = [
 [tools]
 eyebrow = "Narzędzia online"
 title = "Sprawdź tekst od razu tutaj, bez instalowania"
-text = "Znajdź ukryte znaki, zobacz, czym różnią się dwa teksty, albo zrób tekst o dokładnej długości. Narzędzia działają w przeglądarce, a tekst nie opuszcza strony."
+text = "Znajdź ukryte znaki, policz te, które widać, porównaj dwa podobne teksty albo zrób tekst o dokładnej długości. Narzędzia działają w przeglądarce, a tekst nie opuszcza strony."
 
 [catalogue]
 eyebrow = "Katalog"

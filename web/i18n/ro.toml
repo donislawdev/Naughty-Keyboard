@@ -519,3 +519,63 @@ other = "Un emoji de patru octeți"
 [fill_cluster]
 hash = "94911d253c74"
 other = "Un emoji cu o familie"
+
+[tool_words]
+hash = "43a1282397a2"
+one = "cuvânt"
+few = "cuvinte"
+other = "de cuvinte"
+
+[tool_without_spaces]
+hash = "ab5a458ea2b6"
+other = "fără spații"
+
+[tool_lines]
+hash = "7cb2489e33f1"
+one = "rând"
+few = "rânduri"
+other = "de rânduri"
+
+[tool_words_unspaced]
+hash = "694f916c75fc"
+other = "Cuvintele din limbile care nu pun spații între ele, cum sunt chineza, japoneza și thailandeza, nu se numără."
+
+[tool_limit]
+hash = "1f3b47ceb158"
+other = "Limita, dacă există"
+
+[tool_limit_none]
+hash = "daf6ead318bf"
+other = "Introdu o limită ca să vezi dacă textul încape în ea."
+
+[tool_limit_fits]
+hash = "fd7e1016401e"
+other = "Textul încape în limită, oricum ai număra."
+
+[tool_limit_over]
+hash = "63bd425a3b75"
+other = "Textul depășește limita, oricum ai număra."
+
+[tool_limit_depends]
+hash = "c11ca2385a80"
+other = "Dacă textul încape sau nu depinde de ce numără limita."
+
+[tool_against]
+hash = "333cbf271514"
+other = "Până la limită"
+
+[tool_left]
+hash = "fe15db291082"
+other = "încă {{ .n }}"
+
+[tool_too_many]
+hash = "c5f8fa9a9fc8"
+other = "{{ .n }} în plus"
+
+[tool_count_too_long]
+hash = "057ae1dec52e"
+other = "Textul este prea lung pentru pagina aceasta, așa că nu s-a numărat nimic. Numără-l pe bucăți."
+
+[tool_example_count]
+hash = "8f424dc8cc2e"
+other = "Ne vedem sâmbătă la cafenea! \U0001F468\u200D\U0001F469\u200D\U0001F467"

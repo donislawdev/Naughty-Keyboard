@@ -38,6 +38,7 @@ publishDir = "public"
     "/download",
     "/tools",
     "/tools/hidden-characters",
+    "/tools/character-counter",
     "/tools/compare-two-texts",
     "/character-limit-test-text",
     "/test-cases-for-a-text-field",

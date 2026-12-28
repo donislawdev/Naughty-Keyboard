@@ -1,5 +1,5 @@
 +++
-source = "64632274fe08"
+source = "e20a421c1dc0"
 title = "Naughty Keyboard: formları bozan test verileri"
 description = "Zor test değerlerini tek bir kısayolla istediğiniz alana yazın: görünmez boşluklar, imkânsız tarihler, formüller, uzun metinler. Ücretsiz ve çevrimdışı."
 
@@ -25,7 +25,7 @@ rows = [
 [tools]
 eyebrow = "Çevrimiçi araçlar"
 title = "Metninizi hemen burada denetleyin, kurulum yok"
-text = "Gizli karakterleri bulun, iki metnin nerede ayrıldığını görün ya da tam istediğiniz uzunlukta bir metin oluşturun. Araçlar tarayıcınızda çalışır ve metin sayfadan çıkmaz."
+text = "Gizli karakterleri bulun, görünenleri sayın, aynı görünen iki metni karşılaştırın ya da tam istediğiniz uzunlukta bir metin oluşturun. Araçlar tarayıcınızda çalışır ve metin sayfadan çıkmaz."
 
 [catalogue]
 eyebrow = "Katalog"

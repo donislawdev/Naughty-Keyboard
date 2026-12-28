@@ -1,5 +1,5 @@
 +++
-source = "64632274fe08"
+source = "e20a421c1dc0"
 title = "Naughty Keyboard: date de test care strică formularele"
 description = "Scrie valori de test dificile în orice câmp cu o singură scurtătură: spații invizibile, date imposibile, formule, texte lungi. Gratuit și fără internet."
 
@@ -25,7 +25,7 @@ rows = [
 [tools]
 eyebrow = "Instrumente online"
 title = "Verifică un text chiar aici, fără să instalezi nimic"
-text = "Găsește caracterele ascunse, vezi prin ce diferă două texte sau creează un text de lungime exactă. Instrumentele rulează în browserul tău, iar textul nu părăsește pagina."
+text = "Găsește caracterele ascunse, numără-le pe cele vizibile, compară două texte care par la fel sau creează un text de lungime exactă. Instrumentele rulează în browserul tău, iar textul nu părăsește pagina."
 
 [catalogue]
 eyebrow = "Catalogul"

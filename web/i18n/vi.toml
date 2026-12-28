@@ -483,3 +483,59 @@ other = "Emoji bốn byte"
 [fill_cluster]
 hash = "94911d253c74"
 other = "Emoji gia đình"
+
+[tool_words]
+hash = "43a1282397a2"
+other = "từ"
+
+[tool_without_spaces]
+hash = "ab5a458ea2b6"
+other = "không tính khoảng trắng"
+
+[tool_lines]
+hash = "7cb2489e33f1"
+other = "dòng"
+
+[tool_words_unspaced]
+hash = "694f916c75fc"
+other = "Không đếm từ của những ngôn ngữ không đặt khoảng trắng giữa các từ, như tiếng Trung, tiếng Nhật và tiếng Thái."
+
+[tool_limit]
+hash = "1f3b47ceb158"
+other = "Giới hạn, nếu có"
+
+[tool_limit_none]
+hash = "daf6ead318bf"
+other = "Nhập giới hạn để xem văn bản có vừa không."
+
+[tool_limit_fits]
+hash = "fd7e1016401e"
+other = "Văn bản vừa giới hạn, dù đếm theo cách nào."
+
+[tool_limit_over]
+hash = "63bd425a3b75"
+other = "Văn bản vượt giới hạn, dù đếm theo cách nào."
+
+[tool_limit_depends]
+hash = "c11ca2385a80"
+other = "Văn bản có vừa hay không còn tùy giới hạn đếm theo cách nào."
+
+[tool_against]
+hash = "333cbf271514"
+other = "So với giới hạn"
+
+[tool_left]
+hash = "fe15db291082"
+other = "còn {{ .n }}"
+
+[tool_too_many]
+hash = "c5f8fa9a9fc8"
+other = "thừa {{ .n }}"
+
+[tool_count_too_long]
+hash = "057ae1dec52e"
+other = "Văn bản này quá dài cho trang này nên chưa đếm được gì. Hãy đếm từng phần."
+
+[tool_example_count]
+hash = "8f424dc8cc2e"
+other = "Hẹn gặp thứ Sáu ở quán cà phê! \U0001F468\u200D\U0001F469\u200D\U0001F467"

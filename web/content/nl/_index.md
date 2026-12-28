@@ -1,5 +1,5 @@
 +++
-source = "64632274fe08"
+source = "e20a421c1dc0"
 title = "Naughty Keyboard: testdata waarop formulieren stuklopen"
 description = "Typ lastige testwaarden met één sneltoets in elk veld: onzichtbare spaties, onmogelijke datums, formules, lange teksten. Gratis, offline, open source."
 
@@ -25,7 +25,7 @@ rows = [
 [tools]
 eyebrow = "Online tools"
 title = "Controleer hier meteen een tekst, zonder iets te installeren"
-text = "Vind verborgen tekens, zie waarin twee teksten verschillen of maak een tekst van een exacte lengte. De tools draaien in je browser en de tekst verlaat de pagina niet."
+text = "Vind verborgen tekens, tel de tekens die je ziet, vergelijk twee teksten die gelijk lijken of maak een tekst van een exacte lengte. De tools draaien in je browser en de tekst verlaat de pagina niet."
 
 [catalogue]
 eyebrow = "De catalogus"

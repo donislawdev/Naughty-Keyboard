@@ -125,15 +125,30 @@ struct Scan {
 // ---- prose -----------------------------------------------------------------
 
 /// Whether a semicolon ends an entity such as `&nbsp;`, which the French pages of the
-/// website write before their marks. A reader sees one space there and no semicolon.
+/// website write before their marks, or `&#x200D;`, which is how a page shows a character
+/// nobody would see in its source. A reader sees one character there and no semicolon.
 fn ends_an_entity(before: &[(char, usize)]) -> bool {
-    let name = before
+    let name: String = before
         .iter()
         .rev()
-        .take_while(|(c, _)| c.is_ascii_alphanumeric())
-        .count();
-    // One letter is a name such as AT&T, not an entity.
-    name > 1 && before.iter().rev().nth(name).is_some_and(|b| b.0 == '&')
+        .map(|&(c, _)| c)
+        .take_while(char::is_ascii_alphanumeric)
+        .collect();
+    let mut ahead = before.iter().rev().skip(name.len()).map(|&(c, _)| c);
+    match ahead.next() {
+        // One letter is a name such as AT&T, not an entity.
+        Some('&') => name.len() > 1,
+        Some('#') => ahead.next() == Some('&') && is_a_code_point(&name),
+        _ => false,
+    }
+}
+
+/// The number of an entity, read from its end: `D002x` of `&#x200D;`, or `332` of `&#233;`.
+fn is_a_code_point(from_its_end: &str) -> bool {
+    let (digits, radix) = from_its_end
+        .strip_suffix(['x', 'X'])
+        .map_or((from_its_end, 10), |digits| (digits, 16));
+    !digits.is_empty() && digits.chars().all(|c| c.is_digit(radix))
 }
 
 /// Semicolons and dashes in the prose of one block.
@@ -452,9 +467,25 @@ fn control_code_is_not_prose() {
 
 #[test]
 fn control_an_entity_ends_in_a_semicolon_nobody_reads() {
-    assert_eq!(found(Syntax::Markdown, "Pourquoi&nbspSEMI?\n"), []);
-    // The same mark after a name with an ampersand, after a word, and right behind an entity.
-    for text in ["AT&TSEMI b\n", "a & nbspSEMI b\n", "a&nbspSEMISEMI b\n"] {
+    for text in [
+        "Pourquoi&nbspSEMI?\n",
+        "e&#x301SEMI, a letter and its accent\n",
+        "caf&#233SEMI\n",
+    ] {
+        assert_eq!(found(Syntax::Markdown, text), [], "{text}");
+    }
+    // The same mark after a name with an ampersand, after a word, right behind an entity, and
+    // after what only looks like the number of one.
+    for text in [
+        "AT&TSEMI b\n",
+        "a & nbspSEMI b\n",
+        "a&nbspSEMISEMI b\n",
+        "see #233SEMI b\n",
+        "a &#xSEMI b\n",
+        "a &#SEMI b\n",
+        "a &#12abSEMI b\n",
+        "a &#x12zSEMI b\n",
+    ] {
         assert_eq!(
             found(Syntax::Markdown, text),
             [(1, Breach::Semicolon)],

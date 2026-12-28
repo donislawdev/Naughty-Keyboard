@@ -483,3 +483,59 @@ other = "四字节表情符号"
 [fill_cluster]
 hash = "94911d253c74"
 other = "家庭表情符号"
+
+[tool_words]
+hash = "43a1282397a2"
+other = "个单词"
+
+[tool_without_spaces]
+hash = "ab5a458ea2b6"
+other = "不含空格"
+
+[tool_lines]
+hash = "7cb2489e33f1"
+other = "行"
+
+[tool_words_unspaced]
+hash = "694f916c75fc"
+other = "中文、日文、泰文等词之间没有空格的语言，不统计单词数。"
+
+[tool_limit]
+hash = "1f3b47ceb158"
+other = "字数限制（如果有）"
+
+[tool_limit_none]
+hash = "daf6ead318bf"
+other = "填入限制，就能看到文本是否超出。"
+
+[tool_limit_fits]
+hash = "fd7e1016401e"
+other = "无论怎么数，文本都没有超出限制。"
+
+[tool_limit_over]
+hash = "63bd425a3b75"
+other = "无论怎么数，文本都超出了限制。"
+
+[tool_limit_depends]
+hash = "c11ca2385a80"
+other = "文本是否超出，取决于限制统计的是什么。"
+
+[tool_against]
+hash = "333cbf271514"
+other = "与限制相比"
+
+[tool_left]
+hash = "fe15db291082"
+other = "还剩 {{ .n }}"
+
+[tool_too_many]
+hash = "c5f8fa9a9fc8"
+other = "超出 {{ .n }}"
+
+[tool_count_too_long]
+hash = "057ae1dec52e"
+other = "这段文本对这个页面来说太长，所以没有统计。请分段统计。"
+
+[tool_example_count]
+hash = "8f424dc8cc2e"
+other = "星期五咖啡馆见！\U0001F468\u200D\U0001F469\u200D\U0001F467"

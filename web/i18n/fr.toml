@@ -519,3 +519,63 @@ other = "Un emoji de quatre octets"
 [fill_cluster]
 hash = "94911d253c74"
 other = "Un emoji famille"
+
+[tool_words]
+hash = "43a1282397a2"
+one = "mot"
+many = "mots"
+other = "mots"
+
+[tool_without_spaces]
+hash = "ab5a458ea2b6"
+other = "sans espaces"
+
+[tool_lines]
+hash = "7cb2489e33f1"
+one = "ligne"
+many = "lignes"
+other = "lignes"
+
+[tool_words_unspaced]
+hash = "694f916c75fc"
+other = "Les mots des langues qui ne mettent pas d'espace entre eux, comme le chinois, le japonais et le thaï, ne sont pas comptés."
+
+[tool_limit]
+hash = "1f3b47ceb158"
+other = "Limite, s'il y en a une"
+
+[tool_limit_none]
+hash = "daf6ead318bf"
+other = "Indiquez une limite pour voir si le texte y tient."
+
+[tool_limit_fits]
+hash = "fd7e1016401e"
+other = "Le texte tient dans la limite, quelle que soit la façon de compter."
+
+[tool_limit_over]
+hash = "63bd425a3b75"
+other = "Le texte dépasse la limite, quelle que soit la façon de compter."
+
+[tool_limit_depends]
+hash = "c11ca2385a80"
+other = "Que le texte tienne ou non dépend de ce que compte la limite."
+
+[tool_against]
+hash = "333cbf271514"
+other = "Face à la limite"
+
+[tool_left]
+hash = "fe15db291082"
+other = "encore {{ .n }}"
+
+[tool_too_many]
+hash = "c5f8fa9a9fc8"
+other = "{{ .n }} de trop"
+
+[tool_count_too_long]
+hash = "057ae1dec52e"
+other = "Ce texte est trop long pour cette page, rien n'a donc été compté. Comptez-le par morceaux."
+
+[tool_example_count]
+hash = "8f424dc8cc2e"
+other = "On se voit vendredi au café. \U0001F468\u200D\U0001F469\u200D\U0001F467"

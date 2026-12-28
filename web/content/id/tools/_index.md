@@ -2,9 +2,9 @@
 title: Alat online untuk teks
 url: /id/alat/
 linkTitle: Alat online
-seoTitle: Alat online untuk memeriksa dan membandingkan teks
-description: "Alat gratis di browser Anda: temukan dan hapus karakter tak terlihat, bandingkan dua teks, buat teks dengan panjang yang tepat. Tidak ada yang dikirim."
+seoTitle: Alat teks online - hitung, bandingkan, periksa
+description: "Alat gratis di browser Anda: hitung karakter, temukan dan hapus yang tak terlihat, bandingkan dua teks, buat teks dengan panjang yang tepat."
 lead: Alat kecil untuk teks yang berulah. Semuanya berjalan di browser Anda, teksnya tidak pernah keluar dari halaman, dan jawabannya memakai aturan yang sama dengan programnya.
 toolCards: true
-source: "e8ae1a689df4"
+source: "367ba68d8a4e"
 ---

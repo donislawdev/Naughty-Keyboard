@@ -10,6 +10,7 @@ in every other language the site is built in:
 - that the copied text is the one the page promised, read back by pasting it;
 - that a pasted text keeps its line ends, and that a paste which put nothing in
   the box is not taken for the text typed after it;
+- that the counter says of a text what the browser itself measures in it;
 - that a page with a tool sends nothing: no request reaches the server while a
   text is typed and checked, and a script that tries to send one is refused by
   the browser. The same script on a page without a tool does reach the server,
@@ -45,12 +46,16 @@ from kit import NotMeasured, Red, headless, in_every_browser, wait_for  # noqa: 
 HIDDEN = {"en": "/tools/invisible-character-detector/", "pl": "/pl/narzedzia/niewidoczne-znaki-w-tekscie/"}
 COMPARE = {"en": "/tools/compare-two-texts/", "pl": "/pl/narzedzia/porownaj-dwa-teksty/"}
 LENGTH = {"en": "/guides/character-limit-test-text/", "pl": "/pl/poradniki/tekst-do-testu-limitu-znakow/"}
+COUNT = {"en": "/tools/character-counter/", "pl": "/pl/narzedzia/licznik-znakow/"}
+TOOLS = {"hidden": HIDDEN, "compare": COMPARE, "length": LENGTH, "count": COUNT}
 NO_TOOL = "/tools/"
 
 ZERO_WIDTH_SPACE = chr(0x200B)
 NO_BREAK_SPACE = chr(0x00A0)
 E_ACUTE = chr(0x00E9)
 COMBINING_ACUTE = chr(0x0301)
+FAMILY = chr(0x200D).join(map(chr, (0x1F468, 0x1F469, 0x1F467)))
+TOKYO = chr(0x6771) + chr(0x4EAC)
 
 PHONE = (375, 812)
 DESKTOP = (1280, 900)
@@ -113,6 +118,19 @@ return wrong;
 
 WIDER = "return document.documentElement.scrollWidth - document.documentElement.clientWidth"
 
+# How much of the counter's table is out of its frame, where a phone hides it.
+CUT = """
+const frame = document.querySelector(".tool-units").parentElement;
+return frame.scrollWidth - frame.clientWidth;
+"""
+
+# How the browser itself measures the text in the box: a field's `maxlength` looks at the first
+# number, and a request carries as many bytes as the second.
+MEASURED = """
+const { value } = document.querySelector(".tool textarea");
+return [value.length, new TextEncoder().encode(value).length];
+"""
+
 
 def tools_by_language(site):
     """The page of each tool in each language, read off the built site: {tool: {language: path}}."""
@@ -172,6 +190,12 @@ class Pages:
         return self.driver.execute_script(
             "return [...document.querySelectorAll(arguments[0] + ' li')].map((one) => one.textContent)", selector)
 
+    def shown(self, selector):
+        """The text of every part of the page the selector names, the hidden ones left out."""
+        return self.driver.execute_script(
+            "return [...document.querySelectorAll(arguments[0])].filter((one) => one.checkVisibility())"
+            ".map((one) => one.textContent)", selector)
+
     def press(self, name):
         self.driver.find_element("css selector", '[data-do="%s"]' % name).click()
 
@@ -184,11 +208,12 @@ class Pages:
 
     def choose(self, **values):
         self.driver.execute_script("""
+          let field;
           for (const [name, value] of Object.entries(arguments[0])) {
-            document.querySelector(`.tool [name="${name}"]`).value = value;
+            field = document.querySelector(`.tool [name="${name}"]`);
+            field.value = value;
           }
-          const length = document.querySelector('.tool [name="length"]');
-          length.dispatchEvent(new Event("input", { bubbles: true }));""", values)
+          field.dispatchEvent(new Event("input", { bubbles: true }));""", values)
 
     def pasted_back(self):
         """What the browser's clipboard holds, read by pasting it into the first box."""
@@ -289,11 +314,55 @@ def text_of_length(pages):
     same("the Polish page makes its text too", len(made()), 255)
 
 
+def character_counter(pages):
+    totals = functools.partial(pages.shown, ".tool-totals li")
+    lengths = functools.partial(pages.shown, ".tool-units [data-length]")
+    against = functools.partial(pages.shown, ".tool-units td[data-against]")
+    pages.open(COUNT["en"])
+    says(pages, "a page without a limit", "Give a limit to see whether the text fits it.")
+    same("an empty box", totals(), ["0 characters", "0 without spaces", "0 words", "0 lines"])
+    pages.put("Hi caf" + E_ACUTE + " " + FAMILY)
+    wanted = ["9 characters", "7 without spaces", "3 words", "1 line"]
+    same("a text with a family in it", wait_for(totals, wanted), wanted)
+    same("the same text, as programs count it", lengths(), ["9", "13", "16", "27"])
+    same("as the browser measures it", pages.driver.execute_script(MEASURED), [16, 27])
+    same("what stands beside them without a limit", against(), [])
+    for limit, verdict in (("27", "The text fits the limit, however it is counted."),
+                           ("8", "The text is over the limit, however it is counted."),
+                           ("13", "Whether the text fits depends on what the limit counts.")):
+        pages.choose(limit=limit)
+        says(pages, "a limit of %s" % limit, verdict)
+    same("each length against the limit", against(), ["4 left", "0 left", "3 too many", "14 too many"])
+    for wrong in ("0", "-1", "1.5", "1000001"):
+        pages.choose(limit=wrong)
+        says(pages, "a limit of %r" % wrong, "Type a whole number from 1 to 1,000,000.")
+        same("what stands beside the lengths then", against(), [])
+    pages.paste("a" + chr(13) + chr(10) + "b", "a" + chr(10) + "b")
+    wanted = ["3 characters", "2 without spaces", "2 words", "2 lines"]
+    same("a line end pasted from Windows", wait_for(totals, wanted), wanted)
+    pages.put(TOKYO + ZERO_WIDTH_SPACE)
+    wanted = ["3 characters", "3 without spaces", "1 line"]
+    same("a text without spaces between words", wait_for(totals, wanted), wanted)
+    same("what it says about the words and the hidden character",
+         [one.split(".")[0] for one in pages.shown(".tool-note")],
+         ["Words of languages that put no space between them, such as Chinese, Japanese and Thai, are not counted",
+          "1 hidden character found"])
+    pages.choose(limit="")
+    pages.put("a" * 1_000_001)
+    says(pages, "a text that is too long",
+         "This text is too long for this page, so nothing was counted. Count it in parts.")
+    same("its numbers", {one[0] for one in totals() + lengths()}, {chr(0x2013)})
+    pages.open(COUNT["pl"])
+    pages.put("a b c")
+    wanted = ["5 znak\u00f3w", "3 bez spacji", "3 s\u0142owa", "1 wiersz"]
+    same("a text in Polish", wait_for(totals, wanted), wanted)
+
+
 # ---- what holds for every tool --------------------------------------------------------
 
 def sends_nothing(pages):
     """The promise under every tool, and a page where the same question does get out."""
-    for path in [*HIDDEN.values(), *COMPARE.values(), *LENGTH.values()]:
+    for path in [path for paths in TOOLS.values() for path in paths.values()]:
         pages.open(path)
         pages.asked.clear()
         if pages.driver.find_elements("css selector", ".tool textarea"):
@@ -315,7 +384,7 @@ def sends_nothing(pages):
 def fits_the_window(pages):
     for name, (width, height) in (("phone", PHONE), ("desktop", DESKTOP)):
         pages.driver.set_window_size(width, height)
-        for tool, paths in (("hidden", HIDDEN), ("compare", COMPARE), ("length", LENGTH)):
+        for tool, paths in TOOLS.items():
             for language, path in paths.items():
                 pages.open(path)
                 look = pages.driver.execute_script(LOOK)
@@ -336,6 +405,13 @@ def answers(pages, tool):
         pages.choose(length="0", unit="bytes", fill="letters")
         return [pages.verdict()]
     said = []
+    if tool == "character-counter":
+        # One letter of two bytes: it is over a limit of one in bytes alone.
+        for text, limit in ((E_ACUTE, ""), (E_ACUTE, "0"), (E_ACUTE, "1"), (E_ACUTE, "2"), ("a b " * 2, "1")):
+            pages.put(text)
+            pages.choose(limit=limit)
+            said += [pages.verdict(), " ".join(pages.shown(".tool-totals span"))]
+        return said + pages.shown(".tool-units td[data-against]")
     for first in ("a" + ZERO_WIDTH_SPACE, "a" + ZERO_WIDTH_SPACE * 2, "a" + ZERO_WIDTH_SPACE * 5, "a"):
         pages.put(first)
         if tool == "two-texts":
@@ -358,6 +434,8 @@ def every_language(pages):
             if look["top"] > PHONE[1]:
                 wrong.append("%s: the tool starts %d px down a phone" % (path, look["top"]))
             said = answers(pages, tool)
+            if tool == "character-counter" and (cut := pages.driver.execute_script(CUT)) > 0:
+                wrong.append("%s: %d px of the table is out of its frame on a phone" % (path, cut))
             for ours, theirs in zip(said, english):
                 if not ours or "{" in ours or "undefined" in ours:
                     wrong.append("%s answers %r" % (path, ours))
@@ -391,8 +469,8 @@ def no_page_scrolls_sideways(pages):
         raise NotMeasured("a page with a line of 1600 letters does not scroll either, so this test sees no fault")
 
 
-CHECKS = (hidden_characters, two_texts, text_of_length, sends_nothing, fits_the_window, every_language,
-          no_page_scrolls_sideways)
+CHECKS = (hidden_characters, two_texts, text_of_length, character_counter, sends_nothing, fits_the_window,
+          every_language, no_page_scrolls_sideways)
 
 
 def main(argv=None):
@@ -401,11 +479,11 @@ def main(argv=None):
     parser.add_argument("--browsers", default="chrome,firefox")
     parser.add_argument("--out", type=Path, default=ROOT / "target" / "tmp" / "site-tools")
     args = parser.parse_args(argv)
-    for path in [*HIDDEN.values(), *COMPARE.values(), *LENGTH.values()]:
+    for path in [path for paths in TOOLS.values() for path in paths.values()]:
         if not (args.site / path.strip("/") / "index.html").is_file():
             parser.error("%s has no page %s" % (args.site, path))
     tools = tools_by_language(args.site)
-    if sorted(len(paths) for paths in tools.values()) != [len(tools["two-texts"])] * 3:
+    if sorted(len(paths) for paths in tools.values()) != [len(tools["two-texts"])] * len(TOOLS):
         parser.error("%s has not every tool in every language: %s" % (args.site, tools))
     server, asked = serve(args.site)
     home = "http://127.0.0.1:%d" % server.server_address[1]

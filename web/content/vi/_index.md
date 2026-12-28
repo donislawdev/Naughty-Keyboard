@@ -1,5 +1,5 @@
 +++
-source = "64632274fe08"
+source = "e20a421c1dc0"
 title = "Naughty Keyboard: dữ liệu kiểm thử làm hỏng biểu mẫu"
 description = "Gõ giá trị kiểm thử khó vào bất kỳ ô nào chỉ với một phím tắt: khoảng trắng vô hình, ngày không tồn tại, công thức, văn bản dài. Miễn phí, không cần mạng."
 
@@ -25,7 +25,7 @@ rows = [
 [tools]
 eyebrow = "Công cụ online"
 title = "Kiểm tra văn bản ngay tại đây, không cần cài đặt"
-text = "Tìm ký tự ẩn, xem hai đoạn văn bản khác nhau ở đâu, hoặc tạo văn bản có độ dài chính xác. Các công cụ chạy trong trình duyệt của bạn và văn bản không rời khỏi trang."
+text = "Tìm ký tự ẩn, đếm ký tự nhìn thấy, so sánh hai đoạn văn bản trông giống nhau, hoặc tạo văn bản có độ dài chính xác. Các công cụ chạy trong trình duyệt của bạn và văn bản không rời khỏi trang."
 
 [catalogue]
 eyebrow = "Danh mục"

@@ -537,3 +537,65 @@ other = "Чотирибайтовий емодзі"
 [fill_cluster]
 hash = "94911d253c74"
 other = "Емодзі родини"
+
+[tool_words]
+hash = "43a1282397a2"
+one = "слово"
+few = "слова"
+many = "слів"
+other = "слова"
+
+[tool_without_spaces]
+hash = "ab5a458ea2b6"
+other = "без пробілів"
+
+[tool_lines]
+hash = "7cb2489e33f1"
+one = "рядок"
+few = "рядки"
+many = "рядків"
+other = "рядка"
+
+[tool_words_unspaced]
+hash = "694f916c75fc"
+other = "Слова мов, у яких між ними не ставлять пробілів, наприклад китайської, японської та тайської, не рахуються."
+
+[tool_limit]
+hash = "1f3b47ceb158"
+other = "Ліміт, якщо він є"
+
+[tool_limit_none]
+hash = "daf6ead318bf"
+other = "Укажіть ліміт, щоб дізнатися, чи вкладається в нього текст."
+
+[tool_limit_fits]
+hash = "fd7e1016401e"
+other = "Текст вкладається в ліміт за будь-якого способу лічби."
+
+[tool_limit_over]
+hash = "63bd425a3b75"
+other = "Текст перевищує ліміт за будь-якого способу лічби."
+
+[tool_limit_depends]
+hash = "c11ca2385a80"
+other = "Чи вкладається текст, залежить від того, що рахує ліміт."
+
+[tool_against]
+hash = "333cbf271514"
+other = "До ліміту"
+
+[tool_left]
+hash = "fe15db291082"
+other = "ще {{ .n }}"
+
+[tool_too_many]
+hash = "c5f8fa9a9fc8"
+other = "на {{ .n }} більше"
+
+[tool_count_too_long]
+hash = "057ae1dec52e"
+other = "Цей текст задовгий для цієї сторінки, тому нічого не пораховано. Порахуйте його частинами."
+
+[tool_example_count]
+hash = "8f424dc8cc2e"
+other = "Побачимося в п'ятницю в кав'ярні! \U0001F468\u200D\U0001F469\u200D\U0001F467"

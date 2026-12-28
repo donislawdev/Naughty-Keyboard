@@ -501,3 +501,61 @@ other = "चार बाइट का इमोजी"
 [fill_cluster]
 hash = "94911d253c74"
 other = "परिवार वाला इमोजी"
+
+[tool_words]
+hash = "43a1282397a2"
+one = "शब्द"
+other = "शब्द"
+
+[tool_without_spaces]
+hash = "ab5a458ea2b6"
+other = "बिना स्पेस"
+
+[tool_lines]
+hash = "7cb2489e33f1"
+one = "लाइन"
+other = "लाइनें"
+
+[tool_words_unspaced]
+hash = "694f916c75fc"
+other = "जिन भाषाओं में शब्दों के बीच स्पेस नहीं होता, जैसे चीनी, जापानी और थाई, उनके शब्द नहीं गिने जाते।"
+
+[tool_limit]
+hash = "1f3b47ceb158"
+other = "सीमा, अगर हो"
+
+[tool_limit_none]
+hash = "daf6ead318bf"
+other = "सीमा लिखें और देखें कि टेक्स्ट उसमें आता है या नहीं।"
+
+[tool_limit_fits]
+hash = "fd7e1016401e"
+other = "टेक्स्ट सीमा में आता है, चाहे जैसे भी गिनें।"
+
+[tool_limit_over]
+hash = "63bd425a3b75"
+other = "टेक्स्ट सीमा से ज़्यादा है, चाहे जैसे भी गिनें।"
+
+[tool_limit_depends]
+hash = "c11ca2385a80"
+other = "टेक्स्ट सीमा में आता है या नहीं, यह इस पर निर्भर है कि सीमा क्या गिनती है।"
+
+[tool_against]
+hash = "333cbf271514"
+other = "सीमा से तुलना"
+
+[tool_left]
+hash = "fe15db291082"
+other = "{{ .n }} बाकी"
+
+[tool_too_many]
+hash = "c5f8fa9a9fc8"
+other = "{{ .n }} ज़्यादा"
+
+[tool_count_too_long]
+hash = "057ae1dec52e"
+other = "यह टेक्स्ट इस पेज के लिए बहुत लंबा है, इसलिए कुछ नहीं गिना गया। इसे हिस्सों में गिनें।"
+
+[tool_example_count]
+hash = "8f424dc8cc2e"
+other = "शुक्रवार को कैफ़े में मिलते हैं! \U0001F468\u200D\U0001F469\u200D\U0001F467"

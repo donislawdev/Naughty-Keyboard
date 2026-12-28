@@ -41,7 +41,7 @@
       <h2>{{ $p.tools.title }}</h2>
       <p>{{ $p.tools.text }}</p>
     </div>
-    {{ partial "page-cards.html" (dict "pages" hugo.Data.menus.tools.pages "grid" "three") }}
+    {{ partial "page-cards.html" (dict "pages" hugo.Data.menus.tools.pages) }}
   </div>
 </section>
 

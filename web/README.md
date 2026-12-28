@@ -1,7 +1,8 @@
 # The project website
 
 The source of `naughtykeyboard.donislawdev.com`, built with [Hugo](https://gohugo.io/). It is the
-documentation and the catalogue, in English, and in more languages as each one is finished.
+documentation and the catalogue in English and in Polish, and the pages people look for in their own
+language, the online tools among them, in twenty more.
 
 ## What it may say
 

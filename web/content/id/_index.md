@@ -1,5 +1,5 @@
 +++
-source = "64632274fe08"
+source = "e20a421c1dc0"
 title = "Naughty Keyboard: data uji yang merusak formulir"
 description = "Ketik nilai uji yang sulit ke kolom mana pun dengan satu pintasan: spasi tak terlihat, tanggal mustahil, rumus, teks panjang. Gratis dan tanpa internet."
 
@@ -25,7 +25,7 @@ rows = [
 [tools]
 eyebrow = "Alat online"
 title = "Periksa teks langsung di sini, tanpa memasang apa pun"
-text = "Temukan karakter tersembunyi, lihat apa yang membedakan dua teks, atau buat teks dengan panjang yang tepat. Semua alat berjalan di browser Anda dan teksnya tidak keluar dari halaman."
+text = "Temukan karakter tersembunyi, hitung yang terlihat, bandingkan dua teks yang tampak sama, atau buat teks dengan panjang yang tepat. Semua alat berjalan di browser Anda dan teksnya tidak keluar dari halaman."
 
 [catalogue]
 eyebrow = "Katalog"

@@ -74,6 +74,7 @@ needs it finds out it exists.
   whether two texts that look the same are the same. On the command line it is `nkb tool`.
 - **Online tools, nothing to install** - on the website you can
   [find and remove invisible characters](https://naughtykeyboard.donislawdev.com/tools/invisible-character-detector/),
+  [count characters, words and bytes](https://naughtykeyboard.donislawdev.com/tools/character-counter/),
   [compare two texts that look the same](https://naughtykeyboard.donislawdev.com/tools/compare-two-texts/) and
   [make a text of an exact length](https://naughtykeyboard.donislawdev.com/guides/character-limit-test-text/).
   They run in your browser, and the text never leaves the page.

@@ -77,6 +77,7 @@
   --icon-logo: 1.75rem;
   --height-tool-text: 8.5rem;
   --height-tool-sample: 20rem;
+  --width-tool-limit: 8rem;
   --marker-width: 0.55em;
   --marker-height: 0.32em;
 }
@@ -1613,6 +1614,11 @@ th code {
 .tool-choices input,
 .tool-choices select {
   width: 100%;
+}
+
+.tool-choices input,
+.tool-choices select,
+.tool-limit input {
   padding: var(--space-2) var(--space-3);
   font: inherit;
   font-weight: normal;
@@ -1646,6 +1652,82 @@ th code {
 
 .tool-changes td {
   width: 50%;
+}
+
+/* The numbers people come for, each over its name. */
+.tool-totals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tool-totals li {
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface-raised);
+  border: var(--line) solid var(--border);
+  border-radius: var(--radius-small);
+}
+
+.tool-totals strong {
+  display: block;
+  font-size: var(--size-h2);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.tool-totals span {
+  font-size: var(--size-small);
+  color: var(--text-secondary);
+}
+
+@media (min-width: 40rem) {
+  .tool-totals {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* A limit, and under it what comes of it, so that a longer sentence moves nothing. */
+.tool-limit {
+  display: grid;
+  gap: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: var(--line) solid var(--border);
+}
+
+.tool-limit label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  font-weight: var(--weight-semibold);
+}
+
+.tool-limit input {
+  width: var(--width-tool-limit);
+}
+
+.tool-units td + td {
+  font-variant-numeric: tabular-nums;
+}
+
+/* On a phone its three columns share the card's width, and nothing runs off the side. */
+@media (max-width: 40rem) {
+  .tool-units :is(th, td) {
+    padding-inline: var(--space-2);
+  }
+
+  .tool-units th {
+    letter-spacing: normal;
+    text-transform: none;
+  }
+}
+
+.tool-units .over {
+  color: var(--risk);
 }
 
 .tool-promise,
