@@ -173,6 +173,11 @@ pre,
   unicode-bidi: isolate;
 }
 
+/* They read from the left there, and still begin at the edge the text around them begins at. */
+[dir="rtl"] :is(.value, .from) {
+  text-align: right;
+}
+
 /* Space between the letters takes joined writing apart, and in these a line needs more
    room for the marks above and below the letters. */
 :is(:lang(ar), :lang(hi)) {
@@ -184,8 +189,22 @@ html:is(:lang(ar), :lang(hi), :lang(th), :lang(vi)) {
   --leading-heading: 1.4;
 }
 
-/* A link from a page in another language to a page that is only in English. */
-html:not(:lang(en)) a[hreflang="en"]:not(.languages a)::after {
+/* Korean puts spaces between its words, and a line there ends at one. */
+:lang(ko) {
+  word-break: keep-all;
+}
+
+/* Japanese has no spaces, so a heading ends its lines between phrases where the browser
+   can tell them apart, and anywhere where it cannot. */
+:is(h1, h2, h3):lang(ja) {
+  word-break: auto-phrase;
+  overflow-wrap: anywhere;
+}
+
+/* A link from a page in another language to a page that is only in English. A card is a
+   link as a whole and lays its parts out in rows, so there the mark follows the last line. */
+html:not(:lang(en)) a[hreflang="en"]:not(.languages a, .card)::after,
+html:not(:lang(en)) .card[hreflang="en"] .from::after {
   content: "EN";
   display: inline-block;
   margin-inline-start: 0.4em;
@@ -711,6 +730,7 @@ a.card:hover {
 
 .grid {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
 }
 
@@ -916,6 +936,7 @@ pre .stderr {
 .promise {
   display: grid;
   gap: var(--space-2);
+  align-content: start;
 }
 
 .promise h3 {
@@ -1330,6 +1351,11 @@ th {
 
 td code {
   white-space: nowrap;
+}
+
+/* The name of a program or a command stays as it is typed. */
+th code {
+  text-transform: none;
 }
 
 /* a pack page: one card per value */

@@ -3,7 +3,8 @@
     python web/tests/tools.py SITE [--browsers chrome,firefox] [--out DIR]
 
 SITE is the folder Hugo wrote the whole site into. The test serves it from this
-machine and uses every tool on its page, in English and in Polish:
+machine and uses every tool on its page, in English and in Polish, and more briefly
+in every other language the site is built in:
 
 - what each tool answers to its example and to a text typed into it;
 - that the copied text is the one the page promised, read back by pasting it;
@@ -15,7 +16,11 @@ machine and uses every tool on its page, in English and in Polish:
   or the run is red, because a check that sees no request anywhere would call
   every page quiet;
 - that on a phone the tool stands on the first screen and the page does not
-  scroll sideways.
+  scroll sideways;
+- that in every language the tool starts, answers in the words of that language,
+  and the bar at the top of the page fits the window, whatever its words are;
+- that no page of the site, with a tool or without one, scrolls sideways in the
+  narrowest window the browser opens (320 px in Chrome, 500 in Firefox).
 
 It saves a picture of every tool at both widths for a person to look at:
 `target/tmp/site-tools/<browser>/`.
@@ -27,6 +32,7 @@ measured (its browser did not start).
 import argparse
 import functools
 import http.server
+import re
 import sys
 import threading
 from pathlib import Path
@@ -48,6 +54,9 @@ COMBINING_ACUTE = chr(0x0301)
 
 PHONE = (375, 812)
 DESKTOP = (1280, 900)
+NARROWEST = (320, 812)
+# Around the width at which the bar at the top changes from a menu to a row of links.
+BAR_WIDTHS = (375, 700, 961, 1024, 1170, 1280)
 
 # Asks for an address from inside the page, as a script that wanted to send a text would.
 SENDS = """
@@ -79,6 +88,42 @@ return { top: tool.top + scrollY, wide: document.documentElement.scrollWidth, vi
 """
 
 
+# What of the bar at the top does not fit: a part outside the window, words broken into
+# two lines, or two neighbours one over the other.
+BAR = """
+const bar = document.querySelector(".site-header .container");
+const parts = [...bar.querySelectorAll(":scope > *, .nav > a")].filter((one) => one.checkVisibility());
+const wrong = [];
+for (const one of parts) {
+  const { left, right, height } = one.getBoundingClientRect();
+  const name = one.textContent.trim().split(/\\s+/).slice(0, 3).join(" ");
+  if (left < 0 || right > innerWidth) wrong.push(`${name}: outside the window`);
+  const line = parseFloat(getComputedStyle(one).lineHeight) || 24;
+  if (one.matches("a") && one.getClientRects().length && height > 2 * line) wrong.push(`${name}: in two lines`);
+}
+const row = [...bar.children].filter((one) => one.checkVisibility()).map((one) => one.getBoundingClientRect());
+row.sort((one, other) => one.left - other.left);
+row.forEach((one, at) => {
+  if (at && one.left < row[at - 1].right - 1) wrong.push("two parts stand one over the other");
+});
+return wrong;
+"""
+
+
+WIDER = "return document.documentElement.scrollWidth - document.documentElement.clientWidth"
+
+
+def tools_by_language(site):
+    """The page of each tool in each language, read off the built site: {tool: {language: path}}."""
+    found = {}
+    for file in sorted(site.rglob("index.html")):
+        page = file.read_text("utf-8")
+        if tool := re.search(r'data-tool="([^"]+)"', page):
+            language = re.search(r'<html[^>]* lang="([^"]+)"', page)[1]
+            found.setdefault(tool[1], {})[language] = "/%s/" % file.parent.relative_to(site).as_posix()
+    return found
+
+
 def serve(folder):
     """The built site on this machine, and the list of every address asked for."""
     asked = []
@@ -103,8 +148,9 @@ def serve(folder):
 class Pages:
     """One browser on the served site, and what a tool on the open page says."""
 
-    def __init__(self, driver, home, asked, out):
-        self.driver, self.home, self.asked, self.out = driver, home, asked, out
+    def __init__(self, driver, home, asked, out, site):
+        self.driver, self.home, self.asked, self.out, self.site = driver, home, asked, out, site
+        self.tools = tools_by_language(site)
 
     def open(self, path):
         """Opens a page and waits until its tool has started."""
@@ -281,7 +327,71 @@ def fits_the_window(pages):
                 pages.picture("%s-%s-%s" % (tool, language, name))
 
 
-CHECKS = (hidden_characters, two_texts, text_of_length, sends_nothing, fits_the_window)
+# ---- every language -------------------------------------------------------------------
+
+def answers(pages, tool):
+    """What the tool on the open page says to a few texts, one answer for each."""
+    if tool == "text-of-length":
+        pages.choose(length="0", unit="bytes", fill="letters")
+        return [pages.verdict()]
+    said = []
+    for first in ("a" + ZERO_WIDTH_SPACE, "a" + ZERO_WIDTH_SPACE * 2, "a" + ZERO_WIDTH_SPACE * 5, "a"):
+        pages.put(first)
+        if tool == "two-texts":
+            pages.put("a", box=1)
+        said.append(pages.verdict())
+    return said
+
+
+def every_language(pages):
+    wrong = []
+    for tool, paths in pages.tools.items():
+        pages.driver.set_window_size(*PHONE)
+        pages.open(paths["en"])
+        english = answers(pages, tool)
+        for language, path in paths.items():
+            pages.open(path)
+            look = pages.driver.execute_script(LOOK)
+            if look["wide"] > look["view"]:
+                wrong.append("%s is %d px wide in a window of %d" % (path, look["wide"], look["view"]))
+            if look["top"] > PHONE[1]:
+                wrong.append("%s: the tool starts %d px down a phone" % (path, look["top"]))
+            said = answers(pages, tool)
+            for ours, theirs in zip(said, english):
+                if not ours or "{" in ours or "undefined" in ours:
+                    wrong.append("%s answers %r" % (path, ours))
+                elif language != "en" and ours == theirs:
+                    wrong.append("%s answers in English: %r" % (path, ours))
+    for width in BAR_WIDTHS:
+        pages.driver.set_window_size(width, DESKTOP[1])
+        for path in pages.tools["two-texts"].values():
+            pages.open(path)
+            wrong += ["%s at %d px, the bar: %s" % (path, width, one) for one in pages.driver.execute_script(BAR)]
+    if wrong:
+        raise Red("; ".join(wrong))
+    pages.driver.execute_script("document.querySelector('.nav a').textContent = 'a word '.repeat(40)")
+    if not pages.driver.execute_script(BAR):
+        raise NotMeasured("a bar with a link of eighty words fits too, so this test sees no fault in one")
+
+
+def no_page_scrolls_sideways(pages):
+    pages.driver.set_window_size(*NARROWEST)
+    wrong = []
+    for file in sorted(pages.site.rglob("index.html")):
+        path = "/" + file.relative_to(pages.site).as_posix()
+        pages.driver.get(pages.home + path)
+        if (over := pages.driver.execute_script(WIDER)) > 0:
+            wrong.append("%s by %d px" % (path, over))
+    if wrong:
+        raise Red("in the narrowest window these scroll sideways: %s" % ", ".join(wrong))
+    pages.driver.execute_script("document.body.append(Object.assign(document.createElement('pre'), "
+                                "{ textContent: 'wide'.repeat(400), style: 'white-space: pre; overflow: visible' }))")
+    if not pages.driver.execute_script(WIDER):
+        raise NotMeasured("a page with a line of 1600 letters does not scroll either, so this test sees no fault")
+
+
+CHECKS = (hidden_characters, two_texts, text_of_length, sends_nothing, fits_the_window, every_language,
+          no_page_scrolls_sideways)
 
 
 def main(argv=None):
@@ -293,12 +403,15 @@ def main(argv=None):
     for path in [*HIDDEN.values(), *COMPARE.values(), *LENGTH.values()]:
         if not (args.site / path.strip("/") / "index.html").is_file():
             parser.error("%s has no page %s" % (args.site, path))
+    tools = tools_by_language(args.site)
+    if sorted(len(paths) for paths in tools.values()) != [len(tools["two-texts"])] * 3:
+        parser.error("%s has not every tool in every language: %s" % (args.site, tools))
     server, asked = serve(args.site)
     home = "http://127.0.0.1:%d" % server.server_address[1]
 
     def run(browser, log):
         with headless(browser, log) as driver:
-            pages = Pages(driver, home, asked, args.out / browser)
+            pages = Pages(driver, home, asked, args.out / browser, args.site)
             for check in CHECKS:
                 check(pages)
                 log(check.__name__)
