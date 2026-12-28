@@ -25,9 +25,10 @@ too-many-lines-threshold = 408
 # clippy 0.1.101, which gives lower numbers than 0.1.100 for the same code.
 cognitive-complexity-threshold = 23
 
-# A test in nkb-app/src/keep_settings.rs. This lint reports no number, so the
-# depth is found by asking one level below. Off unless a threshold is set here.
-excessive-nesting-threshold = 10
+# Tests in nkb-core (`hotkeys.rs`, `next_date.rs`, `boundary/length.rs`). This
+# lint reports no number, so the depth is found by asking one level below. Off
+# unless a threshold is set here.
+excessive-nesting-threshold = 7
 
 # Clippy's own default, written down so that it is a ceiling and not an
 # accident. Two functions of the product take seven: `live::choose_value` and
