@@ -1,0 +1,561 @@
+# The words of the website's interface. English, in en.toml, says what each one is for.
+
+[skip_to_content]
+hash = "f2550aa5849e"
+other = "Zum Inhalt springen"
+
+[nav_label]
+hash = "dfedf9784ecf"
+other = "Hauptnavigation"
+
+[nav_docs]
+hash = "7721aa1330ce"
+other = "Dokumentation"
+
+[nav_packs]
+hash = "74d3445d28ae"
+other = "Pakete"
+
+[nav_cli]
+hash = "c9b5f267f79e"
+other = "CLI"
+
+[nav_download]
+hash = "75f922516403"
+other = "Download"
+
+[link_github]
+hash = "46815c9be82d"
+other = "GitHub"
+
+[menu]
+hash = "51f33760ded1"
+other = "Menü"
+
+[language]
+hash = "d3fd2c167e9d"
+other = "Sprache"
+
+[home]
+hash = "ac60c866395f"
+other = "Startseite"
+
+[pager_label]
+hash = "d25e3a8472b7"
+other = "Vorherige und nächste Seite"
+
+[previous]
+hash = "e222808cbab5"
+other = "Zurück"
+
+[next]
+hash = "e290ffe02270"
+other = "Weiter"
+
+[on_this_page]
+hash = "63d12430b011"
+other = "Auf dieser Seite"
+
+[footer_note]
+hash = "66c59558be31"
+other = "Testdaten, an denen Formulare scheitern, nur ein Tastenkürzel entfernt. Das Programm steht unter GPL-3.0, die Pakete unter CC BY 4.0. Diese Website setzt keine Cookies und lädt nichts von anderen Servern."
+
+[footer_product]
+hash = "d81cd2c39507"
+other = "Produkt"
+
+[footer_docs]
+hash = "7721aa1330ce"
+other = "Dokumentation"
+
+[footer_guides]
+hash = "d91ef19dba92"
+other = "Anleitungen"
+
+[footer_project]
+hash = "07f0d9f42059"
+other = "Projekt"
+
+[link_releases]
+hash = "af1d94ac06d2"
+other = "Versionen"
+
+[link_suggest]
+hash = "002d34165387"
+other = "Einen Wert vorschlagen"
+
+[link_report_security]
+hash = "307ca7cb5b44"
+other = "Eine Sicherheitslücke melden"
+
+[side_start]
+hash = "a7b37cef2e01"
+other = "Einstieg"
+
+[side_guides]
+hash = "d91ef19dba92"
+other = "Anleitungen"
+
+[picture_alt]
+hash = "1406511b4152"
+other = "Naughty Keyboard: Dein Formular funktioniert, bis jemand das hier eintippt. Werte wie null, =1+1, 30.02.2026 und ein Leerzeichen am Ende, und was jeder davon mit einem Formular macht."
+
+[get_it]
+hash = "8da24283db25"
+other = "Herunterladen"
+
+[read_the_docs]
+hash = "29c692273121"
+other = "Dokumentation lesen"
+
+[view_on_github]
+hash = "7b5044e60b82"
+other = "Auf GitHub ansehen"
+
+[invisible_character]
+hash = "089df45ba647"
+other = "unsichtbares Zeichen"
+
+[graphemes]
+hash = "75668c200ce2"
+one = "Graphem"
+other = "Grapheme"
+
+[code_points]
+hash = "454dc04a0f00"
+one = "Codepoint"
+other = "Codepoints"
+
+[bytes]
+hash = "620dcab898b5"
+one = "Byte"
+other = "Bytes"
+
+[utf16_units]
+hash = "5eb1d4ed17d6"
+one = "UTF-16-Einheit"
+other = "UTF-16-Einheiten"
+
+[shape_leading_space]
+hash = "2b22040917dc"
+other = "beginnt mit einem Leerzeichen"
+
+[shape_trailing_space]
+hash = "e5c690bf79f9"
+other = "endet mit einem Leerzeichen"
+
+[online_tools]
+hash = "93a16388edee"
+other = "Online-Werkzeuge"
+
+[tool_more]
+hash = "c42488e72d3c"
+other = "Weitere Online-Werkzeuge"
+
+[tool_your_text]
+hash = "85bb1660eaf9"
+other = "Dein Text"
+
+[tool_example]
+hash = "bad88db35743"
+other = "Beispiel einfügen"
+
+[tool_clear]
+hash = "0cc28c61e4fe"
+other = "Leeren"
+
+[tool_promise]
+hash = "eebc20e6ff9b"
+other = "Die Prüfung läuft hier in deinem Browser. Der Text wird weder gesendet noch gespeichert."
+
+[tool_no_script]
+hash = "93cab3d4e86b"
+other = "Dieses Werkzeug braucht JavaScript, und das ist in diesem Browser ausgeschaltet. Der Rest der Seite funktioniert auch ohne."
+
+[tool_loading]
+hash = "4d97fa60f342"
+other = "Das Werkzeug wird geladen."
+
+[tool_broken]
+hash = "9ffcc5355226"
+other = "Dieser Browser konnte das Werkzeug nicht starten. Ein neuerer kann es."
+
+[tool_too_long]
+hash = "1e6678c4c8df"
+one = "Dieser Text hat {{ .n }} Zeichen, das Werkzeug liest höchstens {{ .limit }}. Es wurde nichts geprüft."
+other = "Dieser Text hat {{ .n }} Zeichen, das Werkzeug liest höchstens {{ .limit }}. Es wurde nichts geprüft."
+
+[tool_copied]
+hash = "2da2e1c6d8ce"
+other = "Kopiert"
+
+[tool_copy_refused]
+hash = "46606a99f59a"
+other = "Der Browser hat das nicht erlaubt. Der Text ist markiert, kopiere ihn mit der Tastatur."
+
+[tool_project]
+hash = "d92e10167f15"
+other = "Dieses Werkzeug gehört zu **Naughty Keyboard**, einem kostenlosen Open-Source-Programm, das mit einem Tastenkürzel schwierige Testdaten in jedes Feld tippt: unsichtbare Zeichen, lange Texte, Emojis, Daten, die es nicht gibt."
+
+[tool_project_github]
+hash = "3d992e5230c3"
+other = "Naughty Keyboard auf GitHub"
+
+[tool_project_home]
+hash = "f34374c76b48"
+other = "Was das Programm macht"
+
+[tool_empty_hidden]
+hash = "78435ccc9d92"
+other = "Füge oben einen Text ein oder tippe ihn. Hier erscheint jedes Zeichen darin, das du nicht sehen kannst."
+
+[tool_none_hidden]
+hash = "4dc09d6c2fd0"
+other = "In diesem Text gibt es keine unsichtbaren Zeichen."
+
+[tool_found_hidden]
+hash = "e7757c5965c1"
+one = "{{ .n }} unsichtbares Zeichen gefunden"
+other = "{{ .n }} unsichtbare Zeichen gefunden"
+
+[tool_count_removed]
+hash = "d444b266635b"
+one = "{{ .n }} wird entfernt"
+other = "{{ .n }} werden entfernt"
+
+[tool_count_replaced]
+hash = "15886860295a"
+one = "{{ .n }} wird zu einem normalen Leerzeichen oder Zeilenende"
+other = "{{ .n }} werden zu normalen Leerzeichen oder Zeilenenden"
+
+[tool_count_kept]
+hash = "67eec10bbfab"
+one = "{{ .n }} bleibt, weil der Text es braucht"
+other = "{{ .n }} bleiben, weil der Text sie braucht"
+
+[tool_copy_clean]
+hash = "b4679529262a"
+other = "Bereinigten Text kopieren"
+
+[tool_messages]
+hash = "1423c2c2b01f"
+other = "Eine Nachricht aus unsichtbaren Zeichen"
+
+[tool_messages_why]
+hash = "7bf27f6a934d"
+other = "Diese Zeichen zeigen auf dem Bildschirm nichts an, aber ein Programm, das den Text liest, auch ein Chatbot, kann sie lesen. Das steht darin:"
+
+[tool_message_at]
+hash = "3acea0bc84ce"
+one = "Ab Zeichen {{ .n }}"
+other = "Ab Zeichen {{ .n }}"
+
+[tool_where_hidden]
+hash = "d8aedeb5eb26"
+other = "Wo sie stehen"
+
+[tool_not_drawn]
+hash = "67606a3a1e24"
+one = "Nach diesem Teil kommt noch {{ .n }} Zeichen. Auch dieses wurde geprüft."
+other = "Nach diesem Teil kommen noch {{ .n }} Zeichen. Auch diese wurden geprüft."
+
+[tool_what_hidden]
+hash = "4f9fc9444aff"
+other = "Was es für Zeichen sind"
+
+[tool_col_character]
+hash = "14c65da9dfc0"
+other = "Zeichen"
+
+[tool_col_name]
+hash = "4223ec69257d"
+other = "Unicode-Name"
+
+[tool_col_count]
+hash = "3a48c48c70b4"
+other = "Anzahl"
+
+[tool_col_first]
+hash = "a27c396d2fc3"
+other = "Zuerst an Stelle"
+
+[tool_col_fate]
+hash = "e1436a492f4b"
+other = "Im bereinigten Text"
+
+[tool_more_rows]
+hash = "fbf66f932f9b"
+one = "{{ .n }} weitere Zeile anzeigen"
+other = "{{ .n }} weitere Zeilen anzeigen"
+
+[tool_fate_removed]
+hash = "5ff410bc1b15"
+other = "entfernt"
+
+[tool_fate_space]
+hash = "f2ace9c646df"
+other = "normales Leerzeichen"
+
+[tool_fate_line_break]
+hash = "d3a5df49a46e"
+other = "normales Zeilenende"
+
+[tool_fate_kept_emoji]
+hash = "6aeda7021f1c"
+other = "bleibt, ein Emoji braucht es"
+
+[tool_fate_kept_script]
+hash = "e72c90fe122b"
+other = "bleibt, das Wort wird damit geschrieben"
+
+[tool_clean]
+hash = "4572dcf17d36"
+other = "Der bereinigte Text"
+
+[tool_two_texts]
+hash = "dacaae3980ae"
+other = "Zwei Texte"
+
+[tool_first_text]
+hash = "ec307e039393"
+other = "Der erste Text"
+
+[tool_second_text]
+hash = "b258830064f7"
+other = "Der zweite Text"
+
+[tool_empty_compare]
+hash = "d1f5e11477a2"
+other = "Gib in jedes Feld einen Text ein. Hier steht dann, ob sie gleich sind, und jedes Zeichen, das abweicht."
+
+[tool_verdict_identical]
+hash = "eca3c587dd57"
+other = "Die beiden Texte sind gleich, Zeichen für Zeichen."
+
+[tool_verdict_same_after_nfc]
+hash = "7ab27874af29"
+other = "Es sind dieselben Buchstaben, auf zwei Arten geschrieben: in einem Text ein Buchstabe mit seinem Akzent, im anderen ein Buchstabe und dahinter ein eigenständiger Akzent."
+
+[tool_verdict_same_after_nfkc]
+hash = "ea02d22c1375"
+other = "Sie unterscheiden sich nur in der Form einiger Zeichen, zum Beispiel ein breiter Buchstabe statt eines normalen oder zwei Buchstaben, die zu einem Zeichen verbunden sind."
+
+[tool_verdict_white_space_at_ends]
+hash = "3603210790f2"
+other = "Sie unterscheiden sich nur in Leerzeichen oder Zeilenenden am Anfang oder am Ende."
+
+[tool_verdict_invisible_characters]
+hash = "1b23adfff2fc"
+other = "Sie unterscheiden sich nur in Zeichen, die man nicht sieht."
+
+[tool_verdict_different]
+hash = "994805108be6"
+other = "Die beiden Texte sind verschieden."
+
+[tool_characters]
+hash = "5969a67c3ae1"
+one = "Zeichen"
+other = "Zeichen"
+
+[tool_same_start]
+hash = "33341d5d30db"
+one = "Das erste Zeichen ist gleich."
+other = "Die ersten {{ .n }} Zeichen sind gleich."
+
+[tool_where_different]
+hash = "1c6a5c01552b"
+other = "Wo sie sich unterscheiden"
+
+[tool_too_different]
+hash = "3124e97b280c"
+other = "Sie unterscheiden sich an zu vielen Stellen für eine Liste."
+
+[tool_nothing_here]
+hash = "cd84f1aa900f"
+other = "hier steht nichts"
+
+[tool_place]
+hash = "c510599c7f24"
+other = "Zeichen {{ .n }}"
+
+[tool_more_changes]
+hash = "13134faf6d8e"
+one = "{{ .n }} weitere Stelle ist nicht aufgeführt."
+other = "{{ .n }} weitere Stellen sind nicht aufgeführt."
+
+[tool_example_first]
+hash = "8c6becc79681"
+other = "Anna Kowalska"
+
+[tool_example_second]
+hash = "fb576140d835"
+other = "\u0410nna\u00A0Kowalska"
+
+[tool_length]
+hash = "902462088495"
+other = "Länge"
+
+[tool_unit]
+hash = "2fc3963667ae"
+other = "Gezählt in"
+
+[tool_unit_code_points]
+hash = "4fa8e8955f8b"
+other = "Zeichen (Codepoints)"
+
+[tool_unit_utf16]
+hash = "448b71abb6ed"
+other = "UTF-16-Einheiten, so zählt maxlength"
+
+[tool_unit_bytes]
+hash = "05ed855c218f"
+other = "Bytes, in UTF-8"
+
+[tool_unit_graphemes]
+hash = "f63534bfb6f6"
+other = "Zeichen, wie ein Mensch sie sieht"
+
+[tool_fill]
+hash = "73a411db74e6"
+other = "Besteht aus"
+
+[tool_copy_text]
+hash = "6d8cad53f2da"
+other = "Text kopieren"
+
+[tool_made_text]
+hash = "ad33c4a2ea6f"
+other = "Der Text"
+
+[tool_length_range]
+hash = "148beba216b7"
+other = "Gib eine ganze Zahl von 1 bis {{ .limit }} ein."
+
+[tool_length_impossible]
+hash = "17a07cba0d40"
+other = "So einen Text gibt es nicht: Schon ein einziges Zeichen dieser Art ist länger."
+
+[tool_example_hidden]
+hash = "270bd69abfc4"
+other = "Unsichtbare\u200B Zeichen stehen\u00A0mitten im Text.\U000E0049\U000E0020\U000E0061\U000E006D\U000E0020\U000E0068\U000E0069\U000E0064\U000E0064\U000E0065\U000E006E Ein Emoji wie \U0001F468\u200D\U0001F469\u200D\U0001F467 braucht seine eigenen, deshalb bleiben sie. "
+
+[system]
+hash = "19d9416f8aa4"
+other = "System"
+
+[system_windows]
+hash = "380b70190001"
+other = "Windows 10 oder 11, x64"
+
+[system_macos]
+hash = "a206bfac76e4"
+other = "macOS {{ .minimum }} oder neuer, Apple Silicon"
+
+[system_linux]
+hash = "22fd3412bb78"
+other = "Linux x64 mit glibc 2.35 oder neuer"
+
+[limit_text_within]
+hash = "43f376e98d91"
+one = "{{ .count }} Zeichen, innerhalb des Limits"
+other = "{{ .count }} Zeichen, innerhalb des Limits"
+
+[limit_text_over]
+hash = "eb409b72e6c4"
+one = "{{ .count }} Zeichen, eins über dem Limit"
+other = "{{ .count }} Zeichen, eins über dem Limit"
+
+[limit_fill]
+hash = "9e66e37e962f"
+other = "Inhalt"
+
+[limit_fill_text]
+hash = "582f42135781"
+one = "{{ .count }} Zeichen davon"
+other = "{{ .count }} Zeichen davon"
+
+[limit_fill_sizes]
+hash = "2289b8503d18"
+other = "Wie lang das für ein Programm ist"
+
+[fill_letters]
+hash = "60fcabfe6d0a"
+other = "Der Buchstabe a"
+
+[fill_counterstring]
+hash = "a940c598e217"
+other = "Counterstring"
+
+[fill_two_byte]
+hash = "8b3f8d22b5ca"
+other = "Ein Buchstabe mit zwei Bytes"
+
+[fill_three_byte]
+hash = "e471db5ff50c"
+other = "Ein Zeichen mit drei Bytes"
+
+[fill_four_byte]
+hash = "530666f6e5a7"
+other = "Ein Emoji mit vier Bytes"
+
+[fill_cluster]
+hash = "94911d253c74"
+other = "Ein Familien-Emoji"
+
+[tool_words]
+hash = "43a1282397a2"
+one = "Wort"
+other = "Wörter"
+
+[tool_without_spaces]
+hash = "ab5a458ea2b6"
+other = "ohne Leerzeichen"
+
+[tool_lines]
+hash = "7cb2489e33f1"
+one = "Zeile"
+other = "Zeilen"
+
+[tool_words_unspaced]
+hash = "694f916c75fc"
+other = "Wörter in Sprachen, die keine Leerzeichen dazwischen setzen, zum Beispiel Chinesisch, Japanisch und Thai, werden nicht gezählt."
+
+[tool_limit]
+hash = "1f3b47ceb158"
+other = "Limit, falls es eins gibt"
+
+[tool_limit_none]
+hash = "daf6ead318bf"
+other = "Gib ein Limit an und sieh, ob der Text hineinpasst."
+
+[tool_limit_fits]
+hash = "fd7e1016401e"
+other = "Der Text passt in das Limit, egal wie gezählt wird."
+
+[tool_limit_over]
+hash = "63bd425a3b75"
+other = "Der Text ist länger als das Limit, egal wie gezählt wird."
+
+[tool_limit_depends]
+hash = "c11ca2385a80"
+other = "Ob der Text passt, hängt davon ab, was das Limit zählt."
+
+[tool_against]
+hash = "333cbf271514"
+other = "Zum Limit"
+
+[tool_left]
+hash = "fe15db291082"
+other = "noch {{ .n }}"
+
+[tool_too_many]
+hash = "c5f8fa9a9fc8"
+other = "{{ .n }} zu viel"
+
+[tool_count_too_long]
+hash = "057ae1dec52e"
+other = "Dieser Text ist zu lang für diese Seite, deshalb wurde nichts gezählt. Zähle ihn in Teilen."
+
+[tool_example_count]
+hash = "8f424dc8cc2e"
+other = "Bis Freitag im Café! \U0001F468\u200D\U0001F469\u200D\U0001F467"

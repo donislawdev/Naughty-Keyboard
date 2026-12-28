@@ -303,11 +303,11 @@ other = "ends with a space"
 #
 # The script of a tool fills in {n} and {limit} (layouts/_partials/tools/words.html).
 
-[nav_tools]
-other = "Tools"
-
-[side_tools]
+[online_tools]
 other = "Online tools"
+
+[tool_more]
+other = "More online tools"
 
 [tool_your_text]
 other = "Your text"
@@ -492,6 +492,50 @@ other = "Anna Kowalska"
 [tool_example_second]
 other = "\u0410nna\u00A0Kowalska"
 
+[tool_words]
+one = "word"
+other = "words"
+
+[tool_without_spaces]
+other = "without spaces"
+
+[tool_lines]
+one = "line"
+other = "lines"
+
+[tool_words_unspaced]
+other = "Words of languages that put no space between them, such as Chinese, Japanese and Thai, are not counted."
+
+[tool_limit]
+other = "Limit, if there is one"
+
+[tool_limit_none]
+other = "Give a limit to see whether the text fits it."
+
+[tool_limit_fits]
+other = "The text fits the limit, however it is counted."
+
+[tool_limit_over]
+other = "The text is over the limit, however it is counted."
+
+[tool_limit_depends]
+other = "Whether the text fits depends on what the limit counts."
+
+[tool_against]
+other = "Against the limit"
+
+[tool_left]
+other = "{{ .n }} left"
+
+[tool_too_many]
+other = "{{ .n }} too many"
+
+[tool_count_too_long]
+other = "This text is too long for this page, so nothing was counted. Count it in parts."
+
+[tool_example_count]
+other = "See you at the caf\u00E9 on Friday! \U0001F468\u200D\U0001F469\u200D\U0001F467"
+
 [tool_length]
 other = "Length"
 
@@ -547,6 +591,9 @@ other = "{{ .count }} values, each with what it breaks and what a correct applic
 
 [pack_version]
 other = "version {{ .version }}, updated {{ .updated }}"
+
+[pack_tool]
+other = "There is an online tool for this too: {{ .tool }}."
 
 [pack_how]
 other = "Type them one at a time with {{ .chord }} in the palette, or take them all into a script with <code>{{ .command }}</code>."

@@ -7,21 +7,17 @@
   <summary>{{ T "nav_docs" }}</summary>
   <div class="sidebar-groups">
     {{- range hugo.Data.menus.sidebar }}
+    {{- $key := .key }}
+    {{- with partial "menu-pages.html" . }}
     <div>
-      <h2>{{ T .key }}</h2>
+      <h2>{{ T $key }}</h2>
       <ul>
-        {{- range .pages }}
-        {{- $page := partial "find-page.html" . }}
-        <li><a href="{{ $page.RelPermalink }}"{{ if eq $page $here }} aria-current="page"{{ end }}>{{ partial "link-title.html" $page }}</a></li>
-        {{- end }}
-        {{- if .catalogue }}
-        {{- range hugo.Data.facts.catalogue.packs }}
-        {{- $page := partial "find-page.html" (printf "/packs/%s" .id) }}
-        <li><a href="{{ $page.RelPermalink }}"{{ if eq $page $here }} aria-current="page"{{ end }}>{{ partial "link-title.html" $page }}</a></li>
-        {{- end }}
+        {{- range . }}
+        <li><a href="{{ .RelPermalink }}"{{ if eq . $here }} aria-current="page"{{ end }}>{{ partial "link-title.html" . }}</a></li>
         {{- end }}
       </ul>
     </div>
+    {{- end }}
     {{- end }}
   </div>
 </details>

@@ -13,15 +13,10 @@
     {{- end }}
     {{ .Content }}
     {{- with .Params.cards }}
-    <div class="grid two">
-      {{- range . }}
-      {{- $page := partial "find-page.html" . }}
-      <a class="card pack-card" href="{{ $page.RelPermalink }}">
-        <div class="name"><h3>{{ partial "link-title.html" $page }}</h3></div>
-        <p>{{ $page.Description }}</p>
-      </a>
-      {{- end }}
-    </div>
+    {{ partial "page-cards.html" (dict "pages" .) }}
+    {{- end }}
+    {{- if .Params.toolCards }}
+    {{ partial "page-cards.html" (dict "pages" hugo.Data.menus.tools.pages) }}
     {{- end }}
     {{ partial "pager.html" . }}
   </article>

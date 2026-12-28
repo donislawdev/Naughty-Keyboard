@@ -1,0 +1,130 @@
+# What the values shown on this language's pages break, translated from the program's English.
+# `source` is the digest of that English: layouts/_partials/translated.html.
+
+[magic-values.word-null.breaks]
+source = "3dc933af480c"
+text = "I serializzatori e le interfacce poco tipizzate trasformano il testo in un valore assente. Il campo sembra salvato e torna vuoto."
+
+[export-breakers.formula-equals.breaks]
+source = "be1a97716c51"
+text = "Un foglio di calcolo tratta come formula un valore che inizia con il segno di uguale. Il file esportato mostra un risultato calcolato al posto dei dati."
+
+[dates-impossible.feb-30.breaks]
+source = "38ec28b72401"
+text = "Una data che non può esistere. I parser ingenui la spostano al 2 marzo invece di rifiutarla."
+
+[whitespace.trailing-space.breaks]
+source = "ab0844a7bb18"
+text = "Il browser e il server confrontano nome utente ed e-mail in modo diverso. L'account viene creato, ma non si riesce a trovarlo."
+
+[magic-values.bool-no.breaks]
+source = "4701ebac448a"
+text = "YAML 1.1 e diversi parser di configurazione leggono la parola no senza virgolette come il booleano false - e NO è il codice paese della Norvegia."
+
+[whitespace.zwsp-only.breaks]
+source = "82e8e5e7fc0f"
+text = "Un campo che sembra vuoto e non lo è: il controllo del campo obbligatorio passa, e il record non ha un nome utilizzabile."
+
+[length-bombs.len-65535.breaks]
+source = "8438d5cbfe6c"
+text = "Il limite del tipo di colonna di testo più comune. Superarlo fa spesso comparire un errore grezzo del database."
+
+[whitespace.space-only.breaks]
+source = "d054db65fd5b"
+text = "Il browser considera il campo compilato e il server lo considera vuoto, o viceversa."
+
+[whitespace.leading-space.breaks]
+source = "76439fa059e5"
+text = "Nell'ordinamento il record finisce in cima a ogni elenco, e la ricerca esatta non lo trova mai."
+
+[length-bombs.len-255.breaks]
+source = "aa100ef3fb26"
+text = "La larghezza classica di una colonna: un carattere in meno del limite, esattamente il limite e uno in più sono tre percorsi diversi nel codice."
+
+[length-bombs.len-256.breaks]
+source = "1e2558945f5e"
+text = "Un carattere oltre il limite classico, il punto in cui il testo viene tagliato più spesso senza avvisare."
+
+[length-bombs.bytes-vs-chars.breaks]
+source = "73c1a94b37c6"
+text = "128 caratteri, ma 256 byte: un campo limitato in byte rifiuta un valore che l'interfaccia aveva accettato."
+
+[locale-pl.diacritics-full.breaks]
+source = "5d8a5b53bbdd"
+text = "Una codifica che non copre tutti i caratteri sostituisce questi con punti interrogativi, e il nome si rovina al salvataggio."
+
+[unicode-text.combining-acute.breaks]
+source = "328c29be4a32"
+text = "La stessa lettera scritta come lettera base più accento combinante risulta diversa, nel confronto, dalla forma con un solo carattere."
+
+[unicode-text.emoji-in-name.breaks]
+source = "bf8e857d2fc4"
+text = "Un carattere fuori dal piano base di Unicode in un campo nome rompe i limiti in byte e i database con codifiche ristrette."
+
+[unicode-text.rtl-override.breaks]
+source = "d471c0701590"
+text = "Un carattere che cambia direzione fa apparire il testo al contrario: quello che si vede non è quello che è salvato."
+
+[magic-values.word-nan.breaks]
+source = "0cdb2cde98d9"
+text = "I parser numerici lo accettano, e da lì in poi ogni confronto con esso è falso. Filtri e ordinamenti scartano la riga senza dirlo."
+
+[magic-values.word-undefined.breaks]
+source = "ed205d3215e6"
+text = "Spesso è il risultato di un errore altrove, quindi un valore reale scritto così non si distingue da un difetto."
+
+[numbers-extreme.minus-one.breaks]
+source = "2ab57739760f"
+text = "Campi di quantità, prezzo o numero che non si aspettavano un valore negativo. Spesso viene accettato e ci si accorge solo in fattura."
+
+[numbers-extreme.comma-decimal.breaks]
+source = "95af161580ad"
+text = "Il separatore decimale di quasi tutta l'Europa. Un parser che si aspetta un punto lo legge come separatore delle migliaia o lo rifiuta."
+
+[numbers-extreme.int32-max-plus-one.breaks]
+source = "c136284450de"
+text = "Uno in più del limite più comune per i numeri interi, dove contatori, identificatori e quantità saltano a un numero negativo."
+
+[numbers-extreme.js-safe-plus-one.breaks]
+source = "40af135170a7"
+text = "Oltre questo valore i browser e molte interfacce non rappresentano più gli interi con esattezza, e l'identificatore restituito dal server non corrisponde a quello che si vede."
+
+[dates-impossible.feb-29-non-leap.breaks]
+source = "2dd2f441e265"
+text = "Valida in alcuni anni e non in altri, quindi lo stesso valore è giusto o sbagliato a seconda del campo dell'anno accanto."
+
+[dates-impossible.ambiguous-day-month.breaks]
+source = "c9e54bf876e5"
+text = "Lo stesso testo significa marzo o aprile secondo la convenzione, e niente sullo schermo dice quale è stata usata."
+
+[dates-impossible.year-10000.breaks]
+source = "14b1233869b2"
+text = "Gli anni di cinque cifre rompono i parser e le colonne a larghezza fissa senza un errore evidente."
+
+[export-breakers.csv-comma.breaks]
+source = "3ef3b6851837"
+text = "Una virgola dentro il valore divide una colonna in due, se il valore non è messo correttamente tra virgolette in ogni passaggio dell'esportazione."
+
+[export-breakers.leading-zero-code.breaks]
+source = "f27c570e9541"
+text = "I codici perdono gli zeri iniziali appena un foglio di calcolo tratta la colonna come numerica."
+
+[export-breakers.sheet-precision.breaks]
+source = "04c111aab8d3"
+text = "I fogli di calcolo conservano circa quindici cifre significative, quindi gli identificatori lunghi tornano arrotondati e in notazione esponenziale."
+
+[filenames-paths.reserved-con.breaks]
+source = "083432f924b5"
+text = "Un nome di dispositivo riservato da un sistema operativo. Un file con questo nome non si può creare, e l'insuccesso appare spesso come un errore generico."
+
+[filenames-paths.trailing-dot.breaks]
+source = "d8241b737b49"
+text = "Alcuni file system tolgono i punti finali senza dirlo, quindi il nome salvato non è quello richiesto."
+
+[filenames-paths.double-extension.breaks]
+source = "27df0a15f590"
+text = "Le interfacce che nascondono le estensioni note mostrano report.txt: si vede un documento e si riceve un programma."
+
+[filenames-paths.dotdot.breaks]
+source = "d77cc63159f1"
+text = "Un punto seguito da un altro indica la cartella superiore: il più breve controllo di path traversal che ci sia."

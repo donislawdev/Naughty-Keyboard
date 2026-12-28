@@ -1,0 +1,17 @@
+{{- /*
+  Pages as cards that open them, each with its own name and description.
+  Takes: pages (their paths), grid (`two` unless it says otherwise) and
+  without (the path of a page to leave out, for a list on that page).
+*/ -}}
+{{- $without := .without | default "" }}
+<div class="grid {{ .grid | default "two" }}">
+  {{- range .pages }}
+  {{- if ne . $without }}
+  {{- $page := partial "find-page.html" . }}
+  <a class="card pack-card" href="{{ $page.RelPermalink }}"{{ partial "link-language.html" $page }}>
+    <div class="name"><h3>{{ partial "link-title.html" $page }}</h3></div>
+    <p>{{ $page.Description }}</p>
+  </a>
+  {{- end }}
+  {{- end }}
+</div>

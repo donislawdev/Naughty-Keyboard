@@ -1,0 +1,19 @@
+{{- /*
+  The pages of one group of data/menus.toml, in its order, that the language
+  being built has. A group marked `english` keeps the others too, as links to
+  the English pages. Takes the group.
+*/ -}}
+{{- $group := . }}
+{{- $pages := slice }}
+{{- $paths := .pages }}
+{{- if .tools }}{{ $paths = $paths | append hugo.Data.menus.tools.pages }}{{ end }}
+{{- range $paths }}
+  {{- $page := partial "find-page.html" . }}
+  {{- if or $group.english (eq $page.Language.Lang site.Language.Lang) }}{{ $pages = $pages | append $page }}{{ end }}
+{{- end }}
+{{- if and .catalogue site.Params.whole }}
+  {{- range hugo.Data.facts.catalogue.packs }}
+    {{- $pages = $pages | append (partial "find-page.html" (printf "/packs/%s" .id)) }}
+  {{- end }}
+{{- end }}
+{{- return $pages }}

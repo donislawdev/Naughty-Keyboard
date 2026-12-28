@@ -1,0 +1,130 @@
+# What the values shown on this language's pages break, translated from the program's English.
+# `source` is the digest of that English: layouts/_partials/translated.html.
+
+[magic-values.word-null.breaks]
+source = "3dc933af480c"
+text = "类型检查宽松的序列化程序和接口会把这段文本变成缺失的值。输入框看起来已经保存，取回来却是空的。"
+
+[export-breakers.formula-equals.breaks]
+source = "be1a97716c51"
+text = "电子表格把以等号开头的值当作公式。导出的文件里显示的是计算结果，而不是数据。"
+
+[dates-impossible.feb-30.breaks]
+source = "38ec28b72401"
+text = "不可能存在的日期。简单的解析器不会拒绝它，而是把它挪到 3 月 2 日。"
+
+[whitespace.trailing-space.breaks]
+source = "ab0844a7bb18"
+text = "浏览器和服务器比较用户名和邮箱的方式不同。账号创建成功，之后却找不到。"
+
+[magic-values.bool-no.breaks]
+source = "4701ebac448a"
+text = "YAML 1.1 和一些配置解析器会把不带引号的 no 读成布尔值 false - 而 NO 正是挪威的国家代码。"
+
+[whitespace.zwsp-only.breaks]
+source = "82e8e5e7fc0f"
+text = "看起来为空、其实不为空的输入框：它通过了必填检查，而记录里没有可用的名字。"
+
+[length-bombs.len-65535.breaks]
+source = "8438d5cbfe6c"
+text = "最常见的文本列类型的上限。超过它，常常会直接显示数据库的原始错误。"
+
+[whitespace.space-only.breaks]
+source = "d054db65fd5b"
+text = "浏览器认为输入框已填写，服务器认为是空的，或者正好相反。"
+
+[whitespace.leading-space.breaks]
+source = "76439fa059e5"
+text = "排序时这条记录会跑到每个列表的最上面，而精确搜索永远找不到它。"
+
+[length-bombs.len-255.breaks]
+source = "aa100ef3fb26"
+text = "经典的列宽：比上限少一个、正好等于上限、多一个，在代码里是三条不同的路径。"
+
+[length-bombs.len-256.breaks]
+source = "1e2558945f5e"
+text = "比经典上限多一个字符，文本最常在这里被悄悄截断。"
+
+[length-bombs.bytes-vs-chars.breaks]
+source = "73c1a94b37c6"
+text = "128 个字符，却有 256 个字节：按字节限制的输入框会拒绝界面已经接受的值。"
+
+[locale-pl.diacritics-full.breaks]
+source = "5d8a5b53bbdd"
+text = "不包含所有字母的编码会把它们换成问号，名字在保存时就损坏了。"
+
+[unicode-text.combining-acute.breaks]
+source = "328c29be4a32"
+text = "同一个字母，写成基本字母加单独的符号时，比较起来与单个字符的写法并不相等。"
+
+[unicode-text.emoji-in-name.breaks]
+source = "bf8e857d2fc4"
+text = "姓名栏里出现基本平面以外的字符，会弄坏按字节计算的限制和使用窄编码的数据库。"
+
+[unicode-text.rtl-override.breaks]
+source = "d471c0701590"
+text = "改变方向的字符让文本倒着显示：看到的并不是保存的内容。"
+
+[magic-values.word-nan.breaks]
+source = "0cdb2cde98d9"
+text = "数字解析器会接受它，此后与它的任何比较都为假。筛选和排序会悄悄漏掉这一行。"
+
+[magic-values.word-undefined.breaks]
+source = "ed205d3215e6"
+text = "它往往是别处出错的结果，所以真的这样写的值无法与缺陷区分开来。"
+
+[numbers-extreme.minus-one.breaks]
+source = "2ab57739760f"
+text = "没料到会有负值的数量、价格或计数栏。它常常被接受，直到出账单时才被发现。"
+
+[numbers-extreme.comma-decimal.breaks]
+source = "95af161580ad"
+text = "欧洲大部分国家用逗号作小数点。期待句点的解析器会把它当成千位分隔符，或者拒绝它。"
+
+[numbers-extreme.int32-max-plus-one.breaks]
+source = "c136284450de"
+text = "比最常见的整数上限大一，计数器、标识符和数量会在这里翻转成负数。"
+
+[numbers-extreme.js-safe-plus-one.breaks]
+source = "40af135170a7"
+text = "超过这个值，浏览器和许多接口就不能精确保存整数，服务器上的标识符与屏幕上的对不上。"
+
+[dates-impossible.feb-29-non-leap.breaks]
+source = "2dd2f441e265"
+text = "有的年份有这一天，有的年份没有，所以同样的输入是对是错，取决于旁边的年份栏。"
+
+[dates-impossible.ambiguous-day-month.breaks]
+source = "c9e54bf876e5"
+text = "同一段文本按书写顺序不同，可能是三月，也可能是四月，而屏幕上没有任何地方说明用的是哪一种。"
+
+[dates-impossible.year-10000.breaks]
+source = "14b1233869b2"
+text = "五位数的年份会弄坏解析器和固定宽度的列，却没有明确的错误。"
+
+[export-breakers.csv-comma.breaks]
+source = "3ef3b6851837"
+text = "如果导出的每一步没有正确地用引号括起来，值里的逗号会把一列分成两列。"
+
+[export-breakers.leading-zero-code.breaks]
+source = "f27c570e9541"
+text = "电子表格一旦把这一列当成数字，编码开头的零就会消失。"
+
+[export-breakers.sheet-precision.breaks]
+source = "04c111aab8d3"
+text = "电子表格大约保留十五位有效数字，所以很长的标识符取回来时已被四舍五入，并变成科学计数法。"
+
+[filenames-paths.reserved-con.breaks]
+source = "083432f924b5"
+text = "某个操作系统保留的设备名。无法创建这个名字的文件，而失败往往看起来只是普通错误。"
+
+[filenames-paths.trailing-dot.breaks]
+source = "d8241b737b49"
+text = "有些文件系统会悄悄去掉末尾的点，所以保存的名字不是所要求的名字。"
+
+[filenames-paths.double-extension.breaks]
+source = "27df0a15f590"
+text = "隐藏已知扩展名的界面会显示 report.txt：看到的是文档，得到的却是程序。"
+
+[filenames-paths.dotdot.breaks]
+source = "d77cc63159f1"
+text = "连续两个点表示上一级文件夹：检查 path traversal 的最短测试。"

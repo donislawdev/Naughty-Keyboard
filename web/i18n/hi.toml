@@ -1,0 +1,561 @@
+# The words of the website's interface. English, in en.toml, says what each one is for.
+
+[skip_to_content]
+hash = "f2550aa5849e"
+other = "सीधे सामग्री पर जाएँ"
+
+[nav_label]
+hash = "dfedf9784ecf"
+other = "मुख्य मेन्यू"
+
+[nav_docs]
+hash = "7721aa1330ce"
+other = "दस्तावेज़"
+
+[nav_packs]
+hash = "74d3445d28ae"
+other = "पैक"
+
+[nav_cli]
+hash = "c9b5f267f79e"
+other = "CLI"
+
+[nav_download]
+hash = "75f922516403"
+other = "डाउनलोड"
+
+[link_github]
+hash = "46815c9be82d"
+other = "GitHub"
+
+[menu]
+hash = "51f33760ded1"
+other = "मेन्यू"
+
+[language]
+hash = "d3fd2c167e9d"
+other = "भाषा"
+
+[home]
+hash = "ac60c866395f"
+other = "होम"
+
+[pager_label]
+hash = "d25e3a8472b7"
+other = "पिछला और अगला पेज"
+
+[previous]
+hash = "e222808cbab5"
+other = "पिछला"
+
+[next]
+hash = "e290ffe02270"
+other = "अगला"
+
+[on_this_page]
+hash = "63d12430b011"
+other = "इस पेज पर"
+
+[footer_note]
+hash = "66c59558be31"
+other = "फ़ॉर्म तोड़ने वाला टेस्ट डेटा, बस एक शॉर्टकट दूर। प्रोग्राम GPL-3.0 के तहत, पैक CC BY 4.0 के तहत। यह साइट कुकी का इस्तेमाल नहीं करती और दूसरे सर्वर से कुछ लोड नहीं करती।"
+
+[footer_product]
+hash = "d81cd2c39507"
+other = "प्रोडक्ट"
+
+[footer_docs]
+hash = "7721aa1330ce"
+other = "दस्तावेज़"
+
+[footer_guides]
+hash = "d91ef19dba92"
+other = "गाइड"
+
+[footer_project]
+hash = "07f0d9f42059"
+other = "प्रोजेक्ट"
+
+[link_releases]
+hash = "af1d94ac06d2"
+other = "रिलीज़"
+
+[link_suggest]
+hash = "002d34165387"
+other = "वैल्यू सुझाएँ"
+
+[link_report_security]
+hash = "307ca7cb5b44"
+other = "सुरक्षा समस्या की रिपोर्ट करें"
+
+[side_start]
+hash = "a7b37cef2e01"
+other = "शुरुआत"
+
+[side_guides]
+hash = "d91ef19dba92"
+other = "गाइड"
+
+[picture_alt]
+hash = "1406511b4152"
+other = "Naughty Keyboard: आपका फ़ॉर्म चलता है, जब तक कोई यह न टाइप कर दे। null, =1+1, 30.02.2026 और अंत में स्पेस जैसी वैल्यू और हर एक फ़ॉर्म के साथ क्या करती है।"
+
+[get_it]
+hash = "8da24283db25"
+other = "डाउनलोड करें"
+
+[read_the_docs]
+hash = "29c692273121"
+other = "दस्तावेज़ पढ़ें"
+
+[view_on_github]
+hash = "7b5044e60b82"
+other = "GitHub पर देखें"
+
+[invisible_character]
+hash = "089df45ba647"
+other = "न दिखने वाला कैरेक्टर"
+
+[graphemes]
+hash = "75668c200ce2"
+one = "grapheme"
+other = "grapheme"
+
+[code_points]
+hash = "454dc04a0f00"
+one = "code point"
+other = "code point"
+
+[bytes]
+hash = "620dcab898b5"
+one = "बाइट"
+other = "बाइट"
+
+[utf16_units]
+hash = "5eb1d4ed17d6"
+one = "UTF-16 यूनिट"
+other = "UTF-16 यूनिट"
+
+[shape_leading_space]
+hash = "2b22040917dc"
+other = "स्पेस से शुरू होता है"
+
+[shape_trailing_space]
+hash = "e5c690bf79f9"
+other = "स्पेस पर ख़त्म होता है"
+
+[online_tools]
+hash = "93a16388edee"
+other = "ऑनलाइन टूल"
+
+[tool_more]
+hash = "c42488e72d3c"
+other = "और ऑनलाइन टूल"
+
+[tool_your_text]
+hash = "85bb1660eaf9"
+other = "आपका टेक्स्ट"
+
+[tool_example]
+hash = "bad88db35743"
+other = "उदाहरण आज़माएँ"
+
+[tool_clear]
+hash = "0cc28c61e4fe"
+other = "साफ़ करें"
+
+[tool_promise]
+hash = "eebc20e6ff9b"
+other = "जाँच यहीं आपके ब्राउज़र में होती है। टेक्स्ट कहीं भेजा या सेव नहीं किया जाता।"
+
+[tool_no_script]
+hash = "93cab3d4e86b"
+other = "इस टूल को JavaScript चाहिए, जो इस ब्राउज़र में बंद है। बाकी पेज उसके बिना भी चलता है।"
+
+[tool_loading]
+hash = "4d97fa60f342"
+other = "टूल लोड हो रहा है।"
+
+[tool_broken]
+hash = "9ffcc5355226"
+other = "यह ब्राउज़र टूल को नहीं चला सका। नया ब्राउज़र चला सकता है।"
+
+[tool_too_long]
+hash = "1e6678c4c8df"
+one = "इस टेक्स्ट में {{ .n }} कैरेक्टर है और टूल ज़्यादा से ज़्यादा {{ .limit }} पढ़ता है, इसलिए कुछ नहीं जाँचा गया।"
+other = "इस टेक्स्ट में {{ .n }} कैरेक्टर हैं और टूल ज़्यादा से ज़्यादा {{ .limit }} पढ़ता है, इसलिए कुछ नहीं जाँचा गया।"
+
+[tool_copied]
+hash = "2da2e1c6d8ce"
+other = "कॉपी हो गया"
+
+[tool_copy_refused]
+hash = "46606a99f59a"
+other = "ब्राउज़र ने इसकी इजाज़त नहीं दी। टेक्स्ट चुना हुआ है, उसे कीबोर्ड से कॉपी करें।"
+
+[tool_project]
+hash = "d92e10167f15"
+other = "यह टूल **Naughty Keyboard** का हिस्सा है, एक मुफ़्त ओपन सोर्स प्रोग्राम जो एक शॉर्टकट से किसी भी फ़ील्ड में मुश्किल टेस्ट डेटा टाइप करता है: छिपे हुए कैरेक्टर, लंबे टेक्स्ट, इमोजी, ऐसी तारीखें जो होती ही नहीं।"
+
+[tool_project_github]
+hash = "3d992e5230c3"
+other = "GitHub पर Naughty Keyboard"
+
+[tool_project_home]
+hash = "f34374c76b48"
+other = "प्रोग्राम क्या करता है"
+
+[tool_empty_hidden]
+hash = "78435ccc9d92"
+other = "ऊपर कोई टेक्स्ट पेस्ट या टाइप करें। उसका हर वह कैरेक्टर यहाँ दिखेगा जो आपको नज़र नहीं आता।"
+
+[tool_none_hidden]
+hash = "4dc09d6c2fd0"
+other = "इस टेक्स्ट में कोई छिपा हुआ कैरेक्टर नहीं है।"
+
+[tool_found_hidden]
+hash = "e7757c5965c1"
+one = "{{ .n }} छिपा हुआ कैरेक्टर मिला"
+other = "{{ .n }} छिपे हुए कैरेक्टर मिले"
+
+[tool_count_removed]
+hash = "d444b266635b"
+one = "{{ .n }} हटाया जाता है"
+other = "{{ .n }} हटाए जाते हैं"
+
+[tool_count_replaced]
+hash = "15886860295a"
+one = "{{ .n }} सामान्य स्पेस या लाइन ब्रेक बन जाता है"
+other = "{{ .n }} सामान्य स्पेस या लाइन ब्रेक बन जाते हैं"
+
+[tool_count_kept]
+hash = "67eec10bbfab"
+one = "{{ .n }} बना रहता है, क्योंकि टेक्स्ट को उसकी ज़रूरत है"
+other = "{{ .n }} बने रहते हैं, क्योंकि टेक्स्ट को उनकी ज़रूरत है"
+
+[tool_copy_clean]
+hash = "b4679529262a"
+other = "साफ़ टेक्स्ट कॉपी करें"
+
+[tool_messages]
+hash = "1423c2c2b01f"
+other = "छिपे हुए कैरेक्टर में लिखा संदेश"
+
+[tool_messages_why]
+hash = "7bf27f6a934d"
+other = "स्क्रीन पर ये कैरेक्टर कुछ नहीं दिखाते, लेकिन टेक्स्ट पढ़ने वाला प्रोग्राम, चैटबॉट भी, इन्हें पढ़ सकता है। इनमें यह लिखा है:"
+
+[tool_message_at]
+hash = "3acea0bc84ce"
+one = "कैरेक्टर {{ .n }} से शुरू"
+other = "कैरेक्टर {{ .n }} से शुरू"
+
+[tool_where_hidden]
+hash = "d8aedeb5eb26"
+other = "वे कहाँ हैं"
+
+[tool_not_drawn]
+hash = "67606a3a1e24"
+one = "इस हिस्से के बाद {{ .n }} कैरेक्टर और है। उसकी भी जाँच हुई है।"
+other = "इस हिस्से के बाद {{ .n }} कैरेक्टर और हैं। उनकी भी जाँच हुई है।"
+
+[tool_what_hidden]
+hash = "4f9fc9444aff"
+other = "वे क्या हैं"
+
+[tool_col_character]
+hash = "14c65da9dfc0"
+other = "कैरेक्टर"
+
+[tool_col_name]
+hash = "4223ec69257d"
+other = "Unicode में नाम"
+
+[tool_col_count]
+hash = "3a48c48c70b4"
+other = "कितने"
+
+[tool_col_first]
+hash = "a27c396d2fc3"
+other = "पहली जगह"
+
+[tool_col_fate]
+hash = "e1436a492f4b"
+other = "साफ़ टेक्स्ट में"
+
+[tool_more_rows]
+hash = "fbf66f932f9b"
+one = "{{ .n }} और दिखाएँ"
+other = "{{ .n }} और दिखाएँ"
+
+[tool_fate_removed]
+hash = "5ff410bc1b15"
+other = "हटाया जाता है"
+
+[tool_fate_space]
+hash = "f2ace9c646df"
+other = "सामान्य स्पेस"
+
+[tool_fate_line_break]
+hash = "d3a5df49a46e"
+other = "सामान्य लाइन ब्रेक"
+
+[tool_fate_kept_emoji]
+hash = "6aeda7021f1c"
+other = "बना रहता है, इमोजी को चाहिए"
+
+[tool_fate_kept_script]
+hash = "e72c90fe122b"
+other = "बना रहता है, शब्द ऐसे ही लिखा जाता है"
+
+[tool_clean]
+hash = "4572dcf17d36"
+other = "साफ़ टेक्स्ट"
+
+[tool_two_texts]
+hash = "dacaae3980ae"
+other = "दो टेक्स्ट"
+
+[tool_first_text]
+hash = "ec307e039393"
+other = "पहला टेक्स्ट"
+
+[tool_second_text]
+hash = "b258830064f7"
+other = "दूसरा टेक्स्ट"
+
+[tool_empty_compare]
+hash = "d1f5e11477a2"
+other = "हर बॉक्स में एक टेक्स्ट रखें। यहाँ दिखेगा कि वे एक जैसे हैं या नहीं, और हर वह कैरेक्टर जो अलग है।"
+
+[tool_verdict_identical]
+hash = "eca3c587dd57"
+other = "दोनों टेक्स्ट एक जैसे हैं, हर कैरेक्टर समान है।"
+
+[tool_verdict_same_after_nfc]
+hash = "7ab27874af29"
+other = "ये वही अक्षर हैं, दो तरीकों से लिखे हुए: एक टेक्स्ट में अक्षर और उसका चिह्न एक साथ है, दूसरे में अक्षर के बाद चिह्न अलग से है।"
+
+[tool_verdict_same_after_nfkc]
+hash = "ea02d22c1375"
+other = "फ़र्क़ सिर्फ़ कुछ कैरेक्टर के रूप में है, जैसे सामान्य अक्षर की जगह चौड़ा अक्षर, या दो अक्षर जो एक चिह्न में जुड़े हैं।"
+
+[tool_verdict_white_space_at_ends]
+hash = "3603210790f2"
+other = "फ़र्क़ सिर्फ़ शुरू या अंत के स्पेस या लाइन ब्रेक में है।"
+
+[tool_verdict_invisible_characters]
+hash = "1b23adfff2fc"
+other = "फ़र्क़ सिर्फ़ उन कैरेक्टर में है जो दिखते नहीं।"
+
+[tool_verdict_different]
+hash = "994805108be6"
+other = "दोनों टेक्स्ट अलग हैं।"
+
+[tool_characters]
+hash = "5969a67c3ae1"
+one = "कैरेक्टर"
+other = "कैरेक्टर"
+
+[tool_same_start]
+hash = "33341d5d30db"
+one = "पहला {{ .n }} कैरेक्टर समान है।"
+other = "पहले {{ .n }} कैरेक्टर समान हैं।"
+
+[tool_where_different]
+hash = "1c6a5c01552b"
+other = "वे कहाँ अलग हैं"
+
+[tool_too_different]
+hash = "3124e97b280c"
+other = "वे इतनी ज़्यादा जगहों पर अलग हैं कि सूची नहीं दिखाई जा सकती।"
+
+[tool_nothing_here]
+hash = "cd84f1aa900f"
+other = "यहाँ कुछ नहीं"
+
+[tool_place]
+hash = "c510599c7f24"
+other = "कैरेक्टर {{ .n }}"
+
+[tool_more_changes]
+hash = "13134faf6d8e"
+one = "{{ .n }} फ़र्क़ और है जो यहाँ नहीं दिखाया गया।"
+other = "{{ .n }} फ़र्क़ और हैं जो यहाँ नहीं दिखाए गए।"
+
+[tool_example_first]
+hash = "8c6becc79681"
+other = "Anna Kowalska"
+
+[tool_example_second]
+hash = "fb576140d835"
+other = "\u0410nna\u00A0Kowalska"
+
+[tool_length]
+hash = "902462088495"
+other = "लंबाई"
+
+[tool_unit]
+hash = "2fc3963667ae"
+other = "किसमें गिनें"
+
+[tool_unit_code_points]
+hash = "4fa8e8955f8b"
+other = "कैरेक्टर (code point)"
+
+[tool_unit_utf16]
+hash = "448b71abb6ed"
+other = "UTF-16 यूनिट, जैसे maxlength गिनता है"
+
+[tool_unit_bytes]
+hash = "05ed855c218f"
+other = "बाइट, UTF-8 में"
+
+[tool_unit_graphemes]
+hash = "f63534bfb6f6"
+other = "कैरेक्टर, जैसे इंसान देखता है"
+
+[tool_fill]
+hash = "73a411db74e6"
+other = "किससे बना"
+
+[tool_copy_text]
+hash = "6d8cad53f2da"
+other = "टेक्स्ट कॉपी करें"
+
+[tool_made_text]
+hash = "ad33c4a2ea6f"
+other = "टेक्स्ट"
+
+[tool_length_range]
+hash = "148beba216b7"
+other = "1 से {{ .limit }} तक कोई पूरी संख्या टाइप करें।"
+
+[tool_length_impossible]
+hash = "17a07cba0d40"
+other = "ऐसा टेक्स्ट हो ही नहीं सकता: इस तरह का एक कैरेक्टर ही उससे लंबा है।"
+
+[tool_example_hidden]
+hash = "270bd69abfc4"
+other = "यहाँ\u200B छिपे हुए कैरेक्टर हैं\u00A0आँखों के सामने।\U000E0049\U000E0020\U000E0061\U000E006D\U000E0020\U000E0068\U000E0069\U000E0064\U000E0064\U000E0065\U000E006E \U0001F468\u200D\U0001F469\u200D\U0001F467 जैसे इमोजी को अपने वाले चाहिए, इसलिए वे बने रहते हैं। "
+
+[system]
+hash = "19d9416f8aa4"
+other = "सिस्टम"
+
+[system_windows]
+hash = "380b70190001"
+other = "Windows 10 या 11, x64"
+
+[system_macos]
+hash = "a206bfac76e4"
+other = "macOS {{ .minimum }} या नया, Apple silicon"
+
+[system_linux]
+hash = "22fd3412bb78"
+other = "Linux x64, glibc 2.35 या नए के साथ"
+
+[limit_text_within]
+hash = "43f376e98d91"
+one = "{{ .count }} कैरेक्टर, सीमा के भीतर"
+other = "{{ .count }} कैरेक्टर, सीमा के भीतर"
+
+[limit_text_over]
+hash = "eb409b72e6c4"
+one = "{{ .count }} कैरेक्टर, सीमा से एक ज़्यादा"
+other = "{{ .count }} कैरेक्टर, सीमा से एक ज़्यादा"
+
+[limit_fill]
+hash = "9e66e37e962f"
+other = "सामग्री"
+
+[limit_fill_text]
+hash = "582f42135781"
+one = "{{ .count }} कैरेक्टर"
+other = "{{ .count }} कैरेक्टर"
+
+[limit_fill_sizes]
+hash = "2289b8503d18"
+other = "प्रोग्राम के लिए कितना लंबा"
+
+[fill_letters]
+hash = "60fcabfe6d0a"
+other = "अक्षर a"
+
+[fill_counterstring]
+hash = "a940c598e217"
+other = "Counterstring"
+
+[fill_two_byte]
+hash = "8b3f8d22b5ca"
+other = "दो बाइट का अक्षर"
+
+[fill_three_byte]
+hash = "e471db5ff50c"
+other = "तीन बाइट का चिह्न"
+
+[fill_four_byte]
+hash = "530666f6e5a7"
+other = "चार बाइट का इमोजी"
+
+[fill_cluster]
+hash = "94911d253c74"
+other = "परिवार वाला इमोजी"
+
+[tool_words]
+hash = "43a1282397a2"
+one = "शब्द"
+other = "शब्द"
+
+[tool_without_spaces]
+hash = "ab5a458ea2b6"
+other = "बिना स्पेस"
+
+[tool_lines]
+hash = "7cb2489e33f1"
+one = "लाइन"
+other = "लाइनें"
+
+[tool_words_unspaced]
+hash = "694f916c75fc"
+other = "जिन भाषाओं में शब्दों के बीच स्पेस नहीं होता, जैसे चीनी, जापानी और थाई, उनके शब्द नहीं गिने जाते।"
+
+[tool_limit]
+hash = "1f3b47ceb158"
+other = "सीमा, अगर हो"
+
+[tool_limit_none]
+hash = "daf6ead318bf"
+other = "सीमा लिखें और देखें कि टेक्स्ट उसमें आता है या नहीं।"
+
+[tool_limit_fits]
+hash = "fd7e1016401e"
+other = "टेक्स्ट सीमा में आता है, चाहे जैसे भी गिनें।"
+
+[tool_limit_over]
+hash = "63bd425a3b75"
+other = "टेक्स्ट सीमा से ज़्यादा है, चाहे जैसे भी गिनें।"
+
+[tool_limit_depends]
+hash = "c11ca2385a80"
+other = "टेक्स्ट सीमा में आता है या नहीं, यह इस पर निर्भर है कि सीमा क्या गिनती है।"
+
+[tool_against]
+hash = "333cbf271514"
+other = "सीमा से तुलना"
+
+[tool_left]
+hash = "fe15db291082"
+other = "{{ .n }} बाकी"
+
+[tool_too_many]
+hash = "c5f8fa9a9fc8"
+other = "{{ .n }} ज़्यादा"
+
+[tool_count_too_long]
+hash = "057ae1dec52e"
+other = "यह टेक्स्ट इस पेज के लिए बहुत लंबा है, इसलिए कुछ नहीं गिना गया। इसे हिस्सों में गिनें।"
+
+[tool_example_count]
+hash = "8f424dc8cc2e"
+other = "शुक्रवार को कैफ़े में मिलते हैं! \U0001F468\u200D\U0001F469\u200D\U0001F467"

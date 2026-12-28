@@ -1,10 +1,9 @@
 {{- /*
-  The page at a path from data/menus.toml, in the language being built. A path
-  with no page here stops the build: every language carries every page it links
-  to, or it is not built at all.
+  The page at a path from data/menus.toml or a template, where page-at.html
+  finds it. A path with no page stops the build, so nothing links to nowhere.
 */ -}}
-{{- $page := site.GetPage . }}
+{{- $page := partial "page-at.html" . }}
 {{- if not $page }}
-  {{- errorf "the menus link to %s, which is not a page in %s" . site.Language.Lang }}
+  {{- errorf "a menu or a template links to %s, which is not a page in %s" . site.Language.Lang }}
 {{- end }}
 {{- return $page }}

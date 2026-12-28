@@ -58,6 +58,10 @@ The tools, the names and the verdicts are the same. The window opens over the si
 - **The boxes keep their text until the panel closes.** Closing only the window keeps it, as in the palette.
 - **In Firefox on Windows and macOS a paste loses the kind of its line ends.** Firefox makes each of them an LF before a page or an extension sees the text, so an LF in the list may have been a CR LF or a CR in the text you copied. The window says so under the box. In Chrome and Edge, and in Firefox on Linux, the list shows the line ends as they were copied, and so does the palette on every system.
 
+## Can I do it without the program?
+
+Yes, on this website. The [invisible character detector](/tools/hidden-characters/) shows the hidden characters of a text and takes them out, and [Compare two texts](/tools/compare-two-texts/) says where two texts differ. Both run in your browser, and the text never leaves the page.
+
 ## Can a script do the same?
 
 Yes. [nkb tool inspect](/docs/cli/tool/inspect/) and [nkb tool compare](/docs/cli/tool/compare/) give the same answers for a text given as a word, a file or a pipe, as a table or as JSON. The window and the commands use the same names and the same sentences.

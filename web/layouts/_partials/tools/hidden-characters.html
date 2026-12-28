@@ -12,7 +12,7 @@
     <button type="button" class="button small" data-do="example">{{ T "tool_example" }}</button>
     <button type="button" class="button small" data-do="clear">{{ T "tool_clear" }}</button>
   </div>
-  <textarea id="tool-text" class="tool-text" rows="6" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+  <textarea id="tool-text" class="tool-text" dir="auto" rows="6" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
   {{ partial "tools/promise.html" . }}
   <div class="tool-answer">
     <div role="status">
@@ -28,7 +28,7 @@
       <div class="tool-list"></div>
     </div>
     <h2>{{ T "tool_where_hidden" }}</h2>
-    <div class="tool-sample tool-marked" tabindex="0" role="group" aria-label="{{ T "tool_where_hidden" }}"></div>
+    <div class="tool-sample tool-marked" dir="auto" tabindex="0" role="group" aria-label="{{ T "tool_where_hidden" }}"></div>
     <p class="tool-note tool-not-drawn" hidden></p>
     <h2>{{ T "tool_what_hidden" }}</h2>
     <div class="table-wrap"><table>
@@ -37,6 +37,6 @@
     </table></div>
     <button type="button" class="button small" data-do="more" hidden></button>
     <h2>{{ T "tool_clean" }}</h2>
-    <div class="tool-sample tool-clean" tabindex="0" role="group" aria-label="{{ T "tool_clean" }}"></div>
+    <div class="tool-sample tool-clean" dir="auto" tabindex="0" role="group" aria-label="{{ T "tool_clean" }}"></div>
   </div>
 </div>

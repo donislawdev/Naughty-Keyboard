@@ -26,6 +26,8 @@ Sprawdź granicę między pustym a wypełnionym. Pole, które przycina spacje po
 
 {{< values "whitespace/space-only" "whitespace/zwsp-only" "whitespace/leading-space" "whitespace/trailing-space" >}}
 
+Czy taki znak kryje się w tekście, który już masz, sprawdzisz, wklejając go do [wykrywacza niewidocznych znaków](/tools/hidden-characters/).
+
 ## Długość i limity
 
 Sprawdź jeden znak poniżej limitu, sam limit i jeden znak ponad, a potem wartość daleko za nim. Sprawdź też, czy limit liczy znaki, czy bajty: w UTF-8 litera spoza ASCII to jeden znak i co najmniej dwa bajty. Tekst o dokładnej długości, gotowy do skopiowania, ma strona [Tekst do testu limitu znaków](/character-limit-test-text/).

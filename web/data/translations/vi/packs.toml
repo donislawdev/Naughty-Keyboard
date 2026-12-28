@@ -1,0 +1,130 @@
+# What the values shown on this language's pages break, translated from the program's English.
+# `source` is the digest of that English: layouts/_partials/translated.html.
+
+[magic-values.word-null.breaks]
+source = "3dc933af480c"
+text = "Các bộ tuần tự hóa và giao diện có kiểu lỏng lẻo biến đoạn chữ này thành giá trị bị thiếu. Ô trông như đã lưu, rồi quay lại trống không."
+
+[export-breakers.formula-equals.breaks]
+source = "be1a97716c51"
+text = "Bảng tính coi giá trị bắt đầu bằng dấu bằng là công thức. Tệp xuất ra hiện kết quả tính toán thay vì dữ liệu."
+
+[dates-impossible.feb-30.breaks]
+source = "38ec28b72401"
+text = "Một ngày không thể tồn tại. Bộ phân tích đơn giản đẩy nó sang ngày 2 tháng 3 thay vì từ chối."
+
+[whitespace.trailing-space.breaks]
+source = "ab0844a7bb18"
+text = "Trình duyệt và máy chủ so sánh tên đăng nhập và email theo cách khác nhau. Tài khoản được tạo nhưng không tìm lại được."
+
+[magic-values.bool-no.breaks]
+source = "4701ebac448a"
+text = "YAML 1.1 và một số bộ đọc cấu hình hiểu từ no không có dấu ngoặc kép là giá trị boolean false - mà NO là mã quốc gia của Na Uy."
+
+[whitespace.zwsp-only.breaks]
+source = "82e8e5e7fc0f"
+text = "Một ô trông trống nhưng không trống: phép kiểm tra ô bắt buộc cho qua, và bản ghi không có cái tên nào dùng được."
+
+[length-bombs.len-65535.breaks]
+source = "8438d5cbfe6c"
+text = "Giới hạn của kiểu cột văn bản phổ biến nhất. Vượt qua nó thường làm lộ ra lỗi thô của cơ sở dữ liệu."
+
+[whitespace.space-only.breaks]
+source = "d054db65fd5b"
+text = "Trình duyệt coi ô đã được điền còn máy chủ coi là trống, hoặc ngược lại."
+
+[whitespace.leading-space.breaks]
+source = "76439fa059e5"
+text = "Khi sắp xếp, bản ghi nhảy lên đầu mọi danh sách, và tìm kiếm chính xác không bao giờ thấy nó."
+
+[length-bombs.len-255.breaks]
+source = "aa100ef3fb26"
+text = "Độ rộng cột kinh điển: dưới giới hạn một ký tự, đúng giới hạn và vượt một ký tự là ba nhánh khác nhau trong mã."
+
+[length-bombs.len-256.breaks]
+source = "1e2558945f5e"
+text = "Vượt giới hạn kinh điển một ký tự, nơi văn bản hay bị cắt âm thầm nhất."
+
+[length-bombs.bytes-vs-chars.breaks]
+source = "73c1a94b37c6"
+text = "128 ký tự nhưng 256 byte: ô giới hạn theo byte từ chối giá trị mà giao diện đã chấp nhận."
+
+[locale-pl.diacritics-full.breaks]
+source = "5d8a5b53bbdd"
+text = "Bảng mã không có đủ mọi ký tự sẽ thay những ký tự này bằng dấu hỏi, và cái tên bị hỏng khi lưu."
+
+[unicode-text.combining-acute.breaks]
+source = "328c29be4a32"
+text = "Cùng một chữ, viết bằng chữ gốc cộng dấu kết hợp, khi so sánh lại không bằng dạng một ký tự."
+
+[unicode-text.emoji-in-name.breaks]
+source = "bf8e857d2fc4"
+text = "Một ký tự ngoài mặt phẳng cơ bản của Unicode trong ô tên phá vỡ giới hạn theo byte và cơ sở dữ liệu có bảng mã hẹp."
+
+[unicode-text.rtl-override.breaks]
+source = "d471c0701590"
+text = "Ký tự đổi hướng khiến văn bản hiện ngược: thứ bạn thấy không phải thứ được lưu."
+
+[magic-values.word-nan.breaks]
+source = "0cdb2cde98d9"
+text = "Bộ đọc số chấp nhận nó, và sau đó mọi phép so sánh với nó đều sai. Bộ lọc và sắp xếp lặng lẽ bỏ mất dòng này."
+
+[magic-values.word-undefined.breaks]
+source = "ed205d3215e6"
+text = "Thường là kết quả của một lỗi ở nơi khác, nên một giá trị thật viết như vậy không thể phân biệt với lỗi."
+
+[numbers-extreme.minus-one.breaks]
+source = "2ab57739760f"
+text = "Các ô số lượng, giá hay bộ đếm chưa từng nghĩ đến giá trị âm. Nó thường được chấp nhận và chỉ bị phát hiện khi tính tiền."
+
+[numbers-extreme.comma-decimal.breaks]
+source = "95af161580ad"
+text = "Dấu thập phân ở Việt Nam và hầu hết châu Âu. Bộ đọc chờ dấu chấm sẽ hiểu nó là dấu phân cách hàng nghìn hoặc từ chối."
+
+[numbers-extreme.int32-max-plus-one.breaks]
+source = "c136284450de"
+text = "Hơn một đơn vị so với giới hạn số nguyên phổ biến nhất, nơi bộ đếm, mã định danh và số lượng nhảy sang số âm."
+
+[numbers-extreme.js-safe-plus-one.breaks]
+source = "40af135170a7"
+text = "Trên giá trị này, trình duyệt và nhiều giao diện không còn biểu diễn số nguyên chính xác, và mã từ máy chủ không khớp với mã trên màn hình."
+
+[dates-impossible.feb-29-non-leap.breaks]
+source = "2dd2f441e265"
+text = "Hợp lệ ở năm này và không hợp lệ ở năm khác, nên cùng một giá trị đúng hay sai là tùy ô năm bên cạnh."
+
+[dates-impossible.ambiguous-day-month.breaks]
+source = "c9e54bf876e5"
+text = "Cùng một chuỗi có nghĩa là tháng 3 hoặc tháng 4 tùy quy ước, và không có gì trên màn hình cho biết quy ước nào đã được dùng."
+
+[dates-impossible.year-10000.breaks]
+source = "14b1233869b2"
+text = "Năm có năm chữ số làm hỏng bộ phân tích và các cột có độ rộng cố định mà không báo lỗi rõ ràng."
+
+[export-breakers.csv-comma.breaks]
+source = "3ef3b6851837"
+text = "Dấu phẩy bên trong giá trị tách một cột thành hai nếu giá trị không được đặt đúng trong dấu ngoặc kép ở mọi bước xuất."
+
+[export-breakers.leading-zero-code.breaks]
+source = "f27c570e9541"
+text = "Các mã mất số 0 ở đầu ngay khi bảng tính coi cột đó là số."
+
+[export-breakers.sheet-precision.breaks]
+source = "04c111aab8d3"
+text = "Bảng tính giữ khoảng mười lăm chữ số có nghĩa, nên các mã dài quay lại đã bị làm tròn và ở dạng ký hiệu khoa học."
+
+[filenames-paths.reserved-con.breaks]
+source = "083432f924b5"
+text = "Tên thiết bị được một hệ điều hành dành riêng. Không thể tạo tệp mang tên này, và thất bại thường hiện ra như một lỗi chung chung."
+
+[filenames-paths.trailing-dot.breaks]
+source = "d8241b737b49"
+text = "Một số hệ thống tệp lặng lẽ bỏ dấu chấm ở cuối, nên tên được lưu không phải tên đã yêu cầu."
+
+[filenames-paths.double-extension.breaks]
+source = "27df0a15f590"
+text = "Giao diện ẩn phần mở rộng quen thuộc sẽ hiện report.txt: bạn thấy một tài liệu và nhận một chương trình."
+
+[filenames-paths.dotdot.breaks]
+source = "d77cc63159f1"
+text = "Hai dấu chấm liền nhau nghĩa là thư mục cha: phép thử path traversal ngắn nhất."

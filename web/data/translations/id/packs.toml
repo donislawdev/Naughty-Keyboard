@@ -1,0 +1,130 @@
+# What the values shown on this language's pages break, translated from the program's English.
+# `source` is the digest of that English: layouts/_partials/translated.html.
+
+[magic-values.word-null.breaks]
+source = "3dc933af480c"
+text = "Serializer dan antarmuka bertipe longgar mengubah teks ini menjadi nilai yang tidak ada. Kolom tampak tersimpan, lalu kembali kosong."
+
+[export-breakers.formula-equals.breaks]
+source = "be1a97716c51"
+text = "Lembar kerja menganggap nilai yang diawali tanda sama dengan sebagai rumus. Berkas ekspor menampilkan hasil hitungan, bukan datanya."
+
+[dates-impossible.feb-30.breaks]
+source = "38ec28b72401"
+text = "Tanggal yang tidak mungkin ada. Parser yang naif menggesernya menjadi 2 Maret alih-alih menolaknya."
+
+[whitespace.trailing-space.breaks]
+source = "ab0844a7bb18"
+text = "Browser dan server membandingkan nama pengguna dan email dengan cara berbeda. Akunnya dibuat, tetapi tidak bisa ditemukan."
+
+[magic-values.bool-no.breaks]
+source = "4701ebac448a"
+text = "YAML 1.1 dan beberapa parser konfigurasi membaca kata no tanpa tanda kutip sebagai nilai boolean false - dan NO adalah kode negara Norwegia."
+
+[whitespace.zwsp-only.breaks]
+source = "82e8e5e7fc0f"
+text = "Kolom yang tampak kosong padahal tidak: pemeriksaan kolom wajib lolos, dan datanya tidak punya nama yang bisa dipakai."
+
+[length-bombs.len-65535.breaks]
+source = "8438d5cbfe6c"
+text = "Batas jenis kolom teks yang paling umum. Melewatinya sering menampilkan galat basis data mentah."
+
+[whitespace.space-only.breaks]
+source = "d054db65fd5b"
+text = "Browser menganggap kolom terisi dan server menganggapnya kosong, atau sebaliknya."
+
+[whitespace.leading-space.breaks]
+source = "76439fa059e5"
+text = "Saat diurutkan, datanya naik ke puncak setiap daftar, dan pencarian persis tidak pernah menemukannya."
+
+[length-bombs.len-255.breaks]
+source = "aa100ef3fb26"
+text = "Lebar kolom klasik: satu karakter di bawah batas, tepat di batas, dan satu di atasnya adalah tiga jalur berbeda dalam kode."
+
+[length-bombs.len-256.breaks]
+source = "1e2558945f5e"
+text = "Satu karakter di atas batas klasik, tempat teks paling sering dipotong tanpa pemberitahuan."
+
+[length-bombs.bytes-vs-chars.breaks]
+source = "73c1a94b37c6"
+text = "128 karakter, tetapi 256 bita: kolom yang dibatasi dalam bita menolak nilai yang diterima antarmuka."
+
+[locale-pl.diacritics-full.breaks]
+source = "5d8a5b53bbdd"
+text = "Pengodean yang tidak mencakup semua karakter menggantinya dengan tanda tanya, dan namanya rusak saat disimpan."
+
+[unicode-text.combining-acute.breaks]
+source = "328c29be4a32"
+text = "Huruf yang sama, ditulis sebagai huruf dasar ditambah aksen gabungan, dianggap berbeda dari bentuk satu karakter saat dibandingkan."
+
+[unicode-text.emoji-in-name.breaks]
+source = "bf8e857d2fc4"
+text = "Karakter di luar bidang dasar Unicode dalam kolom nama merusak batas dalam bita dan basis data dengan pengodean sempit."
+
+[unicode-text.rtl-override.breaks]
+source = "d471c0701590"
+text = "Karakter pengubah arah membuat teks tampil terbalik: yang terlihat bukan yang tersimpan."
+
+[magic-values.word-nan.breaks]
+source = "0cdb2cde98d9"
+text = "Parser angka menerimanya, lalu setiap perbandingan dengannya bernilai salah. Filter dan pengurutan membuang barisnya tanpa pemberitahuan."
+
+[magic-values.word-undefined.breaks]
+source = "ed205d3215e6"
+text = "Sering kali ini akibat kesalahan di tempat lain, jadi nilai asli yang ditulis seperti ini tidak bisa dibedakan dari cacat."
+
+[numbers-extreme.minus-one.breaks]
+source = "2ab57739760f"
+text = "Kolom jumlah, harga, atau hitungan yang tidak pernah menduga nilai negatif. Sering diterima dan baru ketahuan saat penagihan."
+
+[numbers-extreme.comma-decimal.breaks]
+source = "95af161580ad"
+text = "Pemisah desimal di Indonesia dan hampir seluruh Eropa. Parser yang mengharapkan titik membacanya sebagai pemisah ribuan atau menolaknya."
+
+[numbers-extreme.int32-max-plus-one.breaks]
+source = "c136284450de"
+text = "Satu di atas batas bilangan bulat yang paling umum, tempat penghitung, pengenal, dan jumlah melompat ke bilangan negatif."
+
+[numbers-extreme.js-safe-plus-one.breaks]
+source = "40af135170a7"
+text = "Di atas nilai ini, browser dan banyak antarmuka tidak lagi menyimpan bilangan bulat dengan tepat, dan pengenal dari server tidak cocok dengan yang ada di layar."
+
+[dates-impossible.feb-29-non-leap.breaks]
+source = "2dd2f441e265"
+text = "Sah di sebagian tahun dan tidak di tahun lain, jadi masukan yang sama benar atau salah tergantung kolom tahun di sebelahnya."
+
+[dates-impossible.ambiguous-day-month.breaks]
+source = "c9e54bf876e5"
+text = "Teks yang sama berarti Maret atau April tergantung kebiasaan, dan tidak ada apa pun di layar yang menjelaskan mana yang dipakai."
+
+[dates-impossible.year-10000.breaks]
+source = "14b1233869b2"
+text = "Tahun lima digit merusak parser dan kolom berlebar tetap tanpa galat yang jelas."
+
+[export-breakers.csv-comma.breaks]
+source = "3ef3b6851837"
+text = "Koma di dalam nilai membelah satu kolom menjadi dua jika nilainya tidak diberi tanda kutip dengan benar di setiap langkah ekspor."
+
+[export-breakers.leading-zero-code.breaks]
+source = "f27c570e9541"
+text = "Kode kehilangan nol di depannya begitu lembar kerja menganggap kolomnya sebagai angka."
+
+[export-breakers.sheet-precision.breaks]
+source = "04c111aab8d3"
+text = "Lembar kerja menyimpan sekitar lima belas digit bermakna, jadi pengenal yang panjang kembali dalam keadaan dibulatkan dan dalam notasi ilmiah."
+
+[filenames-paths.reserved-con.breaks]
+source = "083432f924b5"
+text = "Nama perangkat yang dicadangkan sistem operasi. Berkas dengan nama ini tidak bisa dibuat, dan kegagalannya sering muncul sebagai galat umum."
+
+[filenames-paths.trailing-dot.breaks]
+source = "d8241b737b49"
+text = "Beberapa sistem berkas membuang titik di akhir tanpa pemberitahuan, jadi nama yang tersimpan bukan nama yang diminta."
+
+[filenames-paths.double-extension.breaks]
+source = "27df0a15f590"
+text = "Antarmuka yang menyembunyikan ekstensi yang dikenal menampilkan report.txt: yang terlihat dokumen, yang didapat program."
+
+[filenames-paths.dotdot.breaks]
+source = "d77cc63159f1"
+text = "Dua titik berurutan berarti folder di atasnya: uji path traversal terpendek yang ada."

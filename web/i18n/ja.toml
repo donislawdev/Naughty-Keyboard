@@ -1,0 +1,541 @@
+# The words of the website's interface. English, in en.toml, says what each one is for.
+
+[skip_to_content]
+hash = "f2550aa5849e"
+other = "本文へ移動"
+
+[nav_label]
+hash = "dfedf9784ecf"
+other = "メインメニュー"
+
+[nav_docs]
+hash = "7721aa1330ce"
+other = "ドキュメント"
+
+[nav_packs]
+hash = "74d3445d28ae"
+other = "パック"
+
+[nav_cli]
+hash = "c9b5f267f79e"
+other = "CLI"
+
+[nav_download]
+hash = "75f922516403"
+other = "ダウンロード"
+
+[link_github]
+hash = "46815c9be82d"
+other = "GitHub"
+
+[menu]
+hash = "51f33760ded1"
+other = "メニュー"
+
+[language]
+hash = "d3fd2c167e9d"
+other = "言語"
+
+[home]
+hash = "ac60c866395f"
+other = "ホーム"
+
+[pager_label]
+hash = "d25e3a8472b7"
+other = "前のページと次のページ"
+
+[previous]
+hash = "e222808cbab5"
+other = "前へ"
+
+[next]
+hash = "e290ffe02270"
+other = "次へ"
+
+[on_this_page]
+hash = "63d12430b011"
+other = "このページの内容"
+
+[footer_note]
+hash = "66c59558be31"
+other = "フォームを壊すテストデータを、ショートカット1つで。プログラムはGPL-3.0、パックはCC BY 4.0です。このサイトはCookieを使わず、ほかのサーバーから何も読み込みません。"
+
+[footer_product]
+hash = "d81cd2c39507"
+other = "製品"
+
+[footer_docs]
+hash = "7721aa1330ce"
+other = "ドキュメント"
+
+[footer_guides]
+hash = "d91ef19dba92"
+other = "ガイド"
+
+[footer_project]
+hash = "07f0d9f42059"
+other = "プロジェクト"
+
+[link_releases]
+hash = "af1d94ac06d2"
+other = "リリース"
+
+[link_suggest]
+hash = "002d34165387"
+other = "値を提案する"
+
+[link_report_security]
+hash = "307ca7cb5b44"
+other = "セキュリティの問題を報告する"
+
+[side_start]
+hash = "a7b37cef2e01"
+other = "はじめに"
+
+[side_guides]
+hash = "d91ef19dba92"
+other = "ガイド"
+
+[picture_alt]
+hash = "1406511b4152"
+other = "Naughty Keyboard: そのフォームは動いています、誰かがこれを入力するまでは。null、=1+1、30.02.2026、末尾に空白のある値と、それぞれがフォームに起こすこと。"
+
+[get_it]
+hash = "8da24283db25"
+other = "ダウンロード"
+
+[read_the_docs]
+hash = "29c692273121"
+other = "ドキュメントを読む"
+
+[view_on_github]
+hash = "7b5044e60b82"
+other = "GitHubで見る"
+
+[invisible_character]
+hash = "089df45ba647"
+other = "見えない文字"
+
+[graphemes]
+hash = "75668c200ce2"
+other = "書記素"
+
+[code_points]
+hash = "454dc04a0f00"
+other = "コードポイント"
+
+[bytes]
+hash = "620dcab898b5"
+other = "バイト"
+
+[utf16_units]
+hash = "5eb1d4ed17d6"
+other = "UTF-16単位"
+
+[shape_leading_space]
+hash = "2b22040917dc"
+other = "空白で始まる"
+
+[shape_trailing_space]
+hash = "e5c690bf79f9"
+other = "空白で終わる"
+
+[online_tools]
+hash = "93a16388edee"
+other = "オンラインツール"
+
+[tool_more]
+hash = "c42488e72d3c"
+other = "ほかのオンラインツール"
+
+[tool_your_text]
+hash = "85bb1660eaf9"
+other = "テキスト"
+
+[tool_example]
+hash = "bad88db35743"
+other = "例を試す"
+
+[tool_clear]
+hash = "0cc28c61e4fe"
+other = "消去"
+
+[tool_promise]
+hash = "eebc20e6ff9b"
+other = "このブラウザーの中で調べます。テキストはどこにも送信されず、保存もされません。"
+
+[tool_no_script]
+hash = "93cab3d4e86b"
+other = "このツールにはJavaScriptが必要ですが、このブラウザーではオフになっています。ページのほかの部分はなくても動きます。"
+
+[tool_loading]
+hash = "4d97fa60f342"
+other = "ツールを読み込んでいます。"
+
+[tool_broken]
+hash = "9ffcc5355226"
+other = "このブラウザーではツールを起動できませんでした。新しいブラウザーなら動きます。"
+
+[tool_too_long]
+hash = "1e6678c4c8df"
+other = "このテキストは{{ .n }}文字で、ツールが読めるのは{{ .limit }}文字までです。そのため何も調べていません。"
+
+[tool_copied]
+hash = "2da2e1c6d8ce"
+other = "コピーしました"
+
+[tool_copy_refused]
+hash = "46606a99f59a"
+other = "ブラウザーに許可されませんでした。テキストは選択されているので、キーボードでコピーしてください。"
+
+[tool_project]
+hash = "d92e10167f15"
+other = "このツールは**Naughty Keyboard**の一部です。ショートカット1つでどの入力欄にもやっかいなテストデータを入力する無料のオープンソースプログラムで、隠れた文字、長い文字列、絵文字、存在しない日付を入力できます。"
+
+[tool_project_github]
+hash = "3d992e5230c3"
+other = "GitHubのNaughty Keyboard"
+
+[tool_project_home]
+hash = "f34374c76b48"
+other = "プログラムでできること"
+
+[tool_empty_hidden]
+hash = "78435ccc9d92"
+other = "上にテキストを貼り付けるか入力してください。その中の見えない文字がすべてここに表示されます。"
+
+[tool_none_hidden]
+hash = "4dc09d6c2fd0"
+other = "このテキストに隠れた文字はありません。"
+
+[tool_found_hidden]
+hash = "e7757c5965c1"
+other = "隠れた文字が{{ .n }}個見つかりました"
+
+[tool_count_removed]
+hash = "d444b266635b"
+other = "{{ .n }}個は削除されます"
+
+[tool_count_replaced]
+hash = "15886860295a"
+other = "{{ .n }}個は通常の空白または改行になります"
+
+[tool_count_kept]
+hash = "67eec10bbfab"
+other = "{{ .n }}個はテキストに必要なので残ります"
+
+[tool_copy_clean]
+hash = "b4679529262a"
+other = "きれいなテキストをコピー"
+
+[tool_messages]
+hash = "1423c2c2b01f"
+other = "隠れた文字で書かれたメッセージ"
+
+[tool_messages_why]
+hash = "7bf27f6a934d"
+other = "画面には何も表示されませんが、チャットボットなどテキストを読むプログラムはこれらの文字を読めます。内容は次のとおりです。"
+
+[tool_message_at]
+hash = "3acea0bc84ce"
+other = "{{ .n }}文字目から"
+
+[tool_where_hidden]
+hash = "d8aedeb5eb26"
+other = "場所"
+
+[tool_not_drawn]
+hash = "67606a3a1e24"
+other = "この後にさらに{{ .n }}文字あります。その部分も調べました。"
+
+[tool_what_hidden]
+hash = "4f9fc9444aff"
+other = "文字の種類"
+
+[tool_col_character]
+hash = "14c65da9dfc0"
+other = "文字"
+
+[tool_col_name]
+hash = "4223ec69257d"
+other = "Unicodeでの名前"
+
+[tool_col_count]
+hash = "3a48c48c70b4"
+other = "個数"
+
+[tool_col_first]
+hash = "a27c396d2fc3"
+other = "最初の位置"
+
+[tool_col_fate]
+hash = "e1436a492f4b"
+other = "きれいなテキストでは"
+
+[tool_more_rows]
+hash = "fbf66f932f9b"
+other = "あと{{ .n }}件を表示"
+
+[tool_fate_removed]
+hash = "5ff410bc1b15"
+other = "削除"
+
+[tool_fate_space]
+hash = "f2ace9c646df"
+other = "通常の空白"
+
+[tool_fate_line_break]
+hash = "d3a5df49a46e"
+other = "通常の改行"
+
+[tool_fate_kept_emoji]
+hash = "6aeda7021f1c"
+other = "残す、絵文字に必要"
+
+[tool_fate_kept_script]
+hash = "e72c90fe122b"
+other = "残す、単語の表記に必要"
+
+[tool_clean]
+hash = "4572dcf17d36"
+other = "きれいなテキスト"
+
+[tool_two_texts]
+hash = "dacaae3980ae"
+other = "2つのテキスト"
+
+[tool_first_text]
+hash = "ec307e039393"
+other = "1つ目のテキスト"
+
+[tool_second_text]
+hash = "b258830064f7"
+other = "2つ目のテキスト"
+
+[tool_empty_compare]
+hash = "d1f5e11477a2"
+other = "それぞれの欄にテキストを1つずつ入れてください。同じかどうかと、違う文字のすべてがここに表示されます。"
+
+[tool_verdict_identical]
+hash = "eca3c587dd57"
+other = "2つのテキストは1文字残らず同じです。"
+
+[tool_verdict_same_after_nfc]
+hash = "7ab27874af29"
+other = "同じ文字が2通りの方法で書かれています。片方は記号と一体の1文字、もう片方は文字の後に別の記号が続いています。"
+
+[tool_verdict_same_after_nfkc]
+hash = "ea02d22c1375"
+other = "違うのは一部の文字の形だけです。たとえば通常の文字の代わりに全角文字が使われていたり、2文字が1つの記号になっていたりします。"
+
+[tool_verdict_white_space_at_ends]
+hash = "3603210790f2"
+other = "違うのは先頭または末尾の空白か改行だけです。"
+
+[tool_verdict_invisible_characters]
+hash = "1b23adfff2fc"
+other = "違うのは見えない文字だけです。"
+
+[tool_verdict_different]
+hash = "994805108be6"
+other = "2つのテキストは違います。"
+
+[tool_characters]
+hash = "5969a67c3ae1"
+other = "文字"
+
+[tool_same_start]
+hash = "33341d5d30db"
+other = "最初の{{ .n }}文字は同じです。"
+
+[tool_where_different]
+hash = "1c6a5c01552b"
+other = "違う場所"
+
+[tool_too_different]
+hash = "3124e97b280c"
+other = "違う場所が多すぎて、一覧にできません。"
+
+[tool_nothing_here]
+hash = "cd84f1aa900f"
+other = "ここには何もない"
+
+[tool_place]
+hash = "c510599c7f24"
+other = "{{ .n }}文字目"
+
+[tool_more_changes]
+hash = "13134faf6d8e"
+other = "ここに表示していない違いがあと{{ .n }}か所あります。"
+
+[tool_example_first]
+hash = "8c6becc79681"
+other = "Anna Kowalska"
+
+[tool_example_second]
+hash = "fb576140d835"
+other = "\u0410nna\u00A0Kowalska"
+
+[tool_length]
+hash = "902462088495"
+other = "長さ"
+
+[tool_unit]
+hash = "2fc3963667ae"
+other = "数え方"
+
+[tool_unit_code_points]
+hash = "4fa8e8955f8b"
+other = "文字 (コードポイント)"
+
+[tool_unit_utf16]
+hash = "448b71abb6ed"
+other = "UTF-16単位、maxlengthの数え方"
+
+[tool_unit_bytes]
+hash = "05ed855c218f"
+other = "バイト、UTF-8の場合"
+
+[tool_unit_graphemes]
+hash = "f63534bfb6f6"
+other = "人の目に見える文字数"
+
+[tool_fill]
+hash = "73a411db74e6"
+other = "使う文字"
+
+[tool_copy_text]
+hash = "6d8cad53f2da"
+other = "テキストをコピー"
+
+[tool_made_text]
+hash = "ad33c4a2ea6f"
+other = "テキスト"
+
+[tool_length_range]
+hash = "148beba216b7"
+other = "1から{{ .limit }}までの整数を入力してください。"
+
+[tool_length_impossible]
+hash = "17a07cba0d40"
+other = "そのようなテキストは存在しません。この種類の文字は1つだけでもそれより長くなります。"
+
+[tool_example_hidden]
+hash = "270bd69abfc4"
+other = "ここには\u200B 隠れた文字が\u00A0目の前にあります。\U000E0049\U000E0020\U000E0061\U000E006D\U000E0020\U000E0068\U000E0069\U000E0064\U000E0064\U000E0065\U000E006E \U0001F468\u200D\U0001F469\u200D\U0001F467のような絵文字には専用の隠れた文字が必要なので、それは残ります。 "
+
+[system]
+hash = "19d9416f8aa4"
+other = "システム"
+
+[system_windows]
+hash = "380b70190001"
+other = "Windows 10または11、x64"
+
+[system_macos]
+hash = "a206bfac76e4"
+other = "macOS {{ .minimum }}以降、Apple silicon"
+
+[system_linux]
+hash = "22fd3412bb78"
+other = "Linux x64、glibc 2.35以降"
+
+[limit_text_within]
+hash = "43f376e98d91"
+other = "{{ .count }}文字、制限内"
+
+[limit_text_over]
+hash = "eb409b72e6c4"
+other = "{{ .count }}文字、制限より1文字多い"
+
+[limit_fill]
+hash = "9e66e37e962f"
+other = "内容"
+
+[limit_fill_text]
+hash = "582f42135781"
+other = "{{ .count }}文字"
+
+[limit_fill_sizes]
+hash = "2289b8503d18"
+other = "プログラムから見た長さ"
+
+[fill_letters]
+hash = "60fcabfe6d0a"
+other = "文字a"
+
+[fill_counterstring]
+hash = "a940c598e217"
+other = "Counterstring"
+
+[fill_two_byte]
+hash = "8b3f8d22b5ca"
+other = "2バイトの文字"
+
+[fill_three_byte]
+hash = "e471db5ff50c"
+other = "3バイトの記号"
+
+[fill_four_byte]
+hash = "530666f6e5a7"
+other = "4バイトの絵文字"
+
+[fill_cluster]
+hash = "94911d253c74"
+other = "家族の絵文字"
+
+[tool_words]
+hash = "43a1282397a2"
+other = "単語"
+
+[tool_without_spaces]
+hash = "ab5a458ea2b6"
+other = "スペースなし"
+
+[tool_lines]
+hash = "7cb2489e33f1"
+other = "行"
+
+[tool_words_unspaced]
+hash = "694f916c75fc"
+other = "中国語、日本語、タイ語のように単語の間にスペースを入れない言語の単語は数えません。"
+
+[tool_limit]
+hash = "1f3b47ceb158"
+other = "制限 (あれば)"
+
+[tool_limit_none]
+hash = "daf6ead318bf"
+other = "制限を入力すると、収まるかどうかがわかります。"
+
+[tool_limit_fits]
+hash = "fd7e1016401e"
+other = "どの数え方でも制限に収まります。"
+
+[tool_limit_over]
+hash = "63bd425a3b75"
+other = "どの数え方でも制限を超えています。"
+
+[tool_limit_depends]
+hash = "c11ca2385a80"
+other = "収まるかどうかは、制限が何を数えるかによって変わります。"
+
+[tool_against]
+hash = "333cbf271514"
+other = "制限まで"
+
+[tool_left]
+hash = "fe15db291082"
+other = "あと{{ .n }}"
+
+[tool_too_many]
+hash = "c5f8fa9a9fc8"
+other = "{{ .n }}超過"
+
+[tool_count_too_long]
+hash = "057ae1dec52e"
+other = "テキストが長すぎるため、数えませんでした。分けて数えてください。"
+
+[tool_example_count]
+hash = "8f424dc8cc2e"
+other = "金曜日にカフェで会いましょう！\U0001F468\u200D\U0001F469\u200D\U0001F467"

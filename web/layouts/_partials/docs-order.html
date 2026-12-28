@@ -5,13 +5,6 @@
 */ -}}
 {{- $pages := slice }}
 {{- range hugo.Data.menus.sidebar }}
-  {{- range .pages }}
-    {{- $pages = $pages | append (partial "find-page.html" .) }}
-  {{- end }}
-  {{- if .catalogue }}
-    {{- range hugo.Data.facts.catalogue.packs }}
-      {{- $pages = $pages | append (partial "find-page.html" (printf "/packs/%s" .id)) }}
-    {{- end }}
-  {{- end }}
+  {{- range partial "menu-pages.html" . }}{{ $pages = $pages | append . }}{{ end }}
 {{- end }}
 {{- return $pages }}

@@ -84,6 +84,9 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: compare the translations with the English
+        run: python3 .github/scripts/site_translations.py
+
       - name: install Hugo, held to its digest
         run: |
           curl --fail --location --proto '=https' --silent --show-error --output "$RUNNER_TEMP/hugo.tar.gz" \

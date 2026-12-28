@@ -1,0 +1,541 @@
+# The words of the website's interface. English, in en.toml, says what each one is for.
+
+[skip_to_content]
+hash = "f2550aa5849e"
+other = "跳到主要內容"
+
+[nav_label]
+hash = "dfedf9784ecf"
+other = "主選單"
+
+[nav_docs]
+hash = "7721aa1330ce"
+other = "文件"
+
+[nav_packs]
+hash = "74d3445d28ae"
+other = "資料集"
+
+[nav_cli]
+hash = "c9b5f267f79e"
+other = "CLI"
+
+[nav_download]
+hash = "75f922516403"
+other = "下載"
+
+[link_github]
+hash = "46815c9be82d"
+other = "GitHub"
+
+[menu]
+hash = "51f33760ded1"
+other = "選單"
+
+[language]
+hash = "d3fd2c167e9d"
+other = "語言"
+
+[home]
+hash = "ac60c866395f"
+other = "首頁"
+
+[pager_label]
+hash = "d25e3a8472b7"
+other = "上一頁和下一頁"
+
+[previous]
+hash = "e222808cbab5"
+other = "上一頁"
+
+[next]
+hash = "e290ffe02270"
+other = "下一頁"
+
+[on_this_page]
+hash = "63d12430b011"
+other = "本頁內容"
+
+[footer_note]
+hash = "66c59558be31"
+other = "會弄壞表單的測試資料，只要一個快速鍵。程式採用 GPL-3.0，資料集採用 CC BY 4.0。本網站不使用 Cookie，也不從其他伺服器載入任何內容。"
+
+[footer_product]
+hash = "d81cd2c39507"
+other = "產品"
+
+[footer_docs]
+hash = "7721aa1330ce"
+other = "文件"
+
+[footer_guides]
+hash = "d91ef19dba92"
+other = "指南"
+
+[footer_project]
+hash = "07f0d9f42059"
+other = "專案"
+
+[link_releases]
+hash = "af1d94ac06d2"
+other = "版本發佈"
+
+[link_suggest]
+hash = "002d34165387"
+other = "建議一個值"
+
+[link_report_security]
+hash = "307ca7cb5b44"
+other = "回報安全性問題"
+
+[side_start]
+hash = "a7b37cef2e01"
+other = "入門"
+
+[side_guides]
+hash = "d91ef19dba92"
+other = "指南"
+
+[picture_alt]
+hash = "1406511b4152"
+other = "Naughty Keyboard：你的表單運作正常，直到有人輸入這個。null、=1+1、30.02.2026 和結尾帶空格的值，以及它們各自對表單做了什麼。"
+
+[get_it]
+hash = "8da24283db25"
+other = "下載"
+
+[read_the_docs]
+hash = "29c692273121"
+other = "閱讀文件"
+
+[view_on_github]
+hash = "7b5044e60b82"
+other = "在 GitHub 上查看"
+
+[invisible_character]
+hash = "089df45ba647"
+other = "隱形字元"
+
+[graphemes]
+hash = "75668c200ce2"
+other = "字素叢集"
+
+[code_points]
+hash = "454dc04a0f00"
+other = "碼位"
+
+[bytes]
+hash = "620dcab898b5"
+other = "位元組"
+
+[utf16_units]
+hash = "5eb1d4ed17d6"
+other = "UTF-16 單元"
+
+[shape_leading_space]
+hash = "2b22040917dc"
+other = "以空格開頭"
+
+[shape_trailing_space]
+hash = "e5c690bf79f9"
+other = "以空格結尾"
+
+[online_tools]
+hash = "93a16388edee"
+other = "線上工具"
+
+[tool_more]
+hash = "c42488e72d3c"
+other = "更多線上工具"
+
+[tool_your_text]
+hash = "85bb1660eaf9"
+other = "你的文字"
+
+[tool_example]
+hash = "bad88db35743"
+other = "試試範例"
+
+[tool_clear]
+hash = "0cc28c61e4fe"
+other = "清除"
+
+[tool_promise]
+hash = "eebc20e6ff9b"
+other = "就在你的瀏覽器裡檢查。文字不會傳送到任何地方，也不會儲存。"
+
+[tool_no_script]
+hash = "93cab3d4e86b"
+other = "這個工具需要 JavaScript，而這個瀏覽器裡它是關閉的。頁面的其餘部分沒有它也能正常使用。"
+
+[tool_loading]
+hash = "4d97fa60f342"
+other = "正在載入工具。"
+
+[tool_broken]
+hash = "9ffcc5355226"
+other = "這個瀏覽器無法啟動這個工具，較新的瀏覽器可以。"
+
+[tool_too_long]
+hash = "1e6678c4c8df"
+other = "這段文字有 {{ .n }} 個字元，而工具最多讀取 {{ .limit }} 個，所以沒有檢查任何內容。"
+
+[tool_copied]
+hash = "2da2e1c6d8ce"
+other = "已複製"
+
+[tool_copy_refused]
+hash = "46606a99f59a"
+other = "瀏覽器不允許這麼做。文字已選取，請用鍵盤複製。"
+
+[tool_project]
+hash = "d92e10167f15"
+other = "這個工具屬於 **Naughty Keyboard**，一個免費的開源程式。它用一個快速鍵就能在任何輸入欄位裡輸入棘手的測試資料：隱藏字元、超長文字、表情符號、不存在的日期。"
+
+[tool_project_github]
+hash = "3d992e5230c3"
+other = "GitHub 上的 Naughty Keyboard"
+
+[tool_project_home]
+hash = "f34374c76b48"
+other = "這個程式能做什麼"
+
+[tool_empty_hidden]
+hash = "78435ccc9d92"
+other = "在上面貼上或輸入文字。其中每個你看不見的字元都會顯示在這裡。"
+
+[tool_none_hidden]
+hash = "4dc09d6c2fd0"
+other = "這段文字裡沒有隱藏字元。"
+
+[tool_found_hidden]
+hash = "e7757c5965c1"
+other = "找到 {{ .n }} 個隱藏字元"
+
+[tool_count_removed]
+hash = "d444b266635b"
+other = "{{ .n }} 個會被刪除"
+
+[tool_count_replaced]
+hash = "15886860295a"
+other = "{{ .n }} 個會變成一般空格或換行"
+
+[tool_count_kept]
+hash = "67eec10bbfab"
+other = "{{ .n }} 個會保留，因為文字需要它們"
+
+[tool_copy_clean]
+hash = "b4679529262a"
+other = "複製清理後的文字"
+
+[tool_messages]
+hash = "1423c2c2b01f"
+other = "用隱藏字元寫成的訊息"
+
+[tool_messages_why]
+hash = "7bf27f6a934d"
+other = "這些字元在螢幕上什麼也不顯示，但讀取文字的程式（包括聊天機器人）能讀到它們。內容如下："
+
+[tool_message_at]
+hash = "3acea0bc84ce"
+other = "從第 {{ .n }} 個字元開始"
+
+[tool_where_hidden]
+hash = "d8aedeb5eb26"
+other = "它們在哪裡"
+
+[tool_not_drawn]
+hash = "67606a3a1e24"
+other = "這一部分之後還有 {{ .n }} 個字元，也已經檢查過。"
+
+[tool_what_hidden]
+hash = "4f9fc9444aff"
+other = "它們是什麼"
+
+[tool_col_character]
+hash = "14c65da9dfc0"
+other = "字元"
+
+[tool_col_name]
+hash = "4223ec69257d"
+other = "Unicode 名稱"
+
+[tool_col_count]
+hash = "3a48c48c70b4"
+other = "數量"
+
+[tool_col_first]
+hash = "a27c396d2fc3"
+other = "第一次出現的位置"
+
+[tool_col_fate]
+hash = "e1436a492f4b"
+other = "在清理後的文字中"
+
+[tool_more_rows]
+hash = "fbf66f932f9b"
+other = "再顯示 {{ .n }} 筆"
+
+[tool_fate_removed]
+hash = "5ff410bc1b15"
+other = "刪除"
+
+[tool_fate_space]
+hash = "f2ace9c646df"
+other = "一般空格"
+
+[tool_fate_line_break]
+hash = "d3a5df49a46e"
+other = "一般換行"
+
+[tool_fate_kept_emoji]
+hash = "6aeda7021f1c"
+other = "保留，表情符號需要它"
+
+[tool_fate_kept_script]
+hash = "e72c90fe122b"
+other = "保留，這個詞就是這樣寫的"
+
+[tool_clean]
+hash = "4572dcf17d36"
+other = "清理後的文字"
+
+[tool_two_texts]
+hash = "dacaae3980ae"
+other = "兩段文字"
+
+[tool_first_text]
+hash = "ec307e039393"
+other = "第一段文字"
+
+[tool_second_text]
+hash = "b258830064f7"
+other = "第二段文字"
+
+[tool_empty_compare]
+hash = "d1f5e11477a2"
+other = "在每個框裡放入一段文字。這裡會顯示它們是否相同，以及每一個不同的字元。"
+
+[tool_verdict_identical]
+hash = "eca3c587dd57"
+other = "兩段文字完全相同，每個字元都一樣。"
+
+[tool_verdict_same_after_nfc]
+hash = "7ab27874af29"
+other = "它們是同樣的字母，只是寫法有兩種：一段文字中字母和符號是一個整體，另一段中字母後面接著單獨的符號。"
+
+[tool_verdict_same_after_nfkc]
+hash = "ea02d22c1375"
+other = "它們只是某些字元的形式不同，例如全形字母代替了一般字母，或兩個字母連成了一個符號。"
+
+[tool_verdict_white_space_at_ends]
+hash = "3603210790f2"
+other = "它們只有開頭或結尾的空格或換行不同。"
+
+[tool_verdict_invisible_characters]
+hash = "1b23adfff2fc"
+other = "它們只有看不見的字元不同。"
+
+[tool_verdict_different]
+hash = "994805108be6"
+other = "兩段文字不同。"
+
+[tool_characters]
+hash = "5969a67c3ae1"
+other = "個字元"
+
+[tool_same_start]
+hash = "33341d5d30db"
+other = "前 {{ .n }} 個字元相同。"
+
+[tool_where_different]
+hash = "1c6a5c01552b"
+other = "哪裡不同"
+
+[tool_too_different]
+hash = "3124e97b280c"
+other = "不同之處太多，無法列出。"
+
+[tool_nothing_here]
+hash = "cd84f1aa900f"
+other = "這裡什麼也沒有"
+
+[tool_place]
+hash = "c510599c7f24"
+other = "第 {{ .n }} 個字元"
+
+[tool_more_changes]
+hash = "13134faf6d8e"
+other = "還有 {{ .n }} 處不同沒有顯示在這裡。"
+
+[tool_example_first]
+hash = "8c6becc79681"
+other = "Anna Kowalska"
+
+[tool_example_second]
+hash = "fb576140d835"
+other = "\u0410nna\u00A0Kowalska"
+
+[tool_length]
+hash = "902462088495"
+other = "長度"
+
+[tool_unit]
+hash = "2fc3963667ae"
+other = "計算單位"
+
+[tool_unit_code_points]
+hash = "4fa8e8955f8b"
+other = "字元（碼位）"
+
+[tool_unit_utf16]
+hash = "448b71abb6ed"
+other = "UTF-16 單元，與 maxlength 的計算方式相同"
+
+[tool_unit_bytes]
+hash = "05ed855c218f"
+other = "位元組，以 UTF-8 計算"
+
+[tool_unit_graphemes]
+hash = "f63534bfb6f6"
+other = "人眼看到的字元"
+
+[tool_fill]
+hash = "73a411db74e6"
+other = "內容"
+
+[tool_copy_text]
+hash = "6d8cad53f2da"
+other = "複製文字"
+
+[tool_made_text]
+hash = "ad33c4a2ea6f"
+other = "文字"
+
+[tool_length_range]
+hash = "148beba216b7"
+other = "請輸入 1 到 {{ .limit }} 之間的整數。"
+
+[tool_length_impossible]
+hash = "17a07cba0d40"
+other = "這樣的文字不存在：這類字元只要一個就已經更長了。"
+
+[tool_example_hidden]
+hash = "270bd69abfc4"
+other = "這裡有\u200B 隱藏字元\u00A0就在你眼前。\U000E0049\U000E0020\U000E0061\U000E006D\U000E0020\U000E0068\U000E0069\U000E0064\U000E0064\U000E0065\U000E006E 像 \U0001F468\u200D\U0001F469\u200D\U0001F467 這樣的表情符號需要它自己的隱藏字元，所以那些會保留。 "
+
+[system]
+hash = "19d9416f8aa4"
+other = "系統"
+
+[system_windows]
+hash = "380b70190001"
+other = "Windows 10 或 11，x64"
+
+[system_macos]
+hash = "a206bfac76e4"
+other = "macOS {{ .minimum }} 或更新版本，Apple silicon"
+
+[system_linux]
+hash = "22fd3412bb78"
+other = "Linux x64，glibc 2.35 或更新版本"
+
+[limit_text_within]
+hash = "43f376e98d91"
+other = "{{ .count }} 個字元，在限制之內"
+
+[limit_text_over]
+hash = "eb409b72e6c4"
+other = "{{ .count }} 個字元，比限制多一個"
+
+[limit_fill]
+hash = "9e66e37e962f"
+other = "內容"
+
+[limit_fill_text]
+hash = "582f42135781"
+other = "{{ .count }} 個字元"
+
+[limit_fill_sizes]
+hash = "2289b8503d18"
+other = "在程式看來有多長"
+
+[fill_letters]
+hash = "60fcabfe6d0a"
+other = "字母 a"
+
+[fill_counterstring]
+hash = "a940c598e217"
+other = "Counterstring"
+
+[fill_two_byte]
+hash = "8b3f8d22b5ca"
+other = "兩個位元組的字母"
+
+[fill_three_byte]
+hash = "e471db5ff50c"
+other = "三個位元組的符號"
+
+[fill_four_byte]
+hash = "530666f6e5a7"
+other = "四個位元組的表情符號"
+
+[fill_cluster]
+hash = "94911d253c74"
+other = "家庭表情符號"
+
+[tool_words]
+hash = "43a1282397a2"
+other = "個單字"
+
+[tool_without_spaces]
+hash = "ab5a458ea2b6"
+other = "不含空格"
+
+[tool_lines]
+hash = "7cb2489e33f1"
+other = "行"
+
+[tool_words_unspaced]
+hash = "694f916c75fc"
+other = "中文、日文、泰文等詞之間沒有空格的語言，不統計單字數。"
+
+[tool_limit]
+hash = "1f3b47ceb158"
+other = "字數限制（如果有）"
+
+[tool_limit_none]
+hash = "daf6ead318bf"
+other = "填入限制，就能看到文字是否超出。"
+
+[tool_limit_fits]
+hash = "fd7e1016401e"
+other = "無論怎麼數，文字都沒有超出限制。"
+
+[tool_limit_over]
+hash = "63bd425a3b75"
+other = "無論怎麼數，文字都超出了限制。"
+
+[tool_limit_depends]
+hash = "c11ca2385a80"
+other = "文字是否超出，取決於限制統計的是什麼。"
+
+[tool_against]
+hash = "333cbf271514"
+other = "與限制相比"
+
+[tool_left]
+hash = "fe15db291082"
+other = "還剩 {{ .n }}"
+
+[tool_too_many]
+hash = "c5f8fa9a9fc8"
+other = "超出 {{ .n }}"
+
+[tool_count_too_long]
+hash = "057ae1dec52e"
+other = "這段文字對這個頁面來說太長，所以沒有統計。請分段統計。"
+
+[tool_example_count]
+hash = "8f424dc8cc2e"
+other = "星期五咖啡館見！\U0001F468\u200D\U0001F469\u200D\U0001F467"

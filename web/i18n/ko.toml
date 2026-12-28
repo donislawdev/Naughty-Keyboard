@@ -1,0 +1,541 @@
+# The words of the website's interface. English, in en.toml, says what each one is for.
+
+[skip_to_content]
+hash = "f2550aa5849e"
+other = "본문으로 건너뛰기"
+
+[nav_label]
+hash = "dfedf9784ecf"
+other = "주 메뉴"
+
+[nav_docs]
+hash = "7721aa1330ce"
+other = "문서"
+
+[nav_packs]
+hash = "74d3445d28ae"
+other = "팩"
+
+[nav_cli]
+hash = "c9b5f267f79e"
+other = "CLI"
+
+[nav_download]
+hash = "75f922516403"
+other = "다운로드"
+
+[link_github]
+hash = "46815c9be82d"
+other = "GitHub"
+
+[menu]
+hash = "51f33760ded1"
+other = "메뉴"
+
+[language]
+hash = "d3fd2c167e9d"
+other = "언어"
+
+[home]
+hash = "ac60c866395f"
+other = "홈"
+
+[pager_label]
+hash = "d25e3a8472b7"
+other = "이전 페이지와 다음 페이지"
+
+[previous]
+hash = "e222808cbab5"
+other = "이전"
+
+[next]
+hash = "e290ffe02270"
+other = "다음"
+
+[on_this_page]
+hash = "63d12430b011"
+other = "이 페이지의 내용"
+
+[footer_note]
+hash = "66c59558be31"
+other = "폼을 망가뜨리는 테스트 데이터, 단축키 하나면 됩니다. 프로그램은 GPL-3.0, 팩은 CC BY 4.0입니다. 이 사이트는 쿠키를 쓰지 않으며 다른 서버에서 아무것도 불러오지 않습니다."
+
+[footer_product]
+hash = "d81cd2c39507"
+other = "제품"
+
+[footer_docs]
+hash = "7721aa1330ce"
+other = "문서"
+
+[footer_guides]
+hash = "d91ef19dba92"
+other = "가이드"
+
+[footer_project]
+hash = "07f0d9f42059"
+other = "프로젝트"
+
+[link_releases]
+hash = "af1d94ac06d2"
+other = "릴리스"
+
+[link_suggest]
+hash = "002d34165387"
+other = "값 제안하기"
+
+[link_report_security]
+hash = "307ca7cb5b44"
+other = "보안 문제 신고"
+
+[side_start]
+hash = "a7b37cef2e01"
+other = "시작하기"
+
+[side_guides]
+hash = "d91ef19dba92"
+other = "가이드"
+
+[picture_alt]
+hash = "1406511b4152"
+other = "Naughty Keyboard: 폼은 잘 동작합니다, 누군가 이것을 입력하기 전까지는. null, =1+1, 30.02.2026, 끝에 공백이 있는 값과 각각이 폼에 일으키는 일."
+
+[get_it]
+hash = "8da24283db25"
+other = "다운로드"
+
+[read_the_docs]
+hash = "29c692273121"
+other = "문서 읽기"
+
+[view_on_github]
+hash = "7b5044e60b82"
+other = "GitHub에서 보기"
+
+[invisible_character]
+hash = "089df45ba647"
+other = "보이지 않는 문자"
+
+[graphemes]
+hash = "75668c200ce2"
+other = "자소 묶음"
+
+[code_points]
+hash = "454dc04a0f00"
+other = "코드 포인트"
+
+[bytes]
+hash = "620dcab898b5"
+other = "바이트"
+
+[utf16_units]
+hash = "5eb1d4ed17d6"
+other = "UTF-16 단위"
+
+[shape_leading_space]
+hash = "2b22040917dc"
+other = "공백으로 시작"
+
+[shape_trailing_space]
+hash = "e5c690bf79f9"
+other = "공백으로 끝남"
+
+[online_tools]
+hash = "93a16388edee"
+other = "온라인 도구"
+
+[tool_more]
+hash = "c42488e72d3c"
+other = "다른 온라인 도구"
+
+[tool_your_text]
+hash = "85bb1660eaf9"
+other = "텍스트"
+
+[tool_example]
+hash = "bad88db35743"
+other = "예시로 해 보기"
+
+[tool_clear]
+hash = "0cc28c61e4fe"
+other = "지우기"
+
+[tool_promise]
+hash = "eebc20e6ff9b"
+other = "이 브라우저 안에서 검사합니다. 텍스트는 어디로도 전송되지 않으며 저장되지 않습니다."
+
+[tool_no_script]
+hash = "93cab3d4e86b"
+other = "이 도구에는 JavaScript가 필요한데 이 브라우저에서는 꺼져 있습니다. 페이지의 나머지 부분은 없어도 동작합니다."
+
+[tool_loading]
+hash = "4d97fa60f342"
+other = "도구를 불러오는 중입니다."
+
+[tool_broken]
+hash = "9ffcc5355226"
+other = "이 브라우저에서는 도구를 실행할 수 없습니다. 더 최신 브라우저에서는 됩니다."
+
+[tool_too_long]
+hash = "1e6678c4c8df"
+other = "이 텍스트는 {{ .n }}자이고 도구는 최대 {{ .limit }}자까지 읽으므로 아무것도 검사하지 않았습니다."
+
+[tool_copied]
+hash = "2da2e1c6d8ce"
+other = "복사됨"
+
+[tool_copy_refused]
+hash = "46606a99f59a"
+other = "브라우저가 허용하지 않았습니다. 텍스트가 선택되어 있으니 키보드로 복사하세요."
+
+[tool_project]
+hash = "d92e10167f15"
+other = "이 도구는 **Naughty Keyboard**의 일부입니다. 단축키 하나로 어떤 입력란에든 까다로운 테스트 데이터를 입력하는 무료 오픈 소스 프로그램으로, 숨은 문자, 긴 텍스트, 이모지, 존재하지 않는 날짜를 입력합니다."
+
+[tool_project_github]
+hash = "3d992e5230c3"
+other = "GitHub의 Naughty Keyboard"
+
+[tool_project_home]
+hash = "f34374c76b48"
+other = "프로그램이 하는 일"
+
+[tool_empty_hidden]
+hash = "78435ccc9d92"
+other = "위에 텍스트를 붙여 넣거나 입력하세요. 그 안에 있는 보이지 않는 문자가 모두 여기에 나타납니다."
+
+[tool_none_hidden]
+hash = "4dc09d6c2fd0"
+other = "이 텍스트에는 숨은 문자가 없습니다."
+
+[tool_found_hidden]
+hash = "e7757c5965c1"
+other = "숨은 문자 {{ .n }}개를 찾았습니다"
+
+[tool_count_removed]
+hash = "d444b266635b"
+other = "{{ .n }}개는 제거됩니다"
+
+[tool_count_replaced]
+hash = "15886860295a"
+other = "{{ .n }}개는 일반 공백이나 줄바꿈으로 바뀝니다"
+
+[tool_count_kept]
+hash = "67eec10bbfab"
+other = "{{ .n }}개는 텍스트에 필요하므로 남깁니다"
+
+[tool_copy_clean]
+hash = "b4679529262a"
+other = "정리된 텍스트 복사"
+
+[tool_messages]
+hash = "1423c2c2b01f"
+other = "숨은 문자로 쓴 메시지"
+
+[tool_messages_why]
+hash = "7bf27f6a934d"
+other = "이 문자들은 화면에 아무것도 보여 주지 않지만, 챗봇처럼 텍스트를 읽는 프로그램은 읽을 수 있습니다. 내용은 다음과 같습니다."
+
+[tool_message_at]
+hash = "3acea0bc84ce"
+other = "{{ .n }}번째 문자부터"
+
+[tool_where_hidden]
+hash = "d8aedeb5eb26"
+other = "위치"
+
+[tool_not_drawn]
+hash = "67606a3a1e24"
+other = "이 뒤로 {{ .n }}자가 더 있습니다. 그 부분도 검사했습니다."
+
+[tool_what_hidden]
+hash = "4f9fc9444aff"
+other = "어떤 문자인지"
+
+[tool_col_character]
+hash = "14c65da9dfc0"
+other = "문자"
+
+[tool_col_name]
+hash = "4223ec69257d"
+other = "유니코드 이름"
+
+[tool_col_count]
+hash = "3a48c48c70b4"
+other = "개수"
+
+[tool_col_first]
+hash = "a27c396d2fc3"
+other = "첫 위치"
+
+[tool_col_fate]
+hash = "e1436a492f4b"
+other = "정리된 텍스트에서"
+
+[tool_more_rows]
+hash = "fbf66f932f9b"
+other = "{{ .n }}개 더 보기"
+
+[tool_fate_removed]
+hash = "5ff410bc1b15"
+other = "제거"
+
+[tool_fate_space]
+hash = "f2ace9c646df"
+other = "일반 공백"
+
+[tool_fate_line_break]
+hash = "d3a5df49a46e"
+other = "일반 줄바꿈"
+
+[tool_fate_kept_emoji]
+hash = "6aeda7021f1c"
+other = "유지, 이모지에 필요"
+
+[tool_fate_kept_script]
+hash = "e72c90fe122b"
+other = "유지, 단어의 표기에 필요"
+
+[tool_clean]
+hash = "4572dcf17d36"
+other = "정리된 텍스트"
+
+[tool_two_texts]
+hash = "dacaae3980ae"
+other = "두 텍스트"
+
+[tool_first_text]
+hash = "ec307e039393"
+other = "첫 번째 텍스트"
+
+[tool_second_text]
+hash = "b258830064f7"
+other = "두 번째 텍스트"
+
+[tool_empty_compare]
+hash = "d1f5e11477a2"
+other = "각 상자에 텍스트를 하나씩 넣으세요. 두 텍스트가 같은지, 어떤 문자가 다른지 여기에 모두 표시됩니다."
+
+[tool_verdict_identical]
+hash = "eca3c587dd57"
+other = "두 텍스트는 모든 문자가 같습니다."
+
+[tool_verdict_same_after_nfc]
+hash = "7ab27874af29"
+other = "같은 글자를 두 가지 방식으로 쓴 것입니다. 한쪽은 합쳐진 글자 하나이고, 다른 쪽은 여러 조각으로 나뉘어 있습니다."
+
+[tool_verdict_same_after_nfkc]
+hash = "ea02d22c1375"
+other = "일부 문자의 모양만 다릅니다. 예를 들어 보통 글자 대신 전각 글자이거나, 두 글자가 한 기호로 붙어 있습니다."
+
+[tool_verdict_white_space_at_ends]
+hash = "3603210790f2"
+other = "처음이나 끝의 공백 또는 줄바꿈만 다릅니다."
+
+[tool_verdict_invisible_characters]
+hash = "1b23adfff2fc"
+other = "보이지 않는 문자만 다릅니다."
+
+[tool_verdict_different]
+hash = "994805108be6"
+other = "두 텍스트는 다릅니다."
+
+[tool_characters]
+hash = "5969a67c3ae1"
+other = "문자"
+
+[tool_same_start]
+hash = "33341d5d30db"
+other = "처음 {{ .n }}자는 같습니다."
+
+[tool_where_different]
+hash = "1c6a5c01552b"
+other = "다른 곳"
+
+[tool_too_different]
+hash = "3124e97b280c"
+other = "다른 곳이 너무 많아 목록으로 보여 줄 수 없습니다."
+
+[tool_nothing_here]
+hash = "cd84f1aa900f"
+other = "여기에는 없음"
+
+[tool_place]
+hash = "c510599c7f24"
+other = "{{ .n }}번째 문자"
+
+[tool_more_changes]
+hash = "13134faf6d8e"
+other = "여기에 표시하지 않은 차이가 {{ .n }}개 더 있습니다."
+
+[tool_example_first]
+hash = "8c6becc79681"
+other = "Anna Kowalska"
+
+[tool_example_second]
+hash = "fb576140d835"
+other = "\u0410nna\u00A0Kowalska"
+
+[tool_length]
+hash = "902462088495"
+other = "길이"
+
+[tool_unit]
+hash = "2fc3963667ae"
+other = "세는 단위"
+
+[tool_unit_code_points]
+hash = "4fa8e8955f8b"
+other = "문자 (코드 포인트)"
+
+[tool_unit_utf16]
+hash = "448b71abb6ed"
+other = "UTF-16 단위, maxlength가 세는 방식"
+
+[tool_unit_bytes]
+hash = "05ed855c218f"
+other = "바이트, UTF-8 기준"
+
+[tool_unit_graphemes]
+hash = "f63534bfb6f6"
+other = "사람이 보는 글자 수"
+
+[tool_fill]
+hash = "73a411db74e6"
+other = "채울 내용"
+
+[tool_copy_text]
+hash = "6d8cad53f2da"
+other = "텍스트 복사"
+
+[tool_made_text]
+hash = "ad33c4a2ea6f"
+other = "텍스트"
+
+[tool_length_range]
+hash = "148beba216b7"
+other = "1부터 {{ .limit }}까지의 정수를 입력하세요."
+
+[tool_length_impossible]
+hash = "17a07cba0d40"
+other = "그런 텍스트는 없습니다. 이 종류의 문자는 하나만으로도 그보다 깁니다."
+
+[tool_example_hidden]
+hash = "270bd69abfc4"
+other = "여기에는\u200B 숨은 문자가\u00A0눈앞에 있습니다.\U000E0049\U000E0020\U000E0061\U000E006D\U000E0020\U000E0068\U000E0069\U000E0064\U000E0064\U000E0065\U000E006E \U0001F468\u200D\U0001F469\u200D\U0001F467 같은 이모지에는 고유한 숨은 문자가 필요하므로 그대로 남습니다. "
+
+[system]
+hash = "19d9416f8aa4"
+other = "시스템"
+
+[system_windows]
+hash = "380b70190001"
+other = "Windows 10 또는 11, x64"
+
+[system_macos]
+hash = "a206bfac76e4"
+other = "macOS {{ .minimum }} 이상, Apple silicon"
+
+[system_linux]
+hash = "22fd3412bb78"
+other = "Linux x64, glibc 2.35 이상"
+
+[limit_text_within]
+hash = "43f376e98d91"
+other = "{{ .count }}자, 제한 이내"
+
+[limit_text_over]
+hash = "eb409b72e6c4"
+other = "{{ .count }}자, 제한보다 한 글자 많음"
+
+[limit_fill]
+hash = "9e66e37e962f"
+other = "내용"
+
+[limit_fill_text]
+hash = "582f42135781"
+other = "{{ .count }}자"
+
+[limit_fill_sizes]
+hash = "2289b8503d18"
+other = "프로그램이 보는 길이"
+
+[fill_letters]
+hash = "60fcabfe6d0a"
+other = "문자 a"
+
+[fill_counterstring]
+hash = "a940c598e217"
+other = "Counterstring"
+
+[fill_two_byte]
+hash = "8b3f8d22b5ca"
+other = "2바이트 문자"
+
+[fill_three_byte]
+hash = "e471db5ff50c"
+other = "3바이트 기호"
+
+[fill_four_byte]
+hash = "530666f6e5a7"
+other = "4바이트 이모지"
+
+[fill_cluster]
+hash = "94911d253c74"
+other = "가족 이모지"
+
+[tool_words]
+hash = "43a1282397a2"
+other = "단어"
+
+[tool_without_spaces]
+hash = "ab5a458ea2b6"
+other = "공백 제외"
+
+[tool_lines]
+hash = "7cb2489e33f1"
+other = "줄"
+
+[tool_words_unspaced]
+hash = "694f916c75fc"
+other = "중국어, 일본어, 태국어처럼 단어 사이에 공백을 넣지 않는 언어의 단어는 세지 않습니다."
+
+[tool_limit]
+hash = "1f3b47ceb158"
+other = "제한 (있는 경우)"
+
+[tool_limit_none]
+hash = "daf6ead318bf"
+other = "제한을 입력하면 텍스트가 들어가는지 보입니다."
+
+[tool_limit_fits]
+hash = "fd7e1016401e"
+other = "어떤 방식으로 세어도 텍스트가 제한 안에 들어갑니다."
+
+[tool_limit_over]
+hash = "63bd425a3b75"
+other = "어떤 방식으로 세어도 텍스트가 제한을 넘습니다."
+
+[tool_limit_depends]
+hash = "c11ca2385a80"
+other = "텍스트가 들어가는지는 제한이 무엇을 세는지에 달려 있습니다."
+
+[tool_against]
+hash = "333cbf271514"
+other = "제한과 비교"
+
+[tool_left]
+hash = "fe15db291082"
+other = "{{ .n }} 남음"
+
+[tool_too_many]
+hash = "c5f8fa9a9fc8"
+other = "{{ .n }} 초과"
+
+[tool_count_too_long]
+hash = "057ae1dec52e"
+other = "텍스트가 이 페이지에서 다루기에는 너무 길어서 아무것도 세지 않았습니다. 나누어 세어 보세요."
+
+[tool_example_count]
+hash = "8f424dc8cc2e"
+other = "금요일에 카페에서 만나요! \U0001F468\u200D\U0001F469\u200D\U0001F467"

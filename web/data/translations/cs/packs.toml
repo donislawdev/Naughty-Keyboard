@@ -1,0 +1,130 @@
+# What the values shown on this language's pages break, translated from the program's English.
+# `source` is the digest of that English: layouts/_partials/translated.html.
+
+[magic-values.word-null.breaks]
+source = "3dc933af480c"
+text = "Serializátory a rozhraní s volnými typy udělají z textu chybějící hodnotu. Pole vypadá uložené a vrátí se prázdné."
+
+[export-breakers.formula-equals.breaks]
+source = "be1a97716c51"
+text = "Tabulkový procesor bere hodnotu, která začíná rovnítkem, jako vzorec. Exportovaný soubor ukazuje vypočtený výsledek místo dat."
+
+[dates-impossible.feb-30.breaks]
+source = "38ec28b72401"
+text = "Datum, které nemůže existovat. Naivní parsery ho posunou na 2. března, místo aby ho odmítly."
+
+[whitespace.trailing-space.breaks]
+source = "ab0844a7bb18"
+text = "Prohlížeč a server porovnávají přihlašovací jméno a e-mail různě. Účet se vytvoří, ale nejde ho najít."
+
+[magic-values.bool-no.breaks]
+source = "4701ebac448a"
+text = "YAML 1.1 a několik parserů konfigurace čtou slovo no bez uvozovek jako logickou hodnotu false - a NO je kód země Norska."
+
+[whitespace.zwsp-only.breaks]
+source = "82e8e5e7fc0f"
+text = "Pole, které vypadá prázdné a není: kontrola povinného pole projde a záznam nemá použitelné jméno."
+
+[length-bombs.len-65535.breaks]
+source = "8438d5cbfe6c"
+text = "Limit nejběžnějšího typu textového sloupce. Po jeho překročení se často ukáže neošetřená chyba databáze."
+
+[whitespace.space-only.breaks]
+source = "d054db65fd5b"
+text = "Prohlížeč považuje pole za vyplněné a server za prázdné, nebo naopak."
+
+[whitespace.leading-space.breaks]
+source = "76439fa059e5"
+text = "Při řazení se záznam dostane na začátek každého seznamu a přesné hledání ho nikdy nenajde."
+
+[length-bombs.len-255.breaks]
+source = "aa100ef3fb26"
+text = "Klasická šířka sloupce: o znak méně než limit, přesně limit a o znak více jsou tři různé cesty v kódu."
+
+[length-bombs.len-256.breaks]
+source = "1e2558945f5e"
+text = "O jeden znak za klasickým limitem, kde se text nejčastěji tiše ořízne."
+
+[length-bombs.bytes-vs-chars.breaks]
+source = "73c1a94b37c6"
+text = "128 znaků, ale 256 bajtů: pole s limitem v bajtech odmítne hodnotu, kterou rozhraní považovalo za správnou."
+
+[locale-pl.diacritics-full.breaks]
+source = "5d8a5b53bbdd"
+text = "Kódování, které nepokrývá všechny znaky, nahradí tyto otazníky a jméno se při uložení poškodí."
+
+[unicode-text.combining-acute.breaks]
+source = "328c29be4a32"
+text = "Stejné písmeno zapsané jako základní písmeno a kombinující čárka se při porovnání nerovná podobě s jedním znakem."
+
+[unicode-text.emoji-in-name.breaks]
+source = "bf8e857d2fc4"
+text = "Znak mimo základní rovinu Unicode v poli pro jméno rozbije limity v bajtech a databáze s příliš úzkým kódováním."
+
+[unicode-text.rtl-override.breaks]
+source = "d471c0701590"
+text = "Znak, který mění směr, zobrazí text pozpátku: to, co je vidět, není to, co je uložené."
+
+[magic-values.word-nan.breaks]
+source = "0cdb2cde98d9"
+text = "Číselné parsery ho přijmou a každé porovnání s ním je pak nepravdivé. Filtry a řazení řádek tiše vypustí."
+
+[magic-values.word-undefined.breaks]
+source = "ed205d3215e6"
+text = "Často je to výsledek chyby někde jinde, takže skutečná hodnota zapsaná takto se od vady nedá rozeznat."
+
+[numbers-extreme.minus-one.breaks]
+source = "2ab57739760f"
+text = "Pole pro množství, cenu nebo počet, která nikdy nečekala zápornou hodnotu. Často projde a všimne si jí až fakturace."
+
+[numbers-extreme.comma-decimal.breaks]
+source = "95af161580ad"
+text = "Desetinná čárka, jak se píše skoro v celé Evropě. Parser, který čeká tečku, ji přečte jako oddělovač tisíců nebo hodnotu odmítne."
+
+[numbers-extreme.int32-max-plus-one.breaks]
+source = "c136284450de"
+text = "O jedna víc než nejběžnější limit celých čísel, kde se počítadla, identifikátory a množství překlopí do záporného čísla."
+
+[numbers-extreme.js-safe-plus-one.breaks]
+source = "40af135170a7"
+text = "Nad touto hodnotou už prohlížeče a mnohá rozhraní nezapisují celá čísla přesně a identifikátor ze serveru nesedí s tím na obrazovce."
+
+[dates-impossible.feb-29-non-leap.breaks]
+source = "2dd2f441e265"
+text = "V některých letech platné a v jiných ne, takže stejný vstup je správný nebo špatný podle pole s rokem vedle něj."
+
+[dates-impossible.ambiguous-day-month.breaks]
+source = "c9e54bf876e5"
+text = "Stejný text znamená březen nebo duben podle zvyklosti a nic na obrazovce neříká, která se použila."
+
+[dates-impossible.year-10000.breaks]
+source = "14b1233869b2"
+text = "Pětimístné roky rozbijí parsery a sloupce s pevnou šířkou bez zjevné chyby."
+
+[export-breakers.csv-comma.breaks]
+source = "3ef3b6851837"
+text = "Čárka uvnitř hodnoty rozdělí jeden sloupec na dva, pokud hodnota není v každém kroku exportu správně v uvozovkách."
+
+[export-breakers.leading-zero-code.breaks]
+source = "f27c570e9541"
+text = "Kódy přijdou o úvodní nuly, jakmile tabulkový procesor bere sloupec jako číselný."
+
+[export-breakers.sheet-precision.breaks]
+source = "04c111aab8d3"
+text = "Tabulkové procesory uchovávají asi patnáct platných číslic, takže se dlouhé identifikátory vrátí zaokrouhlené a v exponenciálním zápisu."
+
+[filenames-paths.reserved-con.breaks]
+source = "083432f924b5"
+text = "Název zařízení, který si rezervoval operační systém. Soubor s tímto názvem nejde vytvořit a neúspěch se často ukáže jako obecná chyba."
+
+[filenames-paths.trailing-dot.breaks]
+source = "d8241b737b49"
+text = "Některé souborové systémy tečky na konci tiše odstraní, takže uložený název není ten, o který šlo."
+
+[filenames-paths.double-extension.breaks]
+source = "27df0a15f590"
+text = "Rozhraní, která skrývají známé přípony, ukážou report.txt: vidíte dokument a dostanete program."
+
+[filenames-paths.dotdot.breaks]
+source = "d77cc63159f1"
+text = "Dvě tečky znamenají nadřazenou složku: nejkratší test na path traversal, jaký existuje."

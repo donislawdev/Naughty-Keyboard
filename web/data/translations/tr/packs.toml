@@ -1,0 +1,130 @@
+# What the values shown on this language's pages break, translated from the program's English.
+# `source` is the digest of that English: layouts/_partials/translated.html.
+
+[magic-values.word-null.breaks]
+source = "3dc933af480c"
+text = "Serileştiriciler ve gevşek tipli arayüzler bu metni eksik bir değere çevirir. Alan kaydedilmiş görünür ve boş olarak geri gelir."
+
+[export-breakers.formula-equals.breaks]
+source = "be1a97716c51"
+text = "Elektronik tablo, eşittir işaretiyle başlayan değeri formül sayar. Dışa aktarılan dosyada veri yerine hesaplanmış bir sonuç görünür."
+
+[dates-impossible.feb-30.breaks]
+source = "38ec28b72401"
+text = "Var olamayacak bir tarih. Saf ayrıştırıcılar onu reddetmek yerine 2 Mart'a kaydırır."
+
+[whitespace.trailing-space.breaks]
+source = "ab0844a7bb18"
+text = "Tarayıcı ile sunucu kullanıcı adını ve e-postayı farklı karşılaştırır. Hesap oluşturulur ama bulunamaz."
+
+[magic-values.bool-no.breaks]
+source = "4701ebac448a"
+text = "YAML 1.1 ve bazı yapılandırma ayrıştırıcıları tırnaksız no sözcüğünü false mantıksal değeri olarak okur - NO ise Norveç'in ülke kodudur."
+
+[whitespace.zwsp-only.breaks]
+source = "82e8e5e7fc0f"
+text = "Boş görünen ama boş olmayan bir alan: zorunlu alan denetimi geçer ve kaydın kullanılabilir bir adı olmaz."
+
+[length-bombs.len-65535.breaks]
+source = "8438d5cbfe6c"
+text = "En yaygın metin sütunu türünün sınırı. Aşıldığında çoğu zaman ham bir veritabanı hatası ortaya çıkar."
+
+[whitespace.space-only.breaks]
+source = "d054db65fd5b"
+text = "Tarayıcı alanı dolu sayar, sunucu boş sayar, ya da tam tersi."
+
+[whitespace.leading-space.breaks]
+source = "76439fa059e5"
+text = "Sıralamada kayıt her listenin başına çıkar ve tam eşleşmeli arama onu hiç bulamaz."
+
+[length-bombs.len-255.breaks]
+source = "aa100ef3fb26"
+text = "Klasik sütun genişliği: sınırın bir altı, tam sınır ve bir üstü kodda üç ayrı yoldur."
+
+[length-bombs.len-256.breaks]
+source = "1e2558945f5e"
+text = "Klasik sınırın bir karakter üstü, metnin en sık sessizce kesildiği yer."
+
+[length-bombs.bytes-vs-chars.breaks]
+source = "73c1a94b37c6"
+text = "128 karakter ama 256 bayt: baytla sınırlı bir alan, arayüzün kabul ettiği değeri reddeder."
+
+[locale-pl.diacritics-full.breaks]
+source = "5d8a5b53bbdd"
+text = "Bütün karakterleri kapsamayan bir kodlama bunların yerine soru işareti koyar ve ad kaydedilirken bozulur."
+
+[unicode-text.combining-acute.breaks]
+source = "328c29be4a32"
+text = "Temel harf artı birleşen işaret olarak yazılan aynı harf, karşılaştırmada tek karakterli biçime eşit çıkmaz."
+
+[unicode-text.emoji-in-name.breaks]
+source = "bf8e857d2fc4"
+text = "Ad alanında Unicode'un temel düzlemi dışındaki bir karakter, bayt sınırlarını ve dar kodlamalı veritabanlarını bozar."
+
+[unicode-text.rtl-override.breaks]
+source = "d471c0701590"
+text = "Yön değiştiren bir karakter metni ters gösterir: görünen, kaydedilen değildir."
+
+[magic-values.word-nan.breaks]
+source = "0cdb2cde98d9"
+text = "Sayı ayrıştırıcıları bunu kabul eder, sonra onunla yapılan her karşılaştırma yanlış çıkar. Filtreler ve sıralama satırı sessizce düşürür."
+
+[magic-values.word-undefined.breaks]
+source = "ed205d3215e6"
+text = "Çoğu zaman başka bir yerdeki hatanın sonucudur, bu yüzden böyle yazılmış gerçek bir değer kusurdan ayırt edilemez."
+
+[numbers-extreme.minus-one.breaks]
+source = "2ab57739760f"
+text = "Hiç negatif değer beklememiş miktar, fiyat ya da sayaç alanları. Çoğu zaman kabul edilir ve ancak faturada fark edilir."
+
+[numbers-extreme.comma-decimal.breaks]
+source = "95af161580ad"
+text = "Türkiye'de ve Avrupa'nın neredeyse tamamında kullanılan ondalık ayırıcı. Nokta bekleyen bir ayrıştırıcı onu binlik ayırıcı olarak okur ya da reddeder."
+
+[numbers-extreme.int32-max-plus-one.breaks]
+source = "c136284450de"
+text = "En yaygın tam sayı sınırının bir üstü. Sayaçlar, kimlikler ve miktarlar burada negatif bir sayıya atlar."
+
+[numbers-extreme.js-safe-plus-one.breaks]
+source = "40af135170a7"
+text = "Bu değerin üzerinde tarayıcılar ve birçok arayüz tam sayıları artık kesin olarak tutamaz ve sunucudan gelen kimlik ekrandakiyle eşleşmez."
+
+[dates-impossible.feb-29-non-leap.breaks]
+source = "2dd2f441e265"
+text = "Bazı yıllarda geçerli, bazılarında değil, yani aynı giriş yandaki yıl alanına göre doğru ya da yanlıştır."
+
+[dates-impossible.ambiguous-day-month.breaks]
+source = "c9e54bf876e5"
+text = "Aynı metin yazım geleneğine göre mart ya da nisan demektir ve ekrandaki hiçbir şey hangisinin kullanıldığını söylemez."
+
+[dates-impossible.year-10000.breaks]
+source = "14b1233869b2"
+text = "Beş basamaklı yıllar, ayrıştırıcıları ve sabit genişlikli sütunları belirgin bir hata vermeden bozar."
+
+[export-breakers.csv-comma.breaks]
+source = "3ef3b6851837"
+text = "Değer dışa aktarmanın her adımında doğru biçimde tırnak içine alınmazsa, içindeki virgül bir sütunu ikiye böler."
+
+[export-breakers.leading-zero-code.breaks]
+source = "f27c570e9541"
+text = "Elektronik tablo sütunu sayı saydığı anda kodlar baştaki sıfırlarını kaybeder."
+
+[export-breakers.sheet-precision.breaks]
+source = "04c111aab8d3"
+text = "Elektronik tablolar yaklaşık on beş anlamlı basamak saklar, bu yüzden uzun kimlikler yuvarlanmış ve bilimsel gösterimle geri gelir."
+
+[filenames-paths.reserved-con.breaks]
+source = "083432f924b5"
+text = "Bir işletim sisteminin ayırdığı aygıt adı. Bu adla dosya oluşturulamaz ve başarısızlık çoğu zaman genel bir hata olarak görünür."
+
+[filenames-paths.trailing-dot.breaks]
+source = "d8241b737b49"
+text = "Bazı dosya sistemleri sondaki noktaları sessizce atar, yani kaydedilen ad istenen ad değildir."
+
+[filenames-paths.double-extension.breaks]
+source = "27df0a15f590"
+text = "Bilinen uzantıları gizleyen arayüzler report.txt gösterir: bir belge görünür, bir program gelir."
+
+[filenames-paths.dotdot.breaks]
+source = "d77cc63159f1"
+text = "Yan yana iki nokta üst klasör demektir: var olan en kısa path traversal testi."

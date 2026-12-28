@@ -1,0 +1,4 @@
+{{- /* A link from a template to a page of the site. Takes: to (its path), text, and class if it has one. */ -}}
+{{- $page := partial "find-page.html" .to -}}
+<a{{ with .class }} class="{{ . }}"{{ end }} href="{{ $page.RelPermalink }}"{{ partial "link-language.html" $page }}>{{ .text }}</a>
+{{- /* Nothing after the link: a sentence may go on. */ -}}

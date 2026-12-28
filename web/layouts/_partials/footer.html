@@ -5,15 +5,17 @@
       <p class="footer-note">{{ T "footer_note" }}</p>
     </div>
     {{- range hugo.Data.menus.footer }}
+    {{- $key := .key }}
+    {{- with partial "menu-pages.html" . }}
     <div>
-      <h2>{{ T .key }}</h2>
+      <h2>{{ T $key }}</h2>
       <ul>
-        {{- range .pages }}
-        {{- $page := partial "find-page.html" . }}
-        <li><a href="{{ $page.RelPermalink }}">{{ $page.LinkTitle }}</a></li>
+        {{- range . }}
+        <li><a href="{{ .RelPermalink }}"{{ partial "link-language.html" . }}{{ if ne .Language.Lang site.Language.Lang }} lang="{{ .Language.Locale }}"{{ end }}>{{ .LinkTitle }}</a></li>
         {{- end }}
       </ul>
     </div>
+    {{- end }}
     {{- end }}
     <div>
       <h2>{{ T "footer_project" }}</h2>

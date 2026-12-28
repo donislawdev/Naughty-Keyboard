@@ -9,6 +9,10 @@
     <p class="lead">{{ partial "counted.html" . | markdownify }}</p>
     {{- end }}
     {{ .Content }}
+    {{- if .Params.webTool }}
+    <h2 id="more-tools">{{ T "tool_more" }}</h2>
+    {{ partial "page-cards.html" (dict "pages" hugo.Data.menus.tools.pages "without" .Path) }}
+    {{- end }}
     {{ partial "pager.html" . }}
   </article>
   {{ partial "toc.html" (dict "page" . "extra" slice) }}

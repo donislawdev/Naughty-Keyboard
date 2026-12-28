@@ -3,7 +3,7 @@
 //!
 //! # Facts, not sentences
 //!
-//! A page is in English or in Polish, and its words stand in `web/i18n/`. So an answer
+//! A page is in one of many languages, and its words stand in `web/i18n/`. So an answer
 //! holds numbers, positions, names of the Unicode standard and identifiers, and the
 //! page's script finds the words for them. The identifiers are the ones the program's
 //! own documents use where it has them.
@@ -23,6 +23,7 @@
 #![forbid(unsafe_code)]
 
 mod compare;
+mod count;
 mod inspect;
 mod item;
 mod length;
@@ -36,6 +37,10 @@ use wasm_bindgen::prelude::wasm_bindgen;
 /// Every key typed into a box works the answer out again. Measured on 2026-12-23 at this
 /// length: 70 ms for the hidden characters and 210 ms for a comparison.
 pub const LONGEST_TEXT: usize = 200_000;
+
+/// The same for a text that is only counted, which takes far less: a long novel. Measured on
+/// 2026-12-28 at this length: from 70 to 170 ms, which is less than a browser takes to draw it.
+pub const LONGEST_COUNTED: usize = 1_000_000;
 
 /// The most characters [`text_of_length`] makes, which is the most the program does.
 pub use nkb_core::boundary::MAX_LIMIT;
@@ -56,6 +61,24 @@ pub fn inspected(text: &[u16]) -> String {
         return String::new();
     }
     inspect::answer(&items_of_utf16(text))
+}
+
+/// [`LONGEST_COUNTED`], for the page to keep to it.
+#[wasm_bindgen]
+#[must_use]
+pub fn longest_counted_text() -> usize {
+    LONGEST_COUNTED
+}
+
+/// How long a text is in every unit a person or a program counts in, as JSON, or an empty
+/// string for a text longer than [`LONGEST_COUNTED`].
+#[wasm_bindgen]
+#[must_use]
+pub fn counted(text: &[u16]) -> String {
+    if text.len() > LONGEST_COUNTED {
+        return String::new();
+    }
+    count::answer(text)
 }
 
 /// Whether two texts are the same, and where they are not, as JSON, or an empty string
