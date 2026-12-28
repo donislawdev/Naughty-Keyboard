@@ -167,6 +167,7 @@ pre,
 .chord,
 .value,
 .from,
+.tool-made,
 .terminal {
   direction: ltr;
   unicode-bidi: isolate;

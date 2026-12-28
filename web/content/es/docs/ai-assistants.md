@@ -57,7 +57,7 @@ También hay tres conversaciones preparadas, en las aplicaciones que las muestra
 
 Lee lo que escribió el asistente antes de quedártelo. Un modelo todavía puede cambiar un valor por el camino. El [detector de caracteres invisibles](/tools/hidden-characters/) muestra lo que hay de verdad en una línea de su código.
 
-Lo mismo puede pasarle a un texto que tú le das. Cuando un modelo copia lo que pegaste, convierte con facilidad un espacio raro en uno normal, y luego dice que dos textos son iguales cuando los tuyos no lo son. Para estar seguro, [compara los textos en esta web](/tools/compare-two-texts/): esa página toma los dos tal como están.
+Lo mismo puede pasarle a un texto que tú le das. Cuando un modelo copia lo que pegaste, convierte con facilidad un espacio raro en uno normal, y luego dice que dos textos son iguales cuando los tuyos no lo son. Para salir de dudas, [compara los textos en esta web](/tools/compare-two-texts/): esa página toma los dos tal como están.
 
 ## ¿Qué ve y adónde va?
 

@@ -102,6 +102,27 @@ publishDir = "public"
   contentDir = "content/fr"
   params.ogLocale = "fr_FR"
 
+[languages.it]
+  label = "Italiano"
+  locale = "it"
+  weight = 7
+  contentDir = "content/it"
+  params.ogLocale = "it_IT"
+
+[languages.nl]
+  label = "Nederlands"
+  locale = "nl"
+  weight = 9
+  contentDir = "content/nl"
+  params.ogLocale = "nl_NL"
+
+[languages.pt-br]
+  label = "Português (Brasil)"
+  locale = "pt-BR"
+  weight = 11
+  contentDir = "content/pt-br"
+  params.ogLocale = "pt_BR"
+
 [markup.goldmark.renderer]
   # Content is Markdown written for this site, and raw HTML in it would be a
   # second way of writing a page that no template controls.

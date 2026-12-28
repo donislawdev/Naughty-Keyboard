@@ -17,7 +17,7 @@
     {{- range slice "first" "second" }}
     <div>
       <label for="tool-{{ . }}">{{ T (printf "tool_%s_text" .) }}</label>
-      <textarea id="tool-{{ . }}" class="tool-text" rows="5" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+      <textarea id="tool-{{ . }}" class="tool-text" dir="auto" rows="5" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
       <ul class="counts" data-of="{{ . }}"></ul>
     </div>
     {{- end }}
