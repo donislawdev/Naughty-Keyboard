@@ -1,0 +1,130 @@
+# What the values shown on this language's pages break, translated from the program's English.
+# `source` is the digest of that English: layouts/_partials/translated.html.
+
+[magic-values.word-null.breaks]
+source = "3dc933af480c"
+text = "型別檢查寬鬆的序列化程式和介面會把這段文字變成缺少的值。欄位看起來已經儲存，取回來卻是空的。"
+
+[export-breakers.formula-equals.breaks]
+source = "be1a97716c51"
+text = "試算表把以等號開頭的值當作公式。匯出的檔案裡顯示的是計算結果，而不是資料。"
+
+[dates-impossible.feb-30.breaks]
+source = "38ec28b72401"
+text = "不可能存在的日期。簡單的剖析器不會拒絕它，而是把它挪到 3 月 2 日。"
+
+[whitespace.trailing-space.breaks]
+source = "ab0844a7bb18"
+text = "瀏覽器和伺服器比較使用者名稱和電子郵件的方式不同。帳號建立成功，之後卻找不到。"
+
+[magic-values.bool-no.breaks]
+source = "4701ebac448a"
+text = "YAML 1.1 和一些設定檔剖析器會把沒有引號的 no 讀成布林值 false - 而 NO 正是挪威的國家代碼。"
+
+[whitespace.zwsp-only.breaks]
+source = "82e8e5e7fc0f"
+text = "看起來是空的、其實不是空的欄位：它通過了必填檢查，而記錄裡沒有可用的名字。"
+
+[length-bombs.len-65535.breaks]
+source = "8438d5cbfe6c"
+text = "最常見的文字欄位類型的上限。超過它，常常會直接顯示資料庫的原始錯誤。"
+
+[whitespace.space-only.breaks]
+source = "d054db65fd5b"
+text = "瀏覽器認為欄位已填寫，伺服器認為是空的，或正好相反。"
+
+[whitespace.leading-space.breaks]
+source = "76439fa059e5"
+text = "排序時這筆記錄會跑到每個清單的最上面，而精確搜尋永遠找不到它。"
+
+[length-bombs.len-255.breaks]
+source = "aa100ef3fb26"
+text = "經典的欄寬：比上限少一個、正好等於上限、多一個，在程式碼裡是三條不同的路徑。"
+
+[length-bombs.len-256.breaks]
+source = "1e2558945f5e"
+text = "比經典上限多一個字元，文字最常在這裡被悄悄截斷。"
+
+[length-bombs.bytes-vs-chars.breaks]
+source = "73c1a94b37c6"
+text = "128 個字元，卻有 256 個位元組：以位元組限制的欄位會拒絕介面已經接受的值。"
+
+[locale-pl.diacritics-full.breaks]
+source = "5d8a5b53bbdd"
+text = "不包含所有字母的編碼會把它們換成問號，名字在儲存時就損壞了。"
+
+[unicode-text.combining-acute.breaks]
+source = "328c29be4a32"
+text = "同一個字母，寫成基本字母加單獨的符號時，比較起來與單一字元的寫法並不相等。"
+
+[unicode-text.emoji-in-name.breaks]
+source = "bf8e857d2fc4"
+text = "姓名欄裡出現基本平面以外的字元，會弄壞以位元組計算的限制和使用窄編碼的資料庫。"
+
+[unicode-text.rtl-override.breaks]
+source = "d471c0701590"
+text = "改變方向的字元讓文字倒著顯示：看到的並不是儲存的內容。"
+
+[magic-values.word-nan.breaks]
+source = "0cdb2cde98d9"
+text = "數字剖析器會接受它，此後與它的任何比較都為假。篩選和排序會悄悄漏掉這一列。"
+
+[magic-values.word-undefined.breaks]
+source = "ed205d3215e6"
+text = "它往往是別處出錯的結果，所以真的這樣寫的值無法與缺陷區分開來。"
+
+[numbers-extreme.minus-one.breaks]
+source = "2ab57739760f"
+text = "沒料到會有負值的數量、價格或計數欄位。它常常被接受，直到開出帳單時才被發現。"
+
+[numbers-extreme.comma-decimal.breaks]
+source = "95af161580ad"
+text = "歐洲大部分國家用逗號作小數點。期待句點的剖析器會把它當成千分位符號，或拒絕它。"
+
+[numbers-extreme.int32-max-plus-one.breaks]
+source = "c136284450de"
+text = "比最常見的整數上限大一，計數器、識別碼和數量會在這裡翻轉成負數。"
+
+[numbers-extreme.js-safe-plus-one.breaks]
+source = "40af135170a7"
+text = "超過這個值，瀏覽器和許多介面就不能精確保存整數，伺服器上的識別碼與螢幕上的對不起來。"
+
+[dates-impossible.feb-29-non-leap.breaks]
+source = "2dd2f441e265"
+text = "有的年份有這一天，有的年份沒有，所以同樣的輸入是對是錯，取決於旁邊的年份欄位。"
+
+[dates-impossible.ambiguous-day-month.breaks]
+source = "c9e54bf876e5"
+text = "同一段文字依書寫順序不同，可能是三月，也可能是四月，而螢幕上沒有任何地方說明用的是哪一種。"
+
+[dates-impossible.year-10000.breaks]
+source = "14b1233869b2"
+text = "五位數的年份會弄壞剖析器和固定寬度的欄位，卻沒有明確的錯誤。"
+
+[export-breakers.csv-comma.breaks]
+source = "3ef3b6851837"
+text = "如果匯出的每一步沒有正確地用引號括起來，值裡的逗號會把一欄分成兩欄。"
+
+[export-breakers.leading-zero-code.breaks]
+source = "f27c570e9541"
+text = "試算表一旦把這一欄當成數字，代碼開頭的零就會消失。"
+
+[export-breakers.sheet-precision.breaks]
+source = "04c111aab8d3"
+text = "試算表大約保留十五位有效數字，所以很長的識別碼取回來時已被四捨五入，並變成科學記號。"
+
+[filenames-paths.reserved-con.breaks]
+source = "083432f924b5"
+text = "某個作業系統保留的裝置名稱。無法建立這個名稱的檔案，而失敗往往看起來只是一般錯誤。"
+
+[filenames-paths.trailing-dot.breaks]
+source = "d8241b737b49"
+text = "有些檔案系統會悄悄去掉結尾的點，所以儲存的名稱不是所要求的名稱。"
+
+[filenames-paths.double-extension.breaks]
+source = "27df0a15f590"
+text = "隱藏已知副檔名的介面會顯示 report.txt：看到的是文件，得到的卻是程式。"
+
+[filenames-paths.dotdot.breaks]
+source = "d77cc63159f1"
+text = "連續兩個點表示上一層資料夾：檢查 path traversal 的最短測試。"

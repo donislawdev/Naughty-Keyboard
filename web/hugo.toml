@@ -208,6 +208,20 @@ publishDir = "public"
   contentDir = "content/ja"
   params.ogLocale = "ja_JP"
 
+[languages.zh-hans]
+  label = "简体中文"
+  locale = "zh-Hans"
+  weight = 22
+  contentDir = "content/zh-hans"
+  params.ogLocale = "zh_CN"
+
+[languages.zh-hant]
+  label = "繁體中文"
+  locale = "zh-Hant"
+  weight = 23
+  contentDir = "content/zh-hant"
+  params.ogLocale = "zh_TW"
+
 [markup.goldmark.renderer]
   # Content is Markdown written for this site, and raw HTML in it would be a
   # second way of writing a page that no template controls.
