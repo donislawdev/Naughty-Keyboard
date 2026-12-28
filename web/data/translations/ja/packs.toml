@@ -1,0 +1,130 @@
+# What the values shown on this language's pages break, translated from the program's English.
+# `source` is the digest of that English: layouts/_partials/translated.html.
+
+[magic-values.word-null.breaks]
+source = "3dc933af480c"
+text = "型の扱いがゆるいシリアライザーやAPIは、この文字列を値なしに変えてしまいます。入力欄は保存されたように見えて、空で戻ってきます。"
+
+[export-breakers.formula-equals.breaks]
+source = "be1a97716c51"
+text = "表計算ソフトは、等号で始まる値を数式として扱います。出力されたファイルには、データの代わりに計算結果が表示されます。"
+
+[dates-impossible.feb-30.breaks]
+source = "38ec28b72401"
+text = "ありえない日付です。単純なパーサーは拒否せずに3月2日へずらします。"
+
+[whitespace.trailing-space.breaks]
+source = "ab0844a7bb18"
+text = "ブラウザーとサーバーで、ログイン名やメールアドレスの比べ方が違います。アカウントは作られるのに、二度と見つかりません。"
+
+[magic-values.bool-no.breaks]
+source = "4701ebac448a"
+text = "YAML 1.1と一部の設定パーサーは、引用符のないnoを真偽値のfalseとして読みます - そしてNOはノルウェーの国コードです。"
+
+[whitespace.zwsp-only.breaks]
+source = "82e8e5e7fc0f"
+text = "空に見えて空ではない入力欄です。必須チェックを通り、レコードには使える名前が残りません。"
+
+[length-bombs.len-65535.breaks]
+source = "8438d5cbfe6c"
+text = "最もよく使われるテキスト列の型の上限です。これを超えると、データベースの生のエラーがそのまま表示されることがよくあります。"
+
+[whitespace.space-only.breaks]
+source = "d054db65fd5b"
+text = "ブラウザーは入力済みと見なし、サーバーは空と見なします。その逆もあります。"
+
+[whitespace.leading-space.breaks]
+source = "76439fa059e5"
+text = "並べ替えるとレコードがどの一覧でも先頭に来て、完全一致の検索では決して見つかりません。"
+
+[length-bombs.len-255.breaks]
+source = "aa100ef3fb26"
+text = "昔からよくある列の幅です。上限より1つ少ない、ちょうど上限、1つ多い、この3つはコードの中で別々の経路です。"
+
+[length-bombs.len-256.breaks]
+source = "1e2558945f5e"
+text = "よくある上限より1文字多い長さで、テキストが黙って切り捨てられることが最も多い場所です。"
+
+[length-bombs.bytes-vs-chars.breaks]
+source = "73c1a94b37c6"
+text = "128文字ですが256バイトです。バイト数で制限した入力欄は、画面が受け入れた値を拒否します。"
+
+[locale-pl.diacritics-full.breaks]
+source = "5d8a5b53bbdd"
+text = "すべての文字を持たない文字コードはこれらを疑問符に置き換え、保存のときに名前が壊れます。"
+
+[unicode-text.combining-acute.breaks]
+source = "328c29be4a32"
+text = "同じ文字でも、基本の文字と別の記号で書くと、1文字で書いた形とは比較で一致しません。"
+
+[unicode-text.emoji-in-name.breaks]
+source = "bf8e857d2fc4"
+text = "名前の欄に基本多言語面の外の文字が入ると、バイト数の制限や、扱える文字の少ないデータベースが壊れます。"
+
+[unicode-text.rtl-override.breaks]
+source = "d471c0701590"
+text = "向きを変える文字のせいで、テキストが逆向きに表示されます。見えているものと保存されたものが違います。"
+
+[magic-values.word-nan.breaks]
+source = "0cdb2cde98d9"
+text = "数値パーサーはこれを受け入れ、その後の比較はすべて偽になります。絞り込みや並べ替えが黙って行を落とします。"
+
+[magic-values.word-undefined.breaks]
+source = "ed205d3215e6"
+text = "別の場所の誤りの結果であることが多いため、こう書かれた本物の値を不具合と見分けられません。"
+
+[numbers-extreme.minus-one.breaks]
+source = "2ab57739760f"
+text = "負の値を想定していない数量、価格、件数の欄です。受け入れられてしまい、請求書で初めて気づくことがよくあります。"
+
+[numbers-extreme.comma-decimal.breaks]
+source = "95af161580ad"
+text = "ヨーロッパの多くの国では、小数点にコンマを使います。ピリオドを待つパーサーは桁区切りとして読むか、拒否します。"
+
+[numbers-extreme.int32-max-plus-one.breaks]
+source = "c136284450de"
+text = "最もよくある整数の上限より1つ大きい値で、カウンター、識別子、数量が負の数に反転する場所です。"
+
+[numbers-extreme.js-safe-plus-one.breaks]
+source = "40af135170a7"
+text = "この値を超えると、ブラウザーや多くのAPIは整数を正確に保てなくなり、サーバーの識別子が画面のものと一致しなくなります。"
+
+[dates-impossible.feb-29-non-leap.breaks]
+source = "2dd2f441e265"
+text = "ある年には正しく、別の年には正しくない日付なので、同じ入力でも隣の年の欄によって正誤が変わります。"
+
+[dates-impossible.ambiguous-day-month.breaks]
+source = "c9e54bf876e5"
+text = "同じ文字列が、書き方の順序によって3月にも4月にもなり、どちらを使ったかは画面のどこにも出ません。"
+
+[dates-impossible.year-10000.breaks]
+source = "14b1233869b2"
+text = "5桁の年は、はっきりしたエラーも出さずにパーサーや固定幅の列を壊します。"
+
+[export-breakers.csv-comma.breaks]
+source = "3ef3b6851837"
+text = "値の中のコンマは、出力のすべての段階で正しく引用符で囲まれていないと、1つの列を2つに分けてしまいます。"
+
+[export-breakers.leading-zero-code.breaks]
+source = "f27c570e9541"
+text = "表計算ソフトが列を数値として扱ったとたん、コードの先頭のゼロが消えます。"
+
+[export-breakers.sheet-precision.breaks]
+source = "04c111aab8d3"
+text = "表計算ソフトが保つ有効数字は約15桁なので、長い識別子は丸められ、指数表記で戻ってきます。"
+
+[filenames-paths.reserved-con.breaks]
+source = "083432f924b5"
+text = "あるOSが予約しているデバイス名です。この名前のファイルは作れず、失敗はありふれたエラーに見えることがよくあります。"
+
+[filenames-paths.trailing-dot.breaks]
+source = "d8241b737b49"
+text = "末尾のピリオドを黙って取り除くファイルシステムがあるため、保存された名前が指定した名前と違ってしまいます。"
+
+[filenames-paths.double-extension.breaks]
+source = "27df0a15f590"
+text = "既知の拡張子を隠す画面ではreport.txtと表示されます。文書に見えて、受け取るのはプログラムです。"
+
+[filenames-paths.dotdot.breaks]
+source = "d77cc63159f1"
+text = "2つ続くピリオドは1つ上のフォルダーを意味します。path traversalを確かめる最も短いテストです。"

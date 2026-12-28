@@ -194,6 +194,20 @@ publishDir = "public"
   contentDir = "content/th"
   params.ogLocale = "th_TH"
 
+[languages.ko]
+  label = "한국어"
+  locale = "ko"
+  weight = 20
+  contentDir = "content/ko"
+  params.ogLocale = "ko_KR"
+
+[languages.ja]
+  label = "日本語"
+  locale = "ja"
+  weight = 21
+  contentDir = "content/ja"
+  params.ogLocale = "ja_JP"
+
 [markup.goldmark.renderer]
   # Content is Markdown written for this site, and raw HTML in it would be a
   # second way of writing a page that no template controls.
