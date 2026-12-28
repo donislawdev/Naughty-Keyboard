@@ -23,6 +23,7 @@ use nkb_core::boundary::{
 
 use super::fill::fill;
 use crate::generator_form::FormProblem;
+use crate::language::said;
 
 /// The words of the window that carry nothing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -93,7 +94,7 @@ pub enum GeneratorLabel {
 }
 
 fn pattern_generator_label(label: GeneratorLabel) -> &'static str {
-    match label {
+    said!(match label {
         GeneratorLabel::LengthTitle => "Naughty Keyboard - length limit",
         GeneratorLabel::NumberTitle => "Naughty Keyboard - number range",
         GeneratorLabel::DateTitle => "Naughty Keyboard - date range",
@@ -134,7 +135,7 @@ fn pattern_generator_label(label: GeneratorLabel) -> &'static str {
         GeneratorLabel::Allowed => "allowed",
         GeneratorLabel::NotAllowed => "not allowed",
         GeneratorLabel::Depends => "depends on the field",
-    }
+    })
 }
 
 /// A label of the window, ready to show.
@@ -321,7 +322,7 @@ enum GeneratorLine {
 }
 
 fn pattern_generator_line(line: GeneratorLine) -> &'static str {
-    match line {
+    said!(match line {
         // The dot itself, not its escape: `ux-spec.md` 6 holds this pattern
         // byte for byte, as it holds the arrows of the value window's keys.
         GeneratorLine::Account => "values: {values} · code points: {code_points} · bytes: {bytes}",
@@ -354,7 +355,7 @@ fn pattern_generator_line(line: GeneratorLine) -> &'static str {
         GeneratorLine::FirstAfterLast => "The first day is after the last, so no day fits both.",
         GeneratorLine::DayUnfinished => "Type the whole day: year, month and day, as 2026-12-31.",
         GeneratorLine::NoSuchDay => "There is no such day in the calendar.",
-    }
+    })
 }
 
 /// How much the values of a length limit come to together: how many there are,

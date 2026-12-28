@@ -3,6 +3,7 @@
 //! where it should stand.
 
 use super::fill::fill;
+use crate::language::said;
 
 /// Something about the machine or the session that stops the tool doing its job.
 ///
@@ -46,6 +47,9 @@ pub enum Environment {
     /// else - the letters of a text would go to the application under test
     /// (`D207`).
     ToolsFocusNotTaken,
+    /// The Settings window opened, and the system kept the keyboard somewhere
+    /// else - the arrows would go to the application under test (`D225`).
+    SettingsFocusNotTaken,
     /// The palette could not be let into the space of an application in full
     /// screen (macOS), so the shortcuts work and the palette is out of sight
     /// there (`OBS-193`).
@@ -65,9 +69,9 @@ pub enum Environment {
 /// field under test moves the focus there, and measured 2026-09-22 the palette
 /// does not take it back on its own.
 fn pattern_environment(limit: Environment) -> &'static str {
-    match limit {
+    said!(match limit {
         Environment::FocusNotRefused => {
-            "The palette could not refuse the keyboard focus: {reason}. Click into the field you are testing before pressing a shortcut."
+            "The palette may have taken the keyboard from the window you were in: {reason}. Click into the field you are testing before pressing a shortcut."
         }
         Environment::PacksFocusNotTaken => {
             "The pack window could not take the keyboard focus: {reason}. Click the pack window before typing, or the letters go to the application you are testing."
@@ -96,13 +100,16 @@ fn pattern_environment(limit: Environment) -> &'static str {
         Environment::ToolsFocusNotTaken => {
             "The Tools window could not take the keyboard focus: {reason}. Click a box of the Tools window before typing, or the letters go to the application you are testing."
         }
+        Environment::SettingsFocusNotTaken => {
+            "The Settings window could not take the keyboard focus: {reason}. Use the mouse in it, and close it with its Close button."
+        }
         Environment::NotOverFullScreen => {
             "The palette may stay out of sight while an application is in full screen: {reason}. The shortcuts still work. Leave full screen to see it."
         }
         Environment::NotBackOnTop => {
             "The palette may stay behind the other windows: {reason}. Restart it to bring it back."
         }
-    }
+    })
 }
 
 /// What the tool says when the environment limited it.
@@ -139,14 +146,14 @@ pub fn nothing_sent_for(why: OwnWindow) -> &'static str {
 /// The pattern for a press a window of the tool's own kept. `ux-spec.md` 6,
 /// section A, byte for byte.
 fn pattern_own_window(why: OwnWindow) -> &'static str {
-    match why {
+    said!(match why {
         OwnWindow::ChoosingFolder => {
             "The window for choosing a pack folder has the keyboard, so nothing was sent. Choose a folder or cancel, then press the shortcut again."
         }
         OwnWindow::DidNotClose => {
             "A Naughty Keyboard window has the keyboard and did not close in time, so nothing was sent. Close it and press the shortcut again."
         }
-    }
+    })
 }
 
 #[cfg(test)]

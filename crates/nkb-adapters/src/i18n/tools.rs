@@ -21,6 +21,7 @@ use nkb_core::inspect::{Normalized, alike_forms};
 use nkb_core::normalization::Form;
 
 use super::fill::fill;
+use crate::language::said;
 use crate::shortcuts::CONVENTION;
 
 /// The words of the window that carry nothing.
@@ -81,7 +82,7 @@ pub enum ToolsLabel {
 }
 
 fn pattern_tools_label(label: ToolsLabel) -> &'static str {
-    match label {
+    said!(match label {
         ToolsLabel::Title => "Naughty Keyboard - Tools",
         ToolsLabel::Heading => "Tools",
         ToolsLabel::Link => "Tools",
@@ -120,7 +121,7 @@ fn pattern_tools_label(label: ToolsLabel) -> &'static str {
         ToolsLabel::KeyTab => "Tab",
         ToolsLabel::OtherBox => "The other box",
         ToolsLabel::ScrollList => "Scroll the list",
-    }
+    })
 }
 
 /// A label of the window, ready to show.
@@ -181,7 +182,7 @@ pub fn verdict_pill(verdict: Verdict) -> &'static str {
 /// normalization: what is the same, and what a system would do with it. The
 /// window and `nkb tool compare` say it alike.
 fn pattern_verdict(verdict: Verdict) -> &'static str {
-    match verdict {
+    said!(match verdict {
         Verdict::Identical => "The texts are identical.",
         Verdict::SameAfterNfc => {
             "The texts differ, but are the same after NFC: the same characters, written with different code points. A system that normalizes to NFC or NFD stores them as one text."
@@ -194,7 +195,7 @@ fn pattern_verdict(verdict: Verdict) -> &'static str {
         }
         Verdict::Invisible => "The texts differ only in characters that cannot be seen.",
         Verdict::Different => "The texts are different.",
-    }
+    })
 }
 
 /// The verdict in one sentence, ready to show.
@@ -245,7 +246,7 @@ enum ToolsLine {
 }
 
 fn pattern_tools_line(line: ToolsLine) -> &'static str {
-    match line {
+    said!(match line {
         ToolsLine::Placeholder => "Type here, or paste with {key}",
         ToolsLine::EvenedLineEnds => {
             "Firefox on Windows and macOS makes every line end of a paste an LF, so an LF here may have been a CR LF or a CR in the text you copied."
@@ -283,7 +284,7 @@ fn pattern_tools_line(line: ToolsLine) -> &'static str {
             "Reading the clipboard stopped without an answer, so nothing was pasted."
         }
         ToolsLine::Full => "The box is full: it holds {most} code points at most.",
-    }
+    })
 }
 
 /// What the empty box invites, with the paste key of this system.

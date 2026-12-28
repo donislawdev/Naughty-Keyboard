@@ -2,15 +2,13 @@
 //! the set is called, what each value is called, what it breaks and what to
 //! expect of the field. One file per rule, as in `nkb_core::boundary`.
 //!
-//! # English, always - as a pack's prose is
+//! # In the language of the windows, and in English for a ticket
 //!
-//! The palette holds the values made for a rule as it holds a pack, and a
-//! pack's prose is English whatever language the palette speaks (`D23`,
-//! untouchable rule 8): the name of a value goes into a ticket, and a team's
-//! tracker is one language. So these are keys with exactly one value each,
-//! like the report block's (`report_text.rs`), and `nkb boundary` prints the
-//! same names from the same function - the command and the palette cannot
-//! call one value two things.
+//! These are sentences of the program like any other, so a window shows them in
+//! its own language (`D224`), and `nkb boundary`, which speaks English only,
+//! prints the English ones from the same functions. A block for a ticket is
+//! read by whoever fixes the fault, so it takes its words from here again, in
+//! English, whatever the window said ([`crate::report_text`]).
 
 mod date;
 mod length;
@@ -19,11 +17,11 @@ mod number;
 use nkb_app::ports::BoundaryText;
 use nkb_core::boundary::{FieldRule, MadeValue};
 
-/// The words of a set made for a rule, in English.
+/// The words of a set made for a rule, in the language spoken now.
 #[derive(Debug, Clone, Copy, Default)]
-pub struct EnglishBoundary;
+pub struct BoundaryWords;
 
-impl BoundaryText for EnglishBoundary {
+impl BoundaryText for BoundaryWords {
     fn set_name(&self, rule: FieldRule) -> String {
         set_name(rule)
     }
@@ -86,6 +84,16 @@ pub fn command(rule: FieldRule) -> String {
     }
 }
 
+/// `nkb boundary` with the options that have a value, in the order given.
+fn command_with(options: &[(&str, Option<String>)]) -> String {
+    options
+        .iter()
+        .filter_map(|(option, value)| Some((option, value.as_ref()?)))
+        .fold(String::from("nkb boundary"), |command, (option, value)| {
+            command + " " + option + " " + value
+        })
+}
+
 #[cfg(test)]
 #[allow(
     clippy::expect_used,
@@ -142,8 +150,8 @@ mod tests {
                 assert!(name.is_ascii() && !name.is_empty(), "{name}");
                 assert!(names.insert(name.clone()), "{rule:?}: {name} twice");
                 for sentence in [
-                    EnglishBoundary.breaks(&value),
-                    EnglishBoundary.expected(rule, &value),
+                    BoundaryWords.breaks(&value),
+                    BoundaryWords.expected(rule, &value),
                 ] {
                     assert!(sentence.ends_with('.'), "{}: {sentence}", value.id());
                     assert!(!sentence.contains('{'), "an unfilled place: {sentence}");

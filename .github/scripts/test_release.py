@@ -534,13 +534,21 @@ class Trying(Folder):
             os.chmod(path, 0o700)
         return directory
 
+    #: The settings folder of the last person who allowed assistants.
+    willing = None
+
     def nkb(self, version=f"nkb {VERSION}\n"):
         def run(command, **options):
             if command[1:] == ["--version"]:
                 return subprocess.CompletedProcess(command, 0, version, "")
+            if command[1:] == ["mcp", "allow"]:
+                self.willing = options["env"]["HOME"]
             if command[1:] == ["mcp"]:
                 asked = options["stdin"].read().decode("utf-8")
-                answers = next(a for _, sent, a in release.kept_conversations(VERSION) if sent == asked)
+                allowed, answers = next((w, a) for _, w, sent, a in release.kept_conversations(VERSION) if sent == asked)
+                # The settings are this conversation's own, and hold a yes only where the file says so.
+                self.assertEqual(options["env"]["HOME"] == self.willing, allowed)
+                self.assertNotEqual(options["env"]["HOME"], os.environ.get("HOME"))
                 return subprocess.CompletedProcess(command, 0, "".join(a + "\n" for a in answers), "")
             if command[1] == "emit":
                 return subprocess.CompletedProcess(command, 0, "[]\n", "")
@@ -556,7 +564,12 @@ class Trying(Folder):
     def asked_as_an_assistant(self, change):
         """What the check of `nkb mcp` says of a server whose every reply went through `change`."""
         honest = self.nkb()
-        return release.tried_assistant_server("nkb", VERSION, lambda *a, **k: change(honest(*a, **k)))
+
+        def run(command, **options):
+            reply = honest(command, **options)
+            return change(reply) if command[1:] == ["mcp"] else reply
+
+        return release.tried_assistant_server("nkb", VERSION, run)
 
     def test_the_server_for_assistant_apps_is_asked_every_kept_conversation(self):
         asked = []
@@ -566,8 +579,8 @@ class Trying(Folder):
             return reply
 
         self.assertEqual(self.asked_as_an_assistant(heard), [])
-        self.assertEqual(asked, [len(answers) for _, _, answers in release.kept_conversations(VERSION)])
-        self.assertGreaterEqual(len(asked), 3)
+        self.assertEqual(asked, [len(answers) for _, _, _, answers in release.kept_conversations(VERSION)])
+        self.assertGreaterEqual(len(asked), 4)
         self.assertTrue(all(asked), asked)
 
     def test_a_server_that_answers_otherwise_or_badly_ends_is_a_problem(self):
@@ -586,12 +599,21 @@ class Trying(Folder):
                 self.assertTrue(self.asked_as_an_assistant(change))
 
     def test_a_server_that_never_ends_is_a_problem_and_not_a_wait(self):
-        def run(command, timeout, **_):
+        def run(command, timeout=None, **_):
+            if timeout is None:
+                return subprocess.CompletedProcess(command, 0, "", "")
             raise subprocess.TimeoutExpired(command, timeout)
 
         problems = release.tried_assistant_server("nkb", VERSION, run)
         self.assertTrue(all("ended with 124" in p for p in problems), problems)
         self.assertTrue(problems)
+
+    def test_a_program_that_cannot_be_allowed_is_a_problem_and_not_a_skipped_check(self):
+        def run(command, **_):
+            return subprocess.CompletedProcess(command, 5, "", "the settings could not be saved")
+
+        problems = release.tried_assistant_server("nkb", VERSION, run)
+        self.assertTrue(any("nkb mcp allow failed" in p for p in problems), problems)
 
     def test_no_kept_conversation_is_a_problem_and_not_a_pass(self):
         os.makedirs(os.path.join(self.root, release.CONVERSATIONS))

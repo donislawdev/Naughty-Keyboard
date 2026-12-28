@@ -9,6 +9,7 @@
 use super::page_text;
 use crate::i18n::fill;
 use crate::i18n::packs::{PacksLabel, pattern_packs_label};
+use crate::language::said;
 
 /// The fixed words of the window.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -74,8 +75,8 @@ pub enum ImportNews {
     NotForgotten,
 }
 
-const fn pattern_import_label(label: ImportLabel) -> &'static str {
-    match label {
+fn pattern_import_label(label: ImportLabel) -> &'static str {
+    said!(match label {
         ImportLabel::Heading => "Pack folder",
         ImportLabel::Summary => {
             "Packs from a folder you import are offered beside the extension's own. A pack named like one of the extension's is used instead of it. After you change the files, import the folder again."
@@ -97,22 +98,22 @@ const fn pattern_import_label(label: ImportLabel) -> &'static str {
         ImportLabel::BrowserAsks => {
             "Your browser then asks whether to upload the folder's files to this site. Here the site is the extension: it reads only the pack files and keeps a copy of them in its own storage. Nothing goes to the page or leaves the browser."
         }
-    }
+    })
 }
 
 fn pattern_pack_note(note: PackNote) -> &'static str {
-    match note {
+    said!(match note {
         PackNote::Refused => pattern_packs_label(PacksLabel::Refused),
         PackNote::Warnings => "{id}, loads with warnings",
         PackNote::Unread => "{id}, the browser could not read the file. Import the folder again.",
         PackNote::TooLarge => {
             "{id}, larger than {limit}, the most a pack file may hold, so it was not read."
         }
-    }
+    })
 }
 
-const fn pattern_import_news(news: ImportNews) -> &'static str {
-    match news {
+fn pattern_import_news(news: ImportNews) -> &'static str {
+    said!(match news {
         ImportNews::Imported => "The packs of \"{folder}\" are imported and offered now.",
         ImportNews::NoPackFiles => {
             "\"{folder}\" holds no pack file, so nothing was imported. A pack file is named after its pack, such as whitespace.toml."
@@ -131,7 +132,7 @@ const fn pattern_import_news(news: ImportNews) -> &'static str {
         ImportNews::Forgotten => {
             "The imported packs are forgotten. Only the extension's own packs are offered."
         }
-    }
+    })
 }
 
 /// A fixed word of the window.

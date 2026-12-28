@@ -137,10 +137,13 @@ alter a value. Under Wayland the palette also keeps the portal's permission in a
 state folder, and writes the desktop entry that a desktop wants before it offers shortcuts to a
 program only after you click the button for it. The other button takes it away. The Pack folders
 window writes or removes `team-folder` in `settings.toml` when you choose a team folder or stop using it,
-and creates your own `packs` folder when you click Create and open.
+and creates your own `packs` folder when you click Create and open. The Settings window writes your
+language and the switch for AI assistants to the same file, and `nkb mcp allow` and `nkb mcp deny` write
+that switch.
 
 **An assistant app gets the built-in packs and nothing of yours.** `nkb mcp` answers an AI assistant app
-over standard input and output, and listens on no port. It writes no file, opens no file the assistant
+over standard input and output, and listens on no port. It gives out nothing until the person allows it,
+with `nkb mcp allow` or in the Settings window, and a settings file that cannot be read means no. It writes no file, opens no file the assistant
 names, and offers no way to type into a window or to touch the clipboard, so a text the assistant reads
 somewhere cannot make this tool act for whoever wrote it. The packs of your own folder and of your team are
 not offered. A text you ask the assistant to inspect reaches this tool from the assistant, which has

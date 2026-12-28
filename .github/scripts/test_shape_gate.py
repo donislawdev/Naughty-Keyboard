@@ -187,6 +187,13 @@ class FindingsTests(unittest.TestCase):
         lines = every_member() + [message("too_many_lines", text), message("too_many_lines", text)]
         self.assertEqual(len(shape_gate.findings_from(lines, ASKED, MEMBERS)), 1)
 
+    def test_a_file_reached_through_another_package_is_the_same_place(self):
+        text = "this function has too many lines (130/114)"
+        ways = ("crates/one/tests/shared.rs", "crates\\two\\tests\\../../one/tests/shared.rs")
+        lines = every_member() + [message("too_many_lines", text, path=way) for way in ways]
+        (finding,) = shape_gate.findings_from(lines, ASKED, MEMBERS)
+        self.assertEqual(finding.path, ways[0])
+
     def test_a_backslash_path_is_shown_with_forward_slashes(self):
         lines = every_member() + [
             message("excessive_nesting", "this block is too nested", path="crates\\one\\src\\lib.rs")

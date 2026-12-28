@@ -5,7 +5,7 @@ linkTitle: AI asistenti (MCP)
 seoTitle: MCP server s testovacími daty pro Claude Code a Codex
 description: Nechte Claude Code, VS Code, Codex nebo jiného AI asistenta brát z Naughty Keyboard hodnoty, které rozbijí formulář, když vám píše testy.
 lead: Nechte AI asistenta, který vám píše testy, brát hodnoty z Naughty Keyboard, každou s tím, co rozbije a co udělá správná aplikace.
-source: "be8cd94d99a9"
+source: "91a3ee53c583"
 ---
 
 ## Co asistent dostane?
@@ -19,7 +19,8 @@ Spojení zajišťuje Model Context Protocol, MCP, kterým mluví většina aplik
 Potřebujete verzi Naughty Keyboard novější než 0.7.0.
 
 1. [Stáhněte](/download/) `nkb`, program pro příkazový řádek, a uložte ho tam, kde může zůstat, protože si aplikace pamatuje, kde je.
-2. Spusťte `nkb mcp config` a uvidíte aplikace, které zná, a pak ještě jednou s názvem té vaší:
+2. Spusťte `nkb mcp allow`. Dokud to neuděláte, asistenti nedostanou nic, a stačí to jednou pro všechny aplikace. Stejně funguje přepínač pro AI asistenty v nastavení palety.
+3. Spusťte `nkb mcp config` a uvidíte aplikace, které zná, a pak ještě jednou s názvem té vaší:
 
 ```console
 $ nkb mcp config claude-code
@@ -28,7 +29,7 @@ Run this command in a terminal. It adds Naughty Keyboard to Claude Code for all 
 claude mcp add --transport stdio --scope user naughty-keyboard -- /usr/local/bin/nkb mcp
 ```
 
-3. Udělejte, co říká první řádek. U většiny aplikací je odpovědí kousek textu a název souboru s nastavením, do kterého patří. `nkb` sám žádné nastavení nemění.
+4. Udělejte, co říká první řádek. U většiny aplikací je odpovědí kousek textu a název souboru s nastavením, do kterého patří. `nkb` sám žádné nastavení nemění.
 
 Zná Claude Desktop, Claude Code, VS Code, Codex, Gemini CLI, Grok Build, Kimi Code a Qwen Code. Pro jakoukoli jinou aplikaci, která na vašem počítači spouští MCP servery, vypíše příkaz a jeho argument `nkb mcp config other`.
 
@@ -61,6 +62,7 @@ Totéž se může stát s textem, který mu dáte vy. Když model opisuje, co js
 
 ## Co vidí a kam to jde?
 
+- **Dokud ho nepovolíte, je vypnutý.** `nkb mcp deny` ho zase vypne, i pro aplikaci, která už běží.
 - **Běží na vašem počítači** a neotevírá žádné síťové připojení. Nezapisuje soubory a neotevírá žádné, které asistent jmenuje.
 - **Nikdy nepíše do okna a nesahá na schránku.** Příkaz, který píše, [`nkb send`](/docs/cli/send/), mezi nástroji není, takže žádný text, který si asistent někde přečte, ho nedonutí psát za vás.
 - **Asistent dostane jen vestavěné balíčky.** Vaše vlastní a balíčky vašeho týmu zůstávají u vás.

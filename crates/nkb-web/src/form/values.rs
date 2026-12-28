@@ -35,7 +35,7 @@ use std::cmp::Reverse;
 use std::collections::BTreeMap;
 
 use nkb_adapters::TomlPackFormat;
-use nkb_adapters::boundary_text::EnglishBoundary;
+use nkb_adapters::boundary_text::BoundaryWords;
 use nkb_app::MadeSet;
 use nkb_app::advance_sequence::RuleSide;
 use nkb_app::browse_packs::{PackEntry, list_packs};
@@ -340,7 +340,7 @@ fn made_for(field: &Asked) -> Option<Made> {
     Some(Made {
         rule,
         declared: declared.is_some(),
-        set: MadeSet::new(rule, &EnglishBoundary),
+        set: MadeSet::new(rule, &BoundaryWords),
         values,
         order,
     })

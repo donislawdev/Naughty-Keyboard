@@ -15,13 +15,15 @@
 
 use std::path::Path;
 
-use nkb_app::TeamFolderSaved;
-use nkb_app::ports::{CatalogueSource, SaveError, SourceSkipped};
+use nkb_app::ChangeSaved;
+use nkb_app::ports::{CatalogueSource, SourceSkipped};
 use nkb_sys::folders::{PickError, ShowError};
 
 use super::fill::fill;
 use super::foreign::shown_path;
+use super::settings::{FileFault, not_saved_because};
 use crate::catalogue::FolderHolds;
+use crate::language::said;
 use crate::pack_folder::{FOLDER_FILES_LIMIT, FOLDER_WAIT};
 use crate::team_folder::TeamFolderRefusal;
 
@@ -70,7 +72,7 @@ pub enum FoldersLabel {
 }
 
 fn pattern_folders_label(label: FoldersLabel) -> &'static str {
-    match label {
+    said!(match label {
         FoldersLabel::Title => "Naughty Keyboard - pack folders",
         FoldersLabel::Heading => "Pack folders",
         FoldersLabel::Summary => {
@@ -102,7 +104,7 @@ fn pattern_folders_label(label: FoldersLabel) -> &'static str {
         FoldersLabel::OnlyFirstDropped => {
             "More than one thing was dropped. Only the first is used."
         }
-    }
+    })
 }
 
 /// A label of the window, ready to show.
@@ -130,7 +132,7 @@ enum FolderState {
 }
 
 fn pattern_folder_state(state: FolderState) -> &'static str {
-    match state {
+    said!(match state {
         FolderState::Packs => "packs: {count}",
         FolderState::Instead => "used instead of another pack: {count}",
         FolderState::Misnamed => "files whose name is not a pack name: {count}",
@@ -154,7 +156,7 @@ fn pattern_folder_state(state: FolderState) -> &'static str {
         FolderState::SameAsOwn => {
             "This is your own folder, so its packs are read once, as your own."
         }
-    }
+    })
 }
 
 /// The state line of the folder of `source`, and whether it is a fault the
@@ -214,9 +216,6 @@ enum FolderNews {
     TeamStopped,
     TeamUsedNotSaved,
     TeamStoppedNotSaved,
-    NotSavedAtStart,
-    NotSavedUnreadable,
-    NotSavedUnwritable,
     RefusedNotText,
     RefusedNotFullPath,
     RefusedNotAFolder,
@@ -231,7 +230,7 @@ enum FolderNews {
 }
 
 fn pattern_folder_news(news: FolderNews) -> &'static str {
-    match news {
+    said!(match news {
         FolderNews::TeamSaved => {
             "The team folder is saved. The palette and the value window offer its packs now."
         }
@@ -244,9 +243,6 @@ fn pattern_folder_news(news: FolderNews) -> &'static str {
         FolderNews::TeamStoppedNotSaved => {
             "The team folder is not used until the palette closes, and that was not saved: {reason}"
         }
-        FolderNews::NotSavedAtStart => "the settings could not be used when the palette started.",
-        FolderNews::NotSavedUnreadable => "the settings file {file} can no longer be read.",
-        FolderNews::NotSavedUnwritable => "the settings file {file} could not be written to.",
         FolderNews::RefusedNotText => {
             "This folder's name cannot be written in the settings file, so it cannot be the team folder: {path}"
         }
@@ -272,32 +268,26 @@ fn pattern_folder_news(news: FolderNews) -> &'static str {
         FolderNews::OwnNotMade => {
             "Your own folder could not be created: {reason}. It goes here: {path}"
         }
-    }
+    })
 }
 
 /// What came of choosing a team folder, or of stopping it - `stopped` - for the
 /// window's status line. `file` is the settings file, named when a save failed.
 #[must_use]
-pub fn team_folder_kept(stopped: bool, saved: &TeamFolderSaved, file: Option<&Path>) -> String {
-    let lead = match (stopped, saved) {
-        (false, TeamFolderSaved::Saved) => {
-            return pattern_folder_news(FolderNews::TeamSaved).to_owned();
-        }
-        (true, TeamFolderSaved::Saved) => {
-            return pattern_folder_news(FolderNews::TeamStopped).to_owned();
-        }
-        (false, TeamFolderSaved::NotSaved(_)) => FolderNews::TeamUsedNotSaved,
-        (true, TeamFolderSaved::NotSaved(_)) => FolderNews::TeamStoppedNotSaved,
+pub fn team_folder_kept(stopped: bool, saved: &ChangeSaved, file: Option<&Path>) -> String {
+    let Some(reason) = not_saved_because(saved, FileFault::Said(file)) else {
+        let done = if stopped {
+            FolderNews::TeamStopped
+        } else {
+            FolderNews::TeamSaved
+        };
+        return pattern_folder_news(done).to_owned();
     };
-    let reason = match saved {
-        TeamFolderSaved::NotSaved(Some(SaveError::Unusable(_))) => FolderNews::NotSavedUnreadable,
-        TeamFolderSaved::NotSaved(Some(SaveError::Unwritable)) => FolderNews::NotSavedUnwritable,
-        TeamFolderSaved::NotSaved(Some(SaveError::Nowhere) | None) | TeamFolderSaved::Saved => {
-            FolderNews::NotSavedAtStart
-        }
+    let lead = if stopped {
+        FolderNews::TeamStoppedNotSaved
+    } else {
+        FolderNews::TeamUsedNotSaved
     };
-    let file = file.map(shown_path).unwrap_or_default();
-    let reason = fill(pattern_folder_news(reason), &[("file", &file)]);
     fill(pattern_folder_news(lead), &[("reason", &reason)])
 }
 
@@ -365,6 +355,8 @@ pub fn own_folder_not_made(error: &std::io::Error, folder: &Path) -> String {
 
 #[cfg(test)]
 mod tests {
+    use nkb_app::ports::SaveError;
+
     use super::*;
 
     #[test]
@@ -420,11 +412,11 @@ mod tests {
     fn every_sentence_fills_all_its_places() {
         let path = Path::new("/srv/packs");
         let sentences = [
-            team_folder_kept(false, &TeamFolderSaved::Saved, None),
-            team_folder_kept(true, &TeamFolderSaved::NotSaved(None), None),
+            team_folder_kept(false, &ChangeSaved::Saved, None),
+            team_folder_kept(true, &ChangeSaved::NotSaved(None), None),
             team_folder_kept(
                 false,
-                &TeamFolderSaved::NotSaved(Some(SaveError::Unwritable)),
+                &ChangeSaved::NotSaved(Some(SaveError::Unwritable)),
                 Some(path),
             ),
             team_folder_refused(TeamFolderRefusal::NotAFolder, path),
@@ -444,7 +436,7 @@ mod tests {
         assert_eq!(
             team_folder_kept(
                 false,
-                &TeamFolderSaved::NotSaved(Some(SaveError::Unwritable)),
+                &ChangeSaved::NotSaved(Some(SaveError::Unwritable)),
                 Some(path)
             ),
             "The team folder is used until the palette closes, and it was not saved: the settings file /srv/packs could not be written to."

@@ -34,7 +34,7 @@ pub use drive_sequence::{Ended, drive_sequence};
 pub use emit_values::{Emission, EmitOutcome, EmittedValue, NotBuilt, emit_values};
 pub use format_pack::{FormatOutcome, format_pack};
 pub use keep_settings::{
-    Considered, KeptSettings, Opened, Opening, SettingsMessage, ShortcutChange, TeamFolderSaved,
+    ChangeSaved, Considered, KeptSettings, Opened, Opening, SettingsMessage, ShortcutChange,
     note_used,
 };
 pub use lint_pack::{LintOutcome, lint_pack};

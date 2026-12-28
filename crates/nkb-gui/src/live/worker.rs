@@ -11,7 +11,7 @@
 //! the next pack in `made`, the desktop's entry in `entry`.
 
 use nkb_adapters::i18n;
-use nkb_app::advance_sequence::{Ports, RouteRequest};
+use nkb_app::advance_sequence::{Ports, RouteRequest, Sent};
 use nkb_app::ports::{Clearing, SettingChange};
 use nkb_app::{AdvanceSequence, Message, SettingsMessage};
 use nkb_core::hotkeys::{Bindings, HotkeyAction, HotkeyChord};
@@ -81,6 +81,9 @@ pub(super) struct Worker<'a> {
     /// button in the pack band, which arrives as a command (`UX-GUI-004`) -
     /// and one switch is what keeps them from disagreeing.
     pub(super) collapse: Collapse<'a>,
+    /// The value that went out last, as the palette shows it. Kept to say it
+    /// again when the windows speak another language (`D224`).
+    pub(super) last_sent: Option<Sent>,
 }
 
 impl Worker<'_> {
@@ -130,6 +133,8 @@ impl Worker<'_> {
             },
             Command::ShortcutList(open) => self.remember_list(open),
             Command::TeamFolder(chosen) => self.team_folder(chosen),
+            Command::Language(chosen) => self.speak(chosen),
+            Command::Assistants(allowed) => self.allow_assistants(allowed),
             Command::UseMade { rule, start } => self.use_made(rule, start.as_deref()),
             Command::SetClearing(clearing) => self.clear_this_way(clearing),
             Command::WelcomeDone => self.welcome_done(),
@@ -205,6 +210,7 @@ impl Worker<'_> {
             .into_iter()
             .collect();
         let band = if moved {
+            self.last_sent = None;
             ValueBand::Clear
         } else {
             ValueBand::Keep

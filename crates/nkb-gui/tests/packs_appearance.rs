@@ -33,6 +33,9 @@ use slint::{ComponentHandle, ModelRc, VecModel};
 
 const WIDTH: u32 = 520;
 const HEIGHT: u32 = 600;
+/// The columns at the right edge of the window that nothing is drawn in: the
+/// gutter of 16 less the scroll thumb and the space before it.
+const MARGIN: u32 = 8;
 
 /// `accent` from the dictionary, copied rather than read for the reason the
 /// palette test gives: a test that reads the value it checks cannot fail.
@@ -375,11 +378,11 @@ fn the_pack_window_shows_where_the_keyboard_is_and_which_row_it_reached() {
 
     // ---- the list says there is more below it ----------------------------------
     // The specimen is taller than the room the window leaves the list, so the
-    // thumb at the list's right edge must be drawn - and with three rows it
+    // thumb beside the list's right edge must be drawn - and with three rows it
     // must not. The pack window is the one whose list scrolls: the shortcuts
     // window is as tall as its rows since K5.7, so its own test can only see
     // the thumb absent, and mutation M308 walked past it (2026-10-07).
-    let thumb_column = (WIDTH - 20)..(WIDTH - 12);
+    let thumb_column = (WIDTH - 12)..(WIDTH - MARGIN);
     let thumb_in = |picture: &[offscreen::Pixel]| {
         list_band
             .clone()
@@ -552,14 +555,15 @@ fn the_pack_window_shows_where_the_keyboard_is_and_which_row_it_reached() {
         "the notes are not drawn in the status line at the bottom. Look at {}",
         noted_path.display()
     );
-    // The right margin is narrower than the gutter, so no glyph and no control
+    // The right margin is narrower than the gutter, and past the list's scroll
+    // thumb which stands in that gutter, so no glyph and no control
     // ever reaches it: only the content's ground, the raised ground of the
     // chrome and the rules between them. Checked on both renders - on the bare
     // one it is the control that the predicate itself is not too strict.
     let grounds = [(0x14, 0x16, 0x1A), (0x1C, 0x1F, 0x26), (0x2A, 0x2F, 0x3A)];
     let in_margin = |buffer: &[offscreen::Pixel]| {
         (0..HEIGHT)
-            .flat_map(|y| ((WIDTH - 12)..WIDTH).map(move |x| (y * WIDTH + x) as usize))
+            .flat_map(|y| ((WIDTH - MARGIN)..WIDTH).map(move |x| (y * WIDTH + x) as usize))
             .filter(|&at| {
                 let pixel = buffer[at];
                 !grounds.contains(&(pixel.r, pixel.g, pixel.b))
@@ -604,7 +608,7 @@ fn the_pack_window_shows_where_the_keyboard_is_and_which_row_it_reached() {
     );
     let margin = |picture: &[offscreen::Pixel]| {
         (0..HEIGHT)
-            .flat_map(|y| ((WIDTH - 12)..WIDTH).map(move |x| (y * WIDTH + x) as usize))
+            .flat_map(|y| ((WIDTH - MARGIN)..WIDTH).map(move |x| (y * WIDTH + x) as usize))
             .map(|at| picture[at])
             .collect::<Vec<_>>()
     };

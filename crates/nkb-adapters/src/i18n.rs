@@ -41,19 +41,18 @@
 //! document does. That is why `fill` exists instead of `format!`: `format!`
 //! needs its literal inline, which would put the sentence back at the call site.
 //!
-//! # One language, and no scaffolding pretending otherwise
+//! # The language is asked for in one place
 //!
-//! Document `08` section 2 asks that a new language be a new FILE with no code
-//! change, and that languages come from scanning a directory rather than a list
-//! written into the code. Today there is one language and zero translation
-//! files, so there is nothing to scan - and `architektura.md` 8 refuses an
-//! extension point that has no second case. There is therefore no `Language`
-//! enum here: it would be precisely the list-in-code that document warns about.
+//! Each table is wrapped in `said!`, which gives the English sentence back in
+//! the language spoken now ([`crate::language`], `D224`). So nothing at a call
+//! site knows a language, a new one is a new file, and a sentence without a
+//! translation is still a sentence.
 //!
-//! What this module does instead is keep the seam in ONE place. Every sentence
-//! is reached through a `pattern_*` function, so the day a second language
-//! arrives, those functions gain a source - and nothing at any call site moves.
-//! Recorded with its condition for return in `docs/00-ODSTEPSTWA.md`.
+//! 🔴 A sentence built from pieces reads well in English only. A pattern is a
+//! whole sentence, and what goes into its places is a name, a number or a text
+//! somebody else wrote - never a word that another language would have to bend.
+//! A count stands after its noun ("packs: {count}"), because the words for two
+//! and for five differ in half of the languages.
 //!
 //! # What this module does NOT cover, said plainly
 //!
@@ -84,13 +83,16 @@ mod palette;
 mod preview;
 mod registration;
 mod settings;
+mod settings_window;
 mod shortcuts;
 mod stop;
 mod substitutions;
+mod system_reasons;
 mod tools;
 mod typing;
 mod welcome;
 
+use crate::language::said;
 pub use about::{AboutLabel, about_copyright, about_label};
 pub use catalogue::{
     catalogue_notes, choose_error, folder_not_read, misnamed_note, pack_overrides, pack_source,
@@ -128,13 +130,17 @@ pub use preview::{
     not_guaranteed, padded_recipe, preview_elided, preview_line, recipe, shape_fact, shape_line,
 };
 pub use registration::{ended, entry_news, registration, registrations, shortcuts_unavailable};
-pub use settings::settings_message;
+pub use settings::{FileFault, settings_file_fault, settings_message};
+pub use settings_window::{
+    SettingsLabel, assistants_not_saved, connect_command, language_not_saved, settings_label,
+};
 pub use shortcuts::{
     ShortcutsLabel, shortcut_answer, shortcut_invite, shortcut_risk, shortcut_risk_pill,
     shortcuts_label, shortcuts_summary,
 };
 pub use stop::stop_reason;
 pub use substitutions::substitution_names;
+pub use system_reasons::{focus_reason, menu_reason, spaces_reason, stacking_reason};
 pub use tools::{
     PasteNote, ToolsLabel, bad_byte_name, box_placeholder, box_placeholder_on, broken_items,
     change_heading, compare_waiting, evened_line_ends, inspect_empty, lone_surrogate_name,
@@ -157,7 +163,7 @@ pub use welcome::{WelcomeLabel, welcome_clears, welcome_label, welcome_ready, we
 /// or dim", which stopped being true when the timer that dimmed it went.
 #[must_use]
 pub fn action_name(action: HotkeyAction) -> &'static str {
-    match action {
+    said!(match action {
         // A verb, because the press TYPES the value the next band shows: until
         // `D120` the name said "Next value" and the owner read it as moving on.
         HotkeyAction::NextValue => "Type the value shown",
@@ -174,7 +180,7 @@ pub fn action_name(action: HotkeyAction) -> &'static str {
         HotkeyAction::BackOneValue => "Back one value",
         HotkeyAction::NextPack => "Next pack",
         HotkeyAction::PreviousPack => "Previous pack",
-    }
+    })
 }
 
 /// A shortcut written the way a tester reads it: `Alt+Shift+N`.

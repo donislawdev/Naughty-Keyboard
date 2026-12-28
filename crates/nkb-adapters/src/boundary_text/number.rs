@@ -3,6 +3,7 @@
 use nkb_core::boundary::{Decimal, NumberKind, NumberRange, NumberValue, Separator, Side};
 
 use crate::i18n::fill;
+use crate::language::said;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum NumberPhrase {
@@ -12,10 +13,6 @@ enum NumberPhrase {
     BoundsBetween,
     /// After the bounds, where the field states a step.
     InSteps,
-    CommandMin,
-    CommandMax,
-    CommandStep,
-    CommandSeparator,
     ExpectAccepted,
     ExpectRefused,
     /// Between the bounds, on no step the field states.
@@ -28,16 +25,12 @@ enum NumberPhrase {
 }
 
 fn pattern_number_phrase(phrase: NumberPhrase) -> &'static str {
-    match phrase {
+    said!(match phrase {
         NumberPhrase::SetName => "Number range: {bounds}",
         NumberPhrase::BoundsAtMost => "at most {max}",
         NumberPhrase::BoundsAtLeast => "at least {min}",
         NumberPhrase::BoundsBetween => "{min} to {max}",
         NumberPhrase::InSteps => "{bounds} in steps of {step}",
-        NumberPhrase::CommandMin => " --min-number {number}",
-        NumberPhrase::CommandMax => " --max-number {number}",
-        NumberPhrase::CommandStep => " --step {number}",
-        NumberPhrase::CommandSeparator => " --decimal-separator {separator}",
         NumberPhrase::ExpectAccepted => "Accepted: the field takes {bounds}.",
         NumberPhrase::ExpectRefused => {
             "Refused, with a message that says why: the field takes {bounds}. Never changed to a number inside the range without a word."
@@ -54,13 +47,13 @@ fn pattern_number_phrase(phrase: NumberPhrase) -> &'static str {
         NumberPhrase::ExpectSameNumber => {
             "Taken as {number}, or refused. Never taken as another number."
         }
-    }
+    })
 }
 
 /// What a person calls a value of this kind. The number itself stands beside
 /// the name everywhere the name does.
 pub(super) fn value_name(kind: NumberKind) -> &'static str {
-    match kind {
+    said!(match kind {
         NumberKind::Empty => "Empty value",
         NumberKind::BelowMin => "Just under the least",
         NumberKind::Min => "The least",
@@ -78,12 +71,12 @@ pub(super) fn value_name(kind: NumberKind) -> &'static str {
         NumberKind::OtherSeparator => "The other decimal sign",
         NumberKind::Grouped => "Thousands set apart by the other decimal sign",
         NumberKind::GroupedSpace => "Thousands set apart by spaces",
-    }
+    })
 }
 
 /// What mishandling a value of this kind shows.
 pub(super) fn breaks(kind: NumberKind) -> &'static str {
-    match kind {
+    said!(match kind {
         NumberKind::Empty => {
             "A field that must be filled in, and code that reads an empty text as zero."
         }
@@ -126,7 +119,7 @@ pub(super) fn breaks(kind: NumberKind) -> &'static str {
         NumberKind::GroupedSpace => {
             "A number copied from a spreadsheet or a document: a parser that stops at the space keeps only the thousands."
         }
-    }
+    })
 }
 
 /// What a field that keeps to `range` does with `value`.
@@ -182,29 +175,20 @@ fn bounds(range: NumberRange) -> String {
     )
 }
 
-/// The options that say `range`. A number is written with a dot there
+/// The command that makes the values of `range`. A number is written with a dot there
 /// whatever the field writes, because that is how the command reads one.
 pub(super) fn command(range: NumberRange) -> String {
-    let option = |phrase, number: Option<Decimal>| {
-        number.map_or_else(String::new, |number| {
-            fill(
-                pattern_number_phrase(phrase),
-                &[("number", &number.written(Separator::Dot))],
-            )
-        })
-    };
+    let written = |number: Option<Decimal>| number.map(|number| number.written(Separator::Dot));
     let separator = match range.separator() {
-        Separator::Dot => String::new(),
-        other @ Separator::Comma => fill(
-            pattern_number_phrase(NumberPhrase::CommandSeparator),
-            &[("separator", other.id())],
-        ),
+        Separator::Dot => None,
+        other @ Separator::Comma => Some(other.id().to_owned()),
     };
-    super::length::COMMAND.to_owned()
-        + &option(NumberPhrase::CommandMin, range.min())
-        + &option(NumberPhrase::CommandMax, range.max())
-        + &option(NumberPhrase::CommandStep, range.step())
-        + &separator
+    super::command_with(&[
+        ("--min-number", written(range.min())),
+        ("--max-number", written(range.max())),
+        ("--step", written(range.step())),
+        ("--decimal-separator", separator),
+    ])
 }
 
 #[cfg(test)]

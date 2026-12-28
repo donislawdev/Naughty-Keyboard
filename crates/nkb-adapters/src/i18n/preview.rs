@@ -7,6 +7,7 @@ use nkb_core::preview::{ShapeFact, ValuePreview};
 use super::fill;
 use super::foreign::code_point;
 use super::palette::{PaletteLabel, pattern_palette_label};
+use crate::language::said;
 
 /// The pattern for one shape fact. `ux-spec.md` 6, section G.
 ///
@@ -23,7 +24,7 @@ use super::palette::{PaletteLabel, pattern_palette_label};
 /// `×` is `U+00D7`, already in the document's own sketch (`100 000 × "a"`), and
 /// present in the shipped typeface.
 fn pattern_shape(fact: ShapeFact) -> &'static str {
-    match fact {
+    said!(match fact {
         // Reordering first in the list the core builds, and named plainly here:
         // a tester who misses this reads the field backwards rather than seeing
         // a defect.
@@ -37,7 +38,7 @@ fn pattern_shape(fact: ShapeFact) -> &'static str {
         // No count: these are about WHERE, and there is only one of each end.
         ShapeFact::LeadingSpace => "leading space",
         ShapeFact::TrailingSpace => "trailing space",
-    }
+    })
 }
 
 /// One shape fact as a person reads it.
@@ -213,11 +214,11 @@ mod tests {
         // five above it - the form a tester can paste into a search.
         assert_eq!(
             not_guaranteed(&['\u{1F600}']).as_deref(),
-            Some("not guaranteed by the bundled font: U+1F600")
+            Some("may not show in the palette's font: U+1F600")
         );
         assert_eq!(
             not_guaranteed(&['\u{E9}', '\u{1D407}']).as_deref(),
-            Some("not guaranteed by the bundled font: U+00E9 U+1D407")
+            Some("may not show in the palette's font: U+00E9 U+1D407")
         );
 
         // Exactly as many as the note lists: named whole, no tail.

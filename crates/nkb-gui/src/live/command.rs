@@ -13,6 +13,7 @@ use nkb_core::hotkeys::{Bindings, HotkeyAction, HotkeyChord};
 
 use super::copy::CopyButton;
 use super::folders::TeamFolderNews;
+use super::settings::SettingsNews;
 
 /// What the main thread asks the worker to do between presses.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -101,6 +102,13 @@ pub enum Command {
     /// Make this folder the team folder, or stop using one for `None` - the pack
     /// folders window (`D175`). Answered with [`Told::TeamFolder`].
     TeamFolder(Option<std::path::PathBuf>),
+    /// Speak the language with this code in every window, or the one of the
+    /// system for `None` - the Settings window (`D225`). Answered with
+    /// [`Told::Settings`].
+    Language(Option<String>),
+    /// Let AI assistants use the catalogue through `nkb mcp`, or no longer
+    /// (`D226`) - the same window. Answered with [`Told::Settings`].
+    Assistants(bool),
     /// Walk the values made for this rule in place of the pack in use, from
     /// `start` or from the first - the generator window (`D178`). Nothing of
     /// it is remembered: `made` says why.
@@ -128,6 +136,9 @@ pub enum Told {
     },
     /// What came of one [`Command::TeamFolder`] - for the pack folders window.
     TeamFolder(TeamFolderNews),
+    /// What came of one [`Command::Language`] or [`Command::Assistants`] - for
+    /// the Settings window. After the view the language is drawn in.
+    Settings(SettingsNews),
     /// A value has just been typed - for the welcome window, which names it
     /// when it was its own box that took it (`UX-GUI-104`). In the words the
     /// palette shows them in: the name, and what the value breaks, empty where

@@ -30,7 +30,7 @@ faq:
   - question: Why does it type rather than paste?
     answer: "Because a field meets most values from a keyboard, and some applications treat typing and pasting differently, which is worth testing on its own. When you want the other way, [clipboard mode](/docs/clipboard-mode/) puts each value on the clipboard instead."
   - question: Why is the line not cleared in Firefox?
-    answer: "Most often because Firefox keeps accessibility services out. With **Prevent accessibility services from accessing your browser** on in its Privacy & Security settings, the system sees nothing inside the window, and the palette will not press clearing keys it cannot aim. The value still goes in, on top of what the field held, and the palette names the setting. Turn it off and restart Firefox to have the line cleared."
+    answer: "Most often because Firefox keeps accessibility services out. While `accessibility.force_disabled` is 1 in its `about:config`, the system sees nothing inside the window, and the palette will not press clearing keys it cannot aim. The value is still typed, added to what the field already held, and the palette names the setting. Set it to 0 and restart Firefox to have the line cleared. Older versions of Firefox had a box for it in their privacy settings, and the value it left stays after an update."
   - question: Why is it called Naughty?
     answer: "After the Big List of Naughty Strings, which is where the idea of this catalogue starts and which most testers already know. The word is theirs."
 ---

@@ -9,7 +9,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use nkb_adapters::boundary_text::command;
-use nkb_adapters::{DirectInjection, EnglishBoundary, PackFolders, SystemClock, TomlPackFormat};
+use nkb_adapters::{BoundaryWords, DirectInjection, PackFolders, SystemClock, TomlPackFormat};
 use nkb_app::{
     Availability, ClearingOutcome, Clock, MadeSet, OnTheWay, PackSource, SendOutcome, SendRequest,
     SourceError, TargetInspector, TargetRef, ValueDelivery, ValueFacts, Wanted, send_value,
@@ -96,7 +96,7 @@ fn send_from_pack(asked: &SendArgs<'_>, name: &str, folders: &PackFolders) -> Ex
 
 /// One of the values made for `rule`, by its place in the set.
 fn send_made(asked: &SendArgs<'_>, rule: FieldRule) -> ExitCode {
-    let set = MadeSet::new(rule, &EnglishBoundary);
+    let set = MadeSet::new(rule, &BoundaryWords);
     let position = usize::try_from(asked.position).unwrap_or(usize::MAX);
     let about = About::Made {
         set: &set,
@@ -699,7 +699,7 @@ mod tests {
     #[test]
     fn a_value_made_for_a_limit_is_named_with_what_to_expect_and_a_missing_one_with_its_command() {
         let limit = at_most(50, Unit::Bytes);
-        let set = MadeSet::new(limit, &EnglishBoundary);
+        let set = MadeSet::new(limit, &BoundaryWords);
         let value = &set.pack().values[1];
         let about = About::Made {
             set: &set,

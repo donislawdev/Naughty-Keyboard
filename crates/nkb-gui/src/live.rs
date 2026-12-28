@@ -126,6 +126,7 @@ mod made;
 mod memory;
 mod presses;
 mod recent;
+mod settings;
 mod start;
 mod taking;
 mod typed;
@@ -140,7 +141,7 @@ pub use fault::{WorkerEnd, guarded};
 pub use folders::TeamFolderNews;
 use folds::{Collapse, draw_toggle};
 pub use folds::{
-    label_shortcut_list, set_last_sent_open, starts_compact, starts_with_shortcut_list, wire_folds,
+    label_shortcut_list, set_last_sent_open, start_shortcut_list, starts_compact, wire_folds,
     wire_shortcut_list,
 };
 use hold::Hold;
@@ -150,6 +151,7 @@ use links::ShortcutLink;
 pub use links::wire_shortcut_links;
 use presses::{PaletteShortcuts, between_presses};
 use recent::{after_press, carry_out_noting, keep_recent, recall_recent};
+pub use settings::SettingsNews;
 use start::{Opened, open_first_pack};
 pub use start::{PackAtStart, SettingsAtStart, Start};
 use view::{
@@ -243,6 +245,7 @@ pub fn drive(
         types: &layout_character,
         route: Some(route),
         collapse: Collapse::new(&memory),
+        last_sent: None,
     };
     // With nothing registered the palette says why and stays up, and the
     // worker keeps serving the pack window. Untouchable rule 1: a run that did
@@ -333,6 +336,7 @@ impl MainThread<'_> {
         let pack_shown = shown(&worker.sequence, &worker.pack);
         let bindings = worker.memory.bindings.get();
         let standing = worker.standing;
+        let last_sent = &mut worker.last_sent;
         let mut keep_going = || between_presses(self.stop, self.commands, &pending);
         let mut present = |outcome: Outcome| {
             // The value window opens on the next value (UX2), and a press moves
@@ -344,6 +348,9 @@ impl MainThread<'_> {
             );
             if let Some(told) = typed::typed(&outcome) {
                 (self.tell)(told);
+            }
+            if outcome.sent.is_some() {
+                *last_sent = outcome.sent;
             }
         };
         let ended = drive_sequence(
@@ -511,6 +518,7 @@ mod tests {
             types: &no_layout,
             route: None,
             collapse: Collapse::new(&memory),
+            last_sent: None,
         };
         if held {
             let lines = worker.take(memory.bindings.get());

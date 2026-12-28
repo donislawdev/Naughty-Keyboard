@@ -1016,6 +1016,9 @@ const ALLOWED_DEPENDENCIES: &[(&str, &[&str])] = &[
             // linked by Slint, and named by one file only
             // (`nothing_reaches_the_network.rs`, register 3).
             "webbrowser",
+            // The languages of the system, for the first language of the
+            // windows (`D224`) - already linked by Slint.
+            "sys-locale",
             // Build only: the compiler of the views, and the resource with the
             // icon and the file's details.
             "slint-build",

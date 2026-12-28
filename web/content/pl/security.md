@@ -50,7 +50,7 @@ Wpisuje w pole, w którym jesteś, na stronie z przodu, po tym, jak naciśniesz 
 
 ## A asystenci AI?
 
-Aplikacja z asystentem, którą połączysz przez [`nkb mcp`](/docs/ai-assistants/), dostaje wbudowane paczki i odpowiedzi o tekście, który sama przyśle, i nic więcej. Polecenie nie nasłuchuje na żadnym porcie, nie zapisuje plików i nie otwiera pliku, który wskaże asystent. Wpisywania w okna i schowka nie ma wśród jego narzędzi, więc tekst, który asystent gdzieś przeczyta, nie sprawi, że Naughty Keyboard zrobi coś dla autora tego tekstu. Test `every_command_has_a_tool_for_an_assistant_or_a_reason_why_not` wymienia, co daje asystentowi każde polecenie i czemu `nkb send` nie daje niczego.
+Aplikacja z asystentem, którą połączysz przez [`nkb mcp`](/docs/ai-assistants/), dostaje wbudowane paczki i odpowiedzi o tekście, który sama przyśle, i nic więcej, a i to dopiero wtedy, gdy na to pozwolisz przez `nkb mcp allow` albo w ustawieniach palety. Gdy pliku ustawień nie da się odczytać, odpowiedź brzmi nie. Polecenie nie nasłuchuje na żadnym porcie, nie zapisuje plików i nie otwiera pliku, który wskaże asystent. Wpisywania w okna i schowka nie ma wśród jego narzędzi, więc tekst, który asystent gdzieś przeczyta, nie sprawi, że Naughty Keyboard zrobi coś dla autora tego tekstu. Test `every_command_has_a_tool_for_an_assistant_or_a_reason_why_not` wymienia, co daje asystentowi każde polecenie i czemu `nkb send` nie daje niczego.
 
 ## Jak zgłosić problem z bezpieczeństwem?
 

@@ -1,6 +1,12 @@
-// The right end of the palette's header: the links to the project on GitHub,
-// to the support page and to the About window, the counter, and Collapse or
-// Expand.
+// What stands in the palette's header with the pack's name: the counter and
+// Collapse or Expand at the right end of its line, and under it the links - to
+// the project on GitHub and to the support page, to the Tools, About and
+// Settings windows.
+//
+// The links have a line of their own since 2026-12-28. Beside the name they
+// took their width from it, and the words of most languages are longer than
+// the English ones: in Polish the name of the pack in use was down to three
+// dots. On a line of their own no language can do that.
 //
 // The links stand at the top since the owner's points of 2026-10-14: About had
 // been at the end of the row under the switches, where a tester looking for it
@@ -14,7 +20,8 @@
 // which link it was. What each opens, and the two addresses, live in Rust
 // (`header_links.rs`), never in a view (`nothing_reaches_the_network`). The
 // heart is the view's: it marks the link to the support page, whatever its
-// words.
+// words. So is the gear, which stands for the words of the link to the Settings
+// window (`D225`), the owner's choice.
 //
 // A component of its own for that section's state (GUI rule 9), and because
 // `screens/palette.slint` stands at the Slint ceiling of `D113`: its header
@@ -27,7 +34,7 @@ import { PickerOpener } from "picker_opener.slint";
 
 // Which link of the header was clicked: what it opens. Matched in Rust, so no
 // word of the view is ever read back (GUI rule 11).
-export enum HeaderLinkKind { source-code, donate, tools, about }
+export enum HeaderLinkKind { source-code, donate, tools, about, settings }
 
 // One link of the header: what it opens, and its words, which are also what a
 // click does, as UI Automation reads it - the way every link of the palette
@@ -37,6 +44,29 @@ export struct HeaderLink {
     text: string,
 }
 
+// The links, in the order they stand, from the left edge the pack's name
+// starts at.
+export component HeaderLinks inherits HorizontalLayout {
+    in property <[HeaderLink]> links;
+    callback open-link(HeaderLinkKind);
+
+    spacing: Tokens.space-4;
+    alignment: start;
+
+    for link in root.links: VerticalLayout {
+        alignment: center;
+        PickerOpener {
+            text: link.text;
+            action: link.text;
+            heart: link.kind == HeaderLinkKind.donate;
+            gear: link.kind == HeaderLinkKind.settings;
+            clicked => {
+                root.open-link(link.kind);
+            }
+        }
+    }
+}
+
 export component HeaderActions inherits HorizontalLayout {
     in property <string> counter;
     // The word after the counter that says what it counts (`UX-GUI-103`):
@@ -44,15 +74,11 @@ export component HeaderActions inherits HorizontalLayout {
     // place in the pack. Not muted, because the compact palette shows it at
     // rest (`D53`). Empty where there is no counter, which Rust decides.
     in property <string> counter-word;
-    // Whether the palette is compact, which hides the two links.
-    in property <bool> compact;
     // While a value goes the button is faded, like every button of the
     // palette: the worker answers a click between presses.
     in property <bool> sending;
     // What Collapse or Expand says now, which is also what a click does.
     in property <string> toggle-label;
-    // The links, in the order they stand.
-    in property <[HeaderLink]> links;
     // Whether the window has no frame of the system's, so the header ends in
     // the button that closes it (`D145` point 38), and what that button is
     // called to UI Automation. In both states of the palette: the one button
@@ -60,29 +86,10 @@ export component HeaderActions inherits HorizontalLayout {
     in property <bool> own-frame;
     in property <string> close-label;
     callback toggle-compact();
-    callback open-link(HeaderLinkKind);
     callback close();
 
     spacing: Tokens.space-3;
 
-    if !root.compact: HorizontalLayout {
-        spacing: Tokens.space-3;
-        for link in root.links: VerticalLayout {
-            alignment: center;
-            // Whole, never cut short: the pack's name gives way, not the
-            // links. Without this a long name took room from both, measured
-            // 2026-10-14 (`palette_opener.rs`).
-            min-width: opener.preferred-width;
-            opener := PickerOpener {
-                text: link.text;
-                action: link.text;
-                heart: link.kind == HeaderLinkKind.donate;
-                clicked => {
-                    root.open-link(link.kind);
-                }
-            }
-        }
-    }
     HorizontalLayout {
         spacing: Tokens.space-1;
         VerticalLayout {

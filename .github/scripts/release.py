@@ -794,17 +794,22 @@ def tried_command_line(program, base, packs, run):
 
 #: The conversations the tests of `nkb mcp` keep. crates/nkb-cli/tests/mcp_conversations.rs says how they are written.
 CONVERSATIONS = os.path.join("crates", "nkb-cli", "tests", "mcp")
+#: The first line of a conversation with a person who has not allowed assistants.
+NOT_ALLOWED = "# assistants: not allowed"
+#: Where the program looks for its settings, one name for each system.
+SETTINGS_PLACES = ("APPDATA", "HOME", "XDG_CONFIG_HOME")
 #: The server ends with its input, in well under a second. One that does not would hold the job until it is cut off.
 SERVER_SECONDS = 60
 
 
 def kept_conversations(base, root=ROOT):
-    """(file, what is sent, the answers) of every conversation, with the version the program says."""
+    """(file, whether assistants are allowed in it, what is sent, the answers) of every conversation, with the version
+    the program says."""
     kept = []
     for name in sorted(os.listdir(os.path.join(root, CONVERSATIONS))):
         with open(os.path.join(root, CONVERSATIONS, name), encoding="utf-8") as handle:
             lines = handle.read().replace("@VERSION@", base).split("\n")
-        kept.append((name, "".join(line[2:] + "\n" for line in lines if line.startswith("> ")),
+        kept.append((name, NOT_ALLOWED not in lines, "".join(line[2:] + "\n" for line in lines if line.startswith("> ")),
                      [line[2:] for line in lines if line.startswith("< ")]))
     return kept
 
@@ -814,14 +819,18 @@ def tried_assistant_server(program, base, run, root=ROOT):
     and end when its input does."""
     problems = []
     kept = kept_conversations(base, root)
-    if not any(answers for _, _, answers in kept):
+    if not any(answers for _, _, _, answers in kept):
         problems.append("%s keeps no conversation, so nkb mcp was not asked anything" % CONVERSATIONS)
-    for name, sent, answers in kept:
+    for name, allowed, sent, answers in kept:
         # From a file, because a text given to `run` on Windows gets the line ends of Windows, and the server counts bytes.
-        with tempfile.TemporaryFile() as conversation:
+        with tempfile.TemporaryDirectory() as settings, tempfile.TemporaryFile() as conversation:
+            person = {**os.environ, **dict.fromkeys(SETTINGS_PLACES, settings)}
+            if allowed and capture([program, "mcp", "allow"], run, env=person).returncode != 0:
+                problems.append("nkb mcp allow failed, so %s was not held" % name)
+                continue
             conversation.write(sent.encode("utf-8"))
             conversation.seek(0)
-            server = capture([program, "mcp"], run, stdin=conversation, timeout=SERVER_SECONDS)
+            server = capture([program, "mcp"], run, stdin=conversation, timeout=SERVER_SECONDS, env=person)
         said = server.stdout.split("\n")[:-1]
         if server.returncode != 0:
             problems.append("nkb mcp ended with %d after %s: %s" % (server.returncode, name, server.stderr.strip()[-300:]))

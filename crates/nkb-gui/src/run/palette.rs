@@ -40,30 +40,24 @@ pub(super) fn stand(palette: &Palette, settings: &KeptSettings) -> Place {
     }
 }
 
-/// Every word of the palette that does not come with a view, and the state it
-/// starts in - set once, before the window is shown.
-pub(super) fn label(palette: &Palette, bindings: &Bindings, settings: &Settings) {
+/// Every word of the palette that does not come with a view - at start, and
+/// again when the windows speak another language (`D224`). The words naming the
+/// shortcuts come with the view of that change.
+pub(super) fn label(palette: &Palette) {
     palette.set_window_title(i18n::label(PaletteLabel::Title).into());
     // The clipboard bar's words come with each view, because two conditions
-    // share the bar and say different things (`D72`) - see `live::View`. The
-    // words naming the shortcuts come from the table of this run, by the same
-    // function the worker uses when the table changes.
-    live::show_legend(palette, live::legend(bindings));
-    // Under a heading that folds them, open on a first run (`D123`).
-    live::label_shortcut_list(palette, settings);
+    // share the bar and say different things (`D72`) - see `live::View`.
+    live::label_shortcut_list(palette);
     // The pack's name opens the pack window when clicked, and UI Automation
     // names that click with the words the hint bar gives the shortcut.
     palette.set_open_packs_label(i18n::action_name(HotkeyAction::OpenPacks).into());
-    // The link under the hint bar opens the shortcuts window (K5.5), and the
-    // three in the header two pages and the About window.
+    // The link under the hint bar opens the shortcuts window (K5.5), and those
+    // in the header two pages and three windows.
     header_links::show(palette);
     // The value band's heading: since UX-GUI-001 the band of the next value
     // stands above it, and two values on screen need telling apart.
     palette.set_last_sent_label(i18n::label(PaletteLabel::LastSent).into());
-    // Folded at every start, opened by a click on the heading (point 7) -
-    // and the report block under it the same way (`D121`).
     palette.set_last_sent_action(i18n::label(PaletteLabel::LastSentAction).into());
-    live::wire_folds(palette);
     // The Copy buttons beside the next value, the last one sent and its
     // report block (`D98`, `D121`), and the word each says after a copy.
     live::label_copies(palette);
@@ -75,6 +69,22 @@ pub(super) fn label(palette: &Palette, bindings: &Bindings, settings: &Settings)
     // The button at the end of the pack band, in both states (`UX-GUI-004`).
     palette.set_collapse_label(i18n::label(PaletteLabel::Collapse).into());
     palette.set_expand_label(i18n::label(PaletteLabel::Expand).into());
+    // The button of a palette that draws its own frame (`own_frame`), which
+    // is drawn nowhere else.
+    palette.set_close_label(i18n::label(PaletteLabel::ClosePalette).into());
+}
+
+/// The state the palette starts in, before its first view - set once, before
+/// the window is shown.
+pub(super) fn start(palette: &Palette, bindings: &Bindings, settings: &Settings) {
+    // The words naming the shortcuts come from the table of this run, by the
+    // same function the worker uses when the table changes.
+    live::show_legend(palette, live::legend(bindings));
+    // Under a heading that folds them, open on a first run (`D123`).
+    live::start_shortcut_list(palette, settings);
+    // The last value folded at every start, opened by a click on its heading
+    // (point 7) - and the report block under it the same way (`D121`).
+    live::wire_folds(palette);
     // Expanded at first run, with the hints up and nothing sent yet -
     // `ux-spec.md` 5.1 - and as the tester left it on every run after that.
     // The worker fills the pack and the counter, because the sequence that

@@ -25,6 +25,7 @@
 //! without a shortcut gets a sentence that names no key.
 
 use super::{action_name, fill};
+use crate::language::said;
 use nkb_app::advance_sequence::Message;
 use nkb_core::hotkeys::{Bindings, Convention};
 use nkb_core::kept::{Cut, Kept};
@@ -165,7 +166,7 @@ pub enum BrowserLabel {
 }
 
 pub(super) fn pattern_browser_label(label: BrowserLabel) -> &'static str {
-    match label {
+    said!(match label {
         BrowserLabel::ReplaceField => "Replace the field",
         BrowserLabel::Replaced => "field replaced",
         BrowserLabel::ReplaceFieldAction => {
@@ -274,7 +275,7 @@ pub(super) fn pattern_browser_label(label: BrowserLabel) -> &'static str {
             "Your pack \"{id}\" does not load, so another pack is in use. The pack folder window of \"Find a value\" says why."
         }
         BrowserLabel::ClickToType => "Click here to type",
-    }
+    })
 }
 
 /// A word of the panel that carries no value, ready to show.
@@ -325,7 +326,7 @@ pub enum FieldRefusal {
 }
 
 fn pattern_field_refusal(refusal: &FieldRefusal) -> &'static str {
-    match refusal {
+    said!(match refusal {
         FieldRefusal::NoField => {
             "Nothing that takes typing has the focus on this page, so nothing was typed. Click into a field and press the shortcut again."
         }
@@ -344,13 +345,13 @@ fn pattern_field_refusal(refusal: &FieldRefusal) -> &'static str {
             "The panel can type only on a page where you pressed one of the extension's shortcuts first."
         }
         FieldRefusal::Module { .. } => {
-            "The extension could not start its module on this page: {detail}. Nothing was typed."
+            "The extension could not start on this page: {detail}. Nothing was typed."
         }
         FieldRefusal::NoTab => "The browser named no tab for the shortcut, so nothing was typed.",
         FieldRefusal::PageSilent => {
             "The page is not answering, so nothing was typed. It may still be loading, be busy with the last value, or be showing a message of its own. Press the shortcut again once the page responds."
         }
-    }
+    })
 }
 
 /// How much of a page's text a sentence repeats: a kind, an origin, the
@@ -386,7 +387,7 @@ pub fn page_text(text: &str) -> String {
 }
 
 fn pattern_kept(kept: &Kept) -> &'static str {
-    match kept {
+    said!(match kept {
         Kept::Identical => "The field holds the value as it was typed.",
         Kept::CutAtLimit(_) => {
             "The field kept {kept} of {sent} UTF-16 units: its limit cut the value."
@@ -411,7 +412,7 @@ fn pattern_kept(kept: &Kept) -> &'static str {
             "The field kept {kept} of {sent} UTF-16 units, and no limit the page declares says why."
         }
         Kept::Different => "The field holds something other than the value.",
-    }
+    })
 }
 
 /// What the field kept, in one sentence.

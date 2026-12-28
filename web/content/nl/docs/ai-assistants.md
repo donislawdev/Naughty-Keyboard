@@ -5,7 +5,7 @@ linkTitle: AI-assistenten (MCP)
 seoTitle: MCP-server met testdata voor Claude Code en Codex
 description: Laat Claude Code, VS Code, Codex of een andere AI-assistent de waarden waarop formulieren stuklopen uit Naughty Keyboard halen als hij je tests schrijft.
 lead: Laat de AI-assistent die je tests schrijft zijn waarden uit Naughty Keyboard halen, elk met wat die stukmaakt en wat een goede applicatie doet.
-source: "be8cd94d99a9"
+source: "91a3ee53c583"
 ---
 
 ## Wat krijgt de assistent?
@@ -19,7 +19,8 @@ De verbinding is het Model Context Protocol, MCP, dat de meeste apps met een ass
 Je hebt een versie van Naughty Keyboard nodig die nieuwer is dan 0.7.0.
 
 1. [Download](/download/) `nkb`, het programma voor de opdrachtregel, en zet het op een plek waar het kan blijven, want de app onthoudt waar het staat.
-2. Voer `nkb mcp config` uit om te zien welke apps het kent, en nog eens met de naam van de jouwe:
+2. Voer `nkb mcp allow` uit. Tot dan krijgen assistenten niets, en één keer is genoeg voor alle apps. De schakelaar voor AI-assistenten in de instellingen van het palet doet hetzelfde.
+3. Voer `nkb mcp config` uit om te zien welke apps het kent, en nog eens met de naam van de jouwe:
 
 ```console
 $ nkb mcp config claude-code
@@ -28,7 +29,7 @@ Run this command in a terminal. It adds Naughty Keyboard to Claude Code for all 
 claude mcp add --transport stdio --scope user naughty-keyboard -- /usr/local/bin/nkb mcp
 ```
 
-3. Doe wat de eerste regel zegt. Voor de meeste apps is het antwoord een stukje tekst en de naam van het instellingenbestand waar het in hoort. `nkb` verandert zelf geen instellingen.
+4. Doe wat de eerste regel zegt. Voor de meeste apps is het antwoord een stukje tekst en de naam van het instellingenbestand waar het in hoort. `nkb` verandert zelf geen instellingen.
 
 Het kent Claude Desktop, Claude Code, VS Code, Codex, Gemini CLI, Grok Build, Kimi Code en Qwen Code. Voor elke andere app die MCP-servers op je computer start, geeft `nkb mcp config other` de opdracht en het argument.
 
@@ -61,6 +62,7 @@ Hetzelfde kan gebeuren met een tekst die jij hem geeft. Als een model overneemt 
 
 ## Wat ziet het, en waar gaat het heen?
 
+- **Het staat uit tot je het toestaat.** `nkb mcp deny` zet het weer uit, ook voor een app die al draait.
 - **Het draait op je computer** en opent geen netwerkverbinding. Het schrijft geen bestanden en opent er geen die de assistent noemt.
 - **Het typt nooit in een venster en raakt het klembord nooit aan.** De opdracht die typt, [`nkb send`](/docs/cli/send/), hoort niet bij de tools, dus geen tekst die de assistent ergens leest, kan hem voor jou laten typen.
 - **De assistent krijgt alleen de ingebouwde pakketten.** Die van jou en van je team blijven bij jou.

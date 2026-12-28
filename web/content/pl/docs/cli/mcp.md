@@ -9,7 +9,7 @@ lead: "Udostępnia paczki i narzędzia tekstu aplikacji z asystentem AI, która 
 
 ## Kiedy je uruchamiam?
 
-Ty uruchamiasz `nkb mcp config`, raz, żeby zobaczyć, co dodać do swojej aplikacji. Od tej pory `nkb mcp` uruchamia już aplikacja. Uruchomione ręcznie w terminalu polecenie powie o tym i zakończy pracę, bo nie ma tam czego wpisywać.
+Ty uruchamiasz dwa polecenia, każde raz: `nkb mcp allow`, bo bez Twojej zgody asystenci nie dostaną niczego, i `nkb mcp config`, żeby zobaczyć, co dodać do swojej aplikacji. Od tej pory `nkb mcp` uruchamia już aplikacja. Uruchomione ręcznie w terminalu polecenie powie o tym i zakończy pracę, bo nie ma tam czego wpisywać.
 
 Jest w wersjach nowszych niż 0.7.0. Jeśli `nkb --help` wymienia `mcp`, masz je.
 
@@ -23,5 +23,15 @@ args = ["mcp"]
 ```
 
 Tekst do dodania idzie na standardowe wyjście, a zdanie o nim na standardowe wyjście błędów.
+
+## Jak to wyłączyć?
+
+`nkb mcp deny` odcina wszystkich asystentów, także w aplikacji, która już działa: od następnego pytania nie dostanie ona niczego. `nkb mcp status` mówi, jak jest teraz. Przełącznik asystentów AI w ustawieniach palety zmienia to samo ustawienie, w tym samym pliku.
+
+```console
+$ nkb mcp status
+AI assistants: not allowed
+Run 'nkb mcp allow' to let them use the built-in packs.
+```
 
 Co asystent może potem zrobić i czego nigdy nie dostaje, opisuje strona [Asystenci AI](/docs/ai-assistants/).

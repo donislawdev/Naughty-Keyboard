@@ -167,7 +167,17 @@ fn compared(change: &SettingChange, current: Option<&Item>) -> Option<(bool, Opt
             current.and_then(Item::as_str) == Some(folder.as_str()),
             Some(Value::from(folder.as_str())),
         ),
-        SettingChange::TeamFolder(None) => (current.is_none(), None),
+        SettingChange::Language(Some(code)) => (
+            current.and_then(Item::as_str) == Some(code.as_str()),
+            Some(Value::from(code.as_str())),
+        ),
+        SettingChange::TeamFolder(None) | SettingChange::Language(None) => {
+            (current.is_none(), None)
+        }
+        SettingChange::Assistants(allowed) => (
+            current.and_then(Item::as_bool) == Some(*allowed),
+            Some(Value::from(*allowed)),
+        ),
         // Not one key - `set` hands it to `set_position`, and `place_of` has
         // already answered `None` for it.
         SettingChange::Position { .. } => return None,
@@ -218,6 +228,8 @@ fn place_of(change: &SettingChange) -> Option<(&'static str, &'static str)> {
         SettingChange::WelcomeDone => Some(("welcome", "done")),
         SettingChange::Recent(_) => Some(("find", "recent")),
         SettingChange::TeamFolder(_) => Some(("packs", "team-folder")),
+        SettingChange::Language(_) => Some(("interface", "language")),
+        SettingChange::Assistants(_) => Some(("assistants", "allowed")),
         SettingChange::Position { .. } => None,
     }
 }
@@ -584,6 +596,49 @@ mod tests {
             notes.is_empty(),
             "the value that did not read is still there: {notes:?}"
         );
+    }
+
+    /// `D224`, `D226`: each choice of the Settings window is written into a
+    /// table of its own and read back, the same choice again writes nothing,
+    /// and following the system takes even a value nobody could read away.
+    #[test]
+    fn the_choices_of_the_settings_window_are_written_and_read_back() {
+        let scratch = Scratch::new("settings-window");
+        scratch.write("schema = 1\n# mine\n[interface]\nlanguage = \"xx\" # which?\n");
+        let store = scratch.store();
+        let language = |code: Option<&str>| SettingChange::Language(code.map(str::to_owned));
+        assert_eq!(store.save(&language(Some("pl"))), Ok(()));
+        assert_eq!(store.save(&SettingChange::Assistants(true)), Ok(()));
+        let written = scratch.text();
+        assert!(written.contains("language = \"pl\" # which?"), "{written}");
+        assert!(
+            written.contains("[assistants]\nallowed = true"),
+            "{written}"
+        );
+        let (settings, notes) = read(&store);
+        assert_eq!(settings.language.as_deref(), Some("pl"));
+        assert_eq!(settings.assistants, Some(true));
+        assert!(notes.is_empty(), "{notes:?}");
+
+        assert_eq!(store.save(&language(Some("pl"))), Ok(()));
+        assert_eq!(store.save(&SettingChange::Assistants(true)), Ok(()));
+        assert_eq!(
+            scratch.text(),
+            written,
+            "the same choices were written again"
+        );
+
+        assert_eq!(store.save(&SettingChange::Assistants(false)), Ok(()));
+        assert_eq!(store.save(&language(None)), Ok(()));
+        let (settings, _) = read(&store);
+        assert_eq!(
+            (settings.language, settings.assistants),
+            (None, Some(false))
+        );
+
+        scratch.write("schema = 1\n[interface]\nlanguage = 5\n");
+        assert_eq!(store.save(&language(None)), Ok(()));
+        assert!(!scratch.text().contains("language"), "{}", scratch.text());
     }
 
     #[test]

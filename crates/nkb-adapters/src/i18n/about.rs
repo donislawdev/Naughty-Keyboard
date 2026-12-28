@@ -1,6 +1,7 @@
 //! The words of the About window (`ux-spec.md` 6 O).
 
 use super::fill;
+use crate::language::said;
 
 /// The words of the About window (`ux-spec.md` 6 O, the owner's point 4 of
 /// 2026-10-10): what the program is, and the labels of its facts. The facts
@@ -39,7 +40,7 @@ pub enum AboutLabel {
 }
 
 fn pattern_about_label(label: AboutLabel) -> &'static str {
-    match label {
+    said!(match label {
         AboutLabel::Title => "Naughty Keyboard - about",
         AboutLabel::Heading => "About Naughty Keyboard",
         AboutLabel::Summary => {
@@ -59,7 +60,7 @@ fn pattern_about_label(label: AboutLabel) -> &'static str {
         }
         AboutLabel::Close => "Close",
         AboutLabel::CloseAction => "Close the About window",
-    }
+    })
 }
 
 /// An About window label that carries nothing, ready to show. The one pattern

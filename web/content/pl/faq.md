@@ -32,7 +32,7 @@ faq:
   - question: Dlaczego wpisuje, a nie wkleja?
     answer: "Bo pole spotyka większość wartości z klawiatury, a niektóre aplikacje traktują wpisywanie i wklejanie inaczej, co warto przetestować osobno. Gdy chcesz drugiej drogi, [tryb schowka](/docs/clipboard-mode/) kładzie każdą wartość w schowku."
   - question: Dlaczego w Firefoksie wiersz nie jest czyszczony?
-    answer: "Najczęściej dlatego, że Firefox nie wpuszcza usług dostępności. Gdy w jego ustawieniach prywatności i bezpieczeństwa włączone jest **Uniemożliwiaj usługom dostępności dostęp do przeglądarki**, system nie widzi niczego wewnątrz okna, a paleta nie naciska klawiszy czyszczenia, których nie umie wycelować. Wartość i tak trafia do pola, na to, co w nim było, a paleta nazywa to ustawienie. Wyłącz je i uruchom Firefoksa ponownie, a wiersz będzie czyszczony."
+    answer: "Najczęściej dlatego, że Firefox nie wpuszcza usług dostępności. Gdy w `about:config` ustawienie `accessibility.force_disabled` ma wartość 1, system nie widzi niczego wewnątrz okna, a paleta nie naciska klawiszy czyszczenia, których nie umie wycelować. Wartość i tak trafia do pola i dochodzi do tego, co już w nim było, a paleta nazywa to ustawienie. Zmień je na 0 i uruchom Firefoksa ponownie, a wiersz będzie czyszczony. Starsze wersje Firefoksa miały na to pole wyboru w ustawieniach prywatności, a wartość, którą zostawiło, przeżywa aktualizację."
   - question: Skąd nazwa Naughty?
     answer: "Od Big List of Naughty Strings, od której zaczyna się pomysł tego katalogu i którą zna większość testerów. To ich słowo."
 ---

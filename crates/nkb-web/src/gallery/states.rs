@@ -471,7 +471,7 @@ pub(super) fn states() -> Vec<State> {
             firefox,
             (&emoji, &typed(&emoji, 1, &whole)),
             &["last"],
-            "not guaranteed by the bundled font: U+1F468",
+            "may not show in the palette's font: U+1F468",
         ),
         state(
             "end-of-pack",

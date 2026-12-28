@@ -123,13 +123,11 @@ pub(super) fn index_in<T: PartialEq>(ways: &[T], item: &T) -> i32 {
 /// The thing at `index` of `ways`, or `None` for an index the switch never
 /// shows - a negative one included.
 pub(super) fn at_index<T: Copy>(ways: &[T], index: i32) -> Option<T> {
-    usize::try_from(index)
-        .ok()
-        .and_then(|at| ways.get(at).copied())
+    ways.get(usize::try_from(index).ok()?).copied()
 }
 
-/// Puts the words of both switches on the palette - their labels and ways,
-/// which never change while it runs. On the MAIN thread, once, at start.
+/// Puts the words of both switches on the palette - their labels and ways. On
+/// the MAIN thread, at start and when the windows speak another language.
 pub fn label_switches(palette: &Palette) {
     let words = |ways: Vec<&'static str>| {
         ModelRc::new(VecModel::from(
@@ -194,6 +192,11 @@ pub(super) enum ValueBand {
     /// Boxed, because the view of a value is a dozen strings and the other two
     /// variants carry nothing - a band kept would otherwise move them all.
     Show(Box<ValueView>),
+}
+
+/// The value band showing `sent`, in the words of the language spoken now.
+pub(super) fn value_band(sent: &Sent) -> ValueBand {
+    ValueBand::Show(Box::new(value_view(sent)))
 }
 
 /// The band over the value band: what the next press sends. Numbers, not
@@ -350,9 +353,7 @@ pub(super) fn view_of(
             .counter()
             .map_or_else(String::new, |(done, total)| i18n::counter(done, total)),
         next: next_view(outcome.upcoming.as_ref(), &outcome.sequence),
-        value: outcome.sent.as_ref().map_or(ValueBand::Keep, |sent| {
-            ValueBand::Show(Box::new(value_view(sent)))
-        }),
+        value: outcome.sent.as_ref().map_or(ValueBand::Keep, value_band),
         messages: with_standing(
             outcome
                 .messages

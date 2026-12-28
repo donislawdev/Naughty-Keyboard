@@ -16,6 +16,10 @@ const SERVER: &str = "naughty-keyboard";
 /// The word after the program that starts the server.
 const START: &str = "mcp";
 
+/// The other half, for a person who has not done it: an app that is set up and gets
+/// nothing looks broken.
+const ALLOW_TOO: &str = "AI assistants are not allowed yet, so the app would get no answers. Run 'nkb mcp allow' too, once for all apps.";
+
 struct App {
     /// The word a person types for it.
     id: &'static str,
@@ -138,6 +142,9 @@ pub(super) fn config(args: &[String]) -> ExitCode {
     };
     let _ = writeln!(crate::output::err(), "{}\n", how_to(app));
     outln!("{}", text(app, program, cfg!(windows)));
+    if !super::consent::allowed_now() {
+        let _ = writeln!(crate::output::err(), "\n{ALLOW_TOO}");
+    }
     ExitCode::Ok
 }
 

@@ -247,7 +247,7 @@ fn clipboard_mode_turns_on_and_off_from_the_palette_and_says_so() {
         let shut = match nkb_adapters::DirectInjection.availability() {
             Availability::Ready => "",
             Availability::NeedsPermission => "macOS has not allowed",
-            Availability::Unavailable { .. } => "This build cannot type into",
+            Availability::Unavailable { .. } => "This version cannot type into",
         };
         if !shut.is_empty() {
             assert_eq!(off.messages.len(), 1, "{:?}", off.messages);

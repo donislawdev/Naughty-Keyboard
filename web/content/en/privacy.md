@@ -15,7 +15,7 @@ The palette, `nkb-gui`, and the command line, `nkb`, type a value into the field
 
 ## What do the programs keep?
 
-- **Settings.** The palette keeps `settings.toml` in your configuration folder: the pack it was on, where it stood on your screens, whether it was collapsed and whether you closed its welcome, how a value meets the field, your shortcuts, your team folder, and the values you chose last in Find a value, by their names in the catalogue. Never a value, a window title or what a field held. [The palette's page](/docs/palette/) says where the file is.
+- **Settings.** The palette keeps `settings.toml` in your configuration folder: the pack it was on, where it stood on your screens, whether it was collapsed and whether you closed its welcome, how a value meets the field, your shortcuts, your team folder, the language of the windows, whether AI assistants are allowed, and the values you chose last in Find a value, by their names in the catalogue. Never a value, a window title or what a field held. [The palette's page](/docs/palette/) says where the file is.
 - **Under Wayland**, a small file in your state folder with the desktop's answer to whether the palette may press keys, and the desktop entry a desktop wants before it offers shortcuts, written only when you click the button for it.
 - **Files you ask for.** `nkb new-pack` writes the pack you name and `nkb fmt` the file you give it, and the Pack folders window creates your own packs folder when you click Create and open.
 
@@ -23,7 +23,7 @@ They keep no history of what they typed or where.
 
 ## What does an AI assistant get?
 
-Nothing, unless you connect one with [`nkb mcp`](/docs/ai-assistants/). Then the app with the assistant starts `nkb` on your machine and asks it questions. `nkb` reads those questions, with any text you asked the assistant to inspect or compare, and answers from the built-in packs. It never offers your own packs or the packs of your team, and it keeps nothing. Each time the assistant uses a tool, `nkb` writes one line, with the tool's name and never the text it looked at, and the app may keep those lines in its log.
+Nothing, until you allow it with `nkb mcp allow` or in the palette's settings and connect an app with [`nkb mcp`](/docs/ai-assistants/). Then the app with the assistant starts `nkb` on your machine and asks it questions. `nkb` reads those questions, with any text you asked the assistant to inspect or compare, and answers from the built-in packs. It never offers your own packs or the packs of your team, and it keeps nothing. Each time the assistant uses a tool, `nkb` writes one line, with the tool's name and never the text it looked at, and the app may keep those lines in its log.
 
 `nkb` still opens no network connection, but the app does. What you tell an assistant and what `nkb` answers it go to the assistant's provider, under that provider's privacy policy.
 

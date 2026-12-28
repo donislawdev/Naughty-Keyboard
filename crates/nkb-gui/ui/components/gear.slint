@@ -1,0 +1,69 @@
+// The gear that opens the Settings window (`D225`), at the end of the links in
+// the palette's header.
+//
+// A shape drawn here rather than a character, for the reason `Heart` gives: a
+// character would be a quoted string, which a view may not hold (`D58`), and
+// the interface's typeface does not promise one. A sign rather than a word,
+// because the header has no room for a fifth word beside the name of the pack
+// (`palette_opener.rs`), and a gear is the one sign for settings everybody
+// knows. Its name is in the tip and in what a screen reader is told.
+//
+// Eight teeth on a 24 by 24 box around a hole that is not filled, scaled to the
+// token's size. It takes the ink of the link it stands in.
+
+import { Tokens } from "../tokens.slint";
+
+export component Gear inherits Rectangle {
+    in property <color> ink: Tokens.text-secondary;
+
+    width: Tokens.gear-size;
+    height: Tokens.gear-size;
+
+    Path {
+        width: Tokens.gear-size;
+        height: Tokens.gear-size;
+        viewbox-x: 1;
+        viewbox-y: 1;
+        viewbox-width: 22;
+        viewbox-height: 22;
+        fill-rule: evenodd;
+        fill: root.ink;
+        MoveTo { x: 10.02; y: 4.04; }
+        LineTo { x: 10.47; y: 1.11; }
+        LineTo { x: 13.53; y: 1.11; }
+        LineTo { x: 13.98; y: 4.04; }
+        LineTo { x: 16.22; y: 4.97; }
+        LineTo { x: 18.62; y: 3.22; }
+        LineTo { x: 20.78; y: 5.38; }
+        LineTo { x: 19.03; y: 7.78; }
+        LineTo { x: 19.96; y: 10.02; }
+        LineTo { x: 22.89; y: 10.47; }
+        LineTo { x: 22.89; y: 13.53; }
+        LineTo { x: 19.96; y: 13.98; }
+        LineTo { x: 19.03; y: 16.22; }
+        LineTo { x: 20.78; y: 18.62; }
+        LineTo { x: 18.62; y: 20.78; }
+        LineTo { x: 16.22; y: 19.03; }
+        LineTo { x: 13.98; y: 19.96; }
+        LineTo { x: 13.53; y: 22.89; }
+        LineTo { x: 10.47; y: 22.89; }
+        LineTo { x: 10.02; y: 19.96; }
+        LineTo { x: 7.78; y: 19.03; }
+        LineTo { x: 5.38; y: 20.78; }
+        LineTo { x: 3.22; y: 18.62; }
+        LineTo { x: 4.97; y: 16.22; }
+        LineTo { x: 4.04; y: 13.98; }
+        LineTo { x: 1.11; y: 13.53; }
+        LineTo { x: 1.11; y: 10.47; }
+        LineTo { x: 4.04; y: 10.02; }
+        LineTo { x: 4.97; y: 7.78; }
+        LineTo { x: 3.22; y: 5.38; }
+        LineTo { x: 5.38; y: 3.22; }
+        LineTo { x: 7.78; y: 4.97; }
+        Close { }
+        MoveTo { x: 12; y: 8.4; }
+        ArcTo { x: 12; y: 15.6; radius-x: 3.6; radius-y: 3.6; sweep: false; }
+        ArcTo { x: 12; y: 8.4; radius-x: 3.6; radius-y: 3.6; sweep: false; }
+        Close { }
+    }
+}

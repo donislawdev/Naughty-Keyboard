@@ -13,9 +13,10 @@ use nkb_core::text::escaped_prose;
 
 use super::browser::{InBrowser, field_line, kept, page_line};
 use super::{LINE_FEED, ReportLabel, ReportPhrase, columns, pattern_report_label};
-use super::{pattern_report_phrase, reference, typed};
+use super::{pattern_report_phrase, reference, typed, value_words};
 use crate::i18n::browser::page_text;
 use crate::i18n::fill;
+use crate::language::in_english;
 
 /// The labels only a checked form has. English for good, like the block's
 /// (`D68`).
@@ -79,6 +80,10 @@ pub struct FormReport<'a> {
 /// ([`super::with_line_ends`]).
 #[must_use]
 pub fn form_field_text(block: &ReportBlock, in_browser: &InBrowser) -> String {
+    in_english(|| field_in_english(block, in_browser))
+}
+
+fn field_in_english(block: &ReportBlock, in_browser: &InBrowser) -> String {
     columns(&[
         (
             pattern_form_report_label(FormReportLabel::Field),
@@ -86,7 +91,11 @@ pub fn form_field_text(block: &ReportBlock, in_browser: &InBrowser) -> String {
         ),
         (
             pattern_report_label(ReportLabel::Value),
-            format!("{} · {}", reference(block), escaped_prose(&block.name)),
+            format!(
+                "{} · {}",
+                reference(block),
+                escaped_prose(&value_words(block).name)
+            ),
         ),
         (
             pattern_report_label(ReportLabel::Typed),

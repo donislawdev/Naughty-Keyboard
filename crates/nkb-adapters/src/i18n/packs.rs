@@ -5,6 +5,7 @@ use nkb_core::pack::PairHalf;
 
 use super::fill;
 use super::palette::pair_half;
+use crate::language::said;
 
 /// The words of the pack window (`ux-spec.md` 5.2 and 6 K).
 ///
@@ -101,7 +102,7 @@ pub enum PacksLabel {
 }
 
 pub(super) fn pattern_packs_label(label: PacksLabel) -> &'static str {
-    match label {
+    said!(match label {
         PacksLabel::Title => "Naughty Keyboard - find a value",
         PacksLabel::Heading => "Find a value",
         PacksLabel::Summary => "values: {values}, packs: {packs}",
@@ -150,7 +151,7 @@ pub(super) fn pattern_packs_label(label: PacksLabel) -> &'static str {
         PacksLabel::Move => "Move through the list",
         PacksLabel::KeyFold => "← →",
         PacksLabel::Fold => "Show or hide values",
-    }
+    })
 }
 
 /// A pack window label that carries nothing, ready to show.

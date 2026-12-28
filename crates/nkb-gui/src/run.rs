@@ -43,7 +43,7 @@ use crate::focus::{self, Standing};
 use crate::live::{self, Command, InUse, PackAtStart, SettingsAtStart, Start, WorkerEnd};
 use crate::packs::SystemKeyboard;
 use crate::welcome::Welcome;
-use crate::{Palette, WelcomeWindow, own_frame, place, shortcuts};
+use crate::{Palette, WelcomeWindow, own_frame, place, shortcuts, spoken};
 
 mod clicks;
 mod palette;
@@ -106,6 +106,8 @@ pub fn run(
     // on the worker.
     let store = SettingsFile::for_this_user();
     let mut settings = SettingsAtStart::read(&store);
+    // Before the first word is put on a window.
+    spoken::speak_chosen(settings.kept.settings().language.as_deref());
     #[cfg(target_os = "linux")]
     let palette = focus::new_palette()?;
     #[cfg(not(target_os = "linux"))]
@@ -115,7 +117,8 @@ pub fn run(
     }
     let place = palette::stand(&palette, &settings.kept);
     settings.said.extend(place.said);
-    palette::label(&palette, &settings.bindings, settings.kept.settings());
+    palette::label(&palette);
+    palette::start(&palette, &settings.bindings, settings.kept.settings());
 
     // The two threads meet here. `focus` runs on this one and may produce a
     // sentence saying the palette could not refuse the focus. The worker rebuilds
@@ -129,7 +132,7 @@ pub fn run(
     // The pack in use, published by the worker, read by the pack window.
     let in_use = live::in_use();
 
-    let windows = Windows::wired(&palette, &asks, &in_use, &store, settings.folders.clone())?;
+    let windows = Windows::wired(&palette, &asks, &in_use, &store, &settings)?;
     clicks::wire(&palette, &asks);
     let failed: FailedToShow = Rc::default();
     let appear = appearing(&palette, kept, &standing, place.remembered, &failed);

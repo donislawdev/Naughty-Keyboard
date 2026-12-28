@@ -21,6 +21,7 @@ pub mod fs;
 pub mod i18n;
 pub mod json;
 pub mod keyboard;
+pub mod language;
 pub mod pack_folder;
 pub mod portal_entry;
 // The value window's list - the packs, the query and the selected row - and
@@ -53,7 +54,7 @@ pub mod tool_view;
 // carry, and the core must not learn where its tables come from.
 pub mod typeface;
 
-pub use boundary_text::EnglishBoundary;
+pub use boundary_text::BoundaryWords;
 pub use built_in::BUILT_IN_PACKS;
 pub use catalogue::{BuiltInCatalogue, FolderCatalogue, FolderCopy, FolderHolds, PackFolders};
 pub use clipboard_delivery::ClipboardDelivery;

@@ -119,6 +119,8 @@ component PickRowView inherits Rectangle {
     in property <int> index;
     in property <bool> selected;
     in property <string> current-label;
+    // The list says so (`PickList`).
+    in property <bool> dense;
     callback clicked();
     // A click on the fold mark.
     callback toggled();
@@ -186,7 +188,10 @@ component PickRowView inherits Rectangle {
         }
 
         content := HorizontalLayout {
-            padding: Tokens.space-2;
+            padding-left: Tokens.space-2;
+            padding-right: Tokens.space-2;
+            padding-top: root.dense ? Tokens.space-1 : Tokens.space-2;
+            padding-bottom: root.dense ? Tokens.space-1 : Tokens.space-2;
             spacing: Tokens.space-2;
 
             // A row under another: ONE step in from the title of the row it
@@ -360,6 +365,10 @@ export component PickList inherits Rectangle {
     in property <int> selected;
     in property <string> current-label;
     in property <string> empty-text;
+    // Rows one step lower, for a list of many short names that gets little
+    // height of its window: the languages, where the height for four rows
+    // shows five and part of the next (measured 2026-12-28).
+    in property <bool> dense;
     callback clicked(int);
     // A click on the fold mark of a row.
     callback toggled(int);
@@ -386,6 +395,7 @@ export component PickList inherits Rectangle {
                 index: index;
                 selected: index == root.selected;
                 current-label: root.current-label;
+                dense: root.dense;
                 clicked => {
                     root.clicked(index);
                 }
@@ -406,8 +416,13 @@ export component PickList inherits Rectangle {
     }
 
     // The thumb: a sign that there is more below, drawn only when there is.
+    //
+    // Beside the rows, in the gutter every list stands in, and not over them:
+    // until 2026-12-28 it covered the right side of the selected row's outline,
+    // which read as a row cut off. A row made narrower instead would move what
+    // stands at its right edge the moment the list grows past its view.
     if stack.preferred-height > flick.height: ScrollThumb {
-        x: root.width - self.width;
+        x: root.width + Tokens.space-1;
         y: 0;
         height: flick.height;
         content: stack.preferred-height;

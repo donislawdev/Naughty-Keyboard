@@ -4,6 +4,7 @@ use nkb_core::boundary::{DateKind, DateNotation, DateRange, DateValue, Side};
 use nkb_core::calendar::Day;
 
 use crate::i18n::fill;
+use crate::language::said;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum DatePhrase {
@@ -11,9 +12,6 @@ enum DatePhrase {
     BoundsUntil,
     BoundsFrom,
     BoundsBetween,
-    CommandMin,
-    CommandMax,
-    CommandNotation,
     ExpectAccepted,
     ExpectRefused,
     ExpectEmpty,
@@ -24,14 +22,11 @@ enum DatePhrase {
 }
 
 fn pattern_date_phrase(phrase: DatePhrase) -> &'static str {
-    match phrase {
+    said!(match phrase {
         DatePhrase::SetName => "Date range: {bounds}",
         DatePhrase::BoundsUntil => "until {last}",
         DatePhrase::BoundsFrom => "from {first}",
         DatePhrase::BoundsBetween => "{first} to {last}",
-        DatePhrase::CommandMin => " --min-date {day}",
-        DatePhrase::CommandMax => " --max-date {day}",
-        DatePhrase::CommandNotation => " --date-format {notation}",
         DatePhrase::ExpectAccepted => "Accepted: the field takes days {bounds}.",
         DatePhrase::ExpectRefused => {
             "Refused, with a message that says why: the field takes days {bounds}."
@@ -46,13 +41,13 @@ fn pattern_date_phrase(phrase: DatePhrase) -> &'static str {
         DatePhrase::ExpectEndOfDay => {
             "Taken as {day}, or refused. Never moved to the day after by a time zone."
         }
-    }
+    })
 }
 
 /// What a person calls a value of this kind. The day itself stands beside the
 /// name everywhere the name does.
 pub(super) fn value_name(kind: DateKind) -> &'static str {
-    match kind {
+    said!(match kind {
         DateKind::Empty => "Empty value",
         DateKind::BeforeFirst => "The day before the first",
         DateKind::First => "The first day",
@@ -69,12 +64,12 @@ pub(super) fn value_name(kind: DateKind) -> &'static str {
         DateKind::ShortYear => "Two digits of the year",
         DateKind::NoLeadingZeros => "Without zeros in front",
         DateKind::EndOfDay => "The last second of the last day",
-    }
+    })
 }
 
 /// What mishandling a value of this kind shows.
 pub(super) fn breaks(kind: DateKind) -> &'static str {
-    match kind {
+    said!(match kind {
         DateKind::Empty => {
             "A field that must be filled in, and code that saves an empty date as today or as the first day of 1970."
         }
@@ -108,7 +103,7 @@ pub(super) fn breaks(kind: DateKind) -> &'static str {
         DateKind::EndOfDay => {
             "A day moved to the next one when a time zone is added, and a last day that ends at midnight before it starts."
         }
-    }
+    })
 }
 
 /// What a field that keeps to `range` does with `value`.
@@ -159,24 +154,17 @@ fn iso(day: Day) -> String {
     DateNotation::Iso.written(day)
 }
 
-/// The options that say `range`.
+/// The command that makes the values of `range`.
 pub(super) fn command(range: DateRange) -> String {
-    let option = |phrase, day: Option<Day>| {
-        day.map_or_else(String::new, |day| {
-            fill(pattern_date_phrase(phrase), &[("day", &iso(day))])
-        })
-    };
     let notation = match range.notation() {
-        DateNotation::Iso => String::new(),
-        other => fill(
-            pattern_date_phrase(DatePhrase::CommandNotation),
-            &[("notation", other.id())],
-        ),
+        DateNotation::Iso => None,
+        other => Some(other.id().to_owned()),
     };
-    super::length::COMMAND.to_owned()
-        + &option(DatePhrase::CommandMin, range.first())
-        + &option(DatePhrase::CommandMax, range.last())
-        + &notation
+    super::command_with(&[
+        ("--min-date", range.first().map(iso)),
+        ("--max-date", range.last().map(iso)),
+        ("--date-format", notation),
+    ])
 }
 
 #[cfg(test)]

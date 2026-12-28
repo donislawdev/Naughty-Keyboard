@@ -1017,9 +1017,8 @@ pub fn product_tree(root: &Path) -> Tree {
         let name = entry.file_name().to_string_lossy().into_owned();
         if path.is_dir() {
             match name.as_str() {
-                "crates" | "tests" | ".github" | ".cargo" | "web" | "packaging" | "extension" => {
-                    walk(root, &path, &mut tree)
-                }
+                "crates" | "tests" | ".github" | ".cargo" | "web" | "packaging" | "extension"
+                | "languages" => walk(root, &path, &mut tree),
                 "packs" | "target" => {}
                 n if MEMORY.contains(&n) || n.starts_with('.') => {}
                 _ => tree.unreadable.push(format!(

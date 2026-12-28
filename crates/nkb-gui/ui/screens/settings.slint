@@ -1,0 +1,261 @@
+// The Settings window (`D225`): the language of the windows, whether AI
+// assistants may use the packs, and where everything else is set.
+//
+// # Chrome, content, chrome (PORADNIK-GUI 4)
+//
+//     header    the window's heading
+//     content   the language: a list of languages, each in its own name, and
+//               what stays English in all of them
+//               AI assistants: a switch, what it allows, and the command that
+//               shows how to connect an app
+//               the two windows that hold settings of their own, and the
+//               settings file: where it is, and what is wrong with it
+//     footer    Close
+//     status    what a click came to, when it did not do all it promised
+//
+// The frame every window stands in (`components/frame.slint`, `D110`). There is
+// no main action and no Save: a choice is in effect the moment it is made, and
+// the list and the switch show it. So no button wears the accent.
+//
+// # What is not here
+//
+// The two switches of the palette - how a value is sent and what happens to the
+// field before it - stay on the palette, where the tester needs them between
+// two presses. One setting has one place.
+//
+// # The keyboard
+//
+// The window takes it as it opens. Up and Down move along the languages, Enter
+// or Space chooses, Tab goes to the switch, where Left and Right change it, and
+// Esc closes. What a key does is Rust's decision.
+//
+// # Nothing is decided here
+//
+// Every word is a property filled from `nkb-adapters::i18n` (untouchable
+// rule 9), and the callbacks are aliases or hand on one argument (GUI rule 11).
+
+import {
+    Tokens,
+    TextBody,
+    TextSmallMuted,
+    TextMono,
+    Spacer,
+    Zone,
+    ZoneHeading,
+    ZoneFill,
+    WindowFrame,
+    WindowHeader,
+    WindowFooter,
+    WindowStatus,
+    KeyScope,
+    PickRow,
+    PickList,
+    Segmented,
+    SmallButton,
+} from "../components.slint";
+
+export component SettingsWindow inherits Window {
+    in property <string> window-title;
+    in property <string> heading;
+    in property <string> language-heading;
+    in property <[PickRow]> languages;
+    // The language the arrows stand on.
+    in property <int> language-selected;
+    // The word on the language in use.
+    in property <string> current-label;
+    in property <string> language-scope;
+    in property <string> assistants-heading;
+    // Off, then on.
+    in property <[string]> assistants-ways;
+    in property <int> assistants-selected;
+    in property <string> assistants-scope;
+    in property <string> connect-label;
+    in property <string> connect-command;
+    in property <string> elsewhere-heading;
+    in property <string> shortcuts-label;
+    in property <string> shortcuts-action;
+    in property <string> folders-label;
+    in property <string> folders-action;
+    in property <string> file-heading;
+    in property <string> file-path;
+    // What is in the file, or what is wrong with it and how to repair it.
+    in property <string> file-state;
+    in property <bool> file-fault;
+    // There is a file to show. Before the first choice there is none.
+    in property <bool> file-there;
+    in property <string> open-file-label;
+    in property <string> open-file-action;
+    in property <string> close-label;
+    in property <string> close-action;
+    // What the last click came to, when it did not do all it promised.
+    in property <[string]> notes;
+    // Which of the two has the keyboard, which decides what an arrow does.
+    out property <bool> switch-has-focus: ways.has-focus;
+
+    callback pressed <=> keys.pressed;
+    callback deactivated <=> keys.window-left;
+    callback activated <=> keys.window-entered;
+    callback language-clicked <=> list.clicked;
+    callback assistants-chosen <=> ways.chosen;
+    callback shortcuts-clicked();
+    callback folders-clicked();
+    callback open-file-clicked();
+    callback close-clicked();
+
+    // The keyboard goes to the languages as the window opens.
+    public function focus-keys() {
+        keys.focus();
+    }
+
+    title: root.window-title;
+    icon: Tokens.app-icon;
+    background: Tokens.surface;
+    // BOUND, for the shortcuts window's reason (`slint.md` 2.38), and never
+    // taller than the room the screen has for it (`frame.slint`): the list of
+    // languages gives way and scrolls.
+    width: Tokens.settings-width;
+    height: body.fitted-height;
+    // The room, set by Rust at every opening, from the screen the window opens
+    // on.
+    in property <length> room;
+    // Over the palette, which is on top itself, and over the terminal the
+    // command is typed in, so it can be read there while it is typed.
+    always-on-top: true;
+
+    keys := KeyScope {
+        // A stop of Tab, unlike the key scope of the other windows: the switch
+        // is the other stop, and there has to be a way back from it.
+        focus-on-tab-navigation: true;
+
+        body := WindowFrame {
+            packed: true;
+            room: root.room;
+
+            WindowHeader {
+                title: root.heading;
+            }
+
+            ZoneFill {
+                divided: false;
+                TextSmallMuted {
+                    text: root.language-heading;
+                }
+                list := PickList {
+                    rows: root.languages;
+                    // Shown only while the arrows move it.
+                    selected: keys.has-focus ? root.language-selected : -1;
+                    current-label: root.current-label;
+                    dense: true;
+                    // As tall as its rows, up to the most the window gives it,
+                    // and less on a screen too short. Then it scrolls.
+                    max-height: Tokens.settings-list-height;
+                    min-height: Tokens.settings-list-min-height;
+                }
+                TextSmallMuted {
+                    text: root.language-scope;
+                    wrap: word-wrap;
+                }
+            }
+
+            Zone {
+                ZoneHeading {
+                    text: root.assistants-heading;
+                    ways := Segmented {
+                        options: root.assistants-ways;
+                        selected: root.assistants-selected;
+                        label: root.assistants-heading;
+                        takes-keyboard: true;
+                        window-left => {
+                            root.deactivated();
+                        }
+                        window-entered => {
+                            root.activated();
+                        }
+                    }
+                }
+                TextBody {
+                    text: root.assistants-scope;
+                    wrap: word-wrap;
+                }
+                VerticalLayout {
+                    padding-top: Tokens.space-1;
+                    spacing: Tokens.space-1;
+                    TextSmallMuted {
+                        text: root.connect-label;
+                        wrap: word-wrap;
+                    }
+                    TextMono {
+                        text: root.connect-command;
+                    }
+                }
+            }
+
+            Zone {
+                ZoneHeading {
+                    text: root.elsewhere-heading;
+                    SmallButton {
+                        text: root.shortcuts-label;
+                        action: root.shortcuts-action;
+                        clicked => {
+                            root.shortcuts-clicked();
+                        }
+                    }
+                    SmallButton {
+                        text: root.folders-label;
+                        action: root.folders-action;
+                        clicked => {
+                            root.folders-clicked();
+                        }
+                    }
+                }
+            }
+
+            Zone {
+                ZoneHeading {
+                    text: root.file-heading;
+                    if root.file-there: SmallButton {
+                        text: root.open-file-label;
+                        action: root.open-file-action;
+                        clicked => {
+                            root.open-file-clicked();
+                        }
+                    }
+                }
+                TextMono {
+                    text: root.file-path;
+                    wrap: char-wrap;
+                }
+                TextBody {
+                    text: root.file-state;
+                    wrap: word-wrap;
+                    color: root.file-fault ? Tokens.risk : Tokens.text-secondary;
+                }
+            }
+
+            WindowFooter {
+                HorizontalLayout {
+                    Spacer { }
+                    SmallButton {
+                        text: root.close-label;
+                        action: root.close-action;
+                        clicked => {
+                            root.close-clicked();
+                        }
+                    }
+                }
+            }
+
+            // Last in the window, where every window says what the tool has to
+            // say: a sentence that comes moves only the bottom edge. In the
+            // colour of a problem, because only a click that did not do all it
+            // promised has a sentence here.
+            if root.notes.length > 0: WindowStatus {
+                for note in root.notes: TextBody {
+                    text: note;
+                    wrap: word-wrap;
+                    color: Tokens.risk;
+                }
+            }
+        }
+    }
+}

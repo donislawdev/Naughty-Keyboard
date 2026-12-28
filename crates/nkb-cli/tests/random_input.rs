@@ -52,7 +52,7 @@ const COMMANDS: &[(&str, &[&str])] = &[
     ("fmt", &["--dry-run"]),
     ("new-pack", &[]),
     ("tool", &["--json", "--text", "--file"]),
-    ("mcp", &["config", "codex", "claude-code"]),
+    ("mcp", &["config", "codex", "allow", "deny", "status"]),
     ("boundary", BOUNDARY),
     ("boundary", BOUNDARY),
     ("boundary", BOUNDARY),
@@ -216,6 +216,8 @@ fn nkb<S: AsRef<std::ffi::OsStr>>(args: &[S], folder: &Path) -> Output {
     Command::new(env!("CARGO_BIN_EXE_nkb"))
         .args(args)
         .current_dir(folder)
+        // `nkb mcp allow` writes the settings of whoever runs it.
+        .envs(["APPDATA", "HOME", "XDG_CONFIG_HOME"].map(|place| (place, folder)))
         .stdin(Stdio::null())
         .output()
         .expect("the program this test run built starts")

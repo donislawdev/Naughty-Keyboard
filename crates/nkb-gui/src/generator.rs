@@ -482,6 +482,9 @@ impl Requested for GeneratorView {
     fn close(&self) {
         Self::close(self);
     }
+    fn reword(&self) {
+        label(&self.window);
+    }
     fn when_ready(self: &Rc<Self>, then: Ready) {
         on_request::when_backed(self, |view| view.window.window(), then);
     }

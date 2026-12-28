@@ -4,17 +4,18 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::mpsc::Sender;
 
-use nkb_adapters::{PackFolders, SettingsFile};
+use nkb_adapters::SettingsFile;
 use slint::{ComponentHandle, PlatformError};
 
-use super::palette::say_in;
+use super::palette::{self, say_in};
 use crate::about::About;
 use crate::callbacks::on;
 use crate::generator::{self, GeneratorView};
-use crate::live::{self, Command, InUse};
+use crate::live::{self, Command, InUse, SettingsAtStart};
 use crate::on_request::{InTheWay, Later, in_the_way_of_a_value};
 use crate::pack_folders::{self, FolderLink, Folders};
 use crate::packs::{Packs, SystemKeyboard};
+use crate::settings::{self, SettingsView};
 use crate::shortcuts::Shortcuts;
 use crate::tools::Tools;
 use crate::value_window::{HandedOver, ValueWindow};
@@ -39,6 +40,8 @@ pub(super) struct Windows {
     about: Rc<Later<About>>,
     /// The Tools window (`D207`).
     tools: Rc<Later<Tools>>,
+    /// The Settings window (`D225`).
+    settings: Rc<Later<SettingsView>>,
 }
 
 impl Windows {
@@ -49,9 +52,9 @@ impl Windows {
         asks: &Sender<Command>,
         in_use: &InUse,
         store: &SettingsFile,
-        folders: PackFolders,
+        at_start: &SettingsAtStart,
     ) -> Result<Self, PlatformError> {
-        let link = FolderLink::new(folders);
+        let link = FolderLink::new(at_start.folders.clone());
         let packs = Packs::new(
             PacksWindow::new()?,
             Box::new(SystemKeyboard::default()),
@@ -60,13 +63,40 @@ impl Windows {
             say_in(palette),
             link.clone(),
         );
+        let generator = generator_window(palette, &packs, asks, &link);
+        let pack_folders = pack_folders_window(palette, &packs, asks, link, store);
+        let shortcuts = Shortcuts::later(asks.clone(), say_in(palette));
+        let about = About::later(say_in(palette));
+        let tools = Tools::later(say_in(palette));
+        let settings = SettingsView::later(
+            settings::Wiring {
+                commands: asks.clone(),
+                store: store.clone(),
+                chosen: at_start.kept.settings().language.clone(),
+                reword: reword_all(
+                    palette,
+                    &packs,
+                    vec![
+                        rewords(&generator),
+                        rewords(&pack_folders),
+                        rewords(&shortcuts),
+                        rewords(&about),
+                        rewords(&tools),
+                    ],
+                ),
+                open_shortcuts: opens(&shortcuts),
+                open_folders: opens(&pack_folders),
+            },
+            say_in(palette),
+        );
         let windows = Self {
-            generator: generator_window(palette, &packs, asks, &link),
-            pack_folders: pack_folders_window(palette, &packs, asks, link, store),
             packs,
-            shortcuts: Shortcuts::later(asks.clone(), say_in(palette)),
-            about: About::later(say_in(palette)),
-            tools: Tools::later(say_in(palette)),
+            generator,
+            pack_folders,
+            shortcuts,
+            about,
+            tools,
+            settings,
         };
         windows.open_from(palette, asks);
         windows.stand_aside_for_a_value();
@@ -81,12 +111,13 @@ impl Windows {
         self.tools.close();
         self.pack_folders.close();
         self.generator.close();
+        self.settings.close();
     }
 
     /// What on the palette opens which window: the name of the pack, the link
     /// under the two switches, and the links in the header (the owner's points
-    /// of 2026-10-14) - two pages in the browser, the Tools window and the
-    /// About window.
+    /// of 2026-10-14) - two pages in the browser, and the Tools, About and
+    /// Settings windows.
     fn open_from(&self, palette: &Palette, asks: &Sender<Command>) {
         palette.on_open_packs({
             let packs = Rc::clone(&self.packs);
@@ -103,8 +134,10 @@ impl Windows {
         palette.on_open_link({
             let about = Rc::clone(&self.about);
             let tools = Rc::clone(&self.tools);
+            let settings = Rc::clone(&self.settings);
             let palette = palette.as_weak();
             move |link| match link {
+                HeaderLinkKind::Settings => settings.open(),
                 HeaderLinkKind::About => about.open(),
                 HeaderLinkKind::Tools => tools.open(),
                 HeaderLinkKind::SourceCode | HeaderLinkKind::Donate => {
@@ -127,8 +160,37 @@ impl Windows {
             Rc::clone(&self.packs) as _,
             Rc::clone(&self.about) as _,
             Rc::clone(&self.tools) as _,
+            Rc::clone(&self.settings) as _,
         ]);
     }
+}
+
+/// What opens `window` from another one.
+fn opens<T: crate::on_request::Requested + 'static>(window: &Rc<Later<T>>) -> Box<dyn Fn()> {
+    let window = Rc::clone(window);
+    Box::new(move || window.open())
+}
+
+/// What says every word of `window` again (`D224`).
+fn rewords<T: crate::on_request::Requested + 'static>(window: &Rc<Later<T>>) -> Box<dyn Fn()> {
+    let window = Rc::clone(window);
+    Box::new(move || window.reword())
+}
+
+/// What says every word of the palette, of the value window and of `others`
+/// again, once the windows speak another language.
+fn reword_all(palette: &Palette, packs: &Rc<Packs>, others: Vec<Box<dyn Fn()>>) -> Box<dyn Fn()> {
+    let packs = Rc::clone(packs);
+    let palette = palette.as_weak();
+    Box::new(move || {
+        if let Some(palette) = palette.upgrade() {
+            palette::label(&palette);
+        }
+        packs.reword();
+        for reword in &others {
+            reword();
+        }
+    })
 }
 
 /// The pack folders window, opened by the value window's button and row. Its

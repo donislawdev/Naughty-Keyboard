@@ -77,7 +77,6 @@ mod reading;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::mpsc::Sender;
-use std::time::Instant;
 
 use nkb_adapters::LentFocus;
 use nkb_adapters::generator_form::Opening;
@@ -86,7 +85,7 @@ use nkb_app::Ended;
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
 use crate::callbacks::{on, on_frame_close, on_press, on_value};
-use crate::focus::{HANDLE_WAIT, POLL, window_handle};
+use crate::focus::{window_handle, with_handle};
 use crate::live::{Command, InUse};
 use crate::on_request;
 use crate::pack_folders::{FolderLink, SharedFolders};
@@ -149,13 +148,14 @@ impl Keyboard for SystemKeyboard {
             .get()
             .unwrap_or_else(LentFocus::remember)
             .take_for(window)
-            .map_err(|error| error.to_string())
+            .map_err(|error| i18n::focus_reason(&error))
     }
 
     fn give_back(&self, window: Option<u64>) -> Result<(), String> {
         // Nothing remembered means nothing was lent: the window never opened.
         self.lent.take().map_or(Ok(()), |lent| {
-            lent.give_back(window).map_err(|error| error.to_string())
+            lent.give_back(window)
+                .map_err(|error| i18n::focus_reason(&error))
         })
     }
 
@@ -259,7 +259,12 @@ impl Packs {
             return;
         }
         self.window.invoke_focus_search();
-        self.take_keyboard(Instant::now());
+        with_handle(
+            self,
+            |view| view.window.window(),
+            Self::is_open,
+            Self::take_with,
+        );
     }
 
     /// Hands the keyboard back, then hides the window.
@@ -362,27 +367,6 @@ impl Packs {
             |packs| !packs.is_open(),
             |packs| packs.window.window(),
         );
-    }
-
-    /// Asks for the keyboard as soon as the window has a handle to ask with.
-    ///
-    /// The handle comes from the window manager a moment after `show()` - 15
-    /// to 17 ms in the probe, 258 to 489 ms for the palette at startup - so this
-    /// asks again every [`POLL`] and gives up after [`HANDLE_WAIT`], saying so.
-    fn take_keyboard(self: &Rc<Self>, started: Instant) {
-        let handle = window_handle(self.window.window());
-        if handle.is_none() && started.elapsed() < HANDLE_WAIT {
-            slint::Timer::single_shot(
-                POLL,
-                on(self, move |packs| {
-                    if packs.is_open() {
-                        packs.take_keyboard(started);
-                    }
-                }),
-            );
-            return;
-        }
-        self.take_with(handle);
     }
 
     /// Takes the keyboard for `handle`, and says so when the system keeps it
@@ -518,6 +502,13 @@ impl Packs {
         if let Some(Shown::Picking(picker)) = self.shown.borrow().as_ref() {
             self.window.set_selected(selected(picker));
         }
+    }
+
+    /// Says the words of the window again: the windows speak another language
+    /// now (`D224`). The list is read again at every opening, and the window
+    /// closes when the tester goes elsewhere, so it holds no other words.
+    pub fn reword(&self) {
+        label(&self.window);
     }
 
     /// The window, for a test that reads what it shows.

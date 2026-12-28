@@ -39,12 +39,15 @@
 //! goes through the same escape the value does: control, format and unusual
 //! white-space characters become `\uXXXX`, visible and inert.
 
-use nkb_app::ports::ReportText;
+use nkb_app::ports::{BoundaryText, ReportText};
+use nkb_core::boundary::values;
 use nkb_core::preview::ShapeFact;
 use nkb_core::report::{Arrival, ControlKind, PackFolder, ReportBlock, SpelledOut, Target, Typed};
 use nkb_core::text::escaped_prose;
 
+use crate::boundary_text::BoundaryWords;
 use crate::i18n::{fill, shape_line, substitution_names};
+use crate::language::in_english;
 
 mod browser;
 mod form;
@@ -402,10 +405,48 @@ pub fn report_text_in_browser(block: &ReportBlock, in_browser: &InBrowser) -> St
     written(block, Some(in_browser))
 }
 
+/// 🔴 In English, whatever language the windows speak: the block is read by
+/// whoever fixes the fault, and it borrows words from the tables the windows
+/// use - the shape, the browser's checks, the text services.
 fn written(block: &ReportBlock, in_browser: Option<&InBrowser>) -> String {
+    in_english(|| written_in_english(block, in_browser))
+}
+
+/// What a block says of its value: the name and the two sentences.
+pub(super) struct ValueWords {
+    pub(super) name: String,
+    pub(super) breaks: Option<String>,
+    pub(super) expected: Option<String>,
+}
+
+/// The words of the value of `block`, in the English of the ticket.
+///
+/// A pack holds its own words in English. A value made for a rule has none of
+/// its own: the ones it carries were written for the window, in the window's
+/// language, so they are written again here from the rule and the value's
+/// identifier. Call it inside [`in_english`].
+pub(super) fn value_words(block: &ReportBlock) -> ValueWords {
+    let made = block.made_for.and_then(|rule| {
+        let (_, id) = block.reference.rsplit_once('/')?;
+        let value = values(rule).into_iter().find(|value| value.id() == id)?;
+        Some(ValueWords {
+            name: BoundaryWords.value_name(&value),
+            breaks: Some(BoundaryWords.breaks(&value)),
+            expected: Some(BoundaryWords.expected(rule, &value)),
+        })
+    });
+    made.unwrap_or_else(|| ValueWords {
+        name: block.name.clone(),
+        breaks: block.breaks.clone(),
+        expected: block.expected.clone(),
+    })
+}
+
+fn written_in_english(block: &ReportBlock, in_browser: Option<&InBrowser>) -> String {
+    let words = value_words(block);
     let mut lines: Vec<(ReportLabel, String)> = vec![
         (ReportLabel::Value, reference(block)),
-        (ReportLabel::Name, escaped_prose(&block.name)),
+        (ReportLabel::Name, escaped_prose(&words.name)),
         (ReportLabel::Typed, typed(&block.typed)),
     ];
     if let Some(spelled) = &block.spelled_out {
@@ -436,8 +477,8 @@ fn written(block: &ReportBlock, in_browser: Option<&InBrowser>) -> String {
         ]),
     }
     lines.extend([
-        (ReportLabel::Breaks, given(block.breaks.as_deref())),
-        (ReportLabel::Expected, given(block.expected.as_deref())),
+        (ReportLabel::Breaks, given(words.breaks.as_deref())),
+        (ReportLabel::Expected, given(words.expected.as_deref())),
         (
             ReportLabel::Target,
             in_browser.map_or_else(|| target(block), browser::target),
@@ -603,12 +644,8 @@ fn code_points(characters: &[char]) -> String {
     }
 }
 
-/// The shape line.
-///
-/// ⚠️ Borrowed from `i18n`, which is the palette's TRANSLATED table - correct
-/// only because English is its one language today. The day `pattern_shape`
-/// gains a language, this call has to ask for English explicitly (`D68`), and
-/// the compiler will stop here to make somebody do it.
+/// The shape line, in the words the windows use for it - in English, because
+/// everything here is made inside [`in_english`].
 fn shape(facts: &[ShapeFact]) -> String {
     if facts.is_empty() {
         pattern_report_phrase(ReportPhrase::NoShape).to_owned()
@@ -764,7 +801,17 @@ mod tests {
             lines(&text)[0],
             "Value:    boundary/two-byte-51, from nkb boundary --min-length 8 --max-length 50 --unit bytes"
         );
-        assert_eq!(lines(&text)[1..], lines(&built_in)[1..]);
+        // Its words are written from the limit, never taken from the block: the
+        // ones there are for the window, in the window's language.
+        assert_eq!(lines(&text)[1], "Name:     1 x a + 25 x U+0142");
+        let rest = |text: &str| -> Vec<String> {
+            lines(text)[2..]
+                .iter()
+                .filter(|line| !line.starts_with("Breaks:") && !line.starts_with("Expected:"))
+                .map(|line| (*line).to_owned())
+                .collect()
+        };
+        assert_eq!(rest(&text), rest(&built_in));
     }
 
     fn lines(text: &str) -> Vec<&str> {

@@ -11,6 +11,7 @@ use nkb_core::hotkeys::{HotkeyAction, HotkeyChord};
 use nkb_sys::portal::ENTRY_FILE;
 
 use super::{PaletteLabel, action_name, chord, fill, pattern_palette_label};
+use crate::language::said;
 
 // ---------------------------------------------------------------------------
 // Shortcuts - registration, absence, and the listener going away
@@ -30,7 +31,7 @@ use super::{PaletteLabel, action_name, chord, fill, pattern_palette_label};
 /// a hand-edited file is not the place a sentence may point at for this. The
 /// shortcuts tab (`K5`) will be.
 fn pattern_registration(outcome: &ShortcutRegistration) -> Option<&'static str> {
-    match outcome {
+    said!(match outcome {
         ShortcutRegistration::Registered => None,
         ShortcutRegistration::Taken => Some(
             "{shortcut} is already taken by another application, so \"{action}\" will not respond. Close the other application or choose another combination under \"{link}\".",
@@ -43,7 +44,7 @@ fn pattern_registration(outcome: &ShortcutRegistration) -> Option<&'static str> 
         ShortcutRegistration::NotGiven => {
             Some("The desktop did not give \"{action}\" a shortcut, so it will not respond.")
         }
-    }
+    })
 }
 
 /// What the palette says about one shortcut registration, or nothing when it
@@ -99,11 +100,11 @@ enum RegistrationSummary {
 /// is closing it - not looking for the application the `Taken` sentence
 /// sends the tester after.
 fn pattern_registration_summary(summary: RegistrationSummary) -> &'static str {
-    match summary {
+    said!(match summary {
         RegistrationSummary::AllTaken => {
             "Every shortcut is already taken by another application, so none of them will respond. If another Naughty Keyboard palette is open, close it and restart this one, or choose other combinations under \"{link}\"."
         }
-    }
+    })
 }
 
 /// What the palette says about one whole registration: one sentence when
@@ -134,21 +135,21 @@ pub fn registrations(
 
 /// The pattern for having no shortcuts at all. `ux-spec.md` 6, section E.
 fn pattern_unavailable(reason: &ShortcutsUnavailable) -> &'static str {
-    match reason {
+    said!(match reason {
         ShortcutsUnavailable::Unsupported { .. } => {
-            "This build has no way to register global shortcuts on {system}, so the palette cannot be driven from the keyboard here."
+            "This version has no way to register global shortcuts on {system}, so the palette cannot be driven from the keyboard here."
         }
         ShortcutsUnavailable::CouldNotStart => {
             "The shortcut listener could not start, so no shortcut will respond. Restart the palette to try again."
         }
         ShortcutsUnavailable::Desktop(refusal) => pattern_desktop(*refusal),
-    }
+    })
 }
 
 /// The pattern for the desktop's own way to give shortcuts giving none. Each
 /// refusal is a sentence of its own: they differ in what the person can do.
 fn pattern_desktop(refusal: DesktopRefusal) -> &'static str {
-    match refusal {
+    said!(match refusal {
         DesktopRefusal::NeedsEntry => {
             "The desktop does not know Naughty Keyboard yet, so it cannot give the palette global shortcuts. \"{link}\" adds one small file, {file}, to your applications folder and changes nothing else."
         }
@@ -167,7 +168,7 @@ fn pattern_desktop(refusal: DesktopRefusal) -> &'static str {
         DesktopRefusal::NothingGiven => {
             "The desktop gave none of the shortcuts the palette asked for, so none will respond."
         }
-    }
+    })
 }
 
 /// What the palette says when no shortcut could be registered at all.
@@ -201,7 +202,7 @@ pub fn shortcuts_unavailable(reason: &ShortcutsUnavailable) -> String {
 /// A refusal says what was NOT done: a click that came to nothing and said nothing
 /// would be the silence untouchable rule 1 forbids.
 fn pattern_entry(news: &EntryNews) -> &'static str {
-    match news {
+    said!(match news {
         EntryNews::Made(_) => "Added {place}. \"{link}\" takes it away again.",
         EntryNews::AlreadyThere => {
             "{file} is in a folder of applications already, so nothing was added."
@@ -224,7 +225,7 @@ fn pattern_entry(news: &EntryNews) -> &'static str {
         EntryNews::Refused(EntryRefusal::Io) => {
             "Nothing was changed, because the applications folder could not be written."
         }
-    }
+    })
 }
 
 /// What the palette says about the entry after a click made it or took it away.
@@ -250,12 +251,12 @@ pub fn entry_news(news: &EntryNews) -> String {
 /// is not an event anybody needs told. `ShortcutsGone` is the opposite - the
 /// window would sit there looking alive while no press can ever arrive again.
 fn pattern_ended(ended: Ended) -> Option<&'static str> {
-    match ended {
+    said!(match ended {
         Ended::Stopped => None,
         Ended::ShortcutsGone => Some(
             "The shortcut listener has stopped, so no shortcut will respond. Restart the palette.",
         ),
-    }
+    })
 }
 
 /// What the palette says when the loop ends, or nothing for an ordinary close.

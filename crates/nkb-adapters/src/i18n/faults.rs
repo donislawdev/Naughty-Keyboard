@@ -2,6 +2,7 @@
 //! palette to say it in, and after the thread behind the palette stopped.
 
 use super::fill;
+use crate::language::said;
 
 /// A failure that happens before the palette exists.
 ///
@@ -30,14 +31,14 @@ pub enum Startup {
 /// to the software one (`OBS-103`), so without the variable the answer would be
 /// "it does not work", full stop.
 fn pattern_startup(failure: Startup) -> &'static str {
-    match failure {
+    said!(match failure {
         Startup::WindowFailed => {
             "Naughty Keyboard could not open its window: {reason}. If this machine has no graphics acceleration, set SLINT_BACKEND=winit-software and start it again."
         }
         Startup::WorkerFailed => {
             "Naughty Keyboard could not start listening for its shortcuts: {reason}. Start it again, and report it with this text if it happens again."
         }
-    }
+    })
 }
 
 /// What the tool says when it could not start.
@@ -66,14 +67,14 @@ pub enum Fault {
 /// The palette stays on the screen after the thread behind it is gone, and
 /// without these words it would look ready while no shortcut does anything.
 fn pattern_fault(fault: Fault) -> &'static str {
-    match fault {
+    said!(match fault {
         Fault::WorkerStopped => {
-            "The palette stopped answering its shortcuts after a fault in the tool: {reason}. Close it, start it again, and report the fault with this text."
+            "The palette stopped answering its shortcuts after a fault in the program: {reason}. Close it, start it again, and report the fault with this text."
         }
         Fault::WorkerStoppedWithoutReason => {
-            "The palette stopped answering its shortcuts after a fault in the tool. Close it, start it again, and report the fault."
+            "The palette stopped answering its shortcuts after a fault in the program. Close it, start it again, and report the fault."
         }
-    }
+    })
 }
 
 /// What the palette says when the thread behind it stopped on a fault.

@@ -268,7 +268,7 @@ pub(crate) const HIGHER_PRIVILEGES: &str = "nkb send: the window in front runs w
 /// answered: a Firefox window asked for the first time reports its page for a
 /// while, although the focus is in a field, until the focus moves (`OBS-140`).
 /// Clicking into the field again is what ends that, so it is what is asked for.
-pub(crate) const NO_TEXT_FIELD: &str = "nkb send: the system reports the keyboard focus outside a text field, so nothing was sent - keys there could press buttons or act on list items. Click into the field and run this again.";
+pub(crate) const NO_TEXT_FIELD: &str = "nkb send: the system says that the keyboard is not in a text field, so nothing was sent - keys there could press buttons or act on list items. Click into the field and run this again.";
 
 #[cfg(test)]
 mod tests {

@@ -13,6 +13,8 @@ use nkb_core::identity::{ValueKey, is_pack_id};
 use nkb_core::screens::{Layout, Point};
 use toml_edit::{DocumentMut, Item};
 
+use crate::language::language_named;
+
 /// What was read so far.
 #[derive(Default)]
 struct Reading {
@@ -25,12 +27,14 @@ struct Reading {
 type ReadKey = fn(&mut Reading, &str, &Item) -> bool;
 
 /// The tables of the file, in the order their notes are given.
-const TABLES: [(&str, ReadKey); 5] = [
+const TABLES: [(&str, ReadKey); 7] = [
     ("packs", packs_key),
     ("find", find_key),
     ("welcome", welcome_key),
     ("palette", palette_key),
     ("shortcuts", shortcuts_key),
+    ("interface", interface_key),
+    ("assistants", assistants_key),
 ];
 
 /// The settings in a document this version can use, and what was not used.
@@ -152,6 +156,31 @@ fn shortcuts_key(reading: &mut Reading, key: &str, item: &Item) -> bool {
             key: format!("shortcuts.{key}"),
             why,
         }),
+    }
+    true
+}
+
+/// The table `[interface]`: the language of the windows (`D224`).
+fn interface_key(reading: &mut Reading, key: &str, item: &Item) -> bool {
+    match key {
+        "language" => match item.as_str().and_then(language_named) {
+            Some(language) => reading.settings.language = Some(language.code.to_owned()),
+            None => reading.notes.push(SettingsNote::NotALanguage {
+                key: String::from("interface.language"),
+            }),
+        },
+        _ => return false,
+    }
+    true
+}
+
+/// The table `[assistants]`: whether they may read the catalogue (`D226`).
+fn assistants_key(reading: &mut Reading, key: &str, item: &Item) -> bool {
+    match key {
+        "allowed" => {
+            reading.settings.assistants = reading.true_or_false("assistants.allowed", item);
+        }
+        _ => return false,
     }
     true
 }
@@ -337,6 +366,52 @@ mod tests {
             );
             assert_eq!(scratch.text(), written, "reading changed the file");
         }
+    }
+
+    #[test]
+    fn a_language_is_read_by_its_code_and_anything_else_is_named() {
+        let scratch = Scratch::new("language");
+        for (value, code) in [
+            ("\"pl\"", Some("pl")),
+            ("\"en\"", Some("en")),
+            ("\"PL\"", None),
+            ("\"Polski\"", None),
+            ("\"\"", None),
+            ("\"../pl\"", None),
+            ("5", None),
+            ("[\"pl\"]", None),
+        ] {
+            let written = format!("schema = 1\n[interface]\nlanguage = {value}\n");
+            scratch.write(&written);
+            let (settings, notes) = read(&scratch.store());
+            assert_eq!(settings.language.as_deref(), code, "{value}");
+            let note = SettingsNote::NotALanguage {
+                key: String::from("interface.language"),
+            };
+            assert_eq!(notes.contains(&note), code.is_none(), "{value}: {notes:?}");
+            assert_eq!(scratch.text(), written, "reading changed the file");
+        }
+    }
+
+    /// `D226`: only the word `true` is a yes.
+    #[test]
+    fn assistants_are_allowed_by_true_and_by_nothing_else() {
+        let scratch = Scratch::new("assistants");
+        for (value, allowed) in [
+            ("true", Some(true)),
+            ("false", Some(false)),
+            ("\"true\"", None),
+            ("1", None),
+            ("[true]", None),
+            ("{ allowed = true }", None),
+        ] {
+            scratch.write(&format!("schema = 1\n[assistants]\nallowed = {value}\n"));
+            let (settings, notes) = read(&scratch.store());
+            assert_eq!(settings.assistants, allowed, "{value}");
+            assert_eq!(notes.is_empty(), allowed.is_some(), "{value}: {notes:?}");
+        }
+        scratch.write("schema = 1\nassistants = true\n");
+        assert_eq!(read(&scratch.store()).0.assistants, None);
     }
 
     #[test]

@@ -6,6 +6,7 @@ use nkb_core::hotkeys::{ChordRisk, HotkeyAction, HotkeyChord, Refusal};
 
 use super::typing::{character_taken, command_modifiers};
 use super::{action_name, chord, fill};
+use crate::language::said;
 
 /// The words of the shortcuts window (`ux-spec.md` 5.4 and 6 L).
 ///
@@ -92,7 +93,7 @@ pub enum ShortcutsLabel {
 }
 
 fn pattern_shortcuts_label(label: ShortcutsLabel) -> &'static str {
-    match label {
+    said!(match label {
         ShortcutsLabel::Title => "Naughty Keyboard - shortcuts",
         ShortcutsLabel::Heading => "Shortcuts",
         ShortcutsLabel::Summary => "changed: {count} of {total}",
@@ -120,9 +121,9 @@ fn pattern_shortcuts_label(label: ShortcutsLabel) -> &'static str {
         ShortcutsLabel::Invite => {
             "Press the new shortcut for \"{action}\", or Esc to stop recording."
         }
-        ShortcutsLabel::Recorded => "\"{action}\" answers {shortcut} from when this window closes.",
+        ShortcutsLabel::Recorded => "\"{action}\" answers {shortcut} once this window closes.",
         ShortcutsLabel::Restored => {
-            "\"{action}\" answers its default {shortcut} again from when this window closes."
+            "\"{action}\" answers its default {shortcut} again once this window closes."
         }
         ShortcutsLabel::AlreadySo => "\"{action}\" already answers {shortcut}.",
         ShortcutsLabel::Also => "\"{action}\" moves to {shortcut}, as the settings file asks.",
@@ -159,7 +160,7 @@ fn pattern_shortcuts_label(label: ShortcutsLabel) -> &'static str {
         ShortcutsLabel::DesktopChooses => {
             "The desktop chooses these shortcuts, so this window cannot change them. Change them in the settings of the desktop."
         }
-    }
+    })
 }
 
 /// A shortcuts window label that carries nothing, ready to show.
@@ -452,7 +453,7 @@ mod tests {
         assert_eq!(
             recorded,
             vec![
-                format!("\"{next}\" answers {m} from when this window closes."),
+                format!("\"{next}\" answers {m} once this window closes."),
                 format!("\"{previous}\" moves to {n}, as the settings file asks."),
                 format!(
                     "Whether another application holds {m} could not be checked: the shortcut \
@@ -482,7 +483,7 @@ mod tests {
         assert_eq!(
             restored,
             vec![format!(
-                "\"{next}\" answers its default {} again from when this window closes.",
+                "\"{next}\" answers its default {} again once this window closes.",
                 chord(Bindings::defaults(CONVENTION).chord(HotkeyAction::NextValue))
             )]
         );

@@ -194,7 +194,7 @@ pub(crate) fn print(
     );
     let _ = writeln!(
         err,
-        "This is a fault in the tool, not in the pack. What was printed before it is incomplete."
+        "This is a fault in the program, not in the pack. What was printed before it is incomplete."
     );
     ExitCode::CheckFailed
 }

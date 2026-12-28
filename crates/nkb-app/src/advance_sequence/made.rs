@@ -84,6 +84,19 @@ impl AdvanceSequence {
         });
         self.sequence = self.sequence.apply(Event::PackChosen { total }).sequence;
     }
+
+    /// Says the names and sentences of a made set again, from `text`, and moves
+    /// nothing: the windows speak another language now (`D224`), and the set
+    /// holds the words it was made with. The values are the same ones - they
+    /// come from the rule, never from the words. With a pack in use, which the
+    /// tool did not word, there is nothing to say again.
+    pub fn reword_made(&mut self, text: &dyn BoundaryText) {
+        if let Some(loaded) = &mut self.loaded
+            && let Some(made) = &loaded.made
+        {
+            loaded.pack = MadeSet::new(made.rule, text).into_parts().1;
+        }
+    }
 }
 
 #[cfg(test)]

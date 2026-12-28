@@ -49,7 +49,7 @@ It types into the field you are in, in the page in front, after you press one of
 
 ## What about AI assistants?
 
-An assistant app that you connect with [`nkb mcp`](/docs/ai-assistants/) gets the built-in packs and answers about the text it sends, and nothing else. The command listens on no port, writes no file and opens no file the assistant names. Typing into a window and the clipboard are not among its tools, so a text the assistant reads somewhere cannot make Naughty Keyboard act for whoever wrote it. The test `every_command_has_a_tool_for_an_assistant_or_a_reason_why_not` names what each command gives an assistant and why `nkb send` gives nothing.
+An assistant app that you connect with [`nkb mcp`](/docs/ai-assistants/) gets the built-in packs and answers about the text it sends, and nothing else, and it gets those only after you allow it with `nkb mcp allow` or in the palette's settings. When the settings file cannot be read, the answer is no. The command listens on no port, writes no file and opens no file the assistant names. Typing into a window and the clipboard are not among its tools, so a text the assistant reads somewhere cannot make Naughty Keyboard act for whoever wrote it. The test `every_command_has_a_tool_for_an_assistant_or_a_reason_why_not` names what each command gives an assistant and why `nkb send` gives nothing.
 
 ## How do I report a security problem?
 

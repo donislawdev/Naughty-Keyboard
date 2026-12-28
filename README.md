@@ -423,6 +423,9 @@ An assistant that writes your tests can take its values from the packs instead o
 one comes with what it usually breaks and what a correct application does, and a character nobody can
 see comes as an escape, so it survives the way into your code. It is in versions newer than 0.7.0.
 
+Assistants get nothing until you allow it. Run `nkb mcp allow` once, or use the switch in the palette's
+settings, behind the gear. `nkb mcp deny` turns it off again.
+
 `nkb mcp config` lists the apps it knows. With the name of one it prints what to add there, and changes
 nothing itself:
 

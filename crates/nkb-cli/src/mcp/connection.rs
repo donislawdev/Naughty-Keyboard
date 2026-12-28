@@ -15,6 +15,7 @@
 
 use super::arguments::Arguments;
 use super::catalogue::Catalogue;
+use super::consent::NOT_ALLOWED;
 use super::limits::Budget;
 use super::lines::{LONGEST_LINE, Line};
 use super::message::{
@@ -46,6 +47,8 @@ const LONGEST_REFUSAL: usize = 1000;
 
 pub(super) struct Connection<L: FnMut(String)> {
     catalogue: Catalogue,
+    /// Whether the person allows this now. Asked before every call.
+    allowed: fn() -> bool,
     say: L,
     budget: Budget,
     /// Whether the app was already told it asks too often.
@@ -57,9 +60,10 @@ pub(super) struct Connection<L: FnMut(String)> {
 
 impl<L: FnMut(String)> Connection<L> {
     /// A connection nothing was said on. `say` takes a line for the log.
-    pub(super) const fn new(catalogue: Catalogue, say: L) -> Self {
+    pub(super) const fn new(catalogue: Catalogue, allowed: fn() -> bool, say: L) -> Self {
         Self {
             catalogue,
+            allowed,
             say,
             budget: Budget::new(),
             slowed: false,
@@ -201,6 +205,12 @@ impl<L: FnMut(String)> Connection<L> {
                 ),
             ));
         };
+        if !(self.allowed)() {
+            (self.say)(format!(
+                "{name}: refused, because assistants are not allowed (nkb mcp allow)"
+            ));
+            return Ok(refused(NOT_ALLOWED));
+        }
         let given = member(params, "arguments");
         let catalogue = &self.catalogue;
         // A fault in one tool ends the call and not the server. The catalogue does not
@@ -223,10 +233,7 @@ impl<L: FnMut(String)> Connection<L> {
                     "{name}: refused, {}",
                     shown_prose(&sentence, LONGEST_REFUSAL)
                 ));
-                Ok(vec![
-                    ("content", content(shown_prose(&sentence, LONGEST_REFUSAL))),
-                    ("isError", Json::Bool(true)),
-                ])
+                Ok(refused(&shown_prose(&sentence, LONGEST_REFUSAL)))
             }
         }
     }
@@ -235,6 +242,14 @@ impl<L: FnMut(String)> Connection<L> {
 /// What a request over the limit is answered with.
 fn busy(id: &Id) -> String {
     Refusal::new(Code::Busy, "too many requests: wait a moment and try again").sent(Some(id), None)
+}
+
+/// An answer the model reads as a no.
+fn refused(sentence: &str) -> Named {
+    vec![
+        ("content", content(sentence.to_owned())),
+        ("isError", Json::Bool(true)),
+    ]
 }
 
 fn content(text: String) -> Json {

@@ -9,6 +9,7 @@ use nkb_core::report::{ControlKind, Target};
 
 use super::foreign::shown_text;
 use super::{action_name, chord, fill};
+use crate::language::said;
 
 // ---------------------------------------------------------------------------
 // The palette's own labels
@@ -311,7 +312,7 @@ pub enum PaletteLabel {
 }
 
 pub(super) fn pattern_palette_label(label: PaletteLabel) -> &'static str {
-    match label {
+    said!(match label {
         PaletteLabel::Title => "Naughty Keyboard",
         PaletteLabel::Counter => "{done} / {total}",
         PaletteLabel::CounterWord => "done",
@@ -330,9 +331,9 @@ pub(super) fn pattern_palette_label(label: PaletteLabel) -> &'static str {
         PaletteLabel::ClipboardMode => "clipboard mode",
         PaletteLabel::ClipboardForWindow => "clipboard mode for this window",
         PaletteLabel::PreviewElided => "showing {shown} of {total} code points",
-        PaletteLabel::NotGuaranteed => "not guaranteed by the bundled font: {list}",
+        PaletteLabel::NotGuaranteed => "may not show in the palette's font: {list}",
         PaletteLabel::NotGuaranteedMore => {
-            "not guaranteed by the bundled font: {list} and {rest} more"
+            "may not show in the palette's font: {list} and {rest} more"
         }
         PaletteLabel::Recipe => "{count} × \"{unit}\"",
         PaletteLabel::PaddedRecipe => "{padding} + {rest}",
@@ -417,7 +418,7 @@ pub(super) fn pattern_palette_label(label: PaletteLabel) -> &'static str {
         PaletteLabel::ControlNotTextField => "not a text field",
         PaletteLabel::ControlClosedToAccessibility => "a window closed to accessibility",
         PaletteLabel::ControlUnanswered => "a control not identified in time",
-    }
+    })
 }
 
 /// How much of a program's name the palette repeats. Longer than any program
