@@ -4,7 +4,7 @@ linkTitle: AI 어시스턴트 (MCP)
 seoTitle: 테스트 데이터 MCP 서버 - Claude Code와 Codex에서
 description: Claude Code, VS Code, Codex 같은 AI 어시스턴트가 테스트를 작성할 때 폼을 망가뜨리는 값을 Naughty Keyboard에서 가져오게 하세요. 추가 방법과 예시를 설명합니다.
 lead: 테스트를 작성하는 AI 어시스턴트가 값을 Naughty Keyboard에서 가져오게 하세요. 값마다 무엇을 망가뜨리는지와 올바른 앱은 어떻게 하는지가 함께 옵니다.
-source: "be8cd94d99a9"
+source: "91a3ee53c583"
 ---
 
 ## 어시스턴트는 무엇을 받나요?
@@ -18,7 +18,8 @@ source: "be8cd94d99a9"
 0.7.0보다 새로운 Naughty Keyboard 릴리스가 필요합니다.
 
 1. 명령줄 프로그램인 `nkb`를 [내려받아](/download/) 계속 둘 수 있는 곳에 놓으세요. 앱이 그 위치를 기억하기 때문입니다.
-2. `nkb mcp config`를 실행해 알고 있는 앱 목록을 본 다음, 사용하는 앱의 이름을 붙여 다시 실행하세요.
+2. `nkb mcp allow`를 실행하세요. 그 전에는 어시스턴트가 아무것도 받지 못하며, 한 번만 실행하면 모든 앱에 적용됩니다. 팔레트 설정의 AI 어시스턴트 스위치로도 할 수 있습니다.
+3. `nkb mcp config`를 실행해 알고 있는 앱 목록을 본 다음, 사용하는 앱의 이름을 붙여 다시 실행하세요.
 
 ```console
 $ nkb mcp config claude-code
@@ -27,7 +28,7 @@ Run this command in a terminal. It adds Naughty Keyboard to Claude Code for all 
 claude mcp add --transport stdio --scope user naughty-keyboard -- /usr/local/bin/nkb mcp
 ```
 
-3. 첫 줄에 적힌 대로 하세요. 대부분의 앱에서는 텍스트 조각과 그것을 넣을 설정 파일의 이름이 나옵니다. `nkb`가 직접 설정을 바꾸는 일은 없습니다.
+4. 첫 줄에 적힌 대로 하세요. 대부분의 앱에서는 텍스트 조각과 그것을 넣을 설정 파일의 이름이 나옵니다. `nkb`가 직접 설정을 바꾸는 일은 없습니다.
 
 Claude Desktop, Claude Code, VS Code, Codex, Gemini CLI, Grok Build, Kimi Code, Qwen Code를 알고 있습니다. 컴퓨터에서 MCP 서버를 실행하는 다른 앱이라면 `nkb mcp config other`가 명령과 인수를 알려 줍니다.
 
@@ -60,6 +61,7 @@ Claude Desktop, Claude Code, VS Code, Codex, Gemini CLI, Grok Build, Kimi Code, 
 
 ## 무엇을 보고, 그것은 어디로 가나요?
 
+- **허용하기 전에는 꺼져 있습니다.** `nkb mcp deny`를 실행하면 다시 꺼지며, 이미 실행 중인 앱에도 적용됩니다.
 - **컴퓨터에서 실행되며** 네트워크 연결을 열지 않습니다. 파일을 쓰지 않고, 어시스턴트가 지정한 파일을 열지도 않습니다.
 - **창에 입력하지 않고 클립보드도 건드리지 않습니다.** 입력하는 명령인 [`nkb send`](/docs/cli/send/)는 도구에 들어 있지 않으므로, 어시스턴트가 어디선가 읽은 텍스트가 대신 입력하게 만들 수 없습니다.
 - **어시스턴트는 내장된 팩만 받습니다.** 직접 만든 팩과 팀의 팩은 컴퓨터에 그대로 있습니다.

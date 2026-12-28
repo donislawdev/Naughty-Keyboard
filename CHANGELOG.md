@@ -13,13 +13,24 @@ Changes wait under Unreleased until a release, which then gets a dated section o
 - AI assistant apps can use Naughty Keyboard. `nkb mcp config` prints what to add to Claude Code, Claude
   Desktop, VS Code, Codex and others. The assistant then takes test values from the built-in packs, with
   what each one breaks and what a correct application does, makes the values at a limit, and says why two
-  texts that look the same are not equal. `nkb mcp` runs on your computer, opens no network connection,
-  writes nothing and never types for the assistant.
+  texts that look the same are not equal. Assistants get nothing until you run `nkb mcp allow` or turn
+  them on in Settings. `nkb mcp` runs on your computer, opens no network connection and never types.
+- **Settings**, a new window behind the gear at the top of the palette: the language of the windows, the
+  switch for AI assistants, and the way to your shortcuts and pack folders.
+- The windows speak Polish as well as English. They follow the language of your system until you choose
+  one in Settings. The text you copy for a bug report stays in English.
 - Browser extension: **Check the form** in the side panel types one test value into every field of the
   form you are in and lists what each one kept, what the browser's own check says and what the page said.
   The values fit each field's kind and limits. Submitting the form is blocked meanwhile, **Put back** types
   back what the fields held, and **Copy** gives the list for a ticket. For this check the extension reads
   the other fields of that form, and only when you click the button. Passwords are still never read.
+
+### Changed
+
+- The links of the palette stand on a line of their own under the name of the pack, so a long name has
+  room.
+- Many sentences in the windows, in the extension and in `nkb send` are shorter and say what you can do.
+  Where Firefox hides its fields from other programs, the reason now names the setting it has today.
 
 ### Fixed
 

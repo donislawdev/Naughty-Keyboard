@@ -3842,6 +3842,24 @@
       "replace": "        let _ = self.reader.read_text(room);\n        let reading = paste::begin(Arc::clone(&self.reader), room);",
       "test": "the_clipboard_is_read_only_through_the_named_door",
       "runner": "rust:nkb-app:clipboard_has_named_doors"
+    },
+    {
+      "id": "M1871",
+      "why": "a settings file that says nothing about AI assistants, or no file at all, counts as a yes - an assistant gets the packs without anybody having agreed (D226)",
+      "file": "crates/nkb-app/src/ports/settings.rs",
+      "find": "        matches!(self, Self::Read { settings, .. } if settings.assistants == Some(true))",
+      "replace": "        !matches!(self, Self::Read { settings, .. } if settings.assistants == Some(false))",
+      "test": "mcp::consent::tests::only_a_file_that_reads_and_says_true_is_a_yes",
+      "runner": "rust:nkb-cli:bin=nkb"
+    },
+    {
+      "id": "M1872",
+      "why": "a server that is running answers without a yes - nkb mcp deny stops nothing (D226)",
+      "file": "crates/nkb-cli/src/mcp/connection.rs",
+      "find": "        if !(self.allowed)() {",
+      "replace": "        if !(self.allowed)() && name.is_empty() {",
+      "test": "a_yes_and_a_no_reach_a_server_that_is_running",
+      "runner": "rust:nkb-cli:mcp_conversations"
     }
   ]
 }

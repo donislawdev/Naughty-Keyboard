@@ -17,7 +17,8 @@ Połączenie to Model Context Protocol, w skrócie MCP, który zna większość 
 Potrzebna jest wersja Naughty Keyboard nowsza niż 0.7.0.
 
 1. [Pobierz](/download/) `nkb`, czyli program wiersza poleceń, i połóż go tam, gdzie może zostać, bo aplikacja zapamiętuje jego miejsce.
-2. Uruchom `nkb mcp config`, żeby zobaczyć aplikacje, które zna, a potem jeszcze raz z nazwą swojej:
+2. Uruchom `nkb mcp allow`. Dopóki tego nie zrobisz, asystenci nie dostaną niczego, a jeden raz wystarczy dla wszystkich aplikacji. To samo robi przełącznik asystentów AI w ustawieniach palety.
+3. Uruchom `nkb mcp config`, żeby zobaczyć aplikacje, które zna, a potem jeszcze raz z nazwą swojej:
 
 ```console
 $ nkb mcp config claude-code
@@ -26,7 +27,7 @@ Run this command in a terminal. It adds Naughty Keyboard to Claude Code for all 
 claude mcp add --transport stdio --scope user naughty-keyboard -- /usr/local/bin/nkb mcp
 ```
 
-3. Zrób to, co mówi pierwsze zdanie. Dla większości aplikacji odpowiedzią jest fragment tekstu i nazwa pliku ustawień, do którego trafia. Samo `nkb` nie zmienia żadnych ustawień.
+4. Zrób to, co mówi pierwsze zdanie. Dla większości aplikacji odpowiedzią jest fragment tekstu i nazwa pliku ustawień, do którego trafia. Samo `nkb` nie zmienia żadnych ustawień.
 
 Zna Claude Desktop, Claude Code, VS Code, Codex, Gemini CLI, Grok Build, Kimi Code i Qwen Code. Dla każdej innej aplikacji, która uruchamia serwery MCP na Twoim komputerze, `nkb mcp config other` podaje polecenie i jego argument.
 
@@ -59,6 +60,7 @@ To samo może spotkać tekst, który dajesz asystentowi. Model, przepisując to,
 
 ## Co widzi i dokąd to trafia?
 
+- **Jest wyłączony, dopóki na niego nie pozwolisz.** `nkb mcp deny` wyłącza go z powrotem, także dla aplikacji, która już działa.
 - **Działa na Twoim komputerze** i nie otwiera żadnego połączenia sieciowego. Nie zapisuje plików i nie otwiera pliku, który wskaże asystent.
 - **Nigdy nie wpisuje niczego w okna i nie dotyka schowka.** Polecenia, które wpisuje, czyli [`nkb send`](/docs/cli/send/), nie ma wśród narzędzi, więc żaden tekst, który asystent gdzieś przeczyta, nie sprawi, że zacznie pisać za Ciebie.
 - **Asystent dostaje tylko paczki wbudowane.** Twoje własne paczki i paczki zespołu zostają u Ciebie.

@@ -5,7 +5,7 @@ linkTitle: Assistants IA (MCP)
 seoTitle: Serveur MCP de données de test pour Claude Code et Codex
 description: Laissez Claude Code, VS Code, Codex ou un autre assistant IA prendre dans Naughty Keyboard les valeurs qui cassent les formulaires quand il écrit vos tests.
 lead: Laissez l'assistant IA qui écrit vos tests prendre ses valeurs dans Naughty Keyboard, chacune avec ce qu'elle casse et ce que fait une application correcte.
-source: "be8cd94d99a9"
+source: "91a3ee53c583"
 ---
 
 ## Que reçoit l'assistant&nbsp;?
@@ -19,7 +19,8 @@ La connexion passe par le Model Context Protocol, MCP, que parlent la plupart de
 Il vous faut une version de Naughty Keyboard plus récente que la 0.7.0.
 
 1. [Téléchargez](/download/) `nkb`, le programme en ligne de commande, et placez-le là où il peut rester, car l'application retient son emplacement.
-2. Lancez `nkb mcp config` pour voir les applications qu'il connaît, puis encore une fois avec le nom de la vôtre&nbsp;:
+2. Lancez `nkb mcp allow`. Avant cela, les assistants ne reçoivent rien, et une seule fois suffit pour toutes les applications. L'interrupteur des assistants IA dans les réglages de la palette fait la même chose.
+3. Lancez `nkb mcp config` pour voir les applications qu'il connaît, puis encore une fois avec le nom de la vôtre&nbsp;:
 
 ```console
 $ nkb mcp config claude-code
@@ -28,7 +29,7 @@ Run this command in a terminal. It adds Naughty Keyboard to Claude Code for all 
 claude mcp add --transport stdio --scope user naughty-keyboard -- /usr/local/bin/nkb mcp
 ```
 
-3. Faites ce que dit la première ligne. Pour la plupart des applications, la réponse est un morceau de texte et le nom du fichier de réglages où le mettre. `nkb` ne modifie lui-même aucun réglage.
+4. Faites ce que dit la première ligne. Pour la plupart des applications, la réponse est un morceau de texte et le nom du fichier de réglages où le mettre. `nkb` ne modifie lui-même aucun réglage.
 
 Il connaît Claude Desktop, Claude Code, VS Code, Codex, Gemini CLI, Grok Build, Kimi Code et Qwen Code. Pour toute autre application qui démarre des serveurs MCP sur votre ordinateur, `nkb mcp config other` donne la commande et son argument.
 
@@ -61,6 +62,7 @@ La même chose peut arriver à un texte que vous lui donnez. Quand un modèle re
 
 ## Que voit-il, et où vont les données&nbsp;?
 
+- **Il est désactivé tant que vous ne l'autorisez pas.** `nkb mcp deny` le désactive de nouveau, même pour une application déjà ouverte.
 - **Il tourne sur votre ordinateur** et n'ouvre aucune connexion réseau. Il n'écrit aucun fichier et n'ouvre aucun fichier nommé par l'assistant.
 - **Il ne tape jamais dans une fenêtre et ne touche jamais au presse-papiers.** La commande qui tape, [`nkb send`](/docs/cli/send/), ne fait pas partie des outils. Aucun texte lu par l'assistant ne peut donc le faire taper à votre place.
 - **L'assistant ne reçoit que les paquets intégrés.** Vos propres paquets et ceux de votre équipe restent chez vous.

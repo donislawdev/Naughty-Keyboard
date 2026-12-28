@@ -4,7 +4,7 @@ linkTitle: AI 助理 (MCP)
 seoTitle: 測試資料 MCP 伺服器 - 用於 Claude Code 和 Codex
 description: 讓 Claude Code、VS Code、Codex 或其他 AI 助理在為你撰寫測試時，從 Naughty Keyboard 取得會弄壞表單的值。說明如何加入 MCP 伺服器和怎麼提問。
 lead: 讓為你撰寫測試的 AI 助理從 Naughty Keyboard 取值，每個值都附上它會弄壞什麼，以及正確的應用程式會怎麼做。
-source: "be8cd94d99a9"
+source: "91a3ee53c583"
 ---
 
 ## 助理能得到什麼？
@@ -18,7 +18,8 @@ source: "be8cd94d99a9"
 你需要比 0.7.0 更新的 Naughty Keyboard 版本。
 
 1. [下載](/download/)命令列程式 `nkb`，並把它放在可以長期保留的位置，因為應用程式會記住它在哪裡。
-2. 執行 `nkb mcp config` 查看它認得哪些應用程式，然後加上你所用應用程式的名稱再執行一次：
+2. 執行 `nkb mcp allow`。在此之前，助理什麼也得不到，而且只需執行一次，就對所有應用程式生效。面板設定裡的 AI 助理開關作用相同。
+3. 執行 `nkb mcp config` 查看它認得哪些應用程式，然後加上你所用應用程式的名稱再執行一次：
 
 ```console
 $ nkb mcp config claude-code
@@ -27,7 +28,7 @@ Run this command in a terminal. It adds Naughty Keyboard to Claude Code for all 
 claude mcp add --transport stdio --scope user naughty-keyboard -- /usr/local/bin/nkb mcp
 ```
 
-3. 照第一行說的做。對大多數應用程式來說，答案是一小段文字，以及要把它放進去的設定檔名稱。`nkb` 自己不會變更任何設定。
+4. 照第一行說的做。對大多數應用程式來說，答案是一小段文字，以及要把它放進去的設定檔名稱。`nkb` 自己不會變更任何設定。
 
 它認得 Claude Desktop、Claude Code、VS Code、Codex、Gemini CLI、Grok Build、Kimi Code 和 Qwen Code。對於在你的電腦上啟動 MCP 伺服器的任何其他應用程式，`nkb mcp config other` 會給出命令及其引數。
 
@@ -60,6 +61,7 @@ claude mcp add --transport stdio --scope user naughty-keyboard -- /usr/local/bin
 
 ## 它看到什麼，這些內容去了哪裡？
 
+- **在你允許之前，它是關閉的。**`nkb mcp deny` 會再次關閉它，對正在執行的應用程式也有效。
 - **它在你的電腦上執行**，不開啟任何網路連線。它不寫入檔案，也不開啟助理指定的檔案。
 - **它從不在視窗裡輸入內容，也不碰剪貼簿。** 負責輸入的命令 [`nkb send`](/docs/cli/send/) 不在這些工具之中，所以助理在別處讀到的任何文字都無法讓它替你輸入。
 - **助理只能得到內建的資料集。** 你自己的資料集和你團隊的資料集都留在你這裡。

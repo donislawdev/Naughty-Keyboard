@@ -9,7 +9,7 @@ lead: "Offer the packs and the text tools to an AI assistant app, which starts t
 
 ## When do I run it?
 
-You run `nkb mcp config`, once, to see what to add to your app. The app runs `nkb mcp` from then on. If you start it in a terminal yourself, it says so and ends, because there is nothing to type there.
+You run two commands, once each: `nkb mcp allow`, because assistants get nothing until you allow it, and `nkb mcp config`, to see what to add to your app. The app runs `nkb mcp` from then on. If you start it in a terminal yourself, it says so and ends, because there is nothing to type there.
 
 It is in versions newer than 0.7.0. If `nkb --help` lists `mcp`, you have it.
 
@@ -23,5 +23,15 @@ args = ["mcp"]
 ```
 
 The text to add goes to standard output and the sentence about it to standard error.
+
+## How do I turn it off?
+
+`nkb mcp deny` stops every assistant, also in an app that is running: it gets nothing from its next question on. `nkb mcp status` says which way it is set. The switch for AI assistants in the palette's settings is the same one, kept in the same settings file.
+
+```console
+$ nkb mcp status
+AI assistants: not allowed
+Run 'nkb mcp allow' to let them use the built-in packs.
+```
 
 What the assistant can then do, and what it never gets, is on the page about [AI assistants](/docs/ai-assistants/).

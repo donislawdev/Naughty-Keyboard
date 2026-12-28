@@ -122,13 +122,14 @@ Usage:
 
 An assistant app, such as Claude Code, VS Code or Codex, starts 'nkb mcp' and
 talks to it over standard input and output, in the Model Context Protocol.
-Two steps set it up:
+Two steps set it up.
 
-  1. 'nkb mcp allow' lets assistants use it. Until then they get no answers.
-     'nkb mcp deny' takes it back, also while an app is running, and
-     'nkb mcp status' says which it is. The Settings window has the same choice.
-  2. 'nkb mcp config' lists the apps it knows, and with the name of one it
-     prints what to add there. It changes no settings of the app itself.
+First, 'nkb mcp allow' lets assistants use it. Until then they get no answers.
+'nkb mcp deny' takes it back, also while an app is running, and 'nkb mcp status'
+says which it is. The Settings window has the same choice.
+
+Second, 'nkb mcp config' lists the apps it knows, and with the name of one it
+prints what to add there. It changes no settings of the app itself.
 
 The assistant can then ask for test values for a kind of field, for the values
 at a limit, for what a text is made of and for why two texts are not equal.

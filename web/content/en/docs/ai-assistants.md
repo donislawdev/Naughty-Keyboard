@@ -16,7 +16,8 @@ The connection is the Model Context Protocol, MCP, which most assistant apps spe
 You need a version of Naughty Keyboard newer than 0.7.0.
 
 1. [Download](/download/) `nkb`, the command line program, and put it where it can stay, because the app remembers where it is.
-2. Run `nkb mcp config` to see the apps it knows, and again with the name of yours:
+2. Run `nkb mcp allow`. Assistants get nothing until you do, and once is enough for every app. The switch for AI assistants in the palette's settings does the same.
+3. Run `nkb mcp config` to see the apps it knows, and again with the name of yours:
 
 ```console
 $ nkb mcp config claude-code
@@ -25,7 +26,7 @@ Run this command in a terminal. It adds Naughty Keyboard to Claude Code for all 
 claude mcp add --transport stdio --scope user naughty-keyboard -- /usr/local/bin/nkb mcp
 ```
 
-3. Do what the first line says. For most apps the answer is a piece of text and the name of the settings file it goes into. `nkb` changes no settings itself.
+4. Do what the first line says. For most apps the answer is a piece of text and the name of the settings file it goes into. `nkb` changes no settings itself.
 
 It knows Claude Desktop, Claude Code, VS Code, Codex, Gemini CLI, Grok Build, Kimi Code and Qwen Code. For any other app that starts MCP servers on your computer, `nkb mcp config other` gives the command and its argument.
 
@@ -58,6 +59,7 @@ The same can happen to a text you give it. When a model copies what you pasted, 
 
 ## What does it see, and where does it go?
 
+- **It is off until you allow it.** `nkb mcp deny` turns it off again, also for an app that is already running.
 - **It runs on your computer** and opens no network connection. It writes no file and opens no file the assistant names.
 - **It never types into a window and never touches the clipboard.** The command that types, [`nkb send`](/docs/cli/send/), is not among the tools, so no text the assistant reads somewhere can make it type for you.
 - **The assistant gets the built-in packs only.** Your own packs and the packs of your team stay with you.

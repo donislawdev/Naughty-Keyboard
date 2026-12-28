@@ -5,7 +5,7 @@ linkTitle: KI-Assistenten (MCP)
 seoTitle: MCP-Server mit Testdaten für Claude Code, Codex und VS Code
 description: Lass Claude Code, VS Code, Codex oder einen anderen KI-Assistenten Testwerte aus Naughty Keyboard nehmen, an denen Formulare scheitern, wenn er Tests schreibt.
 lead: Lass den KI-Assistenten, der deine Tests schreibt, seine Werte aus Naughty Keyboard nehmen. Zu jedem bekommt er, was der Wert kaputt macht und was eine korrekte Anwendung tut.
-source: "be8cd94d99a9"
+source: "91a3ee53c583"
 ---
 
 ## Was bekommt der Assistent?
@@ -19,7 +19,8 @@ Die Verbindung läuft über das Model Context Protocol, kurz MCP, das die meiste
 Du brauchst eine Version von Naughty Keyboard, die neuer ist als 0.7.0.
 
 1. Lade `nkb`, das Kommandozeilenprogramm, von der [Downloadseite](/download/) und lege es dort ab, wo es bleiben kann, denn die App merkt sich den Ort.
-2. Starte `nkb mcp config`, um die bekannten Apps zu sehen, und dann noch einmal mit dem Namen deiner App:
+2. Starte `nkb mcp allow`. Vorher bekommen Assistenten nichts, und einmal genügt für alle Apps. Der Schalter für KI-Assistenten in den Einstellungen der Palette tut dasselbe.
+3. Starte `nkb mcp config`, um die bekannten Apps zu sehen, und dann noch einmal mit dem Namen deiner App:
 
 ```console
 $ nkb mcp config claude-code
@@ -28,7 +29,7 @@ Run this command in a terminal. It adds Naughty Keyboard to Claude Code for all 
 claude mcp add --transport stdio --scope user naughty-keyboard -- /usr/local/bin/nkb mcp
 ```
 
-3. Tu, was in der ersten Zeile steht. Bei den meisten Apps bekommst du einen Textabschnitt und den Namen der Einstellungsdatei, in die er gehört. `nkb` selbst ändert keine Einstellungen.
+4. Tu, was in der ersten Zeile steht. Bei den meisten Apps bekommst du einen Textabschnitt und den Namen der Einstellungsdatei, in die er gehört. `nkb` selbst ändert keine Einstellungen.
 
 Es kennt Claude Desktop, Claude Code, VS Code, Codex, Gemini CLI, Grok Build, Kimi Code und Qwen Code. Für jede andere App, die MCP-Server auf deinem Computer startet, nennt `nkb mcp config other` den Befehl und sein Argument.
 
@@ -61,6 +62,7 @@ Dasselbe kann mit einem Text passieren, den du ihm gibst. Wenn ein Modell kopier
 
 ## Was sieht der Server, und wohin geht es?
 
+- **Er ist aus, bis du ihn erlaubst.** `nkb mcp deny` schaltet ihn wieder aus, auch für eine App, die schon läuft.
 - **Er läuft auf deinem Computer** und öffnet keine Netzwerkverbindung. Er schreibt keine Datei und öffnet keine, die der Assistent nennt.
 - **Er tippt nie in ein Fenster und rührt die Zwischenablage nicht an.** Der Befehl, der tippt, [`nkb send`](/docs/cli/send/), gehört nicht zu den Werkzeugen. Kein Text, den der Assistent irgendwo liest, kann ihn also dazu bringen, für dich zu tippen.
 - **Der Assistent bekommt nur die mitgelieferten Pakete.** Deine eigenen und die deines Teams bleiben bei dir.

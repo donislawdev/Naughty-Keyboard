@@ -5,7 +5,7 @@ linkTitle: Yapay zekâ asistanları (MCP)
 seoTitle: "MCP server: Claude Code ve Codex için test verileri"
 description: Claude Code, VS Code, Codex ya da başka bir yapay zekâ asistanı testlerinizi yazarken formları bozan değerleri Naughty Keyboard'dan alsın.
 lead: Testlerinizi yazan yapay zekâ asistanı değerlerini Naughty Keyboard'dan alsın, her birini neyi bozduğu ve doğru çalışan bir uygulamanın ne yaptığıyla birlikte.
-source: "be8cd94d99a9"
+source: "91a3ee53c583"
 ---
 
 ## Asistan ne alır?
@@ -19,7 +19,8 @@ Bağlantı, asistan uygulamalarının çoğunun konuştuğu Model Context Protoc
 Naughty Keyboard'un 0.7.0'dan daha yeni bir sürümü gerekir.
 
 1. Komut satırı programı `nkb`'yi [indirin](/download/) ve kalabileceği bir yere koyun, çünkü uygulama yerini aklında tutar.
-2. Tanıdığı uygulamaları görmek için `nkb mcp config` komutunu, ardından sizinkinin adıyla bir kez daha çalıştırın:
+2. `nkb mcp allow` komutunu çalıştırın. O zamana kadar asistanlar hiçbir şey almaz ve bir kez çalıştırmak tüm uygulamalar için yeterlidir. Paletin ayarlarındaki yapay zekâ asistanları anahtarı da aynı işi görür.
+3. Tanıdığı uygulamaları görmek için `nkb mcp config` komutunu, ardından sizinkinin adıyla bir kez daha çalıştırın:
 
 ```console
 $ nkb mcp config claude-code
@@ -28,7 +29,7 @@ Run this command in a terminal. It adds Naughty Keyboard to Claude Code for all 
 claude mcp add --transport stdio --scope user naughty-keyboard -- /usr/local/bin/nkb mcp
 ```
 
-3. İlk satırın dediğini yapın. Çoğu uygulama için yanıt, bir metin parçası ve onun gireceği ayar dosyasının adıdır. `nkb` hiçbir ayarı kendiliğinden değiştirmez.
+4. İlk satırın dediğini yapın. Çoğu uygulama için yanıt, bir metin parçası ve onun gireceği ayar dosyasının adıdır. `nkb` hiçbir ayarı kendiliğinden değiştirmez.
 
 Claude Desktop, Claude Code, VS Code, Codex, Gemini CLI, Grok Build, Kimi Code ve Qwen Code'u tanır. Bilgisayarınızda MCP sunucusu başlatan başka bir uygulama için `nkb mcp config other` komutu ve argümanını verir.
 
@@ -61,6 +62,7 @@ Aynısı sizin verdiğiniz bir metnin de başına gelebilir. Model yapıştırd�
 
 ## Ne görür ve bunlar nereye gider?
 
+- **Siz izin verene kadar kapalıdır.** `nkb mcp deny` onu yeniden kapatır, zaten çalışan bir uygulama için de.
 - **Bilgisayarınızda çalışır** ve hiçbir ağ bağlantısı açmaz. Dosya yazmaz ve asistanın adını verdiği hiçbir dosyayı açmaz.
 - **Hiçbir pencereye yazmaz ve panoya dokunmaz.** Yazan komut olan [`nkb send`](/docs/cli/send/) araçlar arasında değildir, yani asistanın bir yerde okuduğu hiçbir metin onu sizin yerinize yazmaya yöneltemez.
 - **Asistan yalnızca yerleşik paketleri alır.** Sizin ve ekibinizin paketleri sizde kalır.
