@@ -1,0 +1,539 @@
+# The words of the website's interface. English, in en.toml, says what each one is for.
+
+[skip_to_content]
+hash = "f2550aa5849e"
+other = "Перейти к содержанию"
+
+[nav_label]
+hash = "dfedf9784ecf"
+other = "Главное меню"
+
+[nav_docs]
+hash = "7721aa1330ce"
+other = "Документация"
+
+[nav_packs]
+hash = "74d3445d28ae"
+other = "Наборы"
+
+[nav_cli]
+hash = "c9b5f267f79e"
+other = "CLI"
+
+[nav_download]
+hash = "75f922516403"
+other = "Скачать"
+
+[link_github]
+hash = "46815c9be82d"
+other = "GitHub"
+
+[menu]
+hash = "51f33760ded1"
+other = "Меню"
+
+[language]
+hash = "d3fd2c167e9d"
+other = "Язык"
+
+[home]
+hash = "ac60c866395f"
+other = "Главная"
+
+[pager_label]
+hash = "d25e3a8472b7"
+other = "Предыдущая и следующая страницы"
+
+[previous]
+hash = "e222808cbab5"
+other = "Назад"
+
+[next]
+hash = "e290ffe02270"
+other = "Дальше"
+
+[on_this_page]
+hash = "63d12430b011"
+other = "На этой странице"
+
+[footer_note]
+hash = "66c59558be31"
+other = "Тестовые данные, которые ломают формы, в одном сочетании клавиш от вас. Программа под GPL-3.0, наборы под CC BY 4.0. Этот сайт не использует cookie и ничего не загружает с других серверов."
+
+[footer_product]
+hash = "d81cd2c39507"
+other = "Продукт"
+
+[footer_docs]
+hash = "7721aa1330ce"
+other = "Документация"
+
+[footer_guides]
+hash = "d91ef19dba92"
+other = "Руководства"
+
+[footer_project]
+hash = "07f0d9f42059"
+other = "Проект"
+
+[link_releases]
+hash = "af1d94ac06d2"
+other = "Версии"
+
+[link_suggest]
+hash = "002d34165387"
+other = "Предложить значение"
+
+[link_report_security]
+hash = "307ca7cb5b44"
+other = "Сообщить о проблеме безопасности"
+
+[side_start]
+hash = "a7b37cef2e01"
+other = "Начало работы"
+
+[side_guides]
+hash = "d91ef19dba92"
+other = "Руководства"
+
+[picture_alt]
+hash = "1406511b4152"
+other = "Naughty Keyboard: ваша форма работает, пока кто-нибудь не введёт это. Значения null, =1+1, 30.02.2026 и пробел в конце и то, что каждое делает с формой."
+
+[get_it]
+hash = "8da24283db25"
+other = "Скачать"
+
+[read_the_docs]
+hash = "29c692273121"
+other = "Читать документацию"
+
+[view_on_github]
+hash = "7b5044e60b82"
+other = "Открыть на GitHub"
+
+[invisible_character]
+hash = "089df45ba647"
+other = "невидимый символ"
+
+[graphemes]
+hash = "75668c200ce2"
+one = "графема"
+few = "графемы"
+many = "графем"
+other = "графемы"
+
+[code_points]
+hash = "454dc04a0f00"
+one = "кодовая точка"
+few = "кодовые точки"
+many = "кодовых точек"
+other = "кодовой точки"
+
+[bytes]
+hash = "620dcab898b5"
+one = "байт"
+few = "байта"
+many = "байт"
+other = "байта"
+
+[utf16_units]
+hash = "5eb1d4ed17d6"
+one = "единица UTF-16"
+few = "единицы UTF-16"
+many = "единиц UTF-16"
+other = "единицы UTF-16"
+
+[shape_leading_space]
+hash = "2b22040917dc"
+other = "начинается с пробела"
+
+[shape_trailing_space]
+hash = "e5c690bf79f9"
+other = "заканчивается пробелом"
+
+[online_tools]
+hash = "93a16388edee"
+other = "Онлайн-инструменты"
+
+[tool_more]
+hash = "c42488e72d3c"
+other = "Другие онлайн-инструменты"
+
+[tool_your_text]
+hash = "85bb1660eaf9"
+other = "Ваш текст"
+
+[tool_example]
+hash = "bad88db35743"
+other = "Показать на примере"
+
+[tool_clear]
+hash = "0cc28c61e4fe"
+other = "Очистить"
+
+[tool_promise]
+hash = "eebc20e6ff9b"
+other = "Проверяется здесь, в вашем браузере. Текст никуда не отправляется и не сохраняется."
+
+[tool_no_script]
+hash = "93cab3d4e86b"
+other = "Этому инструменту нужен JavaScript, а в этом браузере он выключен. Остальная часть страницы работает и без него."
+
+[tool_loading]
+hash = "4d97fa60f342"
+other = "Инструмент загружается."
+
+[tool_broken]
+hash = "9ffcc5355226"
+other = "Этот браузер не смог запустить инструмент. Более новый сможет."
+
+[tool_too_long]
+hash = "1e6678c4c8df"
+one = "В этом тексте {{ .n }} символ, а инструмент читает не больше {{ .limit }}, поэтому ничего не проверено."
+few = "В этом тексте {{ .n }} символа, а инструмент читает не больше {{ .limit }}, поэтому ничего не проверено."
+many = "В этом тексте {{ .n }} символов, а инструмент читает не больше {{ .limit }}, поэтому ничего не проверено."
+other = "В этом тексте {{ .n }} символа, а инструмент читает не больше {{ .limit }}, поэтому ничего не проверено."
+
+[tool_copied]
+hash = "2da2e1c6d8ce"
+other = "Скопировано"
+
+[tool_copy_refused]
+hash = "46606a99f59a"
+other = "Браузер этого не разрешил. Текст выделен, скопируйте его с клавиатуры."
+
+[tool_project]
+hash = "d92e10167f15"
+other = "Этот инструмент - часть **Naughty Keyboard**, бесплатной программы с открытым кодом, которая одним сочетанием клавиш вводит каверзные тестовые данные в любое поле: скрытые символы, длинные тексты, эмодзи, несуществующие даты."
+
+[tool_project_github]
+hash = "3d992e5230c3"
+other = "Naughty Keyboard на GitHub"
+
+[tool_project_home]
+hash = "f34374c76b48"
+other = "Что умеет программа"
+
+[tool_empty_hidden]
+hash = "78435ccc9d92"
+other = "Вставьте или введите текст выше. Здесь появится каждый символ, который в нём есть и которого вы не видите."
+
+[tool_none_hidden]
+hash = "4dc09d6c2fd0"
+other = "В этом тексте нет скрытых символов."
+
+[tool_found_hidden]
+hash = "e7757c5965c1"
+one = "Найден {{ .n }} скрытый символ"
+few = "Найдено {{ .n }} скрытых символа"
+many = "Найдено {{ .n }} скрытых символов"
+other = "Найдено {{ .n }} скрытого символа"
+
+[tool_count_removed]
+hash = "d444b266635b"
+one = "{{ .n }} удаляется"
+few = "{{ .n }} удаляются"
+many = "{{ .n }} удаляются"
+other = "{{ .n }} удаляются"
+
+[tool_count_replaced]
+hash = "15886860295a"
+one = "{{ .n }} становится обычным пробелом или переводом строки"
+few = "{{ .n }} становятся обычными пробелами или переводами строки"
+many = "{{ .n }} становятся обычными пробелами или переводами строки"
+other = "{{ .n }} становятся обычными пробелами или переводами строки"
+
+[tool_count_kept]
+hash = "67eec10bbfab"
+one = "{{ .n }} остаётся, потому что он нужен тексту"
+few = "{{ .n }} остаются, потому что они нужны тексту"
+many = "{{ .n }} остаются, потому что они нужны тексту"
+other = "{{ .n }} остаются, потому что они нужны тексту"
+
+[tool_copy_clean]
+hash = "b4679529262a"
+other = "Скопировать чистый текст"
+
+[tool_messages]
+hash = "1423c2c2b01f"
+other = "Сообщение, записанное скрытыми символами"
+
+[tool_messages_why]
+hash = "7bf27f6a934d"
+other = "На экране эти символы ничего не показывают, но программа, которая читает текст, в том числе чат-бот, может их прочитать. Вот что они говорят:"
+
+[tool_message_at]
+hash = "3acea0bc84ce"
+one = "Начиная с символа {{ .n }}"
+few = "Начиная с символа {{ .n }}"
+many = "Начиная с символа {{ .n }}"
+other = "Начиная с символа {{ .n }}"
+
+[tool_where_hidden]
+hash = "d8aedeb5eb26"
+other = "Где они находятся"
+
+[tool_not_drawn]
+hash = "67606a3a1e24"
+one = "После этой части есть ещё {{ .n }} символ. Он тоже проверен."
+few = "После этой части есть ещё {{ .n }} символа. Они тоже проверены."
+many = "После этой части есть ещё {{ .n }} символов. Они тоже проверены."
+other = "После этой части есть ещё {{ .n }} символа. Они тоже проверены."
+
+[tool_what_hidden]
+hash = "4f9fc9444aff"
+other = "Что это за символы"
+
+[tool_col_character]
+hash = "14c65da9dfc0"
+other = "Символ"
+
+[tool_col_name]
+hash = "4223ec69257d"
+other = "Название в Юникоде"
+
+[tool_col_count]
+hash = "3a48c48c70b4"
+other = "Сколько"
+
+[tool_col_first]
+hash = "a27c396d2fc3"
+other = "Первая позиция"
+
+[tool_col_fate]
+hash = "e1436a492f4b"
+other = "В чистом тексте"
+
+[tool_more_rows]
+hash = "fbf66f932f9b"
+one = "Показать ещё {{ .n }}"
+few = "Показать ещё {{ .n }}"
+many = "Показать ещё {{ .n }}"
+other = "Показать ещё {{ .n }}"
+
+[tool_fate_removed]
+hash = "5ff410bc1b15"
+other = "удаляется"
+
+[tool_fate_space]
+hash = "f2ace9c646df"
+other = "обычный пробел"
+
+[tool_fate_line_break]
+hash = "d3a5df49a46e"
+other = "обычный перевод строки"
+
+[tool_fate_kept_emoji]
+hash = "6aeda7021f1c"
+other = "остаётся, он нужен эмодзи"
+
+[tool_fate_kept_script]
+hash = "e72c90fe122b"
+other = "остаётся, так пишется слово"
+
+[tool_clean]
+hash = "4572dcf17d36"
+other = "Чистый текст"
+
+[tool_two_texts]
+hash = "dacaae3980ae"
+other = "Два текста"
+
+[tool_first_text]
+hash = "ec307e039393"
+other = "Первый текст"
+
+[tool_second_text]
+hash = "b258830064f7"
+other = "Второй текст"
+
+[tool_empty_compare]
+hash = "d1f5e11477a2"
+other = "Вставьте по тексту в каждое поле. Здесь вы увидите, одинаковы ли они, и каждый символ, которым они отличаются."
+
+[tool_verdict_identical]
+hash = "eca3c587dd57"
+other = "Тексты одинаковы, символ в символ."
+
+[tool_verdict_same_after_nfc]
+hash = "7ab27874af29"
+other = "Это одни и те же буквы, записанные двумя способами: в одном тексте буква вместе со знаком, в другом буква и за ней отдельный знак."
+
+[tool_verdict_same_after_nfkc]
+hash = "ea02d22c1375"
+other = "Они отличаются только формой некоторых символов: например, широкая буква вместо обычной или две буквы, слитые в один знак."
+
+[tool_verdict_white_space_at_ends]
+hash = "3603210790f2"
+other = "Они отличаются только пробелами или переводами строки в начале или в конце."
+
+[tool_verdict_invisible_characters]
+hash = "1b23adfff2fc"
+other = "Они отличаются только символами, которых не видно."
+
+[tool_verdict_different]
+hash = "994805108be6"
+other = "Тексты разные."
+
+[tool_characters]
+hash = "5969a67c3ae1"
+one = "символ"
+few = "символа"
+many = "символов"
+other = "символа"
+
+[tool_same_start]
+hash = "33341d5d30db"
+one = "Одинаков {{ .n }} первый символ."
+few = "Одинаковы первые {{ .n }} символа."
+many = "Одинаковы первые {{ .n }} символов."
+other = "Одинаковы первые {{ .n }} символа."
+
+[tool_where_different]
+hash = "1c6a5c01552b"
+other = "Где они отличаются"
+
+[tool_too_different]
+hash = "3124e97b280c"
+other = "Они отличаются в слишком многих местах, чтобы показать список."
+
+[tool_nothing_here]
+hash = "cd84f1aa900f"
+other = "здесь ничего нет"
+
+[tool_place]
+hash = "c510599c7f24"
+other = "символ {{ .n }}"
+
+[tool_more_changes]
+hash = "13134faf6d8e"
+one = "Есть ещё {{ .n }} отличие, которого здесь нет."
+few = "Есть ещё {{ .n }} отличия, которых здесь нет."
+many = "Есть ещё {{ .n }} отличий, которых здесь нет."
+other = "Есть ещё {{ .n }} отличия, которых здесь нет."
+
+[tool_example_first]
+hash = "8c6becc79681"
+other = "Anna Kowalska"
+
+[tool_example_second]
+hash = "fb576140d835"
+other = "\u0410nna\u00A0Kowalska"
+
+[tool_length]
+hash = "902462088495"
+other = "Длина"
+
+[tool_unit]
+hash = "2fc3963667ae"
+other = "В чём считать"
+
+[tool_unit_code_points]
+hash = "4fa8e8955f8b"
+other = "символы (кодовые точки)"
+
+[tool_unit_utf16]
+hash = "448b71abb6ed"
+other = "единицы UTF-16, как считает maxlength"
+
+[tool_unit_bytes]
+hash = "05ed855c218f"
+other = "байты, в UTF-8"
+
+[tool_unit_graphemes]
+hash = "f63534bfb6f6"
+other = "символы, как их видит человек"
+
+[tool_fill]
+hash = "73a411db74e6"
+other = "Из чего"
+
+[tool_copy_text]
+hash = "6d8cad53f2da"
+other = "Скопировать текст"
+
+[tool_made_text]
+hash = "ad33c4a2ea6f"
+other = "Текст"
+
+[tool_length_range]
+hash = "148beba216b7"
+other = "Введите целое число от 1 до {{ .limit }}."
+
+[tool_length_impossible]
+hash = "17a07cba0d40"
+other = "Такого текста не бывает: уже один символ этого вида длиннее."
+
+[tool_example_hidden]
+hash = "270bd69abfc4"
+other = "Здесь есть\u200B скрытые символы\u00A0прямо на виду.\U000E0049\U000E0020\U000E0061\U000E006D\U000E0020\U000E0068\U000E0069\U000E0064\U000E0064\U000E0065\U000E006E Эмодзи вроде \U0001F468\u200D\U0001F469\u200D\U0001F467 нужны его собственные, поэтому они остаются. "
+
+[system]
+hash = "19d9416f8aa4"
+other = "Система"
+
+[system_windows]
+hash = "380b70190001"
+other = "Windows 10 или 11, x64"
+
+[system_macos]
+hash = "a206bfac76e4"
+other = "macOS {{ .minimum }} или новее, Apple silicon"
+
+[system_linux]
+hash = "22fd3412bb78"
+other = "Linux x64 с glibc 2.35 или новее"
+
+[limit_text_within]
+hash = "43f376e98d91"
+one = "{{ .count }} символ, в пределах лимита"
+few = "{{ .count }} символа, в пределах лимита"
+many = "{{ .count }} символов, в пределах лимита"
+other = "{{ .count }} символа, в пределах лимита"
+
+[limit_text_over]
+hash = "eb409b72e6c4"
+one = "{{ .count }} символ, на один больше лимита"
+few = "{{ .count }} символа, на один больше лимита"
+many = "{{ .count }} символов, на один больше лимита"
+other = "{{ .count }} символа, на один больше лимита"
+
+[limit_fill]
+hash = "9e66e37e962f"
+other = "Содержимое"
+
+[limit_fill_text]
+hash = "582f42135781"
+one = "{{ .count }} символ"
+few = "{{ .count }} символа"
+many = "{{ .count }} символов"
+other = "{{ .count }} символа"
+
+[limit_fill_sizes]
+hash = "2289b8503d18"
+other = "Какой он длины для программы"
+
+[fill_letters]
+hash = "60fcabfe6d0a"
+other = "Буква a"
+
+[fill_counterstring]
+hash = "a940c598e217"
+other = "Counterstring"
+
+[fill_two_byte]
+hash = "8b3f8d22b5ca"
+other = "Двухбайтовая буква"
+
+[fill_three_byte]
+hash = "e471db5ff50c"
+other = "Трёхбайтовый знак"
+
+[fill_four_byte]
+hash = "530666f6e5a7"
+other = "Четырёхбайтовый эмодзи"
+
+[fill_cluster]
+hash = "94911d253c74"
+other = "Эмодзи семьи"

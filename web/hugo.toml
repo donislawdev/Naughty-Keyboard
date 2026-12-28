@@ -151,6 +151,20 @@ publishDir = "public"
   contentDir = "content/vi"
   params.ogLocale = "vi_VN"
 
+[languages.tr]
+  label = "Türkçe"
+  locale = "tr"
+  weight = 14
+  contentDir = "content/tr"
+  params.ogLocale = "tr_TR"
+
+[languages.ru]
+  label = "Русский"
+  locale = "ru"
+  weight = 15
+  contentDir = "content/ru"
+  params.ogLocale = "ru_RU"
+
 [markup.goldmark.renderer]
   # Content is Markdown written for this site, and raw HTML in it would be a
   # second way of writing a page that no template controls.
