@@ -384,8 +384,8 @@ def no_page_scrolls_sideways(pages):
             wrong.append("%s by %d px" % (path, over))
     if wrong:
         raise Red("in the narrowest window these scroll sideways: %s" % ", ".join(wrong))
-    pages.driver.execute_script("document.body.append(Object.assign(document.createElement('pre'), "
-                                "{ textContent: 'wide'.repeat(400), style: 'white-space: pre; overflow: visible' }))")
+    pages.driver.execute_script("document.body.append(Object.assign(document.createElement('div'), "
+                                "{ textContent: 'wide'.repeat(400), style: 'white-space: pre' }))")
     if not pages.driver.execute_script(WIDER):
         raise NotMeasured("a page with a line of 1600 letters does not scroll either, so this test sees no fault")
 

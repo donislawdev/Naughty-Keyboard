@@ -124,11 +124,23 @@ struct Scan {
 
 // ---- prose -----------------------------------------------------------------
 
+/// Whether a semicolon ends an entity such as `&nbsp;`, which the French pages of the
+/// website write before their marks. A reader sees one space there and no semicolon.
+fn ends_an_entity(before: &[(char, usize)]) -> bool {
+    let name = before
+        .iter()
+        .rev()
+        .take_while(|(c, _)| c.is_ascii_alphanumeric())
+        .count();
+    // One letter is a name such as AT&T, not an entity.
+    name > 1 && before.iter().rev().nth(name).is_some_and(|b| b.0 == '&')
+}
+
 /// Semicolons and dashes in the prose of one block.
 fn prose_breaches(block: &[(usize, &str)], out: &mut Vec<(usize, Breach)>) {
     for paragraph in prose(block) {
-        for (c, line) in paragraph {
-            if c == ';' {
+        for (k, &(c, line)) in paragraph.iter().enumerate() {
+            if c == ';' && !ends_an_entity(&paragraph[..k]) {
                 out.push((line, Breach::Semicolon));
             } else if OTHER_DASHES.contains(&c) {
                 out.push((line, Breach::Dash));
@@ -436,6 +448,19 @@ fn control_code_is_not_prose() {
         []
     );
     assert_eq!(found(Syntax::Git, "*.rs SEMI\n"), []);
+}
+
+#[test]
+fn control_an_entity_ends_in_a_semicolon_nobody_reads() {
+    assert_eq!(found(Syntax::Markdown, "Pourquoi&nbspSEMI?\n"), []);
+    // The same mark after a name with an ampersand, after a word, and right behind an entity.
+    for text in ["AT&TSEMI b\n", "a & nbspSEMI b\n", "a&nbspSEMISEMI b\n"] {
+        assert_eq!(
+            found(Syntax::Markdown, text),
+            [(1, Breach::Semicolon)],
+            "{text}"
+        );
+    }
 }
 
 #[test]
