@@ -115,6 +115,7 @@ body {
   line-height: var(--leading-body);
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+  overflow-wrap: break-word;
 }
 
 img,
@@ -160,9 +161,46 @@ pre,
   font-family: var(--font-mono);
 }
 
+/* Code, a chord and a value read from the left on a page written from the right too. */
+code,
+pre,
+.chord,
+.value,
+.from,
+.terminal {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+/* Space between the letters takes joined writing apart, and in these a line needs more
+   room for the marks above and below the letters. */
+:is(:lang(ar), :lang(hi)) {
+  letter-spacing: normal !important;
+}
+
+html:is(:lang(ar), :lang(hi), :lang(th), :lang(vi)) {
+  --leading-tight: 1.35;
+  --leading-heading: 1.4;
+}
+
+/* A link from a page in another language to a page that is only in English. */
+html:not(:lang(en)) a[hreflang="en"]:not(.languages a)::after {
+  content: "EN";
+  display: inline-block;
+  margin-inline-start: 0.4em;
+  padding: 0 0.35em;
+  font-size: 0.65em;
+  font-weight: var(--weight-semibold);
+  line-height: 1.5;
+  vertical-align: 0.15em;
+  color: var(--text-muted);
+  border: var(--line) solid var(--border-strong);
+  border-radius: var(--radius-small);
+}
+
 .skip-link {
   position: absolute;
-  left: var(--space-4);
+  inset-inline-start: var(--space-4);
   top: -10rem;
   background: var(--accent);
   color: var(--on-accent);
@@ -220,7 +258,7 @@ pre,
   display: flex;
   align-items: center;
   gap: var(--space-1);
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .nav a {
@@ -237,30 +275,64 @@ pre,
   background: var(--surface-raised);
 }
 
+/* The languages of a page: closed, the name of this one, and open, a list of them all. */
 .languages {
-  display: flex;
-  gap: var(--space-1);
-  font-size: var(--size-meta);
-  border-left: var(--line) solid var(--border);
-  padding-left: var(--space-4);
+  position: relative;
+  font-size: var(--size-small);
 }
 
-.languages a,
-.languages span {
-  padding: var(--space-1) var(--space-2);
+.languages summary {
+  cursor: pointer;
+  padding: var(--space-2) var(--space-3);
+  border: var(--line) solid var(--border);
+  border-radius: var(--radius-small);
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+/* Beside the name of a language the list needs no title on screen. */
+.languages-label {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+
+.languages ul {
+  position: absolute;
+  inset-inline-end: 0;
+  top: calc(100% + var(--space-2));
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  gap: var(--space-1);
+  max-height: calc(100vh - var(--height-header) - var(--space-5));
+  overflow-y: auto;
+  margin: 0;
+  padding: var(--space-3);
+  list-style: none;
+  background: var(--surface-raised);
+  border: var(--line) solid var(--border-strong);
+  border-radius: var(--radius-card);
+}
+
+.languages a {
+  display: block;
+  padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-small);
   text-decoration: none;
   color: var(--text-secondary);
 }
 
-.languages span {
+.languages a:hover,
+.languages a[aria-current] {
   color: var(--text-primary);
-  background: var(--surface-raised);
+  background: var(--accent-soft);
 }
 
 .menu {
   display: none;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 @media (max-width: 52rem) {
@@ -273,7 +345,7 @@ pre,
     display: block;
   }
 
-  .menu summary {
+  .menu > summary {
     list-style: none;
     cursor: pointer;
     color: var(--text-primary);
@@ -283,14 +355,13 @@ pre,
     font-size: var(--size-small);
   }
 
-  .menu summary::-webkit-details-marker {
+  .menu > summary::-webkit-details-marker {
     display: none;
   }
 
   .menu[open] .menu-panel {
     position: absolute;
-    left: 0;
-    right: 0;
+    inset-inline: 0;
     top: var(--height-header);
     background: var(--surface);
     border-bottom: var(--line) solid var(--border);
@@ -299,16 +370,32 @@ pre,
     gap: var(--space-1);
   }
 
-  .menu-panel a {
+  .menu-panel {
+    max-height: calc(100vh - var(--height-header));
+    overflow-y: auto;
+  }
+
+  .menu-panel > a {
     color: var(--text-primary);
     text-decoration: none;
     padding: var(--space-2) 0;
   }
 
   .menu-panel .languages {
-    border-left: 0;
-    padding-left: 0;
     margin-top: var(--space-3);
+  }
+
+  .menu-panel .languages-label {
+    position: static;
+    clip-path: none;
+  }
+
+  /* On a phone the list opens inside the menu and pushes nothing off the screen. */
+  .menu-panel .languages ul {
+    position: static;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-height: none;
+    margin-top: var(--space-2);
   }
 }
 
@@ -609,7 +696,7 @@ a.card:hover {
   color: var(--risk);
   font-weight: var(--weight-semibold);
   font-size: var(--size-small);
-  text-align: right;
+  text-align: end;
 }
 
 /* grids */
@@ -768,7 +855,7 @@ a.card:hover {
   box-shadow:
     1rem 0 0 var(--border-strong),
     2rem 0 0 var(--border-strong);
-  margin-right: 2.5rem;
+  margin-inline-end: 2.5rem;
 }
 
 pre {
@@ -833,7 +920,7 @@ pre .stderr {
   display: inline-block;
   width: 0.55rem;
   height: 0.55rem;
-  margin-right: var(--space-2);
+  margin-inline-end: var(--space-2);
   border-radius: 2px;
   background: var(--ok);
   vertical-align: 0.1em;
@@ -1047,8 +1134,9 @@ pre .stderr {
 .toc ul {
   list-style: none;
   margin: 0;
-  padding: 0 0 0 var(--space-3);
-  border-left: var(--line) solid var(--border);
+  padding: 0;
+  padding-inline-start: var(--space-3);
+  border-inline-start: var(--line) solid var(--border);
   display: grid;
   gap: var(--space-2);
 }
@@ -1100,7 +1188,7 @@ pre .stderr {
 
 .prose > ul:not([class]),
 .prose > ol:not([class]) {
-  padding-left: var(--space-5);
+  padding-inline-start: var(--space-5);
 }
 
 .prose > ul:not([class]) > li + li,
@@ -1138,8 +1226,8 @@ pre .stderr {
 .pack-lines .line-number {
   display: inline-block;
   min-width: 2ch;
-  margin-right: var(--space-3);
-  text-align: right;
+  margin-inline-end: var(--space-3);
+  text-align: end;
   color: var(--text-muted);
   user-select: none;
 }
@@ -1188,7 +1276,7 @@ code.limit-text {
 
 .breadcrumbs li + li::before {
   content: "/";
-  margin-right: var(--space-2);
+  margin-inline-end: var(--space-2);
   color: var(--border-strong);
 }
 
@@ -1213,7 +1301,7 @@ table {
 
 th,
 td {
-  text-align: left;
+  text-align: start;
   vertical-align: top;
   padding: var(--space-3) var(--space-4);
   border-bottom: var(--line) solid var(--border);
@@ -1418,7 +1506,7 @@ td code {
 
 .tool-head label,
 .tool-title {
-  margin-right: auto;
+  margin-inline-end: auto;
   font-weight: var(--weight-semibold);
 }
 
@@ -1695,7 +1783,7 @@ td code {
 }
 
 .pager .next {
-  text-align: right;
+  text-align: end;
 }
 
 @media (prefers-reduced-motion: no-preference) {

@@ -1,8 +1,9 @@
 # The website's menus, by the path of the page each entry opens.
 #
 # A path is the same in every language. The page found under it is the one in
-# the language being built, and the words are that language's file. A path
-# with no page in a language stops the build, so a menu cannot lead to a page
+# the language being built, or the English one where that language does not
+# have it (layouts/_partials/page-at.html), and the words are that language's
+# file. A path with no page stops the build, so a menu cannot lead to a page
 # that is not there.
 
 [[main]]
@@ -87,8 +88,11 @@ pages = ["/tools", "/tools/hidden-characters", "/tools/compare-two-texts"]
 key = "side_trust"
 pages = ["/docs/verify-a-download", "/security", "/privacy", "/faq"]
 
+# `english` keeps the group whole in a language without some of its pages, with
+# links to the English ones. Any other group shows a language its own pages.
 [[footer]]
 key = "footer_product"
+english = true
 pages = ["/download", "/docs/browser-extension", "/packs", "/tools", "/security", "/privacy", "/faq"]
 
 [[footer]]
@@ -99,6 +103,7 @@ pages = [
   "/docs/shortcuts",
   "/docs/write-a-pack",
   "/docs/cli",
+  "/docs/ai-assistants",
 ]
 
 [[footer]]

@@ -106,6 +106,34 @@ class TheCheck(Fixture):
         self.write("pl/index.html", page("pl/", lang="pl", alternates=both))
         self.assert_named("docs/: there is no pl version of it")
 
+    def test_a_language_with_some_of_the_pages_has_a_page_with_the_others_like_it_or_not_at_all(self) -> None:
+        def three(path: str, *languages: str) -> list[tuple[str, str]]:
+            return [("en", BASE + path), *((l, f"{BASE}{l}/{path}") for l in languages), ("x-default", BASE + path)]
+
+        links = '<a href="/docs/">d</a><a href="/docs/#part">p</a>'
+        for language in ("en", "de", "fr"):
+            prefix = "" if language == "en" else f"{language}/"
+            self.write(f"{prefix}index.html", page(prefix, lang=language, alternates=three("", "de", "fr"), body=links))
+        self.write("sitemap.xml", '<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+                   + "".join(f"<url><loc>{BASE}{p}</loc></url>" for p in ("", "de/", "fr/", "docs/")) + "</urlset>")
+        short = frozenset({"de", "fr"})
+        self.assertEqual(site_check.check(self.root, BASE, short), [])
+
+        self.write("docs/index.html", page("docs/", alternates=three("docs/", "de"), body='<h2 id="part">x</h2>'))
+        self.write("de/docs/index.html", page("de/docs/", lang="de", alternates=three("docs/", "de")))
+        found = site_check.check(self.root, BASE, short)
+        self.assertTrue(any("docs/: there is no fr version of it" in p for p in found), found)
+
+    def test_the_languages_without_every_page_are_read_from_the_settings_of_the_site(self) -> None:
+        config = {"languages": {"en": {"locale": "en", "params": {"whole": True}},
+                                "pt-br": {"locale": "pt-BR", "params": {"ogLocale": "pt_BR"}},
+                                "de": {"locale": "de"}}}
+        self.assertEqual(site_check.short_languages(config), {"pt-BR", "de"})
+
+    def test_a_link_with_no_address_is_named(self) -> None:
+        self.write("index.html", page("", body='<a href="/docs/">d</a><a href="">nowhere</a><a href="/docs/#part">p</a>'))
+        self.assert_named("a link to nowhere")
+
     def test_a_sitemap_that_gives_a_priority_is_named(self) -> None:
         self.write(
             "sitemap.xml",

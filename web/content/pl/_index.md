@@ -48,6 +48,7 @@ items = [
 eyebrow = "Paczki: {packs}, wartości: {values}"
 title = "Wybierz paczkę według tego, co testujesz"
 text = "Każda wartość mówi, co zwykle psuje i co robi poprawna aplikacja. Paczek można używać za darmo, na licencji CC BY 4.0."
+link = "Wszystkie paczki i wartości"
 
 [cli]
 eyebrow = "Wiersz poleceń"

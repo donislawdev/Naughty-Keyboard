@@ -1,9 +1,10 @@
 # The project website, built with Hugo.
 #
 # English is served at the root and every other language under its own
-# prefix. A language is listed here only once every one of its pages is
-# translated, because an English page served under another language's address
-# is a duplicate to a search engine and a dead end to a reader.
+# prefix. English and Polish have every page (`whole`). The other languages
+# have the pages listed in `everywhere` and no more, and link to the English
+# page for the rest. An English page is never served under another language's
+# address: that is a duplicate to a search engine and a surprise to a reader.
 
 baseURL = "https://naughtykeyboard.donislawdev.com/"
 defaultContentLanguage = "en"
@@ -11,7 +12,10 @@ defaultContentLanguageInSubdir = false
 # English lives at the root, so the alias page Hugo would write at /en/ is an
 # address nobody needs.
 disableDefaultSiteRedirect = true
-disableKinds = ["taxonomy", "term", "rss"]
+title = "Naughty Keyboard"
+# GitHub Pages serves the 404 page at the root and no other, so English alone
+# has one, and takes this list again without it.
+disableKinds = ["404", "taxonomy", "term", "rss"]
 enableRobotsTXT = true
 # Hugo publishes into public/ next to this file, and nothing there is kept.
 publishDir = "public"
@@ -25,14 +29,41 @@ publishDir = "public"
   titleLimit = 60
   # The same for a description.
   descriptionLimit = 160
+  # The pages every language has: the ones people look for in their own
+  # language, and the way from them to the program. What teaches the program in
+  # depth and the catalogue itself are in the languages with `whole`.
+  # .github/scripts/site_translations.py holds the other languages to this list.
+  everywhere = [
+    "/",
+    "/download",
+    "/tools",
+    "/tools/hidden-characters",
+    "/tools/compare-two-texts",
+    "/character-limit-test-text",
+    "/test-cases-for-a-text-field",
+    "/docs/ai-assistants",
+  ]
+
+# A page of the documentation brings its section with it, and in a language
+# without the documentation's first page that section is a page with no words.
+[[cascade]]
+  [cascade.build]
+    render = "never"
+    list = "never"
+  [cascade.target]
+    path = "/docs"
+    kind = "section"
+    [cascade.target.sites.matrix]
+      languages = ["! en", "! pl"]
 
 [languages.en]
   label = "English"
   locale = "en"
-  title = "Naughty Keyboard"
+  disableKinds = ["taxonomy", "term", "rss"]
   weight = 1
   contentDir = "content/en"
   [languages.en.params]
+    whole = true
     # The locale a link preview asks for, which is a language and a country.
     ogLocale = "en_US"
 
@@ -41,16 +72,21 @@ publishDir = "public"
 [languages.pl]
   label = "Polski"
   locale = "pl"
-  title = "Naughty Keyboard"
-  weight = 2
+  weight = 10
   contentDir = "content/pl"
-  # GitHub Pages serves the 404 page at the root and no other, so a language
-  # other than English has none. A language's own list replaces the site's,
-  # so it names the site's three kinds again. A language that leaves out
-  # "404" writes a page the check of the built site names.
-  disableKinds = ["404", "taxonomy", "term", "rss"]
   [languages.pl.params]
+    whole = true
     ogLocale = "pl_PL"
+
+# The languages with the pages of `everywhere`. `weight` is the place in the list of
+# languages: English, then by the name each language has for itself.
+
+[languages.de]
+  label = "Deutsch"
+  locale = "de"
+  weight = 4
+  contentDir = "content/de"
+  params.ogLocale = "de_DE"
 
 [markup.goldmark.renderer]
   # Content is Markdown written for this site, and raw HTML in it would be a

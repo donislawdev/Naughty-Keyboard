@@ -16,7 +16,7 @@
     <div class="grid two">
       {{- range . }}
       {{- $page := partial "find-page.html" . }}
-      <a class="card pack-card" href="{{ $page.RelPermalink }}">
+      <a class="card pack-card" href="{{ $page.RelPermalink }}"{{ partial "link-language.html" $page }}>
         <div class="name"><h3>{{ partial "link-title.html" $page }}</h3></div>
         <p>{{ $page.Description }}</p>
       </a>

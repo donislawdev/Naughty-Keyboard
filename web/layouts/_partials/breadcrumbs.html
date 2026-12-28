@@ -1,5 +1,8 @@
 {{- /* The way down from the home page, shown and said to search engines the same way. */ -}}
-{{- $trail := .Ancestors.Reverse | append . }}
+{{- $trail := slice }}
+{{- /* A language without the first page of the documentation has no address for that step. */ -}}
+{{- range .Ancestors.Reverse }}{{ if .RelPermalink }}{{ $trail = $trail | append . }}{{ end }}{{ end }}
+{{- $trail = $trail | append . }}
 <ol class="breadcrumbs">
   {{- range $trail }}
   {{- if eq . $ }}

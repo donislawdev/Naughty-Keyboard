@@ -48,6 +48,7 @@ items = [
 eyebrow = "{packs} packs, {values} values"
 title = "Pick a pack by what you are testing"
 text = "Every value carries what it usually breaks and what a correct application does. The packs are free to use under CC BY 4.0."
+link = "Every pack and value"
 
 [cli]
 eyebrow = "Command line"

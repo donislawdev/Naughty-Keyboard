@@ -1,0 +1,14 @@
+{{- /*
+  The page at a path such as /docs/palette, or false when there is none.
+
+  A language has every page, or the pages of `everywhere` in hugo.toml and no
+  others. There every other page is the English one, and link-language.html
+  says so on the link. So a page never carries English under its own address,
+  and nothing it links to is missing.
+*/ -}}
+{{- $at := hugo.Sites.Default }}
+{{- if or site.Params.whole (in site.Params.everywhere .) }}{{ $at = site }}{{ end }}
+{{- $page := false }}
+{{- /* A page that is built and not written, such as a section without words, has no address. */ -}}
+{{- with $at.GetPage . }}{{ if .RelPermalink }}{{ $page = . }}{{ end }}{{ end }}
+{{- return $page }}
