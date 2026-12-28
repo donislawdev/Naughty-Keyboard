@@ -63,6 +63,11 @@
   // closes over them. They stand in its memory and nowhere else.
   let toolsOpen = false;
   let tools = null;
+  // The window "Check the form" while it is open: the text of the last check,
+  // as the background keeps it, what the window waits for or just did, in the
+  // module's words (`form_model` in crates/nkb-web), and the click that asked
+  // for a check last.
+  let checking = null;
   // The copy of the tester's folder, read once while the panel is open: it
   // is the largest text the extension keeps, and it changes only at an
   // import, which the panel hears.
@@ -153,8 +158,14 @@
     const shown = folder === null ? null
       : { ...JSON.parse(nkb.folder_model(last.packs)), news: folder.news };
     const about = aboutOpen ? JSON.parse(nkb.about_model()) : null;
-    view.render(root,
-      { ...last.model, find, generator, folder: shown, about, tools: toolsOpen ? toolsModel() : null }, on);
+    view.render(root, { ...last.model, find, generator, folder: shown, about,
+      check: checkModel(), tools: toolsOpen ? toolsModel() : null }, on);
+  }
+
+  /** The window "Check the form", or nothing while it is closed. */
+  function checkModel() {
+    return checking === null ? null : JSON.parse(nkb.form_model(
+      checking.text, last.names, last.shortcuts, last.where, checking.doing));
   }
 
   /** The Tools window, and the way to the rows of its list the view draws. */
@@ -211,6 +222,7 @@
         folder = null;
         aboutOpen = false;
         toolsOpen = false;
+        checking = null;
         view.render(root, broken(error, commands), on);
       }
     }
@@ -366,6 +378,70 @@
         return;
     }
     redraw();
+  }
+
+  // Where the background keeps the last check of a form (background.js).
+  const FORM = "form";
+
+  /** What the window "Check the form" waits for or just did, drawn - unless it
+   *  was closed since, or opened again. */
+  function doing(shown, ...words) {
+    if (shown === checking) {
+      shown.doing = words;
+      redraw();
+    }
+  }
+
+  /** What the panel's window "Check the form" hears. */
+  async function inForm(does) {
+    if (does === "form-open") {
+      const session = await ext.storage.session.get(FORM);
+      checking = { text: session[FORM] ?? "", doing: [], asked: "form-next" };
+      redraw();
+      return;
+    }
+    const shown = checking;
+    if (shown === null) {
+      return;
+    }
+    switch (does) {
+      case "form-close":
+        checking = null;
+        redraw();
+        break;
+      case "form-next":
+      case "form-again":
+      case "form-back": {
+        const form = does.slice("form-".length);
+        shown.asked = does;
+        doing(shown, form === "back" ? "putting-back" : "starting");
+        const reply = await ext.runtime.sendMessage({ form }).catch(() => undefined);
+        doing(shown, ...(reply?.done ? [] : ["unanswered"]));
+        break;
+      }
+      case "form-copy":
+        await copyCheck(shown);
+        break;
+      default:
+        break;
+    }
+  }
+
+  /** Copies the whole check in the click that asked for it, and says for a
+   *  moment that it did - or why it did not, until the next click. */
+  async function copyCheck(shown) {
+    try {
+      await navigator.clipboard.writeText(nkb.form_ticket(shown.text, system) ?? "");
+    } catch (error) {
+      doing(shown, "not-copied", String(error?.message ?? error));
+      return;
+    }
+    doing(shown, "copied");
+    setTimeout(() => {
+      if (shown.doing[0] === "copied") {
+        doing(shown);
+      }
+    }, COPIED_MS);
   }
 
   /** What came of a click in the pack folder window, as the module said it. */
@@ -543,6 +619,10 @@
   }
 
   function on(does, value) {
+    if (String(does).startsWith("form-")) {
+      inForm(does).catch(unsaid);
+      return true;
+    }
     if (String(does).startsWith("folder-")) {
       inFolder(does);
       return true;
@@ -645,10 +725,17 @@
    * the request was taken. `request` is the time of the press, or nothing, and
    * `opening` the text the window opens with: the rule of the field the
    * shortcut was pressed in, which an open window takes too. Every other
-   * window gives way to it.
+   * window gives way to it but one that asked for this very press.
    */
   function requested(request, opening) {
     if (!Number.isFinite(request)) {
+      return;
+    }
+    ask({ found: request });
+    // The press the window "Check the form" asked for: it let the extension
+    // into the page, so the check it was for starts, with no window between.
+    if (checkModel()?.asksPress) {
+      inForm(checking.asked).catch(unsaid);
       return;
     }
     const fresh = typeof opening === "string" ? opening : "";
@@ -657,7 +744,7 @@
     folder = null;
     aboutOpen = false;
     toolsOpen = false;
-    ask({ found: request });
+    checking = null;
     redraw();
   }
 
@@ -667,6 +754,11 @@
   ext.storage.onChanged.addListener((changes, area) => {
     if (area === "session" && changes[FIND]) {
       requested(changes[FIND].newValue, changes[OPENING]?.newValue);
+    }
+    if (area === "session" && changes[FORM] && checking !== null) {
+      checking.text = changes[FORM].newValue ?? "";
+      checking.doing = [];
+      redraw();
     }
     if (area === "local" && changes[PACKS]) {
       packs = changes[PACKS].newValue ?? "";
@@ -681,6 +773,23 @@
     .then((kept) => requested(kept[FIND], kept[OPENING]), () => {});
   ext.commands.onChanged?.addListener(draw);
   document.addEventListener("paste", pasted);
+  // A shortcut with Space in it, pressed while a button of the panel holds the
+  // keyboard, would press that button as well (Firefox 162, measured
+  // 2026-12-25). The press itself is left alone, or Firefox would not run the
+  // shortcut, and the button is pressed only as Space goes up - which may be
+  // after the other keys did.
+  let spaceInShortcut = false;
+  document.addEventListener("keydown", (event) => {
+    if (event.code === "Space") {
+      spaceInShortcut = event.altKey || event.ctrlKey || event.metaKey;
+    }
+  }, true);
+  document.addEventListener("keyup", (event) => {
+    if (event.code === "Space" && spaceInShortcut) {
+      event.preventDefault();
+      spaceInShortcut = false;
+    }
+  }, true);
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) {
       draw();

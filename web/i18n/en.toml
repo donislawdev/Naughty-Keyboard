@@ -766,7 +766,7 @@ other = "does not ask"
 other = "Lets it into the page in front, and only after you press one of its shortcuts there. It asks for no site of its own."
 
 [permission_scripting]
-other = "Runs its script in that page, which types the value into the field you are in and reads that one field."
+other = "Runs its script in that page, which types the value into the field you are in and reads that one field, or does so with each field of a form when you click Check the form."
 
 [permission_storage]
 other = "Keeps its settings, the packs you imported and the place in the pack, in the browser."

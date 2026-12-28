@@ -15,16 +15,20 @@
 //
 // The bands of the panel stand in view/bands.js, and each window drawn in place
 // of the panel in a file of its own: view/find.js, view/generator.js,
-// view/folder.js, view/tools.js and view/about.js. What they are made of is in
+// view/folder.js, view/form.js, view/tools.js and view/about.js. What they are made of is in
 // view/parts.js and view/window.js.
 
 import { renderAbout } from "./view/about.js";
-import { choicesBand, header, keysBand, lastBand, linksBand, nextBand, statusBand } from "./view/bands.js";
+import {
+  choicesBand, formBand, header, keysBand, lastBand, linksBand, nextBand, statusBand,
+} from "./view/bands.js";
 import { renderFind } from "./view/find.js";
 import { renderFolder } from "./view/folder.js";
+import { renderForm } from "./view/form.js";
 import { renderGenerator } from "./view/generator.js";
 import { element, foundAgain } from "./view/parts.js";
 import { renderTools } from "./view/tools.js";
+import { announce } from "./view/window.js";
 
 /**
  * @typedef {{text: string, mark?: boolean}} Piece
@@ -115,15 +119,29 @@ import { renderTools } from "./view/tools.js";
  *   rowsFrom: (first: number, many: number) => CharacterRow[]}} Tools
  *   `count` is how many rows the list has, and `rowsFrom` gives the ones the
  *   view draws. `note` says why a paste or a key put nothing in a box.
+ * @typedef {{text: string, open: Button}} FormOffer
+ * @typedef {{field: string, pill: Pill | null, marks: Pill[], value: string,
+ *   preview: Piece[], facts: string[], sentence: string, notes: string[],
+ *   page: string}} FormRow
+ *   A field of the form: `value` names the value it got, `pill` says what it
+ *   kept, and `marks` what the browser's checks and the page say against that.
+ * @typedef {{heading: string, close: string, lead: string[], page: string,
+ *   counts: Pill[], said: Said[], live: string, fields: string, copy: Button | null,
+ *   rows: FormRow[], buttons: Button[], asksPress: boolean}} Form
+ *   `lead` says what the check does, before the first one, `live` how far it is,
+ *   the main action is the first of `buttons`, and `asksPress` whether the
+ *   window asked for the shortcut the panel starts the check on.
  * @typedef {{title: string, opens: Button | null, counter: string, counted: string,
- *   next: Next | null,
+ *   next: Next | null, form?: FormOffer | null,
  *   last: Last | null, choices: Choice[], keys: Keys | null, said: Said[],
  *   links?: Link[], find?: Find | null, generator?: Generator | null,
- *   folder?: Folder | null, about?: About | null, tools?: Tools | null}} Model
+ *   folder?: Folder | null, about?: About | null, tools?: Tools | null,
+ *   check?: Form | null}} Model
  *   `links` stand at the panel's foot. `find` is "Find a value", `generator`
  *   the generator window and `folder` the pack folder window opened from
- *   it, and `about` and `tools` the windows opened from their links, each drawn
- *   in place of the panel while it is open.
+ *   it, `about` and `tools` the windows opened from their links, and `check`
+ *   the window opened from `form`, each drawn in place of the panel while it is
+ *   open.
  */
 
 /** The bands of the panel, from top to bottom. */
@@ -137,6 +155,9 @@ function bands(model, on) {
     top.append(nextBand(model.next, on));
   }
   const made = [top];
+  if (model.form) {
+    made.push(formBand(model.form, on));
+  }
   if (model.last) {
     made.push(lastBand(model.last, model.keys, on));
   }
@@ -164,6 +185,9 @@ function backFrom(kept, model) {
   if (kept && /^(find|generator|folder)-/.test(String(kept[0]))) {
     return [model.opens?.does, ""];
   }
+  if (kept && String(kept[0]).startsWith("form-") && kept[0] !== "form-open") {
+    return ["form-open", ""];
+  }
   if (kept && kept[0] === "about-close") {
     return ["about-open", ""];
   }
@@ -186,10 +210,13 @@ function backFrom(kept, model) {
 function render(root, model, on) {
   const focused = root.ownerDocument.activeElement;
   const kept = focused && root.contains(focused) ? [focused.dataset.does, focused.dataset.value] : null;
+  announce(root, model.check?.live ?? "");
   if (model.about) {
     renderAbout(root, model.about, on);
   } else if (model.tools) {
     renderTools(root, model.tools, on, kept);
+  } else if (model.check) {
+    renderForm(root, model.check, on, kept);
   } else if (model.folder) {
     renderFolder(root, model.folder, on, kept);
   } else if (model.generator) {

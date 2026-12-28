@@ -109,15 +109,23 @@ pub(super) fn target(in_browser: &InBrowser) -> String {
         parts.push(phrase(ReportPhrase::BrowserFieldUnknown));
         return parts.join(" · ");
     }
-    let element = &in_browser.element;
-    if !element.label.is_empty() {
-        parts.push(fill(
+    parts.push(field_line(&in_browser.element));
+    parts.join(" · ")
+}
+
+/// The field: its label as the tester reads it, then its element.
+pub(super) fn field_line(element: &PageElement) -> String {
+    let labelled = (!element.label.is_empty()).then(|| {
+        fill(
             pattern_report_phrase(ReportPhrase::BrowserLabelled),
             &[("label", &page_text(&element.label))],
-        ));
-    }
-    parts.push(as_written(element));
-    parts.join(" · ")
+        )
+    });
+    labelled
+        .into_iter()
+        .chain([as_written(element)])
+        .collect::<Vec<_>>()
+        .join(" · ")
 }
 
 /// The element as HTML writes it, without the angle brackets a tracker would

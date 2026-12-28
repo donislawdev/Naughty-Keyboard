@@ -211,7 +211,7 @@ object = { version = "0.41.0", default-features = false, features = ["read_core"
 # The bridge between the browser extension's scripts and the module this
 # workspace compiles to WebAssembly for it (crates/nkb-web): strings in and out,
 # and the functions a script may call by name. Checked against the registry on
-# 2026-12-02: 0.2.130 is the newest release and had been out for a month.
+# 2026-12-28: 0.2.131 is the newest release.
 #
 # The command line tool that writes the JavaScript side, `wasm-bindgen-cli`, has
 # to be exactly the version in Cargo.lock, so extension/build.py reads the lock
@@ -222,7 +222,7 @@ object = { version = "0.41.0", default-features = false, features = ["read_core"
 #   (b) not applicable - a library, not a reference dataset.
 #
 # 🔴 Only nkb-web and nkb-site depend on this. The two programs link nothing of it.
-wasm-bindgen = "0.2.130"
+wasm-bindgen = "0.2.131"
 
 # The extension's module is downloaded with every page it starts on, so it is
 # built for size: measured on 2026-12-02 for the stage 0 probe of the extension,

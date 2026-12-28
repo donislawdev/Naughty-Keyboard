@@ -5,7 +5,7 @@ use std::cell::RefCell;
 
 use nkb_adapters::i18n::browser::{Check, FieldRefusal, PageSaid};
 
-use crate::field::{About, Declared, Field, Typed};
+use crate::field::{About, Declared, Field, ReadAgain, Revisited, Typed};
 use crate::state::Way;
 
 /// A field that keeps what `keeps` makes of what is typed, says what the page
@@ -28,6 +28,11 @@ pub struct FakeField {
     /// What the page says of the field as the value goes in.
     pub said: PageSaid,
     pub typed: RefCell<Vec<(String, Way)>>,
+    /// What the field answers when a check of a form comes back to it: `None`
+    /// for one that is no longer there to ask.
+    pub again: Option<ReadAgain>,
+    /// How long after the value it was asked again, each time.
+    pub asked_again: RefCell<Vec<u32>>,
 }
 
 impl FakeField {
@@ -47,7 +52,9 @@ impl FakeField {
                 ..About::default()
             },
             said: PageSaid::default(),
-            typed: RefCell::new(Vec::new()),
+            typed: RefCell::default(),
+            again: None,
+            asked_again: RefCell::default(),
         }
     }
 
@@ -92,5 +99,12 @@ impl Field for FakeField {
             said: self.said.clone(),
             no_answer: false,
         }
+    }
+}
+
+impl Revisited for FakeField {
+    fn read_again(&self, after: u32) -> Option<ReadAgain> {
+        self.asked_again.borrow_mut().push(after);
+        self.again.clone()
     }
 }

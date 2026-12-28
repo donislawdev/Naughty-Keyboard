@@ -268,7 +268,7 @@ impl Session {
 }
 
 /// The records of the band of the value that went out.
-fn read_shown(shown: &mut SentValue, fields: &[&str]) {
+pub(crate) fn read_shown(shown: &mut SentValue, fields: &[&str]) {
     let owned = |text: &&str| (*text).to_owned();
     match fields {
         ["name", text] => shown.name = owned(text),
@@ -302,7 +302,7 @@ fn read_shown(shown: &mut SentValue, fields: &[&str]) {
     }
 }
 
-fn write_shown(out: &mut Writer, shown: &SentValue) {
+pub(crate) fn write_shown(out: &mut Writer, shown: &SentValue) {
     out.record(&["name", &shown.name]);
     out.record(&["target", &shown.target]);
     for piece in &shown.preview {

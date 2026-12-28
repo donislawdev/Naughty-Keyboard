@@ -151,21 +151,28 @@ makes the server write, open or reach anything, or that stops it.
 ### The browser extension
 
 The extension for Chrome, Edge and Firefox does the same inside a web page: it types a value into the
-field you are in, in the page in front, when you press one of its shortcuts there. Its promise, in the
-words the README and the website use:
+field you are in, in the page in front, when you press one of its shortcuts there, or into every field of
+the form you are in, when you click **Check the form** in its panel. Its promise, in the words the README
+and the website use:
 
-> The extension reads only the field you are typing into, and only when you press one of its shortcuts
-> or click its panel: what the page declares about that field (its kind, its limits, its label), what
-> the field holds just before and after a value goes in, and what the page then says about it. It never
-> reads another field, the text of the page, cookies, or the address past its path, and it never reads
-> what a password field holds. Nothing it reads leaves your browser: it connects to no server, and it
-> writes to the clipboard only when you click Copy or ask for the report block.
+> The extension reads only the field you are typing into, or, when you click Check the form, the fields
+> of that form, and only when you press one of its shortcuts or click its panel: what the page declares
+> about a field (its kind, its limits, its label), what the field holds just before and after a value
+> goes in, and what the page then says about it. Where the field is in no form, Check the form takes the
+> fields you can see on the page. What the fields held before the check stays in that page, so that Put
+> back can type it again. It never reads any other field, the text of the page, cookies, or the address
+> past its path, and it never reads what a password field holds. Nothing it reads leaves your browser:
+> it connects to no server, and it writes to the clipboard only when you click Copy or ask for the
+> report block.
 
 Its Tools window works on the text you give it: what you type into its boxes or paste there. That text
 stays in the panel's memory until the panel closes, and is written nowhere.
 
-In scope is the extension typing into a page or a field you did not press its shortcut in, reading more
-than that, reaching the network, or doing something because a page asked it to. What holds each part:
+In scope is the extension typing into a page or a field you did not press its shortcut in or ask it to
+check, reading more than that, reaching the network, or doing something because a page asked it to. While
+it checks a form it stops the browser's submit event, so a form submitted that way during a check is in
+scope too. A page that sends data with code of its own cannot be stopped, and the panel says so before
+the check. What holds each part:
 
 - **What it reads of a page.** The scripts it runs in a page may touch only the members of the page
   that `PAGE_MEMBERS` in `extension/build.py` lists, each group with its reason. The build reads those
@@ -191,8 +198,9 @@ than that, reaching the network, or doing something because a page asked it to. 
   clipboard in any other way.
 - **What it keeps.** Its settings, which are the pack, how a value meets the field and the values you
   chose last in "Find a value", and the packs you imported stay in the browser's storage for this
-  extension until you remove it. The place in the pack and the value sent last, with its report block,
-  which names the page and the field it went into, are kept only until the browser closes. Importing a
+  extension until you remove it. The place in the pack, the value sent last, with its report block, which
+  names the page and the field it went into, and the last check of a form, which names the page and its
+  fields, are kept only until the browser closes. Importing a
   pack folder reads the pack files of the folder you pick, each checked by the rules of `nkb lint`.
 
 The extension is built from the source each release publishes beside it, twice in two folders, and a

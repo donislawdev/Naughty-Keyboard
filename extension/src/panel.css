@@ -276,12 +276,14 @@ dd {
   color: var(--surface);
 }
 
-.button:disabled {
+.button:disabled,
+.button[aria-disabled="true"] {
   opacity: var(--alpha-disabled);
   cursor: default;
 }
 
-.button:disabled:hover {
+.button:disabled:hover,
+.button[aria-disabled="true"]:not(.primary):is(:hover, :active) {
   border-color: var(--border);
   color: var(--text-secondary);
 }
@@ -501,6 +503,10 @@ button:focus-visible {
   background: var(--surface);
 }
 
+.finder:focus {
+  outline: none;
+}
+
 /* The query line: the look of a field, the keyboard's mark in the accent. */
 .query {
   display: flex;
@@ -700,6 +706,33 @@ button:focus-visible {
 
 .account:empty::before {
   content: "\200b";
+}
+
+/* ---- "Check the form" --------------------------------------------------- */
+
+/* The summary, the heading and the rows of the fields are bands of the panel,
+   so they stand edge to edge and a rule parts each from the next. */
+.find-list.form-list {
+  gap: 0;
+  padding: 0;
+}
+
+.form-list > .band,
+.form-rows {
+  flex: none;
+}
+
+.form-rows {
+  border-top: var(--hairline) solid var(--border);
+}
+
+/* What only a screen reader says: a line in the page that takes no room. */
+.spoken {
+  position: absolute;
+  width: var(--hairline);
+  height: var(--hairline);
+  overflow: hidden;
+  clip-path: circle(0);
 }
 
 /* ---- Tools -------------------------------------------------------------- */

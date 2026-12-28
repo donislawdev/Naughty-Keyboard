@@ -531,7 +531,7 @@ class Trying(Folder):
             os.makedirs(os.path.dirname(path), exist_ok=True)
             with open(path, "wb") as handle:
                 handle.write(b"x")
-            os.chmod(path, 0o755)
+            os.chmod(path, 0o700)
         return directory
 
     def nkb(self, version=f"nkb {VERSION}\n"):

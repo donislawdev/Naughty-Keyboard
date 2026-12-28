@@ -31,6 +31,7 @@ use nkb_core::hotkeys::HotkeyAction;
 use crate::firefox_keys::{chord, suggested};
 use crate::json::Object;
 
+mod form_checks;
 mod own_packs;
 mod states;
 mod tool_texts;
@@ -113,6 +114,9 @@ struct State {
     /// The Tools window, when it is open: its model with every row of its
     /// list, as JSON text.
     tools: Option<String>,
+    /// The window "Check the form", when it is open: the check it stands on,
+    /// and what it waits for or just did, in the panel script's words.
+    check: Option<(String, &'static [&'static str])>,
 }
 
 impl State {
@@ -181,6 +185,19 @@ impl State {
         self.about.then(crate::about_model)
     }
 
+    fn check_model(&self) -> Option<String> {
+        let (check, doing) = self.check.as_ref()?;
+        let (names, shortcuts) = self.browser.commands();
+        let doing = doing.iter().map(|&word| word.to_owned()).collect();
+        Some(crate::form_model(
+            check,
+            names,
+            shortcuts,
+            self.browser.on(),
+            doing,
+        ))
+    }
+
     /// The models of the panel and of the windows open over it, each by its
     /// name in the file.
     fn parts(&self) -> Vec<(&'static str, String)> {
@@ -191,6 +208,7 @@ impl State {
             ("folder", self.folder_model()),
             ("about", self.about_model()),
             ("tools", self.tools.clone()),
+            ("check", self.check_model()),
         ]
         .into_iter()
         .filter_map(|(name, model)| Some((name, model?)))

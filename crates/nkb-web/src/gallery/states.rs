@@ -7,6 +7,7 @@ use nkb_core::boundary::{Decimal, FieldRule, Generator, Limit, NumberRange, Sepa
 use nkb_core::hotkeys::HotkeyAction;
 use nkb_core::identity::ValueKey;
 
+use super::form_checks::form_checks;
 use super::own_packs::own_packs;
 use super::tool_texts::tool_texts;
 use super::{BROWSER, Browser, PAGE, State, TODAY};
@@ -51,6 +52,7 @@ pub(super) fn state(
         folder: None,
         about: false,
         tools: None,
+        check: None,
     }
 }
 
@@ -560,6 +562,7 @@ pub(super) fn states() -> Vec<State> {
     all.extend(page_answers(&whole.about));
     all.extend(silent_page());
     all.extend(own_packs());
+    all.extend(form_checks());
     all.extend(tool_texts());
     // The About window, opened from its link at the panel's foot.
     all.push(State {

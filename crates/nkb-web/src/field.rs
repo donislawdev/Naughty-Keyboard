@@ -44,6 +44,48 @@ pub trait Field {
     fn type_text(&self, text: &str, way: Way) -> Typed;
 }
 
+/// A field a check of a whole form comes back to, once every field has its
+/// value.
+pub trait Revisited: Field {
+    /// What the field holds and what is said of it now, `after` milliseconds
+    /// after the value went in. `None` where the field is no longer there to
+    /// ask.
+    fn read_again(&self, after: u32) -> Option<ReadAgain>;
+}
+
+/// What a field answers when a check of a whole form comes back to it.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ReadAgain {
+    /// As [`Typed::held`].
+    pub held: Option<Vec<u16>>,
+    pub failed: Vec<Check>,
+    pub message: String,
+    pub said: PageSaid,
+}
+
+/// A field as a check of a whole form finds it, before anything is typed: what
+/// its value is chosen by, and what the panel calls it meanwhile.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Asked {
+    pub kind: String,
+    pub declared: Declared,
+    pub about: About,
+}
+
+impl Asked {
+    /// What `field` says of itself, or `None` where nothing takes typing there.
+    pub fn of(field: &PageField) -> Option<Self> {
+        if !field.find().is_empty() {
+            return None;
+        }
+        Some(Self {
+            kind: field.kind(),
+            declared: Declared::from(|name| field.declared(name)),
+            about: field.about(),
+        })
+    }
+}
+
 /// What came of typing into the field.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Typed {
@@ -133,6 +175,14 @@ impl Declared {
             .find(|(name, _)| *name == "maxlength")
             .and_then(|(_, value)| value.parse().ok());
         Self { max_length, all }
+    }
+
+    /// The declaration `name`, as the page wrote it.
+    pub fn of(&self, name: &str) -> Option<String> {
+        self.all
+            .iter()
+            .find(|(declared, _)| *declared == name)
+            .map(|(_, value)| value.clone())
     }
 }
 
@@ -394,6 +444,36 @@ extern "C" {
     fn answer(this: &PageField) -> PageAnswer;
 }
 
+impl PageField {
+    fn about(&self) -> About {
+        About {
+            tag: self.tag(),
+            label: self.label(),
+            id: self.id(),
+            name: self.name(),
+            transform: self.transform(),
+        }
+    }
+
+    fn failing(&self) -> Vec<Check> {
+        self.failed()
+            .split_whitespace()
+            .filter_map(Check::from_name)
+            .collect()
+    }
+}
+
+impl Revisited for PageField {
+    fn read_again(&self, after: u32) -> Option<ReadAgain> {
+        self.find().is_empty().then(|| ReadAgain {
+            held: self.held(),
+            failed: self.failing(),
+            message: self.message(),
+            said: crate::answer::read(&self.answer(), Some(after)),
+        })
+    }
+}
+
 impl Field for PageField {
     fn focus(&self) -> Result<(), FieldRefusal> {
         let word = self.find();
@@ -406,13 +486,7 @@ impl Field for PageField {
 
     fn type_text(&self, text: &str, way: Way) -> Typed {
         // The field as the tester found it, before the value goes in.
-        let about = About {
-            tag: self.tag(),
-            label: self.label(),
-            id: self.id(),
-            name: self.name(),
-            transform: self.transform(),
-        };
+        let about = self.about();
         let heard = self.put(text, way == Way::Replace);
         Typed {
             kind: self.kind(),
@@ -424,11 +498,7 @@ impl Field for PageField {
                 Way::Insert => self.held_before(),
             },
             declared: Declared::from(|name| self.declared(name)),
-            failed: self
-                .failed()
-                .split_whitespace()
-                .filter_map(Check::from_name)
-                .collect(),
+            failed: self.failing(),
             message: self.message(),
             about,
             // Read last: a page that checks the value as it arrives has
@@ -469,7 +539,7 @@ pub fn declared_rule(field: &PageField) -> Option<FieldRule> {
 /// more than the largest, the least above the most, a number with an
 /// exponent - so the row offers nothing rather than something the field did
 /// not say.
-fn rule_of(kind: &str, declared: impl Fn(&str) -> Option<String>) -> Option<FieldRule> {
+pub fn rule_of(kind: &str, declared: impl Fn(&str) -> Option<String>) -> Option<FieldRule> {
     let word = |name: &str| declared(name).unwrap_or_default();
     match kind {
         "number" => {

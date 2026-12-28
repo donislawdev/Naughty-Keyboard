@@ -107,7 +107,7 @@ too_many_arguments = "warn"
 # compositor's layout, so the text goes to the desktop's input method instead, as a
 # commit from an engine of our own that lives for the length of one send.
 #
-# `zbus` 5.19.0 is the version `Cargo.lock` already holds for `nkb-gui` (Slint reaches the
+# `zbus` is the version `Cargo.lock` already holds for `nkb-gui` (Slint reaches the
 # session bus through it), so the lock gains an edge and no new crate version. The owner
 # chose it over a bus client written by hand on 2026-10-23, knowing the price: about 70
 # packages and 8 procedural-macro crates (`zbus_macros`, `zvariant_derive`, `serde_derive`,
@@ -125,15 +125,15 @@ too_many_arguments = "warn"
 # (`linux/ibus/daemon.rs`): the stream is opened here and handed to the crate, so the
 # crate never reads an address and never follows one over TCP.
 #
-# The third is `rustix` 1.1.5, which `x11rb` 0.14.0 already brings with the same features,
+# The third is `rustix`, which `x11rb` 0.14.0 already brings with the same features,
 # so the lock gains an edge and no new crate version (licence above, with `x11rb`). It gives
 # `poll` with a timeout: the library waits for the X server with no limit, and a server that
 # stops answering would keep a send for ever (`linux/stream.rs`). `default-features = false`
 # with `event`, which is `poll`, and `std`, which the conversion to `std::io::Error` needs.
 [target.'cfg(target_os = "linux")'.dependencies]
 x11rb = { version = "=0.14.0", default-features = false, features = ["xtest"] }
-rustix = { version = "=1.1.6", default-features = false, features = ["event", "std"] }
-zbus = { version = "=5.19.0", default-features = false, features = ["async-io", "blocking-api"] }
+rustix = { version = "=1.1.7", default-features = false, features = ["event", "std"] }
+zbus = { version = "=5.19.1", default-features = false, features = ["async-io", "blocking-api"] }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { workspace = true, features = [

@@ -63,6 +63,15 @@ function nextValue(value, on) {
   return made;
 }
 
+/** The line that offers the check of a whole form, and its button. */
+export function formBand(form, on) {
+  const band = element("section", "band");
+  const row = element("div", "row");
+  row.append(element("div", "small grow", form.text), button(form.open, on));
+  band.append(row);
+  return band;
+}
+
 export function lastBand(last, keys, on) {
   const band = element("section", "band");
   band.append(fold(last.fold, on, ...(last.copy && last.value ? [button(last.copy, on)] : [])));

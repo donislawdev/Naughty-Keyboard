@@ -47,8 +47,10 @@ use nkb_core::text::escaped_prose;
 use crate::i18n::{fill, shape_line, substitution_names};
 
 mod browser;
+mod form;
 
 pub use browser::{InBrowser, PageElement, Put, with_page_said};
+pub use form::{FormReport, form_field_text, form_text};
 
 /// The report block in English, ready to paste.
 #[derive(Debug, Clone, Copy, Default)]
@@ -365,6 +367,10 @@ pub const fn line_end(windows: bool) -> &'static str {
 /// How lines end on the system this program is built for.
 const LINE_END: &str = line_end(cfg!(windows));
 
+/// How lines end while the extension keeps a text: the browser's system is
+/// known only when the text goes to the clipboard ([`with_line_ends`]).
+const LINE_FEED: &str = line_end(false);
+
 /// A block with the line ends of a system that is, or is not, Windows,
 /// whatever ends it was written with. The browser extension's module is built
 /// for no system and learns the browser's only when the block goes to the
@@ -453,24 +459,31 @@ fn written(block: &ReportBlock, in_browser: Option<&InBrowser>) -> String {
         ),
     ]);
 
-    // Values start in one column: the widest label present, plus one space. The
-    // width is worked out rather than written down, so a label that changes
-    // length moves the column instead of breaking it.
+    let lines: Vec<(&str, String)> = lines
+        .into_iter()
+        .map(|(label, text)| (pattern_report_label(label), text))
+        .collect();
+    columns(&lines).join(LINE_END)
+}
+
+/// The lines, each a label and its text. The texts start in one column: the
+/// widest label present, plus one space. The width is worked out rather than
+/// written down, so a label that changes length moves the column instead of
+/// breaking it.
+fn columns(lines: &[(&str, String)]) -> Vec<String> {
     let width = lines
         .iter()
-        .map(|(label, _)| pattern_report_label(*label).chars().count())
+        .map(|(label, _)| label.chars().count())
         .max()
         .unwrap_or(0)
         + 1;
     lines
         .iter()
         .map(|(label, text)| {
-            let label = pattern_report_label(*label);
             let pad = width - label.chars().count();
             format!("{label}{}{text}", " ".repeat(pad))
         })
-        .collect::<Vec<_>>()
-        .join(LINE_END)
+        .collect()
 }
 
 /// The `Value:` line: which value, and where a reader finds it again - a pack

@@ -18,7 +18,11 @@ and keeps is in the main [README](../README.md#the-browser-extension).
   background asks - half a second after the press and when the report block is
   copied - and, at the press of "Find a value", reads the rule the field
   declares (`maxlength` and `minlength`, or the `min`, `max` and `step` of a
-  number field and the `min` and `max` of a date field), the side panel: its view (`panel-view.js`, with the bands and
+  number field and the `min` and `max` of a date field), the form adapter
+  (`form.js`), which runs only when the tester asks to check the form: it
+  finds the fields of that form, types into each and leaves it, keeps the page
+  from submitting the form meanwhile, and puts back what the fields held, the
+  side panel: its view (`panel-view.js`, with the bands and
   the windows of the panel in `view/`), which draws a model of finished text and
   holds no logic, its controller (`panel.js`),
   which also reads the pack files of a folder the tester imports, and its
@@ -43,9 +47,11 @@ and keeps is in the main [README](../README.md#the-browser-extension).
   its languages, `crates/nkb-web/src/firefox_keys/menus.rs`, from the texts
   Mozilla publishes. Run it again when Firefox gains or renames a menu.
 - `tests/` - the tests of `build.py` and `firefox_menus.py`, the field adapter on a page of every
-  kind of field (`fields.py`), the gallery drawn in both browsers
+  kind of field (`fields.py`), the form adapter on a page of every kind of form
+  (`forms.py`), the gallery drawn in both browsers
   (`panel_render.py`), and the test that presses a shortcut in both browsers
-  (`browser.py`).
+  (`browser.py`) and there checks a whole form from the real side panel
+  (`whole_form.py`).
 
 The panel looks like the program's palette because it draws with the same
 design tokens: `build.py` writes `tokens.css` from
@@ -59,10 +65,11 @@ The catalogue, the packs' format, the walk through a pack and everything that
 decides what a value is come from `crates/nkb-web`, compiled to WebAssembly -
 the program's own sequence, the verdict on what a field kept of a value and
 the panel's model too. The module runs in three places: the background, the
-page a shortcut typed into, and the panel. What the extension keeps are three
+page a shortcut typed into, and the panel. What the extension keeps are four
 texts the module writes and reads, which the scripts only store: the settings,
-the session, and the copy of an imported pack folder - the pack files that lie
-in the folder itself, each checked by the rules of `nkb lint`. The scripts
+the session, the last check of a form, and the copy of an imported pack folder -
+the pack files that lie in the folder itself, each checked by the rules of
+`nkb lint`. The scripts
 here find the field, type into it and read it back, and keep nothing of the
 catalogue themselves.
 
@@ -164,6 +171,7 @@ Extension Shortcuts in the menu of the gear.
 ```
 python -m unittest discover -s extension/tests -p "test_*.py"
 python extension/tests/fields.py
+python extension/tests/forms.py
 python extension/tests/panel_render.py
 python extension/tests/browser.py
 ```
@@ -172,6 +180,9 @@ The first needs nothing but Python. The others need
 `pip install -r extension/tests/requirements.txt` and download the browsers
 themselves. `fields.py` runs the field adapter in both browsers without a
 screen, on fields of every kind and on pages whose code changes what goes in.
+`forms.py` checks whole forms the same way: which fields get a value and which
+are left alone, what the page hears, that the form is not submitted, and that
+what the fields held is back.
 `panel_render.py` draws every state of the gallery in both browsers without a
 screen, saves a picture of each in `target/tmp/extension-render/`, and fails
 on a state wider than the panel, a cut text with no tooltip, or the next value

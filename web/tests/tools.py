@@ -27,17 +27,14 @@ measured (its browser did not start).
 import argparse
 import functools
 import http.server
-import shutil
 import sys
-import tempfile
 import threading
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "extension" / "tests"))
 
-from fields import STARTS  # noqa: E402  the path above is what finds them
-from kit import NotMeasured, Red, wait_for  # noqa: E402
+from kit import NotMeasured, Red, headless, in_every_browser, wait_for  # noqa: E402  found by the path above
 
 HIDDEN = {"en": "/tools/invisible-character-detector/", "pl": "/pl/narzedzia/niewidoczne-znaki-w-tekscie/"}
 COMPARE = {"en": "/tools/compare-two-texts/", "pl": "/pl/narzedzia/porownaj-dwa-teksty/"}
@@ -298,32 +295,18 @@ def main(argv=None):
             parser.error("%s has no page %s" % (args.site, path))
     server, asked = serve(args.site)
     home = "http://127.0.0.1:%d" % server.server_address[1]
-    verdict = 0
+
+    def run(browser, log):
+        with headless(browser, log) as driver:
+            pages = Pages(driver, home, asked, args.out / browser)
+            for check in CHECKS:
+                check(pages)
+                log(check.__name__)
+
     try:
-        for browser in args.browsers.split(","):
-            work = tempfile.mkdtemp(prefix="nkb-site-tools-")
-            try:
-                driver = STARTS[browser](work)
-                try:
-                    print("%s: %s" % (browser, driver.capabilities.get("browserVersion", "?")), flush=True)
-                    pages = Pages(driver, home, asked, args.out / browser)
-                    for check in CHECKS:
-                        check(pages)
-                        print("%s: %s" % (browser, check.__name__), flush=True)
-                finally:
-                    driver.quit()
-                print("%s: PASS" % browser, flush=True)
-            except Red as red:
-                print("%s: FAIL: %s" % (browser, red), flush=True)
-                verdict = max(verdict, 1)
-            except NotMeasured as why:
-                print("%s: NOT MEASURED: %s" % (browser, why), flush=True)
-                verdict = 2
-            finally:
-                shutil.rmtree(work, ignore_errors=True)
+        return in_every_browser(args.browsers, run)
     finally:
         server.shutdown()
-    return verdict
 
 
 if __name__ == "__main__":
