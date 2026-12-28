@@ -1,0 +1,130 @@
+# What the values shown on this language's pages break, translated from the program's English.
+# `source` is the digest of that English: layouts/_partials/translated.html.
+
+[magic-values.word-null.breaks]
+source = "3dc933af480c"
+text = "Serializatoarele și interfețele cu tipuri permisive transformă textul într-o valoare lipsă. Câmpul pare salvat și se întoarce gol."
+
+[export-breakers.formula-equals.breaks]
+source = "be1a97716c51"
+text = "O foaie de calcul tratează ca formulă o valoare care începe cu semnul egal. Fișierul exportat arată un rezultat calculat în locul datelor."
+
+[dates-impossible.feb-30.breaks]
+source = "38ec28b72401"
+text = "O dată care nu poate exista. Parserele naive o mută la 2 martie în loc să o refuze."
+
+[whitespace.trailing-space.breaks]
+source = "ab0844a7bb18"
+text = "Browserul și serverul compară diferit numele de utilizator și e-mailul. Contul este creat, dar nu poate fi găsit."
+
+[magic-values.bool-no.breaks]
+source = "4701ebac448a"
+text = "YAML 1.1 și mai multe parsere de configurare citesc cuvântul no fără ghilimele ca valoarea booleană false - iar NO este codul de țară al Norvegiei."
+
+[whitespace.zwsp-only.breaks]
+source = "82e8e5e7fc0f"
+text = "Un câmp care pare gol și nu este: verificarea câmpului obligatoriu trece, iar înregistrarea nu are un nume utilizabil."
+
+[length-bombs.len-65535.breaks]
+source = "8438d5cbfe6c"
+text = "Limita celui mai răspândit tip de coloană de text. Depășirea ei scoate adesea la iveală o eroare brută a bazei de date."
+
+[whitespace.space-only.breaks]
+source = "d054db65fd5b"
+text = "Browserul consideră câmpul completat, iar serverul îl consideră gol, sau invers."
+
+[whitespace.leading-space.breaks]
+source = "76439fa059e5"
+text = "La sortare, înregistrarea ajunge în capul fiecărei liste, iar căutarea exactă nu o găsește niciodată."
+
+[length-bombs.len-255.breaks]
+source = "aa100ef3fb26"
+text = "Lățimea clasică a unei coloane: cu un caracter sub limită, exact la limită și cu unul peste sunt trei căi diferite în cod."
+
+[length-bombs.len-256.breaks]
+source = "1e2558945f5e"
+text = "Un caracter peste limita clasică, locul în care textul este tăiat cel mai des fără avertisment."
+
+[length-bombs.bytes-vs-chars.breaks]
+source = "73c1a94b37c6"
+text = "128 de caractere, dar 256 de octeți: un câmp limitat în octeți refuză o valoare pe care interfața a acceptat-o."
+
+[locale-pl.diacritics-full.breaks]
+source = "5d8a5b53bbdd"
+text = "O codare care nu acoperă toate caracterele le înlocuiește pe acestea cu semne de întrebare, iar numele se strică la salvare."
+
+[unicode-text.combining-acute.breaks]
+source = "328c29be4a32"
+text = "Aceeași literă, scrisă ca literă de bază plus accent combinat, nu este egală la comparare cu forma dintr-un singur caracter."
+
+[unicode-text.emoji-in-name.breaks]
+source = "bf8e857d2fc4"
+text = "Un caracter din afara planului de bază Unicode într-un câmp de nume strică limitele în octeți și bazele de date cu o codare prea îngustă."
+
+[unicode-text.rtl-override.breaks]
+source = "d471c0701590"
+text = "Un caracter care schimbă direcția face textul să apară invers: ce se vede nu este ce s-a salvat."
+
+[magic-values.word-nan.breaks]
+source = "0cdb2cde98d9"
+text = "Parserele numerice îl acceptă, iar apoi orice comparație cu el este falsă. Filtrele și sortarea elimină rândul fără să spună."
+
+[magic-values.word-undefined.breaks]
+source = "ed205d3215e6"
+text = "Adesea este rezultatul unei erori din altă parte, așa că o valoare reală scrisă așa nu se deosebește de un defect."
+
+[numbers-extreme.minus-one.breaks]
+source = "2ab57739760f"
+text = "Câmpuri de cantitate, preț sau număr care nu s-au așteptat niciodată la o valoare negativă. De multe ori e acceptată și se observă abia la facturare."
+
+[numbers-extreme.comma-decimal.breaks]
+source = "95af161580ad"
+text = "Separatorul zecimal din aproape toată Europa. Un parser care așteaptă un punct îl citește ca separator de mii sau îl refuză."
+
+[numbers-extreme.int32-max-plus-one.breaks]
+source = "c136284450de"
+text = "Cu unu peste cea mai răspândită limită pentru numere întregi, unde contoarele, identificatorii și cantitățile sar la un număr negativ."
+
+[numbers-extreme.js-safe-plus-one.breaks]
+source = "40af135170a7"
+text = "Peste această valoare, browserele și multe interfețe nu mai reprezintă exact numerele întregi, iar identificatorul trimis de server nu se potrivește cu cel de pe ecran."
+
+[dates-impossible.feb-29-non-leap.breaks]
+source = "2dd2f441e265"
+text = "Valabilă în unii ani și în alții nu, așa că aceeași valoare este corectă sau greșită în funcție de câmpul cu anul de alături."
+
+[dates-impossible.ambiguous-day-month.breaks]
+source = "c9e54bf876e5"
+text = "Același text înseamnă martie sau aprilie, după convenție, și nimic de pe ecran nu spune care a fost folosită."
+
+[dates-impossible.year-10000.breaks]
+source = "14b1233869b2"
+text = "Anii de cinci cifre strică parserele și coloanele cu lățime fixă fără o eroare vizibilă."
+
+[export-breakers.csv-comma.breaks]
+source = "3ef3b6851837"
+text = "O virgulă în interiorul valorii împarte o coloană în două, dacă valoarea nu este pusă corect între ghilimele la fiecare pas al exportului."
+
+[export-breakers.leading-zero-code.breaks]
+source = "f27c570e9541"
+text = "Codurile pierd zerourile de la început imediat ce o foaie de calcul tratează coloana ca numerică."
+
+[export-breakers.sheet-precision.breaks]
+source = "04c111aab8d3"
+text = "Foile de calcul păstrează cam cincisprezece cifre semnificative, așa că identificatorii lungi se întorc rotunjiți și în notație științifică."
+
+[filenames-paths.reserved-con.breaks]
+source = "083432f924b5"
+text = "Un nume de dispozitiv rezervat de un sistem de operare. Un fișier cu acest nume nu poate fi creat, iar eșecul apare adesea ca o eroare generală."
+
+[filenames-paths.trailing-dot.breaks]
+source = "d8241b737b49"
+text = "Unele sisteme de fișiere elimină punctele de la sfârșit fără să spună, așa că numele salvat nu este cel cerut."
+
+[filenames-paths.double-extension.breaks]
+source = "27df0a15f590"
+text = "Interfețele care ascund extensiile cunoscute arată report.txt: vezi un document și primești un program."
+
+[filenames-paths.dotdot.breaks]
+source = "d77cc63159f1"
+text = "Două puncte la rând înseamnă dosarul părinte: cel mai scurt test de path traversal care există."

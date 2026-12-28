@@ -81,6 +81,20 @@ publishDir = "public"
 # The languages with the pages of `everywhere`. `weight` is the place in the list of
 # languages: English, then by the name each language has for itself.
 
+[languages.id]
+  label = "Bahasa Indonesia"
+  locale = "id"
+  weight = 2
+  contentDir = "content/id"
+  params.ogLocale = "id_ID"
+
+[languages.cs]
+  label = "Čeština"
+  locale = "cs"
+  weight = 3
+  contentDir = "content/cs"
+  params.ogLocale = "cs_CZ"
+
 [languages.de]
   label = "Deutsch"
   locale = "de"
@@ -122,6 +136,20 @@ publishDir = "public"
   weight = 11
   contentDir = "content/pt-br"
   params.ogLocale = "pt_BR"
+
+[languages.ro]
+  label = "Română"
+  locale = "ro"
+  weight = 12
+  contentDir = "content/ro"
+  params.ogLocale = "ro_RO"
+
+[languages.vi]
+  label = "Tiếng Việt"
+  locale = "vi"
+  weight = 13
+  contentDir = "content/vi"
+  params.ogLocale = "vi_VN"
 
 [markup.goldmark.renderer]
   # Content is Markdown written for this site, and raw HTML in it would be a
