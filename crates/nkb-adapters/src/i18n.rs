@@ -83,6 +83,7 @@ mod palette;
 mod preview;
 mod registration;
 mod settings;
+mod settings_window;
 mod shortcuts;
 mod stop;
 mod substitutions;
@@ -128,7 +129,10 @@ pub use preview::{
     not_guaranteed, padded_recipe, preview_elided, preview_line, recipe, shape_fact, shape_line,
 };
 pub use registration::{ended, entry_news, registration, registrations, shortcuts_unavailable};
-pub use settings::settings_message;
+pub use settings::{FileFault, settings_file_fault, settings_message};
+pub use settings_window::{
+    SettingsLabel, assistants_not_saved, connect_command, language_not_saved, settings_label,
+};
 pub use shortcuts::{
     ShortcutsLabel, shortcut_answer, shortcut_invite, shortcut_risk, shortcut_risk_pill,
     shortcuts_label, shortcuts_summary,

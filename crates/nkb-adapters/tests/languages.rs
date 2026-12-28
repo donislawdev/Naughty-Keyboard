@@ -50,9 +50,10 @@ const KEPT_SPACES: [char; 2] = ['\u{a0}', '\u{202f}'];
 
 /// Text in the modules of the tables that stands outside them on purpose: the
 /// commands a sentence names, which are typed as they are.
-const OUTSIDE: [(&str, &str); 2] = [
+const OUTSIDE: [(&str, &str); 3] = [
     ("generator", "nkb show {pack}"),
     ("generator", "nkb emit {pack}"),
+    ("settings-window", "nkb mcp config"),
 ];
 
 fn folder() -> PathBuf {

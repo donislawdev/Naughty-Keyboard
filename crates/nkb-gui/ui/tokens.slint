@@ -208,6 +208,16 @@ export global Tokens {
     // content, bound for the same reason. A path longer than its line breaks
     // inside itself.
     out property <length> folders-width: 480px;
+    // The Settings window (`D225`): the family's width, as tall as its content,
+    // bound for the same reason.
+    out property <length> settings-width: 480px;
+    // The most its list of languages takes: four rows and a half, and the half
+    // says there are more below. Nineteen languages at once would make a window
+    // taller than a small screen, for a choice made once.
+    out property <length> settings-list-height: 196px;
+    // The least of it on a screen too short for the whole window: a row and a
+    // half, so it still reads as a list.
+    out property <length> settings-list-min-height: 64px;
     // The generator window (`D178`, `D217`): as wide as the value window opens,
     // because its rows are that window's rows - a name, and a length at the
     // right edge - and its switches hold four units or four dates side by
@@ -276,6 +286,10 @@ export global Tokens {
     // proportion makes it, so it reads as a sign beside the word, not a picture.
     out property <length> heart-width: 11px;
     out property <length> heart-height: 10px;
+    // The gear that opens the Settings window (`D225`): a sign that stands
+    // alone, without a word beside it, so it is as tall as a line of the words
+    // it stands in and not as one of their capitals.
+    out property <length> gear-size: 16px;
     // The cross of the button that closes a palette the system gave no frame
     // (`D145` point 38): a square a little taller than a capital of the small
     // text, so it reads as a sign and stays a mark. The stroke is thicker than

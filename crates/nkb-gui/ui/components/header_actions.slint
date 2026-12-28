@@ -1,6 +1,6 @@
-// The right end of the palette's header: the links to the project on GitHub,
-// to the support page and to the About window, the counter, and Collapse or
-// Expand.
+// The right end of the palette's header: the links to the project on GitHub
+// and to the support page, to the Tools, About and Settings windows, the
+// counter, and Collapse or Expand.
 //
 // The links stand at the top since the owner's points of 2026-10-14: About had
 // been at the end of the row under the switches, where a tester looking for it
@@ -14,7 +14,8 @@
 // which link it was. What each opens, and the two addresses, live in Rust
 // (`header_links.rs`), never in a view (`nothing_reaches_the_network`). The
 // heart is the view's: it marks the link to the support page, whatever its
-// words.
+// words. So is the gear, which stands for the words of the link to the Settings
+// window (`D225`) - a fifth word would leave the pack's name no room.
 //
 // A component of its own for that section's state (GUI rule 9), and because
 // `screens/palette.slint` stands at the Slint ceiling of `D113`: its header
@@ -27,7 +28,7 @@ import { PickerOpener } from "picker_opener.slint";
 
 // Which link of the header was clicked: what it opens. Matched in Rust, so no
 // word of the view is ever read back (GUI rule 11).
-export enum HeaderLinkKind { source-code, donate, tools, about }
+export enum HeaderLinkKind { source-code, donate, tools, about, settings }
 
 // One link of the header: what it opens, and its words, which are also what a
 // click does, as UI Automation reads it - the way every link of the palette
@@ -77,6 +78,7 @@ export component HeaderActions inherits HorizontalLayout {
                 text: link.text;
                 action: link.text;
                 heart: link.kind == HeaderLinkKind.donate;
+                gear: link.kind == HeaderLinkKind.settings;
                 clicked => {
                     root.open-link(link.kind);
                 }

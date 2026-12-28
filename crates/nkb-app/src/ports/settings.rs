@@ -153,6 +153,20 @@ pub enum SettingsLoad {
     Nowhere { missing: String },
 }
 
+impl SettingsLoad {
+    /// Whether these settings say that AI assistants may use the catalogue
+    /// (`D226`). Only a file that was read and says yes: no file, no key, a file
+    /// that cannot be used and any other value all say that nobody agreed.
+    ///
+    /// One answer for `nkb`, which asks before every call, and for the Settings
+    /// window, which shows it - so the window can never show a no while the
+    /// server says yes.
+    #[must_use]
+    pub fn assistants_allowed(&self) -> bool {
+        matches!(self, Self::Read { settings, .. } if settings.assistants == Some(true))
+    }
+}
+
 /// Something in a readable settings file that was not used - said, not skipped.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SettingsNote {

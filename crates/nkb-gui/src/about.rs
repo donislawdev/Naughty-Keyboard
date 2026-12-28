@@ -23,14 +23,13 @@
 
 use std::cell::Cell;
 use std::rc::Rc;
-use std::time::Instant;
 
 pub use nkb_adapters::about::{facts, shown_address};
 use nkb_adapters::i18n::{self, AboutLabel, Environment, Startup};
 use slint::{ComponentHandle, ModelRc, VecModel};
 
 use crate::callbacks::{on, on_frame_close, on_press};
-use crate::focus::{HANDLE_WAIT, POLL, window_handle};
+use crate::focus::{window_handle, with_handle};
 use crate::on_request::{self, Later, Ready, Requested};
 use crate::packs::{Keyboard, SystemKeyboard, build_before_the_loop, forget_held_modifiers};
 use crate::shortcut_list::{Key, key_of};
@@ -125,7 +124,12 @@ impl About {
         }
         self.open.set(true);
         self.window.invoke_focus_keys();
-        self.take_keyboard(Instant::now());
+        with_handle(
+            self,
+            |view| view.window.window(),
+            Self::is_open,
+            Self::take_with,
+        );
     }
 
     /// Hands the keyboard back and hides the window, in that order, for the
@@ -156,24 +160,6 @@ impl About {
         );
     }
 
-    /// Asks for the keyboard as soon as the window has a handle to ask with -
-    /// the pack window's poll, for the same measured reason.
-    fn take_keyboard(self: &Rc<Self>, started: Instant) {
-        let handle = window_handle(self.window.window());
-        if handle.is_none() && started.elapsed() < HANDLE_WAIT {
-            slint::Timer::single_shot(
-                POLL,
-                on(self, move |about| {
-                    if about.is_open() {
-                        about.take_keyboard(started);
-                    }
-                }),
-            );
-            return;
-        }
-        self.take_with(handle);
-    }
-
     /// What the poll ends in. Public so a test with no handle to wait for
     /// reaches the same code.
     pub fn take_with(&self, handle: Option<u64>) {
@@ -192,7 +178,7 @@ impl About {
     }
 }
 
-/// Every word and every fact - none of them changes while the program runs.
+/// Every word and every fact - none of them changes while the window is open.
 fn label(window: &AboutWindow) {
     window.set_window_title(i18n::about_label(AboutLabel::Title).into());
     window.set_heading(i18n::about_label(AboutLabel::Heading).into());
@@ -233,6 +219,9 @@ impl Requested for About {
     }
     fn close(&self) {
         Self::close(self);
+    }
+    fn reword(&self) {
+        label(&self.window);
     }
     fn when_ready(self: &Rc<Self>, then: Ready) {
         on_request::when_backed(self, |about| about.window.window(), then);

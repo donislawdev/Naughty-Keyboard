@@ -118,11 +118,16 @@ pub fn wire_folds(palette: &Palette) {
     });
 }
 
-/// The heading of the list of shortcuts - its words and the state the list
-/// starts in (`D123`). On the MAIN thread, before the window is shown.
-pub fn label_shortcut_list(palette: &Palette, settings: &Settings) {
+/// The words of the heading of the list of shortcuts (`D123`). On the MAIN
+/// thread.
+pub fn label_shortcut_list(palette: &Palette) {
     palette.set_hints_label(i18n::label(PaletteLabel::ShortcutList).into());
     palette.set_hints_action(i18n::label(PaletteLabel::ShortcutListAction).into());
+}
+
+/// The state the list of shortcuts starts in (`D123`). On the MAIN thread,
+/// before the window is shown.
+pub fn start_shortcut_list(palette: &Palette, settings: &Settings) {
     palette.set_hints_open(starts_with_shortcut_list(settings));
 }
 
@@ -194,7 +199,10 @@ mod tests {
         assert!(!starts_with_shortcut_list(&left(Some(false))));
 
         let palette = a_palette();
-        label_shortcut_list(&palette, &left(Some(false)));
+        palette.set_hints_open(true);
+        label_shortcut_list(&palette);
+        assert!(palette.get_hints_open(), "new words folded the list");
+        start_shortcut_list(&palette, &left(Some(false)));
         assert!(
             !palette.get_hints_open(),
             "the list opened although it was left folded"

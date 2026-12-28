@@ -16,11 +16,12 @@
 use std::path::Path;
 
 use nkb_app::ChangeSaved;
-use nkb_app::ports::{CatalogueSource, SaveError, SourceSkipped};
+use nkb_app::ports::{CatalogueSource, SourceSkipped};
 use nkb_sys::folders::{PickError, ShowError};
 
 use super::fill::fill;
 use super::foreign::shown_path;
+use super::settings::{FileFault, not_saved_because};
 use crate::catalogue::FolderHolds;
 use crate::language::said;
 use crate::pack_folder::{FOLDER_FILES_LIMIT, FOLDER_WAIT};
@@ -215,9 +216,6 @@ enum FolderNews {
     TeamStopped,
     TeamUsedNotSaved,
     TeamStoppedNotSaved,
-    NotSavedAtStart,
-    NotSavedUnreadable,
-    NotSavedUnwritable,
     RefusedNotText,
     RefusedNotFullPath,
     RefusedNotAFolder,
@@ -245,9 +243,6 @@ fn pattern_folder_news(news: FolderNews) -> &'static str {
         FolderNews::TeamStoppedNotSaved => {
             "The team folder is not used until the palette closes, and that was not saved: {reason}"
         }
-        FolderNews::NotSavedAtStart => "the settings could not be used when the palette started.",
-        FolderNews::NotSavedUnreadable => "the settings file {file} can no longer be read.",
-        FolderNews::NotSavedUnwritable => "the settings file {file} could not be written to.",
         FolderNews::RefusedNotText => {
             "This folder's name cannot be written in the settings file, so it cannot be the team folder: {path}"
         }
@@ -280,25 +275,19 @@ fn pattern_folder_news(news: FolderNews) -> &'static str {
 /// window's status line. `file` is the settings file, named when a save failed.
 #[must_use]
 pub fn team_folder_kept(stopped: bool, saved: &ChangeSaved, file: Option<&Path>) -> String {
-    let lead = match (stopped, saved) {
-        (false, ChangeSaved::Saved) => {
-            return pattern_folder_news(FolderNews::TeamSaved).to_owned();
-        }
-        (true, ChangeSaved::Saved) => {
-            return pattern_folder_news(FolderNews::TeamStopped).to_owned();
-        }
-        (false, ChangeSaved::NotSaved(_)) => FolderNews::TeamUsedNotSaved,
-        (true, ChangeSaved::NotSaved(_)) => FolderNews::TeamStoppedNotSaved,
+    let Some(reason) = not_saved_because(saved, FileFault::Said(file)) else {
+        let done = if stopped {
+            FolderNews::TeamStopped
+        } else {
+            FolderNews::TeamSaved
+        };
+        return pattern_folder_news(done).to_owned();
     };
-    let reason = match saved {
-        ChangeSaved::NotSaved(Some(SaveError::Unusable(_))) => FolderNews::NotSavedUnreadable,
-        ChangeSaved::NotSaved(Some(SaveError::Unwritable)) => FolderNews::NotSavedUnwritable,
-        ChangeSaved::NotSaved(Some(SaveError::Nowhere) | None) | ChangeSaved::Saved => {
-            FolderNews::NotSavedAtStart
-        }
+    let lead = if stopped {
+        FolderNews::TeamStoppedNotSaved
+    } else {
+        FolderNews::TeamUsedNotSaved
     };
-    let file = file.map(shown_path).unwrap_or_default();
-    let reason = fill(pattern_folder_news(reason), &[("file", &file)]);
     fill(pattern_folder_news(lead), &[("reason", &reason)])
 }
 
@@ -366,6 +355,8 @@ pub fn own_folder_not_made(error: &std::io::Error, folder: &Path) -> String {
 
 #[cfg(test)]
 mod tests {
+    use nkb_app::ports::SaveError;
+
     use super::*;
 
     #[test]

@@ -49,14 +49,16 @@
 //! window's properties. A palette that re-checked every second would be spending
 //! a timer on an answer that does not change.
 
+use std::rc::Rc;
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use nkb_adapters::KeptFocus;
 use nkb_adapters::i18n::{self, Environment};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
 use crate::Palette;
+use crate::callbacks::on;
 
 /// How long the window manager is given to produce a window handle.
 ///
@@ -197,6 +199,44 @@ pub fn refuse_focus(
 thread_local! {
     static KEEP: std::cell::RefCell<Option<std::rc::Rc<slint::Timer>>> =
         const { std::cell::RefCell::new(None) };
+}
+
+/// Runs `then` with the handle of a window that has just been shown: at once,
+/// or as soon as the window manager has made one, asked every [`POLL`]. After
+/// [`HANDLE_WAIT`] it runs with none, for `then` to say so. A window closed
+/// meanwhile ends the wait, and nothing runs.
+///
+/// The handle comes a moment after `show()` - 15 to 17 ms for the pack window
+/// in the probe, 258 to 489 ms for the palette at start.
+pub(crate) fn with_handle<T: 'static>(
+    view: &Rc<T>,
+    window: fn(&T) -> &slint::Window,
+    is_open: fn(&T) -> bool,
+    then: fn(&T, Option<u64>),
+) {
+    look_for_handle(view, window, is_open, then, Instant::now());
+}
+
+fn look_for_handle<T: 'static>(
+    view: &Rc<T>,
+    window: fn(&T) -> &slint::Window,
+    is_open: fn(&T) -> bool,
+    then: fn(&T, Option<u64>),
+    started: Instant,
+) {
+    let handle = window_handle(window(view));
+    if handle.is_some() || started.elapsed() >= HANDLE_WAIT {
+        then(view, handle);
+        return;
+    }
+    slint::Timer::single_shot(
+        POLL,
+        on(view, move |view| {
+            if is_open(view) {
+                look_for_handle(view, window, is_open, then, started);
+            }
+        }),
+    );
 }
 
 /// A window's own handle, if the window manager has made one - the palette's

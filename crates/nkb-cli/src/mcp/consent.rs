@@ -31,7 +31,7 @@ pub(super) fn allowed_now() -> bool {
 }
 
 fn allowed(file: &SettingsFile) -> bool {
-    matches!(file.load(), SettingsLoad::Read { settings, .. } if settings.assistants == Some(true))
+    file.load().assistants_allowed()
 }
 
 /// What a command has to say, and on which of the two streams.

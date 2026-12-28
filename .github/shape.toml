@@ -32,7 +32,7 @@ too-many-arguments-threshold = 7
 [clippy.near.product]
 too-many-lines-threshold = 7
 cognitive-complexity-threshold = 5
-excessive-nesting-threshold = 21
+excessive-nesting-threshold = 16
 too-many-arguments-threshold = 1
 
 [clippy.near.all]
@@ -51,8 +51,8 @@ band = 0.7
 # file that holds nothing but tests is none of it. The largest is
 # nkb-gui/src/live/view.rs.
 [files.rust-product]
-ceiling = 602
-near = 16
+ceiling = 601
+near = 15
 
 # A whole Rust file, its tests included. The largest is
 # nkb-core/src/sequence.rs.

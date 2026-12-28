@@ -43,22 +43,21 @@
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 use std::sync::mpsc::Sender;
-use std::time::Instant;
 
 use nkb_adapters::i18n::{self, Environment, ShortcutsLabel, Startup};
 use nkb_adapters::{ChordHeld, default_bindings};
 use nkb_app::{Ended, ShortcutChange};
 use nkb_core::hotkeys::HotkeyAction;
-use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
+use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
 use crate::callbacks::{on, on_frame_close, on_press, on_value};
-use crate::focus::{HANDLE_WAIT, POLL, window_handle};
+use crate::focus::{window_handle, with_handle};
 use crate::live::{Command, ShortcutsNow, Tell, Told};
 use crate::on_request::{self, Later, Ready, Requested};
 use crate::packs::{Keyboard, SystemKeyboard, forget_held_modifiers};
 use crate::shortcut_list::{Act, ShortcutList, ShortcutRow, key_of};
 use crate::window_keys::KeyTracker;
-use crate::{HintRow, Marker, PickRow, ShortcutsWindow};
+use crate::{HintRow, Marker, PickRow, ShortcutsWindow, rows};
 
 /// What the window asks of the system besides the keyboard focus: which chord
 /// is held (`D91`), and keeping its menu shut on `Alt+Space`. A trait, so what
@@ -134,6 +133,7 @@ pub fn tell() -> Tell {
         let _ = slint::invoke_from_event_loop(move || match told {
             Told::TeamFolder(news) => crate::pack_folders::hear(news),
             Told::Typed { name, breaks } => crate::welcome::hear(&name, &breaks),
+            Told::Settings(news) => crate::settings::hear(news),
             told => {
                 if let Some(window) = WINDOW.with(|slot| slot.borrow().upgrade()) {
                     window.told(told);
@@ -250,7 +250,7 @@ impl Shortcuts {
                 return;
             }
             self.window.invoke_focus_keys();
-            self.take_keyboard(Instant::now());
+            self.take_keyboard();
             return;
         }
         if self.opening.get() {
@@ -352,7 +352,7 @@ impl Shortcuts {
                 }
             }
             // Other windows', routed there by `tell`.
-            Told::TeamFolder(_) | Told::Typed { .. } => {}
+            Told::TeamFolder(_) | Told::Settings(_) | Told::Typed { .. } => {}
         }
     }
 
@@ -413,28 +413,21 @@ impl Shortcuts {
             return;
         }
         self.window.invoke_focus_keys();
-        self.take_keyboard(Instant::now());
+        self.take_keyboard();
     }
 
     /// Asks for the keyboard - and keeps the menu shut - as soon as the window
-    /// has a handle, the same poll as the pack window's.
-    fn take_keyboard(self: &Rc<Self>, started: Instant) {
-        let handle = window_handle(self.window.window());
-        if handle.is_none() && started.elapsed() < HANDLE_WAIT {
-            slint::Timer::single_shot(
-                POLL,
-                on(self, move |shortcuts| {
-                    if shortcuts.is_open() {
-                        shortcuts.take_keyboard(started);
-                    }
-                }),
-            );
-            return;
-        }
-        self.take_with(handle);
+    /// has a handle.
+    fn take_keyboard(self: &Rc<Self>) {
+        with_handle(
+            self,
+            |view| view.window.window(),
+            Self::is_open,
+            Self::take_with,
+        );
     }
 
-    /// What the poll ends in. Public so a test with no handle to wait for
+    /// What the wait ends in. Public so a test with no handle to wait for
     /// reaches the same code.
     ///
     /// The menu first: it is shut on every opening, because a window shown
@@ -497,10 +490,10 @@ impl Shortcuts {
         let Some(list) = list.as_ref() else {
             return;
         };
-        show_rows(
-            &self.window,
-            list.rows().iter().map(pick_row).collect::<Vec<_>>(),
-        );
+        let drawn = list.rows().iter().map(pick_row).collect();
+        if let Some(made) = rows::kept(&self.window.get_rows(), drawn) {
+            self.window.set_rows(made);
+        }
         self.window
             .set_selected(i32::try_from(list.selected()).unwrap_or(-1));
         self.window.set_summary(list.summary().into());
@@ -530,6 +523,9 @@ impl Requested for Shortcuts {
     }
     fn close(&self) {
         Self::close(self);
+    }
+    fn reword(&self) {
+        label(&self.window);
     }
     fn when_ready(self: &Rc<Self>, then: Ready) {
         on_request::when_backed(self, |shortcuts| shortcuts.window.window(), then);
@@ -577,30 +573,6 @@ fn describe(window: &ShortcutsWindow, desktop_chooses: bool) {
 
 /// One row as the window draws it. The only place a [`ShortcutRow`] becomes a
 /// [`PickRow`].
-/// Puts `rows` on the window, changing only the rows that differ: the rows the
-/// list draws stay, and with them where it is scrolled to, so a press that
-/// moves the selection changes no row at all. A new model only when the number
-/// of rows changed or there was none.
-///
-/// A model replaced at every press made every row anew, and the selected one
-/// brought itself into view before the list had placed it: on a screen too
-/// short for the whole list the last row stood 22 px under the list's edge,
-/// cut in half (measured in the render, 2026-11-17, `shortcuts_size.rs`).
-fn show_rows(window: &ShortcutsWindow, rows: Vec<PickRow>) {
-    let current = window.get_rows();
-    if let Some(model) = current.as_any().downcast_ref::<VecModel<PickRow>>()
-        && model.row_count() == rows.len()
-    {
-        for (index, row) in rows.into_iter().enumerate() {
-            if model.row_data(index).as_ref() != Some(&row) {
-                model.set_row_data(index, row);
-            }
-        }
-        return;
-    }
-    window.set_rows(ModelRc::new(VecModel::from(rows)));
-}
-
 fn pick_row(row: &ShortcutRow) -> PickRow {
     PickRow {
         title: row.title.as_str().into(),

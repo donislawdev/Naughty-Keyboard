@@ -212,6 +212,27 @@ export component Zone inherits Rectangle {
     }
 }
 
+// The name of a section with its control at the right edge, on one line: the
+// switch of AI assistants, the buttons to other windows. Two sections of the
+// Settings window spelled this out by hand, and the third made it a part
+// (GUI rule 2).
+export component ZoneHeading inherits HorizontalLayout {
+    in property <string> text;
+    spacing: Tokens.space-2;
+
+    // Centred on the row: the control may be taller than the name, and a
+    // layout puts a fixed-height element at the top of its row (`slint.md`
+    // 2.43).
+    VerticalLayout {
+        alignment: center;
+        TextSmallMuted {
+            text: root.text;
+        }
+    }
+    Spacer { }
+    @children
+}
+
 // A section that takes the room the window has left: the list of a window the
 // tester resizes. `Zone`'s gutter and rule, and no height of its own - it
 // stretches, so the list inside can, and scrolls inside it.

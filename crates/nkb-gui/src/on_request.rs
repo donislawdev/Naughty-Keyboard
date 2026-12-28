@@ -345,6 +345,10 @@ pub trait Requested {
     fn open(self: &Rc<Self>);
     /// Closes the window.
     fn close(&self);
+    /// Says every word of the window again: the windows speak another language
+    /// now (`D224`). One that stays open when the tester goes elsewhere draws
+    /// what it shows again too - the others say it anew as they open.
+    fn reword(&self);
     /// Runs `then` once the window can open as one made at start does - for a
     /// window on the winit backend, `when_backed`.
     fn when_ready(self: &Rc<Self>, then: Ready);
@@ -427,6 +431,14 @@ impl<T: Requested + 'static> Later<T> {
         self.waiting.set(false);
         if let Some(window) = self.made.get() {
             window.close();
+        }
+    }
+
+    /// Says the words of the window again. One never made says its first ones
+    /// in the language spoken then.
+    pub fn reword(&self) {
+        if let Some(window) = self.made.get() {
+            window.reword();
         }
     }
 
@@ -619,6 +631,7 @@ mod tests {
     struct Counted {
         opened: Cell<u32>,
         closed: Cell<u32>,
+        reworded: Cell<u32>,
         ready: RefCell<Option<Ready>>,
     }
 
@@ -628,6 +641,9 @@ mod tests {
         }
         fn close(&self) {
             self.closed.set(self.closed.get() + 1);
+        }
+        fn reword(&self) {
+            self.reworded.set(self.reworded.get() + 1);
         }
         fn when_ready(self: &Rc<Self>, then: Ready) {
             *self.ready.borrow_mut() = Some(then);
@@ -712,6 +728,18 @@ mod tests {
         assert_eq!(window.opened.get(), 0, "opened after the palette closed it");
         later.open();
         assert_eq!(window.opened.get(), 1, "the next opening stayed shut");
+    }
+
+    #[test]
+    fn a_window_made_already_says_its_words_again_and_one_never_made_is_not_made_for_it() {
+        let (seen, later) = later(0);
+        later.reword();
+        assert_eq!(seen.made.get(), 0, "another language made the window");
+        later.open();
+        later.reword();
+        let window = Rc::clone(later.made.get().expect("made at the first opening"));
+        assert_eq!(window.reworded.get(), 1);
+        assert_eq!(window.opened.get(), 0, "another language opened the window");
     }
 
     #[test]

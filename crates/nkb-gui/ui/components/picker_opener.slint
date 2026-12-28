@@ -3,9 +3,10 @@
 // rows to a screen reader and the two no longer fitted one file (`D113`).
 
 import { Tokens } from "../tokens.slint";
-import { TextTitle, TextBody } from "typography.slint";
+import { TextTitle, TextBody, TipBox } from "typography.slint";
 import { Chevron } from "chevron.slint";
 import { Heart } from "heart.slint";
+import { Gear } from "gear.slint";
 
 // The name of the thing in use, as the way to choose another - the pack's name
 // in the palette, which opens the pack window.
@@ -61,6 +62,10 @@ export component PickerOpener inherits Rectangle {
     // A heart before the words - the link to the support page (the owner's
     // point 5, 2026-10-14), in the words' own colour.
     in property <bool> heart;
+    // A gear in place of the words - the link to the Settings window (`D225`).
+    // `text` is then not drawn: it stands in a tip while the pointer rests on
+    // the gear, and is the link's name to a screen reader, as it always is.
+    in property <bool> gear;
     callback clicked();
 
     // The words and the mark wear one colour, so the pair reads as one thing.
@@ -101,7 +106,21 @@ export component PickerOpener inherits Rectangle {
                 ink: root.ink;
             }
         }
-        if !root.title: TextBody {
+        // As tall as a line of the words beside it, so the pointer has the
+        // same height to meet in every link of a row.
+        if root.gear: Rectangle {
+            width: Tokens.gear-size;
+            horizontal-stretch: 0;
+            min-height: max(line.preferred-height, Tokens.gear-size);
+            line := TextBody {
+                text: root.text;
+                visible: false;
+            }
+            Gear {
+                ink: root.ink;
+            }
+        }
+        if !root.title && !root.gear: TextBody {
             text: root.text;
             overflow: elide;
             color: root.ink;
@@ -118,6 +137,16 @@ export component PickerOpener inherits Rectangle {
             horizontal-stretch: 0;
             Chevron {
                 ink: root.ink;
+            }
+        }
+    }
+
+    // Last, so it stands above the touch area - `SmallButton` says why.
+    if root.gear: Tooltip {
+        HorizontalLayout {
+            TipBox {
+                text: root.text;
+                max-width: Tokens.tip-width;
             }
         }
     }

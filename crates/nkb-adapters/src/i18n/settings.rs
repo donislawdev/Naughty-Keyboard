@@ -1,15 +1,16 @@
 //! What the palette says about its settings file (`ux-spec.md` 6 J): that it
 //! cannot be used, that something in it was not, and that a change was not saved.
 
-use nkb_app::keep_settings::SettingsMessage;
-use nkb_app::ports::{SaveError, SettingsNote, SettingsUnusable, ShortcutUnreadable};
+use std::path::Path;
+
+use nkb_app::keep_settings::{ChangeSaved, SettingsMessage};
+use nkb_app::ports::{SaveError, SettingsLoad, SettingsNote, SettingsUnusable, ShortcutUnreadable};
 use nkb_core::hotkeys::{Bindings, ChordError, HotkeyAction, Refusal, Refused};
 
-use super::foreign::shown_text;
+use super::foreign::{shown_path, shown_text};
 use super::typing::{character_taken, command_modifiers, pattern_file_risk};
 use super::{action_name, chord, chord_text, fill};
 use crate::language::said;
-use crate::settings_file::SCHEMA;
 
 /// How many unknown keys a sentence names before it counts the rest.
 ///
@@ -104,29 +105,30 @@ fn pattern_settings_message(message: &SettingsMessage) -> Option<&'static str> {
 /// The pattern for a file that is there and cannot be used. `ux-spec.md` 6,
 /// section J.
 ///
-/// Every one of them ends the same way on purpose: the palette starts from its
-/// defaults and does NOT save over the file. The tester needs to hear the
-/// second half most, because it is why a collapse or a pack chosen now will not
-/// be remembered, and why the file they wrote is still exactly as they wrote it.
+/// Every one of them says the same three things on purpose: the defaults are
+/// used, changes are NOT saved, and the palette has to be started again after
+/// the repair, because the file is read once. The tester needs to hear the
+/// second one most: it is why a collapse or a pack chosen now will not be
+/// remembered.
 fn pattern_settings_unusable(why: &SettingsUnusable) -> &'static str {
     said!(match why {
         SettingsUnusable::Unreadable => {
-            "The settings file {file} could not be read, so the palette starts from its defaults and saves nothing. Check that the file can be opened, then start the palette again."
+            "The settings file {file} could not be read, so the default settings are used and changes are not saved. Check that the file can be opened, then start the palette again."
         }
         SettingsUnusable::NotUtf8 => {
-            "The settings file {file} is not valid UTF-8, so the palette starts from its defaults and will not save over it. Save the file as UTF-8, or remove it."
+            "The settings file {file} is not saved as UTF-8, so the default settings are used and changes are not saved. Save it as UTF-8, or delete the file to go back to the defaults, then start the palette again."
         }
         SettingsUnusable::TooLarge { .. } => {
-            "The settings file {file} is larger than {limit} bytes, so the palette did not read it and will not save over it. Check that the path names the right file."
+            "The settings file {file} is larger than {limit} bytes, so it was not read, the default settings are used and changes are not saved. Make it smaller, or delete the file to go back to the defaults, then start the palette again."
         }
         SettingsUnusable::NotToml { .. } => {
-            "The settings file {file} cannot be read at line {line} ({detail}), so the palette starts from its defaults and will not save over it. Fix that line, or remove the file."
+            "The settings file {file} has a mistake in line {line} ({detail}), so the default settings are used and changes are not saved. Fix that line, or delete the file to go back to the defaults, then start the palette again."
         }
         SettingsUnusable::SchemaNotDeclared => {
-            "The settings file {file} does not declare its schema, so the palette starts from its defaults and will not save over it. Add the line schema = 1 at the top, or remove the file."
+            "The settings file {file} does not say which version of the format it uses, so the default settings are used and changes are not saved. Add the line schema = 1 at the top, or delete the file to go back to the defaults, then start the palette again."
         }
         SettingsUnusable::SchemaTooNew { .. } => {
-            "The settings file {file} was written for schema {found} and this version reads schema {supported}, so the palette starts from its defaults and will not save over it. Use the newer version, or remove the file."
+            "The settings file {file} was written by a newer version of the program, so the default settings are used and changes are not saved. Use the newer version, or delete the file to go back to the defaults, then start the palette again."
         }
     })
 }
@@ -137,7 +139,8 @@ fn file_unusable(why: &SettingsUnusable, file: &str) -> String {
     match why {
         SettingsUnusable::Unreadable
         | SettingsUnusable::NotUtf8
-        | SettingsUnusable::SchemaNotDeclared => fill(pattern, &[("file", file)]),
+        | SettingsUnusable::SchemaNotDeclared
+        | SettingsUnusable::SchemaTooNew { .. } => fill(pattern, &[("file", file)]),
         SettingsUnusable::TooLarge { limit_bytes } => fill(
             pattern,
             &[("file", file), ("limit", &limit_bytes.to_string())],
@@ -148,14 +151,6 @@ fn file_unusable(why: &SettingsUnusable, file: &str) -> String {
                 ("file", file),
                 ("line", &line.to_string()),
                 ("detail", detail),
-            ],
-        ),
-        SettingsUnusable::SchemaTooNew { found } => fill(
-            pattern,
-            &[
-                ("file", file),
-                ("found", &found.to_string()),
-                ("supported", &SCHEMA.to_string()),
             ],
         ),
     }
@@ -308,6 +303,73 @@ fn pattern_save_error(error: &SaveError) -> Option<&'static str> {
     })
 }
 
+/// Where the person finds out what is wrong with the settings file, when a
+/// choice made in a window was not saved.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FileFault<'a> {
+    /// In the window, over the sentence: the file cannot be used, and the
+    /// window says why (`settings_window.rs`, "One problem has one
+    /// description").
+    ShownAbove,
+    /// In the sentence itself, which names the file.
+    Said(Option<&'a Path>),
+}
+
+/// Why a choice made in a window was not saved.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum NotSavedReason {
+    AtStart,
+    Unreadable,
+    Unwritable,
+    ShownAbove,
+}
+
+/// Why a choice made in a window was not saved, as the end of the window's own
+/// sentence about it. `None` when it was saved.
+///
+/// Said each time, unlike [`settings_message`]: the person is looking at the
+/// window and has just clicked.
+pub(super) fn not_saved_because(saved: &ChangeSaved, fault: FileFault<'_>) -> Option<String> {
+    let ChangeSaved::NotSaved(error) = saved else {
+        return None;
+    };
+    let (reason, file) = match (fault, error) {
+        (FileFault::ShownAbove, _) => (NotSavedReason::ShownAbove, None),
+        (FileFault::Said(file), Some(SaveError::Unusable(_))) => (NotSavedReason::Unreadable, file),
+        (FileFault::Said(file), Some(SaveError::Unwritable)) => (NotSavedReason::Unwritable, file),
+        (FileFault::Said(_), Some(SaveError::Nowhere) | None) => (NotSavedReason::AtStart, None),
+    };
+    let file = file.map(shown_path).unwrap_or_default();
+    Some(fill(pattern_not_saved(reason), &[("file", &file)]))
+}
+
+fn pattern_not_saved(reason: NotSavedReason) -> &'static str {
+    said!(match reason {
+        NotSavedReason::AtStart => {
+            "the settings could not be used when the palette started. Once that is fixed, start the palette again."
+        }
+        NotSavedReason::Unreadable => "the settings file {file} can no longer be read.",
+        NotSavedReason::Unwritable => "the settings file {file} could not be written to.",
+        NotSavedReason::ShownAbove => "the settings file has the problem described above.",
+    })
+}
+
+/// What is wrong with the settings file, for the Settings window, which shows
+/// where it is. `None` when the file is read, or not there yet.
+#[must_use]
+pub fn settings_file_fault(found: &SettingsLoad, file: &str) -> Option<String> {
+    match found {
+        SettingsLoad::Unusable(why) => Some(file_unusable(why, file)),
+        SettingsLoad::Nowhere { missing } => {
+            let nowhere = SettingsMessage::Nowhere {
+                missing: missing.clone(),
+            };
+            pattern_settings_message(&nowhere).map(|line| fill(line, &[("variable", missing)]))
+        }
+        SettingsLoad::Absent | SettingsLoad::Read { .. } => None,
+    }
+}
+
 #[cfg(test)]
 #[allow(
     clippy::expect_used,
@@ -395,7 +457,7 @@ pub(super) mod tests {
             )
             .as_deref(),
             Some(
-                "The settings file C:\\Users\\t\\AppData\\Roaming\\Naughty Keyboard\\settings.toml cannot be read at line 3 (unclosed table, expected `]`), so the palette starts from its defaults and will not save over it. Fix that line, or remove the file."
+                "The settings file C:\\Users\\t\\AppData\\Roaming\\Naughty Keyboard\\settings.toml has a mistake in line 3 (unclosed table, expected `]`), so the default settings are used and changes are not saved. Fix that line, or delete the file to go back to the defaults, then start the palette again."
             )
         );
         assert_eq!(
@@ -406,7 +468,7 @@ pub(super) mod tests {
             )
             .as_deref(),
             Some(
-                "The settings file f was written for schema 2 and this version reads schema 1, so the palette starts from its defaults and will not save over it. Use the newer version, or remove the file."
+                "The settings file f was written by a newer version of the program, so the default settings are used and changes are not saved. Use the newer version, or delete the file to go back to the defaults, then start the palette again."
             )
         );
     }

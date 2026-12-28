@@ -54,7 +54,7 @@ use nkb_core::preview::shown;
 use slint::{ComponentHandle, ModelRc, VecModel};
 
 use crate::callbacks::{on, on_frame_close};
-use crate::focus::{HANDLE_WAIT, POLL, window_handle};
+use crate::focus::{HANDLE_WAIT, POLL, window_handle, with_handle};
 use crate::live::{Command, InUse, in_use_now};
 use crate::packs::{Keyboard, build_before_the_loop, forget_held_modifiers};
 use crate::trial::{Trial, TrialKey};
@@ -214,7 +214,12 @@ impl Welcome {
         crate::on_request::take_the_front(self.window.window());
         self.open.set(true);
         self.window.invoke_focus_box();
-        self.take_keyboard(Instant::now());
+        with_handle(
+            self,
+            |view| view.window.window(),
+            Self::is_open,
+            Self::take_with,
+        );
     }
 
     /// Hides the window without remembering it closed - the palette is
@@ -253,21 +258,9 @@ impl Welcome {
         }
     }
 
-    /// Asks for the keyboard as soon as the window has a handle to ask with -
-    /// the pack window's poll, for the same measured reason.
-    fn take_keyboard(self: &Rc<Self>, started: Instant) {
-        let handle = window_handle(self.window.window());
-        if handle.is_none() && started.elapsed() < HANDLE_WAIT {
-            slint::Timer::single_shot(
-                POLL,
-                on(self, move |welcome| {
-                    if welcome.is_open() {
-                        welcome.take_keyboard(started);
-                    }
-                }),
-            );
-            return;
-        }
+    /// Takes the keyboard for `handle`, and says so when the system keeps it
+    /// elsewhere.
+    fn take_with(&self, handle: Option<u64>) {
         if let Err(reason) = self.keyboard.take(handle) {
             (self.say)(i18n::environment(
                 Environment::WelcomeFocusNotTaken,

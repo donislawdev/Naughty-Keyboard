@@ -23,8 +23,6 @@
 use slint::platform::WindowEvent;
 use slint::{ComponentHandle, PhysicalPosition};
 
-use nkb_adapters::i18n::{self, PaletteLabel};
-
 use crate::Palette;
 
 /// Where the window goes, in physical pixels, for a pointer that pressed the header at
@@ -47,7 +45,6 @@ pub(crate) fn dragged_to(
 /// button at its end closes it. Called once, before the window is shown.
 pub fn wire(palette: &Palette) {
     palette.set_own_frame(true);
-    palette.set_close_label(i18n::label(PaletteLabel::ClosePalette).into());
     palette.on_drag_header({
         let palette = palette.as_weak();
         move |pressed_x, pressed_y, now_x, now_y| {

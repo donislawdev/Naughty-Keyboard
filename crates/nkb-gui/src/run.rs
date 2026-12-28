@@ -117,7 +117,8 @@ pub fn run(
     }
     let place = palette::stand(&palette, &settings.kept);
     settings.said.extend(place.said);
-    palette::label(&palette, &settings.bindings, settings.kept.settings());
+    palette::label(&palette);
+    palette::start(&palette, &settings.bindings, settings.kept.settings());
 
     // The two threads meet here. `focus` runs on this one and may produce a
     // sentence saying the palette could not refuse the focus. The worker rebuilds
@@ -131,7 +132,7 @@ pub fn run(
     // The pack in use, published by the worker, read by the pack window.
     let in_use = live::in_use();
 
-    let windows = Windows::wired(&palette, &asks, &in_use, &store, settings.folders.clone())?;
+    let windows = Windows::wired(&palette, &asks, &in_use, &store, &settings)?;
     clicks::wire(&palette, &asks);
     let failed: FailedToShow = Rc::default();
     let appear = appearing(&palette, kept, &standing, place.remembered, &failed);

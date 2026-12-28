@@ -35,6 +35,7 @@ import {
     MarkerRow,
     Zone,
     ZoneFill,
+    ZoneHeading,
     WindowFrame,
     WindowHeader,
     WindowScroll,
@@ -55,6 +56,7 @@ import {
     LastSentBand,
     SwitchesBand,
     Heart,
+    Gear,
     Cross,
     PaletteStatus,
     HeaderActions,
@@ -401,6 +403,21 @@ export component Gallery inherits Window {
             empty-text: "PickList with no rows says why, in its own sentence.";
         }
 
+        // The languages of the Settings window: the lower rows of a long list of
+        // short names, more of them than its height shows, so it scrolls and
+        // its thumb stands beside the rows.
+        PickList {
+            dense: true;
+            max-height: Tokens.settings-list-min-height;
+            selected: 0;
+            current-label: "in use";
+            rows: [
+                { title: "Same as the system", detail: "English", current: true, enabled: true },
+                { title: "English", enabled: true, single-line: true },
+                { title: "A language with a name far longer than any language has, elided at the end of its row", enabled: true, single-line: true },
+            ];
+        }
+
         // The same list with one-line rows and a key combination at the end -
         // the shortcuts window (K5): selected and being recorded, the tester's
         // own with the longest combination the vocabulary allows, one taken by
@@ -571,6 +588,8 @@ export component Gallery inherits Window {
             Chevron { open: true; ink: Tokens.accent; }
             Heart { }
             Heart { ink: Tokens.accent; }
+            Gear { }
+            Gear { ink: Tokens.accent; }
         }
 
         // The right end of the palette's header, expanded and compact: the
@@ -587,6 +606,7 @@ export component Gallery inherits Window {
                     { kind: HeaderLinkKind.donate, text: "Donate" },
                     { kind: HeaderLinkKind.tools, text: "Tools" },
                     { kind: HeaderLinkKind.about, text: "About" },
+                    { kind: HeaderLinkKind.settings, text: "Settings" },
                 ];
             }
         }
@@ -602,6 +622,7 @@ export component Gallery inherits Window {
                     { kind: HeaderLinkKind.donate, text: "Donate" },
                     { kind: HeaderLinkKind.tools, text: "Tools" },
                     { kind: HeaderLinkKind.about, text: "About" },
+                    { kind: HeaderLinkKind.settings, text: "Settings" },
                 ];
             }
         }
@@ -652,6 +673,7 @@ export component Gallery inherits Window {
                         { kind: HeaderLinkKind.donate, text: "Donate" },
                         { kind: HeaderLinkKind.tools, text: "Tools" },
                         { kind: HeaderLinkKind.about, text: "About" },
+                        { kind: HeaderLinkKind.settings, text: "Settings" },
                     ];
                     own-frame: true;
                     close-label: "Close the palette";
@@ -767,6 +789,17 @@ export component Gallery inherits Window {
             shortcuts-links: ["Change shortcuts", "Enable global shortcuts"];
         }
 
+        Hairline {}
+
+        // The name of a section with its control at the right edge: one
+        // button, and a name that leaves the control its room.
+        ZoneHeading {
+            text: "AI assistants";
+            SmallButton {
+                text: "Open folder";
+                action: "Open the folder of the settings file";
+            }
+        }
         Hairline {}
 
         // The Tools window's pieces (`D207`). The list of tools in its rail,

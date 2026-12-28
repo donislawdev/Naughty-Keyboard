@@ -107,7 +107,14 @@ pub mod generator;
 // place that reads the clipboard, a paste (`tools/paste.rs`).
 pub mod tool_keys;
 pub mod tools;
-// How the three windows above that open on request stand on the screen and
+// The Settings window, on the main thread (`D225`): the language of the windows,
+// the consent for AI assistants, and the way to what is set elsewhere. What a
+// choice there does is the worker's (`live/settings.rs`).
+pub mod settings;
+// The rows of a list on a window, changed in place, for the windows whose list
+// keeps its place while it changes.
+mod rows;
+// How the windows above that open on request stand on the screen and
 // go away - never minimized, Close as the only button (`OBS-183`, `D137`).
 // One place, because the three got it wrong the same way. And how two of them
 // are made at their first opening rather than at start (R23, `D167`).

@@ -32,8 +32,8 @@ pub enum CopyButton {
 pub(super) const COPIED_FOR: Duration = Duration::from_secs(2);
 
 /// The words of the three Copy buttons and of the report block around the
-/// last one (`D98`, `D121`), set once: the same word on every button, and what
-/// each does in UI Automation's words.
+/// last one (`D98`, `D121`): the same word on every button, and what each does
+/// in UI Automation's words.
 pub fn label_copies(palette: &Palette) {
     palette.set_copy_label(i18n::label(PaletteLabel::Copy).into());
     palette.set_copy_next_action(i18n::label(PaletteLabel::CopyNext).into());

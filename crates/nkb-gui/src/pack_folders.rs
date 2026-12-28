@@ -634,7 +634,7 @@ fn actions(list: Vec<FolderAction>) -> ModelRc<FolderAction> {
     ModelRc::new(VecModel::from(list))
 }
 
-/// Every word that does not change while the program runs.
+/// Every word that changes only with the language.
 fn label(window: &FoldersWindow) {
     window.set_window_title(i18n::folders_label(FoldersLabel::Title).into());
     window.set_heading(i18n::folders_label(FoldersLabel::Heading).into());
@@ -669,6 +669,13 @@ impl Requested for Folders {
     }
     fn close(&self) {
         Self::close(self);
+    }
+    fn reword(&self) {
+        label(&self.window);
+        // It may stand open beside the Settings window, and the line about the
+        // last thing done there is in the words of the language before.
+        self.notes.borrow_mut().clear();
+        self.show();
     }
     fn when_ready(self: &Rc<Self>, then: Ready) {
         on_request::when_backed(self, |folders| folders.window.window(), then);

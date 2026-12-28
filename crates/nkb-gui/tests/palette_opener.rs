@@ -523,6 +523,54 @@ fn a_long_pack_name_gives_way_and_the_links_keep_their_words() {
     );
 }
 
+/// The gear is the one link with no words, so its name stands in a tip while
+/// the pointer rests on it (`D225`). The tip of an arrow is measured the same
+/// way in `palette_appearance.rs`, which says why it is drawn to be believed.
+#[test]
+fn the_gear_says_its_name_in_a_tip_under_the_pointer() {
+    let surface = offscreen::start(WIDTH, HEIGHT);
+    let palette = Palette::new().expect("the palette must build");
+    palette.set_pack("whitespace".into());
+    palette.set_counter("17 / 34".into());
+    palette.set_collapse_label(i18n::label(PaletteLabel::Collapse).into());
+    palette.set_no_value("Nothing sent yet.".into());
+    palette.show().expect("the palette must show");
+    let links = nkb_gui::header_links::links();
+    let (gear, _) = links.split_last().expect("the gear stands last");
+    assert_eq!(gear.kind, HeaderLinkKind::Settings);
+    let bare = offscreen::draw(&surface, WIDTH, HEIGHT);
+    palette.set_header_links(ModelRc::new(VecModel::from(vec![gear.clone()])));
+    let drawn = offscreen::draw(&surface, WIDTH, HEIGHT);
+    let gear = added(&bare, &drawn);
+    palette.set_header_links(ModelRc::new(VecModel::from(links.clone())));
+
+    let away = LogicalPosition::new(WIDTH as f32 - 2.0, HEIGHT as f32 - 2.0);
+    offscreen::point(palette.window(), away);
+    let before = offscreen::draw(&surface, WIDTH, HEIGHT);
+    let on_it = LogicalPosition::new(
+        ((gear.left + gear.right) / 2) as f32,
+        ((gear.top + gear.bottom) / 2) as f32,
+    );
+    offscreen::point(palette.window(), on_it);
+    let lit = offscreen::draw(&surface, WIDTH, HEIGHT);
+    let changed = added(&before, &lit);
+    assert!(
+        changed.left >= gear.left && changed.right <= gear.right,
+        "the pointer on the gear changed something else: {changed:?} against {gear:?}"
+    );
+    // Slint's tip waits half a second after the pointer stops.
+    std::thread::sleep(std::time::Duration::from_millis(700));
+    slint::platform::update_timers_and_animations();
+    let after = offscreen::draw(&surface, WIDTH, HEIGHT);
+    let path = offscreen::save(&after, WIDTH, HEIGHT, "palette-tip-gear.png");
+    let tip = added(&lit, &after);
+    assert!(
+        tip.bottom > gear.bottom && tip.right - tip.left > 2 * (gear.right - gear.left),
+        "no name stands under the gear: {tip:?} against {gear:?}. Look at {}",
+        path.display()
+    );
+}
+
 /// The box of the pixels that differ between two renders of the same palette.
 fn added(before: &[offscreen::Pixel], after: &[offscreen::Pixel]) -> Ink {
     let hits: Vec<(u32, u32)> = (0..HEIGHT)

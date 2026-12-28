@@ -32,7 +32,7 @@ mod shown;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use nkb_adapters::i18n::{self, Environment, PasteNote};
 use nkb_app::Tool;
@@ -43,7 +43,7 @@ use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use crate::ToolsWindow;
 use crate::callbacks::{on, on_frame_close, on_press, on_value};
 use crate::clipboard::SystemClipboardReader;
-use crate::focus::{HANDLE_WAIT, POLL, window_handle};
+use crate::focus::{POLL, window_handle, with_handle};
 use crate::on_request::{self, Later, Ready, Requested};
 use crate::packs::{Keyboard, SystemKeyboard, build_before_the_loop, forget_held_modifiers};
 use crate::tool_keys::{Meaning, Scroll};
@@ -199,7 +199,12 @@ impl Tools {
         }
         self.open.set(true);
         self.focus_box();
-        self.take_keyboard(Instant::now());
+        with_handle(
+            self,
+            |view| view.window.window(),
+            Self::is_open,
+            Self::take_with,
+        );
     }
 
     /// Hands the keyboard back - only when it is still here - and hides the
@@ -216,19 +221,9 @@ impl Tools {
         let _ = self.window.hide();
     }
 
-    fn take_keyboard(self: &Rc<Self>, started: Instant) {
-        let handle = window_handle(self.window.window());
-        if handle.is_none() && started.elapsed() < HANDLE_WAIT {
-            slint::Timer::single_shot(
-                POLL,
-                on(self, move |tools| {
-                    if tools.is_open() {
-                        tools.take_keyboard(started);
-                    }
-                }),
-            );
-            return;
-        }
+    /// Takes the keyboard for `handle`, and says so when the system keeps it
+    /// elsewhere.
+    fn take_with(&self, handle: Option<u64>) {
         if let Err(reason) = self.keyboard.take(handle) {
             (self.say)(i18n::environment(Environment::ToolsFocusNotTaken, &reason));
         }
@@ -573,6 +568,15 @@ impl Requested for Tools {
     }
     fn close(&self) {
         Self::close(self);
+    }
+    fn reword(&self) {
+        label(&self.window);
+        self.window.set_hints(hints(self.tool.get()));
+        // It may stand open beside the Settings window: what it says of the
+        // texts is said again, and the note of the last paste goes.
+        for of in [BoxId::Inspect, BoxId::First] {
+            self.changed(of);
+        }
     }
     fn when_ready(self: &Rc<Self>, then: Ready) {
         on_request::when_backed(self, |tools| tools.window.window(), then);
