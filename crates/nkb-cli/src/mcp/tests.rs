@@ -63,7 +63,7 @@ impl App {
     }
 
     fn with(clock: Box<dyn Clock>, log: Say) -> Self {
-        let connection = Connection::new(Catalogue::with_clock(clock), log);
+        let connection = Connection::new(Catalogue::with_clock(clock), || true, log);
         let mut app = Self {
             connection,
             now: Instant::now(),
@@ -630,7 +630,7 @@ fn a_whole_number_written_as_a_fraction_is_the_whole_number() {
 /// it asks too often, also when what it sends is no request at all.
 #[test]
 fn a_numbered_message_past_the_limit_is_answered_and_one_without_a_number_is_not() {
-    let mut connection = Connection::new(Catalogue::built_in(), drop::<String>);
+    let mut connection = Connection::new(Catalogue::built_in(), || true, drop::<String>);
     let now = Instant::now();
     let mut send = |line: &[u8]| connection.answer(&Line::Whole(line.to_vec()), now);
     let numbered = br#"{"jsonrpc":"1.0","id":4,"method":"ping"}"#;

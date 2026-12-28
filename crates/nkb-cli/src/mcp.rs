@@ -5,28 +5,34 @@
 //! listens on no port, so what the README promises about the network holds here
 //! word for word.
 //!
-//! # Why there is nothing to allow (`D218`)
+//! # Off until the person says yes (`D226`)
+//!
+//! A tool answers only after `nkb mcp allow`, or the same choice in the Settings
+//! window. What it hands over is public and nothing on the computer is at stake, but
+//! an app can be told to start a server by a file that came with somebody's project,
+//! and what an assistant reads goes to its provider. So a person agrees first, and
+//! can take it back while the app is running (`consent.rs`).
+//!
+//! # What there is no yes for
 //!
 //! The server writes no file, sends nothing, types nothing, does not touch the
-//! clipboard and opens no file an assistant names. It hands over the packs built
-//! into it, which are public, and counts on a text the assistant sent. A switch
-//! would protect a person from nothing and would be one more thing to turn on.
-//!
-//! What would need one is not here. `nkb send` types into other windows, and a model
-//! does what a text it reads somewhere tells it to. The packs of the team and the
-//! tester's own may be private, and whatever an assistant reads goes to its provider.
+//! clipboard and opens no file an assistant names. `nkb send` types into other
+//! windows, and a model does what a text it reads somewhere tells it to. The packs of
+//! the team and the tester's own may be private. None of these is offered at all.
 //!
 //! # The parts
 //!
 //! `message.rs` is the protocol: every version, every error code, what a message has
 //! to carry. `connection.rs` answers one message. `tools.rs` is the list of tools,
-//! and a file beside it holds what each group of them does. `setup.rs` prints what a
-//! person adds to their app. Nothing here waits for
-//! anything but the next line, because the longest answer takes milliseconds.
+//! and a file beside it holds what each group of them does. `consent.rs` is the yes
+//! and the no, and `setup.rs` prints what a person adds to their app. Nothing here
+//! waits for anything but the next line, because the longest answer takes
+//! milliseconds.
 
 mod arguments;
 mod catalogue;
 mod connection;
+mod consent;
 mod limits;
 mod lines;
 mod log;
@@ -58,6 +64,9 @@ pub(crate) fn mcp(args: &[String]) -> ExitCode {
             return ExitCode::Ok;
         }
         Some("config") => return setup::config(args.get(1..).unwrap_or_default()),
+        Some(word @ ("allow" | "deny" | "status")) => {
+            return consent::command(word, args.get(1..).unwrap_or_default());
+        }
         Some(other) => {
             let mut err = crate::output::err();
             let _ = writeln!(
@@ -88,7 +97,9 @@ pub(crate) fn mcp(args: &[String]) -> ExitCode {
 fn serve() -> ExitCode {
     let log = Log::start();
     log.take_faults();
-    let mut connection = Connection::new(Catalogue::built_in(), |line| log.say(line));
+    let mut connection = Connection::new(Catalogue::built_in(), consent::allowed_now, |line| {
+        log.say(line);
+    });
     let mut input = std::io::stdin().lock();
     let mut code = ExitCode::Ok;
     while is_open() {

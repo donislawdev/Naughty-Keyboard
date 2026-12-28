@@ -122,6 +122,7 @@ fn cases() -> Vec<Case> {
         case(&["boundary", "--help"], 0),
         case(&["mcp", "--help"], 0),
         case(&["mcp", "config"], 0),
+        case(&["mcp", "status"], 0),
         case(&["send", "--help"], 0),
         case(&["lint", shipped], 0),
         case(&["lint", shipped, "--json"], 0),

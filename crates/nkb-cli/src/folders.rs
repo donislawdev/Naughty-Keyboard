@@ -4,12 +4,13 @@
 //!
 //! # The settings file is read, never written
 //!
-//! `nkb` has no palette and nothing to remember, so the one key it takes from
-//! the settings file is `team-folder` - read the way the palette reads it
+//! A command that reads packs has nothing to remember, so it takes one key from
+//! the settings file, `team-folder` - read the way the palette reads it
 //! (`KeptSettings::open`), so the two programs cannot disagree about which
 //! folder the settings name. A run with `--team-folder` does not read the file
 //! at all: a pipeline names its folder and needs nothing from a tester's
-//! settings.
+//! settings. The one command that writes a key is `nkb mcp allow` with its
+//! opposite (`mcp/consent.rs`).
 //!
 //! # The option is somebody's text
 //!
