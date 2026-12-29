@@ -10,7 +10,8 @@ use nkb_adapters::query::KeyPress;
 use slint::ComponentHandle as _;
 
 use super::early::Early;
-use super::{Main, Open, Place, standing};
+use super::{Main, Open, Place};
+use crate::beside::again;
 use crate::focus::{window_handle, with_handle};
 use crate::keyboard::forget_held_modifiers;
 use crate::look::SaidKind;
@@ -59,7 +60,7 @@ impl Open {
         if !self.coming.take() {
             return;
         }
-        standing::again(self.window.window(), self.placed.take());
+        again(self.window.window(), self.placed.take());
         let main = &self.main;
         match main.wiring.keyboard.take(handle) {
             Ok(()) => {

@@ -101,8 +101,8 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::time::Duration;
 
 use nkb_adapters::{
-    ClipboardDelivery, DirectInjection, EnglishReport, GlobalShortcuts, default_bindings,
-    layout_character,
+    ClipboardDelivery, DirectInjection, EnglishReport, GlobalShortcuts, SystemClock,
+    default_bindings, layout_character,
 };
 use nkb_app::advance_sequence::{InFlight, Ports};
 use nkb_app::ports::Waiting;
@@ -131,6 +131,7 @@ mod settings;
 mod start;
 mod taking;
 mod typed;
+mod used;
 mod view;
 mod worker;
 
@@ -156,6 +157,7 @@ pub use settings::SettingsNews;
 use start::{Opened, open_first_pack};
 pub use start::{PackAtStart, SettingsAtStart, Start};
 pub use taking::ShortcutsNews;
+use used::{Used, count_typed, keep_used};
 use view::{
     Apart, ValueBand, apply_in_flight, apply_waiting, in_flight_view, show, shown, view_of,
     waiting_messages,
@@ -263,6 +265,7 @@ pub fn drive(
         commands,
         in_use,
         tell,
+        used: Used::default(),
     };
     while main.turn(&mut worker) {}
     // Before anything else: the shortcuts go back to the system. Holding them
@@ -270,6 +273,7 @@ pub fn drive(
     // wants it next.
     drop(worker);
     keep_recent(&memory, in_use);
+    keep_used(&memory, &main.used);
 }
 
 /// Everything the worker shares with the main thread: what it hears there,
@@ -281,6 +285,7 @@ struct MainThread<'a> {
     commands: &'a Receiver<Command>,
     in_use: &'a InUse,
     tell: Tell,
+    used: Used,
 }
 
 impl MainThread<'_> {
@@ -343,6 +348,7 @@ impl MainThread<'_> {
         let mut present = |outcome: Outcome| {
             // The main window marks the next value (UX2), and a press moves it.
             after_press(self.in_use, &outcome);
+            count_typed(&self.used, &outcome, &SystemClock);
             (self.tell)(Told::Main(MainNews::InUse));
             show(
                 self.palette,

@@ -98,6 +98,12 @@ mod rows;
 // stands, which of them has the keyboard, and who makes way for a value.
 pub mod on_request;
 
+// Where a window stands that opens beside the palette.
+mod beside;
+
+// The one time the program asks for support (`D234`).
+pub mod support;
+
 // The links in the palette's header (the owner's points of 2026-10-14).
 pub mod header_links;
 // The pages the program opens in the browser. The one place that hands an address

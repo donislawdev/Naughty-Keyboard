@@ -95,3 +95,4 @@ pub use toml_pack::TomlPackFormat;
 /// it is: a window layer calls it when its large window has gone, and what the
 /// system does with it is `nkb-sys`'s to know.
 pub use nkb_sys::memory::give_back_unused;
+pub use nkb_sys::window::FocusError;

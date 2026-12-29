@@ -9,6 +9,12 @@ export component PageGround inherits Rectangle {
     background: Tokens.c.page;
 }
 
+// The edge of a window that the system gives no frame.
+export component Outline inherits Rectangle {
+    border-width: Tokens.hairline;
+    border-color: Tokens.c.outline;
+}
+
 export component SideGround inherits Rectangle {
     background: Tokens.c.side;
 }

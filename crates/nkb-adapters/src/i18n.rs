@@ -91,6 +91,7 @@ mod shortcuts;
 mod start_page;
 mod stop;
 mod substitutions;
+mod support;
 mod system_reasons;
 mod tools;
 mod typing;
@@ -154,6 +155,7 @@ pub use shortcuts::{
 pub use start_page::{StartLabel, start_label};
 pub use stop::stop_reason;
 pub use substitutions::substitution_names;
+pub use support::{SupportLabel, support_label};
 pub use system_reasons::{focus_reason, menu_reason, spaces_reason, stacking_reason};
 pub use tools::{
     PasteNote, ToolsLabel, bad_byte_name, box_placeholder, box_placeholder_on, broken_items,

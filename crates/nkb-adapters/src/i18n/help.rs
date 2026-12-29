@@ -286,7 +286,7 @@ fn pattern_help_note(note: HelpNote) -> (&'static str, &'static str) {
         ),
         HelpNote::Kept => (
             "It remembers little",
-            "Your choices and the values you chose last are in one settings file on this computer. Settings shows where it is, under About.",
+            "One settings file on this computer holds your choices and the values you chose last. Until the program has asked once if you want to support it, the file also counts how many values you typed and on how many days. Settings shows where the file is, under About.",
         ),
     })
 }

@@ -31,6 +31,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, channel};
 use std::thread::JoinHandle;
 
+use nkb_adapters::settings_page::Chosen;
 use nkb_adapters::{
     KeptFocus, SettingsFile, report_window_failure, report_worker_failure, screens,
 };
@@ -38,9 +39,11 @@ use nkb_app::{KeptSettings, RouteRequest};
 use nkb_core::screens::Point;
 use slint::{CloseRequestResponse, ComponentHandle, PlatformError};
 
+use crate::dress::Look;
 use crate::focus::{self, Standing};
 use crate::live::{self, Command, InUse, PackAtStart, SettingsAtStart, Start, WorkerEnd};
 use crate::main_window::Main;
+use crate::support::{self, Request};
 use crate::{Palette, own_frame, place, spoken};
 
 mod clicks;
@@ -103,10 +106,7 @@ pub fn run(
     let mut settings = SettingsAtStart::read(&store);
     // Before the first word is put on a window.
     spoken::speak_chosen(settings.kept.settings().language.as_deref());
-    #[cfg(target_os = "linux")]
-    let palette = focus::new_palette()?;
-    #[cfg(not(target_os = "linux"))]
-    let palette = Palette::new()?;
+    let palette = focus::made_aside(Palette::new)?;
     if own_frame {
         own_frame::wire(&palette);
     }
@@ -127,6 +127,9 @@ pub fn run(
     // The pack in use, published by the worker, read by the main window.
     let in_use = live::in_use();
 
+    // Never on top of the start page, which has enough to say. Before the worker
+    // runs, which is the one that saves from then on.
+    let asks_support = !settings.kept.welcome_due() && settings.kept.asks_for_support(&store);
     let main_window = windows::wired(&palette, &asks, &in_use, &store, &settings);
     clicks::wire(&palette, &asks);
     let failed: FailedToShow = Rc::default();
@@ -138,7 +141,11 @@ pub fn run(
     } else {
         appear(kept);
     }
-    let closed_at = close_together(&palette, main_window);
+    let request = asks_support.then(|| {
+        let look = Look::of(&Chosen::of(settings.kept.settings()));
+        support::ask(&palette, look, own_frame, kept)
+    });
+    let closed_at = close_together(&palette, main_window, request);
     let start = Start {
         pack: PackAtStart {
             asked: pack,
@@ -196,11 +203,15 @@ fn appearing(
     }
 }
 
-/// Closing the palette closes the main window too - otherwise the event loop
-/// would wait for it, and the process would outlive the palette. Where the
+/// Closing the palette closes every other window too - otherwise the event loop
+/// would wait for them, and the process would outlive the palette. Where the
 /// palette stood is read then, while its window is still up (UX7), and waits in
 /// what this gives back.
-fn close_together(palette: &Palette, main_window: Rc<Main>) -> Rc<Cell<Option<Point>>> {
+fn close_together(
+    palette: &Palette,
+    main_window: Rc<Main>,
+    request: Option<Rc<Request>>,
+) -> Rc<Cell<Option<Point>>> {
     let closed_at = Rc::new(Cell::new(None));
     palette.window().on_close_requested({
         let closed_at = Rc::clone(&closed_at);
@@ -210,6 +221,9 @@ fn close_together(palette: &Palette, main_window: Rc<Main>) -> Rc<Cell<Option<Po
                 closed_at.set(Some(place::standing(palette.window())));
             }
             main_window.close();
+            if let Some(request) = &request {
+                request.close();
+            }
             CloseRequestResponse::HideWindow
         }
     });

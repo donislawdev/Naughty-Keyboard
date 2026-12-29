@@ -3,6 +3,7 @@
 use nkb_core::hotkeys::{ChordError, HotkeyAction, HotkeyChord};
 use nkb_core::identity::ValueKey;
 use nkb_core::screens::{Layout, Point};
+use nkb_core::support::{Support, UseOfRun};
 
 /// Whether the field is cleared before the value goes in.
 ///
@@ -80,6 +81,9 @@ pub struct Settings {
     /// Whether assistants may read the catalogue through `nkb mcp`
     /// (`[assistants] allowed`, `D226`). Anything but `Some(true)` is a no.
     pub assistants: Option<bool>,
+    /// How much the program was used, until it asked for support, which it does
+    /// once (`[support]`, `D234`). `None` before the first value.
+    pub support: Option<Support>,
 }
 
 /// One setting the tester changed. A save carries exactly one, so a save can
@@ -138,6 +142,13 @@ pub enum SettingChange {
     /// Whether assistants may read the catalogue (`D226`). A no is written
     /// too, so that the file says it rather than leaving it to be guessed.
     Assistants(bool),
+    /// The values this run typed, ADDED to what the file says then: another
+    /// program may have counted meanwhile (`D234`). Nothing is written once the
+    /// program has asked for support.
+    Used(UseOfRun),
+    /// The program is about to ask for support, and never does again (`D234`). What
+    /// was counted for it goes from the file.
+    SupportAsked,
 }
 
 /// How many values the main window remembers as recent (`UX-GUI-016`, the
@@ -234,6 +245,9 @@ pub enum SettingsNote {
     /// A key that must hold one of the sizes the settings page offers holds
     /// something else. The usual size is used.
     NotASize { key: String },
+    /// A number or the day in the table that counts the use of the program does
+    /// not read. That part of the count starts again (`D234`).
+    NotACount { key: String },
 }
 
 /// Why a shortcut in the settings file did not read.
@@ -302,5 +316,16 @@ pub trait SettingsStore {
     ///
     /// [`SaveError`] when there is no place, when the file on disk cannot be
     /// read now, or when the write itself fails.
-    fn save(&self, change: &SettingChange) -> Result<(), SaveError>;
+    fn save(&self, change: &SettingChange) -> Result<(), SaveError> {
+        self.save_first(change).map(|_| ())
+    }
+
+    /// Saves one change, and says whether the file changed by it: `false` when it
+    /// said so already. For a thing that only one of two programs may do, which is
+    /// the one that wrote it down first.
+    ///
+    /// # Errors
+    ///
+    /// The same as [`Self::save`].
+    fn save_first(&self, change: &SettingChange) -> Result<bool, SaveError>;
 }

@@ -94,6 +94,8 @@ export component Arrived inherits VerticalLayout {
 export component Said inherits Rectangle {
     in property <string> text;
     in property <SaidKind> kind;
+    // Said for as long as it is so, with nothing to close it.
+    in property <bool> stays;
     callback done();
     property <color> ink: root.kind == SaidKind.good ? Tokens.c.good : root.kind == SaidKind.warn ? Tokens.c.warn : root.kind == SaidKind.bad ? Tokens.c.bad : Tokens.c.text-second;
     background: root.kind == SaidKind.warn ? Tokens.c.warn-ground : root.kind == SaidKind.bad ? Tokens.c.bad-ground : transparent;
@@ -119,7 +121,7 @@ export component Said inherits Rectangle {
             font-size: Tokens.type-body;
             vertical-alignment: center;
         }
-        VerticalLayout {
+        if !root.stays: VerticalLayout {
             alignment: center;
             IconButton {
                 icon: Icons.close;

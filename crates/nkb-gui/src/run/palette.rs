@@ -131,7 +131,7 @@ pub(super) fn show(
     focus::refuse_focus(palette, kept, standing);
     // A click takes the front on macOS all the same, and is answered (`focus`).
     #[cfg(target_os = "macos")]
-    focus::hand_back_on_press(palette, standing);
+    focus::hand_back_on_press(palette, focus::said_in(palette, standing));
     Ok(())
 }
 

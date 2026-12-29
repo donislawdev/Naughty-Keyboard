@@ -197,12 +197,12 @@ impl SettingsStore for Remembered {
     fn load(&self) -> SettingsLoad {
         SettingsLoad::Absent
     }
-    fn save(&self, change: &SettingChange) -> Result<(), SaveError> {
+    fn save_first(&self, change: &SettingChange) -> Result<bool, SaveError> {
         self.saved.borrow_mut().push(change.clone());
         if self.fail {
             Err(SaveError::Unwritable)
         } else {
-            Ok(())
+            Ok(true)
         }
     }
 }

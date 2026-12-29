@@ -30,7 +30,7 @@ pub mod decimal;
 pub mod length;
 pub mod number;
 
-pub use date::{DateKind, DateNotation, DateProblem, DateRange, DateValue};
+pub use date::{DateKind, DateNotation, DateProblem, DateRange, DateValue, parse_day};
 pub use decimal::{Decimal, DecimalProblem, Separator};
 pub use length::{Content, Fill, LengthValue, Limit, LimitProblem, MAX_LIMIT, Recipe, Sizes, Unit};
 pub use number::{NumberKind, NumberProblem, NumberRange, NumberValue};

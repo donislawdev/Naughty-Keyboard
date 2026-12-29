@@ -30,6 +30,7 @@ use std::mem::{Discriminant, discriminant};
 use nkb_core::hotkeys::{Bindings, HotkeyAction, HotkeyChord, Refused, Risky};
 use nkb_core::identity::ValueKey;
 use nkb_core::screens::{Layout, Point};
+use nkb_core::support::Support;
 
 use crate::advance_sequence::ChooseError;
 use crate::ports::{
@@ -38,6 +39,7 @@ use crate::ports::{
 };
 
 mod shortcut;
+mod support;
 
 pub use shortcut::{Considered, ShortcutChange};
 
@@ -378,6 +380,10 @@ impl KeptSettings {
             SettingChange::TeamFolder(_)
             | SettingChange::Language(_)
             | SettingChange::Assistants(_) => false,
+            // Every run is one more, until there is nothing left to count for.
+            SettingChange::Used(_) | SettingChange::SupportAsked => {
+                self.settings.support == Some(Support::Asked)
+            }
         }
     }
 
@@ -409,6 +415,8 @@ impl KeptSettings {
                 self.settings.sidebar_collapsed = Some(collapsed);
             }
             SettingChange::Assistants(allowed) => self.settings.assistants = Some(allowed),
+            SettingChange::Used(run) => self.count(run),
+            SettingChange::SupportAsked => self.settings.support = Some(Support::Asked),
         }
     }
 
@@ -508,6 +516,8 @@ mod tests {
         load: SettingsLoad,
         fail: RefCell<Option<SaveError>>,
         saved: RefCell<Vec<SettingChange>>,
+        /// Another program has always written the change before.
+        second: bool,
     }
 
     impl FakeStore {
@@ -516,10 +526,15 @@ mod tests {
                 load,
                 fail: RefCell::new(None),
                 saved: RefCell::new(Vec::new()),
+                second: false,
             }
         }
         pub(super) fn failing_with(self, error: SaveError) -> Self {
             *self.fail.borrow_mut() = Some(error);
+            self
+        }
+        pub(super) fn second(mut self) -> Self {
+            self.second = true;
             self
         }
         pub(super) fn saves(&self) -> Vec<SettingChange> {
@@ -531,11 +546,11 @@ mod tests {
         fn load(&self) -> SettingsLoad {
             self.load.clone()
         }
-        fn save(&self, change: &SettingChange) -> Result<(), SaveError> {
+        fn save_first(&self, change: &SettingChange) -> Result<bool, SaveError> {
             self.saved.borrow_mut().push(change.clone());
             match self.fail.borrow().clone() {
                 Some(error) => Err(error),
-                None => Ok(()),
+                None => Ok(!self.second),
             }
         }
     }

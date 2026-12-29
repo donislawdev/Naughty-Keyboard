@@ -13,22 +13,23 @@ use nkb_core::identity::{ValueKey, is_pack_id};
 use nkb_core::screens::{Layout, Point};
 use toml_edit::{DocumentMut, Item};
 
+use super::support::support_key;
 use crate::language::language_named;
 use crate::theme::{TEXT_SIZES, WINDOW_SIZES, theme_named};
 
 /// What was read so far.
 #[derive(Default)]
-struct Reading {
-    settings: Settings,
+pub(super) struct Reading {
+    pub(super) settings: Settings,
     /// What this version could not use, in the order it was met.
-    notes: Vec<SettingsNote>,
+    pub(super) notes: Vec<SettingsNote>,
 }
 
 /// Reads one key of one table. `false` for a key this version does not know.
 type ReadKey = fn(&mut Reading, &str, &Item) -> bool;
 
 /// The tables of the file, in the order their notes are given.
-const TABLES: [(&str, ReadKey); 7] = [
+const TABLES: [(&str, ReadKey); 8] = [
     ("packs", packs_key),
     ("find", find_key),
     ("welcome", welcome_key),
@@ -36,6 +37,7 @@ const TABLES: [(&str, ReadKey); 7] = [
     ("shortcuts", shortcuts_key),
     ("interface", interface_key),
     ("assistants", assistants_key),
+    ("support", support_key),
 ];
 
 /// The settings in a document this version can use, and what was not used.
@@ -220,7 +222,7 @@ impl Reading {
     }
 
     /// A key that is `true` or `false`, and a note where it is neither.
-    fn true_or_false(&mut self, key: &str, item: &Item) -> Option<bool> {
+    pub(super) fn true_or_false(&mut self, key: &str, item: &Item) -> Option<bool> {
         let read = item.as_bool();
         if read.is_none() {
             self.notes.push(SettingsNote::NotTrueOrFalse {

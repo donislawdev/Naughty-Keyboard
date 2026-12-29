@@ -22,6 +22,7 @@ use nkb_core::screens::Point;
 use toml_edit::{Array, DocumentMut, Item, Table, TableLike, Value};
 
 use super::read::{clearing_named, clearing_word, position_of, recent_of};
+use super::support::{add_run, set_asked};
 
 /// Puts one change into the document. `false` when it was already there, so
 /// the file does not need writing at all.
@@ -41,6 +42,8 @@ pub(super) fn set(document: &mut DocumentMut, change: &SettingChange) -> bool {
                     set_key(document, &gone) || changed
                 })
         }
+        SettingChange::Used(run) => add_run(document, *run),
+        SettingChange::SupportAsked => set_asked(document),
         _ => set_key(document, change),
     }
 }
@@ -201,13 +204,16 @@ fn compared(change: &SettingChange, current: Option<&Item>) -> Option<(bool, Opt
         ),
         // Not one key - `set` takes them before this, and `place_of` has already
         // answered `None` for them.
-        SettingChange::Position { .. } | SettingChange::DefaultShortcuts => return None,
+        SettingChange::Position { .. }
+        | SettingChange::DefaultShortcuts
+        | SettingChange::Used(_)
+        | SettingChange::SupportAsked => return None,
     };
     Some(compared)
 }
 
 /// Removes a key from its table, and leaves a table that is not there alone.
-fn take_out(document: &mut DocumentMut, table_key: &str, key: &str) {
+pub(super) fn take_out(document: &mut DocumentMut, table_key: &str, key: &str) {
     let inline = document
         .get(table_key)
         .and_then(Item::as_value)
@@ -221,7 +227,7 @@ fn take_out(document: &mut DocumentMut, table_key: &str, key: &str) {
 }
 
 /// Writes a value under a key, in a table made for it where there is none.
-fn put(document: &mut DocumentMut, table_key: &str, key: &str, new: Value) {
+pub(super) fn put(document: &mut DocumentMut, table_key: &str, key: &str, new: Value) {
     if let Some(table) = document
         .get_mut(table_key)
         .and_then(Item::as_table_like_mut)
@@ -256,7 +262,10 @@ fn place_of(change: &SettingChange) -> Option<(&'static str, &'static str)> {
         SettingChange::WindowSize(_) => Some(("interface", "window-size")),
         SettingChange::SidebarCollapsed(_) => Some(("interface", "sidebar-collapsed")),
         SettingChange::Assistants(_) => Some(("assistants", "allowed")),
-        SettingChange::Position { .. } | SettingChange::DefaultShortcuts => None,
+        SettingChange::Position { .. }
+        | SettingChange::DefaultShortcuts
+        | SettingChange::Used(_)
+        | SettingChange::SupportAsked => None,
     }
 }
 

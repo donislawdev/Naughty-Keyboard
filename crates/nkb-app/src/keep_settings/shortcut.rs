@@ -634,11 +634,11 @@ mod tests {
         fn load(&self) -> SettingsLoad {
             self.inner.load()
         }
-        fn save(&self, change: &SettingChange) -> Result<(), SaveError> {
+        fn save_first(&self, change: &SettingChange) -> Result<bool, SaveError> {
             self.at_save
                 .borrow_mut()
                 .push(self.alive.load(Ordering::SeqCst));
-            self.inner.save(change)
+            self.inner.save_first(change)
         }
     }
 

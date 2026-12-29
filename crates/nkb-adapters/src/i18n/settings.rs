@@ -202,6 +202,9 @@ fn pattern_settings_note(note: &SettingsNote) -> &'static str {
         SettingsNote::NotASize { .. } => {
             "In the settings file {file}, {key} should be one of the sizes the settings offer, such as 115, so the usual size is used. Choose a size in the settings, or remove the line."
         }
+        SettingsNote::NotACount { .. } => {
+            "In the settings file {file}, {key} does not hold what the program writes there, so it counts that from the start again. You do not have to do anything."
+        }
     })
 }
 
@@ -237,7 +240,8 @@ fn not_used(note: &SettingsNote, file: &str) -> String {
         | SettingsNote::NotAFolderPath { key }
         | SettingsNote::NotALanguage { key }
         | SettingsNote::NotATheme { key }
-        | SettingsNote::NotASize { key } => fill(pattern, &[("file", file), ("key", key)]),
+        | SettingsNote::NotASize { key }
+        | SettingsNote::NotACount { key } => fill(pattern, &[("file", file), ("key", key)]),
     }
 }
 

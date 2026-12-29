@@ -39,7 +39,7 @@ use nkb_core::hotkeys::{HotkeyAction, HotkeyChord};
 use nkb_core::identity::ValueKey;
 use nkb_gui::dress::{Look, dress};
 use nkb_gui::live::{InUseNow, wired};
-use nkb_gui::look::{MainWindow, Page, PartsGallery, SettingsData};
+use nkb_gui::look::{MainWindow, Page, PartsGallery, SettingsData, SupportWindow};
 use nkb_gui::main_window::folders::Folders;
 use nkb_gui::main_window::generators::Generators;
 use nkb_gui::main_window::help::{Help, shortcuts_of};
@@ -50,6 +50,7 @@ use nkb_gui::main_window::start::Start;
 use nkb_gui::main_window::tools::Tools;
 use nkb_gui::main_window::values::Values;
 use nkb_gui::main_words::say;
+use nkb_gui::support;
 use nkb_gui::trial::TrialKey;
 use offscreen::{Pixel, draw, save, start};
 use slint::platform::WindowEvent;
@@ -127,6 +128,7 @@ fn every_part_and_the_main_window_are_drawn_in_every_theme() {
     start_in_every_width(&screen);
     shortcuts_in_every_theme(&screen);
     folders_in_every_state(&screen);
+    support_in_every_theme(&screen);
     pages_in_every_language(&screen);
 }
 
@@ -630,6 +632,36 @@ fn start_in_every_width(screen: &Screen) {
     window.hide().expect("the main window hides");
 }
 
+/// The window that asks for support, as large as it asks to be.
+fn support_window(screen: &Screen, look: Look, failed: &str, name: &str) {
+    let window = SupportWindow::new().expect("the window builds");
+    support::say(&window);
+    dress(&window, look);
+    window.set_failed(failed.into());
+    window.set_own_frame(true);
+    window.show().expect("the window shows");
+    let (width, height) = (window.get_wanted_width(), window.get_wanted_height());
+    screen.at((width.ceil() as u32, height.ceil() as u32), name);
+    window.hide().expect("the window hides");
+}
+
+fn support_in_every_theme(screen: &Screen) {
+    for theme in THEMES {
+        let name = format!("support-{}", theme.id);
+        support_window(screen, Look::usual(theme), "", &name);
+    }
+    let mut large = Look::usual(theme("dark"));
+    (large.text_size, large.window_size) = (150, 150);
+    support_window(screen, large, "", "support-largest");
+    let failed = "Your browser did not open. The page is https://donislawdev.com/support/";
+    support_window(
+        screen,
+        Look::usual(theme("light")),
+        failed,
+        "support-failed",
+    );
+}
+
 /// Sentences are longer in most languages than in English, so the pages are
 /// drawn in each where they have the least room for them.
 fn pages_in_every_language(screen: &Screen) {
@@ -712,6 +744,8 @@ fn pages_in_every_language(screen: &Screen) {
         screen.at((1240, 760), &format!("language-{code}-start"));
         screen.at((640, 440), &format!("language-{code}-start-least"));
         window.hide().expect("the main window hides");
+        let look = Look::usual(theme("dark"));
+        support_window(screen, look, "", &format!("language-{code}-support"));
         speak(None);
     }
 }

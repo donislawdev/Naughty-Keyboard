@@ -613,7 +613,7 @@
 "It leaves your clipboard alone" = "Nie rusza Twojego schowka"
 "It writes there when you copy something, or when a value can only be pasted. It reads it only when you paste into a tool." = "Zapisuje w nim tylko wtedy, gdy coś kopiujesz albo gdy wartość da się jedynie wkleić. Czyta go tylko wtedy, gdy wklejasz tekst do narzędzia."
 "It remembers little" = "Mało zapamiętuje"
-"Your choices and the values you chose last are in one settings file on this computer. Settings shows where it is, under About." = "Twoje wybory i ostatnio wybrane wartości są w jednym pliku ustawień na tym komputerze. Gdzie on jest, pokazują Ustawienia w części „O programie”."
+"One settings file on this computer holds your choices and the values you chose last. Until the program has asked once if you want to support it, the file also counts how many values you typed and on how many days. Settings shows where the file is, under About." = "Twoje wybory i ostatnio wybrane wartości są w jednym pliku ustawień na tym komputerze. Dopóki program nie zapyta (robi to raz), czy chcesz go wesprzeć, plik liczy też, ile wartości wpisano i przez ile dni. Gdzie on jest, pokazują Ustawienia w części „O programie”."
 
 [main-window]
 "Naughty Keyboard - main window" = "Naughty Keyboard - okno główne"
@@ -917,6 +917,7 @@
 "In the settings file {file}, {key} should be the code of a language the program has, such as \"en\", so the language of the system is used. Choose a language in the settings, or remove the line." = "W pliku ustawień {file} wartością {key} powinien być kod języka, który program zna, na przykład \"en\", więc używany jest język systemu. Wybierz język w ustawieniach albo usuń wiersz."
 "In the settings file {file}, {key} should be the name of a theme the program has, such as \"light\", so the usual one is used. Choose a theme in the settings, or remove the line." = "W pliku ustawień {file} wartością {key} powinna być nazwa motywu, który program ma, na przykład \"light\", więc używany jest zwykły motyw. Wybierz motyw w ustawieniach albo usuń ten wiersz."
 "In the settings file {file}, {key} should be one of the sizes the settings offer, such as 115, so the usual size is used. Choose a size in the settings, or remove the line." = "W pliku ustawień {file} wartością {key} powinna być jedna z wielkości dostępnych w ustawieniach, na przykład 115, więc używana jest zwykła wielkość. Wybierz wielkość w ustawieniach albo usuń ten wiersz."
+"In the settings file {file}, {key} does not hold what the program writes there, so it counts that from the start again. You do not have to do anything." = "W pliku ustawień {file} przy {key} jest coś innego, niż zapisuje tam program, więc liczy on to od początku. Nie musisz nic robić."
 "it is not text in quotes" = "to nie jest tekst w cudzysłowie"
 "it is empty" = "nic tam nie ma"
 "a plus sign has nothing on one side of it" = "po jednej stronie plusa niczego nie ma"
@@ -1037,6 +1038,12 @@
 "a period added after two spaces" = "kropka dodana po dwóch spacjach"
 "straight quotes made curly" = "proste cudzysłowy zmienione na drukarskie"
 "{others} and {last}" = "{others} i {last}"
+
+[support]
+"You use Naughty Keyboard a lot" = "Często używasz Naughty Keyboard"
+"You have typed more than {values} values with it, on at least {days} different days. The program is free, and making it takes its author a great deal of time. If it is useful to you, a donation helps that work go on." = "Masz już za sobą ponad {values} wartości wpisanych tym programem, w co najmniej {days} różnych dniach. Program jest darmowy, a praca nad nim zajmuje autorowi bardzo dużo czasu. Jeśli Ci się przydaje, wpłata pomoże go dalej rozwijać."
+"The program counted this on your computer and sends it nowhere. You will not see this message again." = "Program policzył to na Twoim komputerze i nigdzie tego nie wysyła. Ten komunikat już się nie pojawi."
+"Close" = "Zamknij"
 
 [system-reasons]
 "this version cannot move the keyboard between windows on {system} yet" = "ta wersja nie umie jeszcze przenosić klawiatury między oknami na systemie {system}"

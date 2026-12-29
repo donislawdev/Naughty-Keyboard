@@ -94,7 +94,7 @@ use values::Values;
 
 /// How long after the window has gone its memory is given back: the toolkit
 /// lets go of the last of it a few turns of the event loop later.
-const SETTLED: Duration = Duration::from_millis(200);
+pub(crate) const SETTLED: Duration = Duration::from_millis(200);
 
 /// How often at the least an open window looks whether its packs have been
 /// read.
