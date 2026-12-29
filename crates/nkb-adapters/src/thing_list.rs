@@ -1,5 +1,5 @@
-//! A list of things to choose from beside a page - generators, tools, settings -
-//! in groups and with a search over it, with no window.
+//! A list of things to choose from beside a page - generators, tools, settings, the
+//! topics of the help - in groups and with a search over it, with no window.
 //!
 //! The packs have a list of their own (`values_page`), because a search there
 //! finds what is inside a pack too. Everything else the main window lists is a
@@ -25,6 +25,9 @@ pub struct Thing {
     pub about: String,
     /// Its own picture, where it stands in no group that has one.
     pub icon: Icon,
+    /// What its page says, where the search is to find it by that too. The list
+    /// shows none of it.
+    pub inside: String,
 }
 
 /// Things that belong together, under one name - or under none, for a short list
@@ -113,7 +116,9 @@ impl ThingList {
             .things
             .iter()
             .enumerate()
-            .filter(|(_, thing)| Haystack::new(&[&thing.name, &thing.about], []).matches(&words))
+            .filter(|(_, thing)| {
+                Haystack::new(&[&thing.name, &thing.about, &thing.inside], []).matches(&words)
+            })
             .map(|(at, _)| Row::Found(at))
             .collect();
         self.at = None;
@@ -481,6 +486,7 @@ mod tests {
             name: name.to_owned(),
             about: format!("{name} and more"),
             icon,
+            inside: String::from("said on the page"),
         };
         let mut list = ThingList::new(
             vec![Group {
@@ -505,6 +511,10 @@ mod tests {
 
         typed(&mut list, "more");
         assert_eq!(list.lines(None)[1].below, "Keys and more");
+
+        list.wipe();
+        typed(&mut list, "on the page");
+        assert_eq!(names(&list), ["Looks", "Keys"], "found by what a page says");
     }
 
     /// What a person can do with the list, for the property below.

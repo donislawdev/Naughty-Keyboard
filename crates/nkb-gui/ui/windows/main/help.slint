@@ -1,0 +1,127 @@
+// The page of the help: one topic, to read from the top, and at its end the ways
+// to the settings it is about and to the website.
+
+import {
+    Tokens,
+    Words,
+    Icons,
+    PageGround,
+    Column,
+    Divider,
+    Button,
+    Point,
+    Step,
+    KeyLine,
+    ValueBox,
+    Strong,
+    Prose,
+} from "../../look.slint";
+import { Head, PageHeader } from "header.slint";
+import { HelpData, HelpBlock, HelpKind } from "help_data.slint";
+
+component Says inherits VerticalLayout {
+    in property <HelpBlock> block;
+    padding-bottom: root.block.kind == HelpKind.keys ? 0px : Tokens.space-4;
+    if root.block.kind == HelpKind.text: VerticalLayout {
+        padding-top: Tokens.space-1;
+        Prose {
+            text: root.block.name;
+        }
+    }
+    if root.block.kind == HelpKind.heading: VerticalLayout {
+        padding-top: Tokens.space-2;
+        padding-bottom: -Tokens.space-2;
+        Strong {
+            text: root.block.name;
+        }
+    }
+    if root.block.kind == HelpKind.step: Step {
+        number: root.block.number;
+        name: root.block.name;
+        about: root.block.about;
+    }
+    if root.block.kind == HelpKind.point: Point {
+        name: root.block.name;
+        about: root.block.about;
+    }
+    if root.block.kind == HelpKind.keys: VerticalLayout {
+        Divider { }
+        KeyLine {
+            name: root.block.name;
+            keys: root.block.about;
+        }
+    }
+    if root.block.kind == HelpKind.command: ValueBox {
+        one-line: true;
+        size: Tokens.type-body;
+        value: root.block.name;
+    }
+}
+
+export component HelpPage inherits PageGround {
+    in property <Head> head;
+    in property <bool> alone;
+    callback to-list();
+    callback search();
+    VerticalLayout {
+        x: 0;
+        PageHeader {
+            head: root.head;
+            alone: root.alone;
+            back: Words.help.all-topics;
+            to-list => {
+                root.to-list();
+            }
+            search => {
+                root.search();
+            }
+        }
+        Divider { }
+        Column {
+            vertical-stretch: 1;
+            widest: Tokens.reading;
+            property <bool> wanted: HelpData.wanted;
+            property <int> turn: HelpData.turn;
+            init => {
+                self.come();
+            }
+            changed wanted => {
+                self.come();
+            }
+            changed turn => {
+                self.to-top();
+            }
+            function come() {
+                if self.wanted {
+                    self.take-focus();
+                    HelpData.wanted = false;
+                }
+            }
+            VerticalLayout {
+                padding-top: Tokens.space-2;
+                for block in HelpData.blocks: Says {
+                    block: block;
+                }
+                FlexboxLayout {
+                    spacing: Tokens.space-2;
+                    if HelpData.setting != "": Button {
+                        text: Words.help.open-settings;
+                        action: HelpData.setting;
+                        icon: Icons.settings;
+                        clicked => {
+                            HelpData.open-setting();
+                        }
+                    }
+                    Button {
+                        text: Words.help.read-more;
+                        action: Words.help.read-more-action;
+                        icon: Icons.globe;
+                        clicked => {
+                            HelpData.read-more();
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

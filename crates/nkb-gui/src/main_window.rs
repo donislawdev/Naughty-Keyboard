@@ -35,6 +35,7 @@ mod acting;
 mod early;
 pub mod folders;
 pub mod generators;
+pub mod help;
 mod holding;
 mod keys;
 pub mod pages;
@@ -43,6 +44,7 @@ pub mod settings;
 pub mod shortcuts;
 mod standing;
 pub mod tools;
+mod topics;
 pub mod values;
 mod wire;
 
@@ -54,6 +56,7 @@ use std::sync::mpsc::Sender;
 use std::time::Duration;
 
 use nkb_adapters::generators_page::GeneratorsPage;
+use nkb_adapters::help_page::HelpTopic;
 use nkb_adapters::i18n::{self, Environment, Startup};
 use nkb_adapters::page::Changed;
 use nkb_adapters::settings_page::{Chosen, Topic};
@@ -73,10 +76,12 @@ use crate::keyboard::Keyboard;
 use crate::live::{Command, InUse, MainNews, in_use_now};
 use crate::look::{MainWindow, Page, SaidKind};
 use crate::main_words;
+use crate::web_pages::Online;
 use crate::window_keys::SystemKeys;
 use early::Early;
 use folders::Folders;
 use generators::Generators;
+use help::Help;
 use pages::{Shown, Side};
 pub use reading::LIST_WAIT;
 use reading::Reader;
@@ -99,8 +104,8 @@ pub enum Elsewhere {
     /// The small window, which is on the screen all the time unless it was
     /// minimized.
     SmallWindow,
-    GitHub,
-    Donate,
+    /// A page in the browser.
+    Web(Online),
 }
 
 /// Where in this window an opening leads.
@@ -109,6 +114,8 @@ pub enum Place {
     Page(Page),
     /// A topic of the settings.
     Setting(Topic),
+    /// A topic of the help.
+    Help(HelpTopic),
 }
 
 /// What this window needs from the rest of the program.
@@ -329,6 +336,9 @@ pub struct Open {
     generators: OnceCell<Generators>,
     tools: OnceCell<Tools>,
     settings: OnceCell<Settings>,
+    help: OnceCell<Help>,
+    /// The page the help was asked for on, while it is shown for that.
+    helped_on: Cell<Option<Page>>,
     /// The packs are being read, and whether what comes says the same things
     /// in other words.
     reading: Cell<Option<bool>>,
@@ -382,6 +392,8 @@ impl Open {
             generators: OnceCell::new(),
             tools: OnceCell::new(),
             settings: OnceCell::new(),
+            help: OnceCell::new(),
+            helped_on: Cell::new(None),
             reading: Cell::new(None),
             placed: Cell::new(None),
             closed: Cell::new(false),
@@ -487,6 +499,12 @@ impl Open {
                 self.draw(changed);
             }
         }
+        if let Some(help) = self.help.get() {
+            let changed = help.reword();
+            if self.window.get_page() == Page::Help {
+                self.draw(changed);
+            }
+        }
     }
 
     /// The pack in use, the value typed next and the ones used lately, as the
@@ -496,22 +514,24 @@ impl Open {
         let now = in_use_now(&self.main.wiring.in_use);
         let values = self.values.told(&now);
         let generators = self.generators.get().map(|page| page.told(&now));
+        let help = self.help.get().map(|page| page.told(&now));
         let changed = match self.window.get_page() {
             Page::Generators => generators.unwrap_or_default(),
+            Page::Help => help.unwrap_or_default(),
             Page::Tools | Page::Settings => Changed::NOTHING,
-            Page::Values | Page::Help => values,
+            Page::Values => values,
         };
         self.draw(changed);
     }
 
-    /// The page that is shown. Help is a topic of the settings still, and
-    /// [`Self::turn_to`] goes there.
+    /// The page that is shown.
     fn shown(&self) -> &dyn Shown {
         match self.window.get_page() {
             Page::Generators => self.generators(),
             Page::Tools => self.tools(),
             Page::Settings => self.settings(),
-            Page::Values | Page::Help => &self.values,
+            Page::Help => self.help(),
+            Page::Values => &self.values,
         }
     }
 
@@ -532,11 +552,13 @@ impl Open {
         match place {
             Place::Page(page) => self.show_page(page),
             Place::Setting(topic) => self.show_topic(topic),
+            Place::Help(topic) => self.show_help(topic),
         }
     }
 
     /// Turns to a page of this window, as it was left.
     fn show_page(&self, page: Page) {
+        self.helped_on.set(None);
         if self.window.get_page() == page {
             return;
         }
@@ -547,6 +569,17 @@ impl Open {
         self.draw(Changed::ALL);
         self.shown().look_there(&self.window);
         self.shown().start(&self.window);
+    }
+
+    /// Turns to a page where another topic is shown now, `changed` by that.
+    fn turn_with(&self, page: Page, changed: Changed) {
+        if self.window.get_page() == page {
+            // What the topic before had the keyboard in, if anything, is gone.
+            self.window.invoke_focus_keys();
+            self.moved(changed);
+        } else {
+            self.show_page(page);
+        }
     }
 
     /// A sentence at the bottom of the window, in place of the one before. With

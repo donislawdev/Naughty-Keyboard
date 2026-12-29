@@ -37,6 +37,9 @@ import {
     TableRow,
     ShortcutLine,
     Shortcuts,
+    Point,
+    Step,
+    KeyLine,
     SideLine,
     SideList,
     RailItem,
@@ -410,6 +413,40 @@ component Rows inherits Shelf {
     }
 }
 
+component Steps inherits Shelf {
+    in property <string> long;
+    name: "Step, Point, KeyLine: short and long, a key and none";
+    Step {
+        number: "1";
+        name: "Click into a field";
+        about: "In a browser, in a desktop app, anywhere you can type.";
+    }
+    Step {
+        number: "12";
+        name: root.long;
+        about: root.long;
+    }
+    Point {
+        name: "It sends nothing";
+        about: root.long;
+    }
+    Point {
+        name: root.long;
+        about: "Short.";
+    }
+    KeyLine {
+        name: "Type the next value";
+        keys: "Alt+Shift+N";
+    }
+    KeyLine {
+        name: root.long;
+        keys: "Ctrl+Alt+Shift+Win+Space";
+    }
+    KeyLine {
+        name: "A shortcut without keys";
+    }
+}
+
 component Table inherits Shelf {
     in property <string> long;
     name: "TableNames, TableRow: plain, tagged, selected and long";
@@ -529,6 +566,9 @@ export component PartsGallery inherits Window {
                 }
                 Marks { }
                 Table {
+                    long: root.long;
+                }
+                Steps {
                     long: root.long;
                 }
                 Lines {

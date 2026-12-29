@@ -131,7 +131,7 @@ fn a_first_opening_shows_what_a_person_never_chose() {
     assert_eq!(data.get_languages().row_count(), LANGUAGES.len() + 1);
     assert_eq!(data.get_language(), 0, "the language of the system");
 
-    open.view().invoke_turn_to(Page::Help);
+    kit.main.open_at(Place::Setting(Topic::About));
     settle(&surface);
     assert_eq!(data.get_topic(), TopicShown::About);
     let file = data.get_file();

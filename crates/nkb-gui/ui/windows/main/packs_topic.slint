@@ -1,7 +1,7 @@
 // The topic of the packs that did not come with the program: a person's own
 // folder and their team's, what is in each, and what can be done with it.
 
-import { Tokens, Words, Icons, Button, Card, Heading, Prose, Mono } from "../../look.slint";
+import { Tokens, Words, Icons, Button, ButtonKind, Card, Heading, Prose, Mono } from "../../look.slint";
 import { SettingsData, PackFolder } from "settings_data.slint";
 
 // One folder: what it is for, where it is and what is in it, over its buttons.
@@ -116,6 +116,17 @@ export component PacksTopic inherits VerticalLayout {
         Prose {
             text: SettingsData.dropping ? Words.folders.drop-here : Words.folders.drop-hint;
             color: SettingsData.dropping ? Tokens.c.accent-text : Tokens.c.text-third;
+        }
+    }
+    HorizontalLayout {
+        alignment: start;
+        Button {
+            kind: ButtonKind.quiet;
+            text: Words.folders.how-to-write;
+            icon: Icons.help;
+            clicked => {
+                SettingsData.how-to-write();
+            }
         }
     }
 }

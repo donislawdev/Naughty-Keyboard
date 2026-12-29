@@ -15,6 +15,7 @@ use nkb_adapters::generators_page::{self, GeneratorsPage, Now};
 use nkb_adapters::i18n;
 use nkb_adapters::page::{Changed, Step};
 use nkb_adapters::query::KeyPress;
+use nkb_core::hotkeys::HotkeyAction;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
 use super::pages::{Came, Listed, Shown, Side, head, look_at, mark, row};
@@ -109,7 +110,7 @@ pub(super) fn now_of(now: &InUseNow) -> Now {
     Now {
         rule: now.made,
         next: now.next.clone().filter(|_| now.made.is_some()),
-        keys: now.type_next.map(i18n::chord),
+        keys: now.keys_of(HotkeyAction::NextValue).map(i18n::chord),
     }
 }
 

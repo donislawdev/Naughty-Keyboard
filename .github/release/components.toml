@@ -206,7 +206,7 @@ reason = "read by a unit test inside `mod tests`, to compare the rule register w
 
 [[not-compiled-in]]
 file = "crates/nkb-web/src/about.rs"
-reference = "../../nkb-gui/src/header_links.rs"
+reference = "../../nkb-gui/src/web_pages.rs"
 reason = "read by a unit test inside `mod tests`, to compare the pages the extension's links open with the palette's"
 
 [[not-compiled-in]]

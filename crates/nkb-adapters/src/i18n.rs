@@ -78,6 +78,7 @@ mod folders;
 mod foreign;
 mod generator;
 mod generators_page;
+mod help;
 mod main_window;
 mod messages;
 mod packs;
@@ -117,6 +118,10 @@ pub(crate) use generator::{
     generator_choices, generator_length, generator_lines, generator_problem,
 };
 pub use generators_page::{GeneratorsLabel, generator_finds, generators_label, made_order};
+pub use help::{
+    HelpLabel, HelpNote, HelpPoint, help_kept, help_key, help_label, help_note,
+    help_opens_settings, help_point, help_press, help_report, help_topic_words,
+};
 pub use main_window::{
     MainLabel, ValuesLabel, found_count, how_next, how_then, left_out, main_label, next_now,
     pack_not_loaded, page_keys, search_keys, values_count, values_label,

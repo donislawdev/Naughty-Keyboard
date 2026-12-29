@@ -20,29 +20,30 @@
 //! In the list, until Enter or the right arrow takes it to the first control of
 //! the topic. The left arrow goes back where a control has no use for it.
 
-use std::cell::RefCell;
+use std::cell::{RefCell, RefMut};
 use std::path::Path;
 use std::rc::Rc;
 
 use nkb_adapters::SettingsFile;
 use nkb_adapters::i18n;
-use nkb_adapters::page::{Changed, Step};
-use nkb_adapters::query::KeyPress;
+use nkb_adapters::page::{self, Changed};
 use nkb_adapters::settings_page::{
     Chosen, FileView, LookChoice, SettingsPage, Topic, language_lines, language_on,
 };
 use nkb_adapters::shortcuts_page::ChangedIn;
 use nkb_adapters::theme::THEMES;
+use nkb_adapters::thing_list::ThingList;
 use nkb_app::ports::SettingsStore as _;
 use slint::{ComponentHandle as _, ModelRc, SharedString, VecModel};
 
 use super::folders::Folders;
-use super::pages::{Came, Listed, Shown, Side, head, look_at, mark, row};
+use super::pages::row;
 use super::shortcuts::Shortcuts;
+use super::topics::Topics;
 use super::{MAIN, Main, Open};
 use crate::about;
 use crate::dress::colours;
-use crate::live::{Command, InUseNow, SettingsNews};
+use crate::live::{Command, SettingsNews};
 use crate::look::{
     Choice, Known, MainWindow, Page, SaidKind, Setting, SettingsData, SettingsFile as FileShown,
     ThemeCard, Topic as TopicShown,
@@ -138,11 +139,6 @@ impl Settings {
     }
 }
 
-/// Puts the keyboard on the first control of the topic.
-fn to_first(window: &MainWindow) {
-    window.global::<SettingsData<'_>>().set_wanted(true);
-}
-
 /// What there is to choose from, in the language of the windows.
 fn offer(window: &MainWindow) {
     fn rows<T: Clone + 'static>(rows: impl IntoIterator<Item = T>) -> ModelRc<T> {
@@ -186,111 +182,36 @@ const fn topic_shown(topic: Topic) -> TopicShown {
     }
 }
 
-impl Shown for Settings {
-    fn draw(&self, window: &MainWindow, side: &Side, changed: Changed) {
-        let page = self.page.borrow();
-        let list = page.list();
-        if changed.list {
-            side.draw(
-                window,
-                Listed {
-                    lines: &page.lines(),
-                    query: list.query(),
-                    found: list.found(),
-                    nothing: "",
-                },
-            );
-        }
-        if changed.page {
-            window.set_head(head(page.head()));
-            window
-                .global::<SettingsData<'_>>()
-                .set_topic(topic_shown(page.topic()));
-            self.shortcuts.draw(window);
-            self.folders.draw(window);
-            self.read_file(window);
-        }
-        if changed.anything() {
-            mark(window, list.chosen_row(), list.cursor_row());
-            self.mark_chosen(window);
-        }
+impl Topics for Settings {
+    fn list(&self) -> RefMut<'_, ThingList> {
+        RefMut::map(self.page.borrow_mut(), SettingsPage::list_mut)
     }
 
-    fn look_there(&self, window: &MainWindow) {
-        look_at(window, self.page.borrow().list().at(), None);
+    fn head(&self) -> page::Head {
+        self.page.borrow().head()
     }
 
-    fn in_list(&self, window: &MainWindow) -> bool {
-        window.get_keys_free() && !window.global::<SettingsData<'_>>().get_wanted()
+    fn draw_topic(&self, window: &MainWindow) {
+        window
+            .global::<SettingsData<'_>>()
+            .set_topic(topic_shown(self.topic()));
+        self.shortcuts.draw(window);
+        self.folders.draw(window);
+        self.read_file(window);
+        self.mark_chosen(window);
     }
 
-    /// The window took the keyboard, and with it the arrows.
-    fn to_list(&self) -> Changed {
-        Changed::NOTHING
+    fn wanted(&self, window: &MainWindow) -> bool {
+        window.global::<SettingsData<'_>>().get_wanted()
     }
 
-    /// A person looks for a topic first - where they can see the list.
-    fn start(&self, window: &MainWindow) {
-        if window.get_one_column() {
-            to_first(window);
-        }
+    fn to_topic(&self, window: &MainWindow) {
+        window.global::<SettingsData<'_>>().set_wanted(true);
     }
 
     /// `nkb mcp allow` may have been run meanwhile, or the file mended.
     fn seen_again(&self, window: &MainWindow) {
         self.read_file(window);
-    }
-
-    /// None to type in, but a control has the keys, and a letter pressed there
-    /// would change a list the person is not looking at.
-    fn has_lines(&self) -> bool {
-        true
-    }
-
-    fn press(&self, press: KeyPress<'_>) -> (bool, Changed) {
-        self.page.borrow_mut().press(press)
-    }
-
-    fn wipe(&self) -> bool {
-        self.page.borrow_mut().wipe()
-    }
-
-    fn step(&self, window: &MainWindow, step: Step) -> Changed {
-        if !self.in_list(window) {
-            if step == Step::Out {
-                window.invoke_focus_keys();
-            }
-            return Changed::NOTHING;
-        }
-        let mut page = self.page.borrow_mut();
-        if step == Step::In && page.list().at().is_some() {
-            to_first(window);
-            return Changed::NOTHING;
-        }
-        page.step(step)
-    }
-
-    /// Enter in the list goes to the topic. A control took it already.
-    fn enter(&self, window: &MainWindow) -> Came {
-        if !self.in_list(window) {
-            return Came::Stayed(Changed::NOTHING);
-        }
-        let entered = self.page.borrow_mut().enter();
-        Came::Stayed(entered.unwrap_or_else(|| {
-            to_first(window);
-            Changed::NOTHING
-        }))
-    }
-
-    fn pick(&self, window: &MainWindow, row: usize) -> Changed {
-        let changed = self.page.borrow_mut().pick(row);
-        self.start(window);
-        changed
-    }
-
-    /// The pack in use has nothing to do with a setting.
-    fn told(&self, _: &InUseNow) -> Changed {
-        Changed::NOTHING
     }
 }
 
@@ -310,13 +231,7 @@ impl Open {
     /// Goes to a topic, from wherever the window is.
     pub(super) fn show_topic(&self, topic: Topic) {
         let changed = self.settings().show(topic);
-        if self.window.get_page() == Page::Settings {
-            // The control of the topic before, if one had the keyboard, is gone.
-            self.window.invoke_focus_keys();
-            self.moved(changed);
-        } else {
-            self.show_page(Page::Settings);
-        }
+        self.turn_with(Page::Settings, changed);
     }
 
     /// A row of one of the choices.

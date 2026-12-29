@@ -6,6 +6,7 @@ import { ValuesPage } from "values.slint";
 import { GeneratorsPage } from "generators.slint";
 import { ToolsPage } from "tools.slint";
 import { SettingsPage } from "settings.slint";
+import { HelpPage } from "help.slint";
 
 export component Pages inherits HorizontalLayout {
     in property <Page> page;
@@ -50,6 +51,17 @@ export component Pages inherits HorizontalLayout {
         alone: root.alone;
         room: root.room;
         tall: root.tall;
+        head: root.head;
+        to-list => {
+            root.to-list();
+        }
+        search => {
+            root.to-list();
+        }
+    }
+    if root.page == Page.help: HelpPage {
+        horizontal-stretch: 1;
+        alone: root.alone;
         head: root.head;
         to-list => {
             root.to-list();

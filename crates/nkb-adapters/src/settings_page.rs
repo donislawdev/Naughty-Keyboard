@@ -18,9 +18,8 @@ use nkb_app::ports::{SettingChange, Settings, SettingsLoad};
 
 use crate::i18n::{self, SettingsLabel};
 use crate::language::LANGUAGES;
-use crate::page::{Changed, Head, Step};
-use crate::query::KeyPress;
-use crate::side_list::{Icon, Line};
+use crate::page::{Changed, Head};
+use crate::side_list::Icon;
 use crate::theme::{TEXT_SIZES, THEMES, USUAL_SIZE, WINDOW_SIZES, theme_in_effect};
 use crate::thing_list::{Group, Thing, ThingList};
 
@@ -252,32 +251,6 @@ impl SettingsPage {
         }
     }
 
-    /// A key press for the search. The answer says whether it was one, and what
-    /// changed.
-    pub fn press(&mut self, press: KeyPress<'_>) -> (bool, Changed) {
-        self.list.press(press)
-    }
-
-    /// Clears the search. The answer says whether there was one.
-    pub fn wipe(&mut self) -> bool {
-        self.list.wipe()
-    }
-
-    /// A click on a line of the list.
-    pub fn pick(&mut self, row: usize) -> Changed {
-        self.list.pick(row)
-    }
-
-    /// Moves in the list.
-    pub fn step(&mut self, step: Step) -> Changed {
-        self.list.step(step)
-    }
-
-    /// Enter in the list: `None` when it goes to the topic that is shown.
-    pub fn enter(&mut self) -> Option<Changed> {
-        self.list.enter()
-    }
-
     /// Shows a topic another part of the program leads to.
     pub fn show(&mut self, topic: Topic) -> Changed {
         self.list.show(topic.place())
@@ -294,9 +267,10 @@ impl SettingsPage {
         &self.list
     }
 
-    #[must_use]
-    pub fn lines(&self) -> Vec<Line> {
-        self.list.lines(None)
+    /// The list for a key or a click, which mean here what they mean in every
+    /// list of the main window.
+    pub const fn list_mut(&mut self) -> &mut ThingList {
+        &mut self.list
     }
 
     #[must_use]
@@ -329,6 +303,7 @@ fn groups() -> Vec<Group> {
                     name: name.to_owned(),
                     about: about.to_owned(),
                     icon: topic.icon(),
+                    ..Thing::default()
                 }
             })
             .collect(),
@@ -341,11 +316,12 @@ mod tests {
     use proptest::prelude::*;
 
     use super::*;
+    use crate::query::KeyPress;
 
     #[test]
     fn every_topic_has_a_line_a_picture_and_a_page_of_its_own() {
         let mut page = SettingsPage::new(Topic::default());
-        let lines = page.lines();
+        let lines = page.list().lines(None);
         assert_eq!(lines.len(), Topic::ALL.len());
         for (topic, line) in Topic::ALL.into_iter().zip(lines) {
             assert_ne!(line.icon, Icon::None, "{topic:?}");
@@ -369,7 +345,7 @@ mod tests {
         ] {
             let mut page = SettingsPage::new(Topic::Assistants);
             for letter in word.chars() {
-                page.press(KeyPress {
+                page.list_mut().press(KeyPress {
                     text: letter.encode_utf8(&mut [0; 4]),
                     control: false,
                     alt: false,

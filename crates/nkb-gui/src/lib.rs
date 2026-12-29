@@ -101,11 +101,11 @@ mod rows;
 // stands, which of them has the keyboard, and who makes way for a value.
 pub mod on_request;
 
-// The links in the palette's header, and the two pages - the project on
-// GitHub and the support page - that two of them open in the browser (the
-// owner's points of 2026-10-14). The one place that hands an address to
-// anything, and why: the module's own header.
+// The links in the palette's header (the owner's points of 2026-10-14).
 pub mod header_links;
+// The pages the program opens in the browser. The one place that hands an address
+// to anything, and why: the module's own header.
+pub mod web_pages;
 
 // Where the palette stood, in the unit the layout of screens is in - physical
 // pixels on Windows, points on macOS (`D143`). No window in it, so both

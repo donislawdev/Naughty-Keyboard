@@ -19,6 +19,8 @@ pub(super) enum Asks {
     Search,
     /// To another page of the window.
     Turn(Page),
+    /// The help on the page that is shown.
+    Help,
     /// Nothing of the window's own - a letter for the search, or a key the
     /// toolkit uses.
     Other,
@@ -57,6 +59,9 @@ pub(super) fn asked(press: KeyPress<'_>) -> Asks {
     if is(Key::Return) {
         return Asks::Enter;
     }
+    if is(Key::F1) {
+        return Asks::Help;
+    }
     [
         (Key::UpArrow, Step::Up),
         (Key::DownArrow, Step::Down),
@@ -90,6 +95,8 @@ mod tests {
         let named = |key: Key| pressed(&char::from(key).to_string(), false, false);
         assert_eq!(named(Key::Escape), Asks::Escape);
         assert_eq!(named(Key::Return), Asks::Enter);
+        assert_eq!(named(Key::F1), Asks::Help);
+        assert_eq!(named(Key::F2), Asks::Other);
         assert_eq!(named(Key::DownArrow), Asks::Step(Step::Down));
         assert_eq!(named(Key::LeftArrow), Asks::Step(Step::Out));
         assert_eq!(named(Key::Tab), Asks::Other, "the toolkit's own");

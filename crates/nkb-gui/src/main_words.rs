@@ -3,18 +3,18 @@
 //! of its own.
 
 use nkb_adapters::i18n::{
-    AboutLabel, FoldersLabel, GeneratorsLabel, MainLabel, SettingsLabel, ShortcutsLabel,
+    AboutLabel, FoldersLabel, GeneratorsLabel, HelpLabel, MainLabel, SettingsLabel, ShortcutsLabel,
     ToolsLabel, ValuesLabel, about_label, box_placeholder, connect_command, folders_label,
-    generators_label, main_label, page_keys, search_keys, settings_label, shortcuts_label,
-    tools_label, topic_words, values_label,
+    generators_label, help_key, help_label, main_label, page_keys, search_keys, settings_label,
+    shortcuts_label, tools_label, topic_words, values_label,
 };
 use nkb_adapters::settings_page::Topic;
 use slint::{ComponentHandle, Global};
 
 use crate::about::copyright;
 use crate::look::{
-    CommonWords, FoldersWords, GeneratorsWords, MainWindow, RailWords, SettingsWords, ToolsWords,
-    ValuesWords, Words,
+    CommonWords, FoldersWords, GeneratorsWords, HelpWords, MainWindow, RailWords, SettingsWords,
+    ToolsWords, ValuesWords, Words,
 };
 
 /// Puts the words on the main window, with the title the system shows in the
@@ -38,6 +38,7 @@ where
     words.set_tools(tools());
     words.set_settings(settings());
     words.set_folders(folders());
+    words.set_help(help());
 }
 
 fn common() -> CommonWords {
@@ -175,5 +176,18 @@ fn folders() -> FoldersWords {
         stop_using_team: word(FoldersLabel::StopUsingAction),
         drop_hint: word(FoldersLabel::DropHint),
         drop_here: word(FoldersLabel::DropHere),
+        how_to_write: help_label(HelpLabel::HowToWrite).into(),
+    }
+}
+
+fn help() -> HelpWords {
+    let word = |label| help_label(label).into();
+    HelpWords {
+        search: word(HelpLabel::Search),
+        all_topics: word(HelpLabel::AllTopics),
+        keys: help_key().into(),
+        open_settings: word(HelpLabel::OpenSettings),
+        read_more: word(HelpLabel::ReadMore),
+        read_more_action: word(HelpLabel::ReadMoreAction),
     }
 }

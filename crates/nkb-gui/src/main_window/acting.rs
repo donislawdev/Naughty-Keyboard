@@ -4,14 +4,13 @@
 use nkb_adapters::i18n;
 use nkb_adapters::page::Changed;
 use nkb_adapters::query::KeyPress;
-use nkb_adapters::settings_page::Topic;
 use nkb_app::Ended;
 
 use super::keys::{Asks, asked};
 use super::pages::Came;
 use super::{Elsewhere, Open};
 use crate::live::Command;
-use crate::look::{Page, SaidKind};
+use crate::look::SaidKind;
 
 impl Open {
     /// One key press anywhere in the window. The answer says whether it was
@@ -21,7 +20,8 @@ impl Open {
             Asks::Escape => self.escape(),
             Asks::Enter => self.enter(),
             Asks::Search => self.to_search(),
-            Asks::Turn(page) => self.turn_to(page),
+            Asks::Turn(page) => self.show_page(page),
+            Asks::Help => self.ask_for_help(),
             Asks::Step(step) => {
                 let changed = self.shown().step(&self.window, step);
                 self.moved(changed);
@@ -40,15 +40,15 @@ impl Open {
         true
     }
 
-    /// Escape goes back one step at a time: out of a new shortcut and out of the
-    /// search first, then out of the window.
+    /// Escape goes back one step at a time: out of a new shortcut, out of the
+    /// search and out of the help first, then out of the window.
     fn escape(&self) {
         if self.stop_waiting() {
             return;
         }
         if self.shown().wipe() {
             self.moved(Changed::ALL);
-        } else {
+        } else if !self.back_from_help() {
             self.close();
         }
     }
@@ -109,14 +109,6 @@ impl Open {
         if self.shown().wipe() {
             self.draw(Changed::ALL);
             self.shown().look_there(&self.window);
-        }
-    }
-
-    /// One of the pages at the left edge.
-    pub(super) fn turn_to(&self, page: Page) {
-        match page {
-            Page::Values | Page::Generators | Page::Tools | Page::Settings => self.show_page(page),
-            Page::Help => self.show_topic(Topic::About),
         }
     }
 

@@ -9,6 +9,7 @@ use nkb_adapters::i18n;
 use nkb_adapters::page::{Changed, Step};
 use nkb_adapters::query::KeyPress;
 use nkb_adapters::values_page::{self, Entered, Library, Now, ValuesPage};
+use nkb_core::hotkeys::HotkeyAction;
 use nkb_core::identity::ValueKey;
 use slint::{ComponentHandle as _, ModelRc, VecModel};
 
@@ -79,7 +80,7 @@ pub(super) fn now_of(now: &InUseNow) -> Now {
         pack: now.pack.clone(),
         next: now.next.clone(),
         recent: now.recent.clone(),
-        keys: now.type_next.map(i18n::chord),
+        keys: now.keys_of(HotkeyAction::NextValue).map(i18n::chord),
         made: now.made.is_some(),
     }
 }

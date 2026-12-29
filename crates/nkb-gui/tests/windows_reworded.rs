@@ -28,6 +28,7 @@ use std::sync::{Arc, mpsc};
 use std::time::{Duration, Instant};
 
 use keyboard::{HeldKeys, StandIn};
+use nkb_adapters::help_page::HelpTopic;
 use nkb_adapters::language::{Words, speak};
 use nkb_adapters::settings_page::{Chosen, Topic};
 use nkb_adapters::shortcuts_page::ShortcutsNow;
@@ -226,7 +227,7 @@ fn picture(make: Make, told: Heard, words: &'static Words) -> Vec<offscreen::Pix
 fn a_window_told_of_another_language_looks_like_one_made_in_it() {
     let asked = offscreen::asked_words();
     let words = asked.unwrap_or_else(made_up);
-    let pages: [(&str, Make); 9] = [
+    let pages: [(&str, Make); 11] = [
         ("values", || page(Page::Values)),
         ("generators", || page(Page::Generators)),
         ("tools", || page(Page::Tools)),
@@ -236,6 +237,10 @@ fn a_window_told_of_another_language_looks_like_one_made_in_it() {
         ("language", || setting(Topic::Language)),
         ("assistants", || setting(Topic::Assistants)),
         ("about", || setting(Topic::About)),
+        ("help", || main_window(Place::Help(HelpTopic::FirstSteps))),
+        ("help-shortcuts", || {
+            main_window(Place::Help(HelpTopic::Shortcuts))
+        }),
     ];
     for (name, make) in pages {
         let wanted = picture(make, Heard::Made, words);

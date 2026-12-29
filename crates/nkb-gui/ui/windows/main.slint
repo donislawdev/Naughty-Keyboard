@@ -55,7 +55,7 @@ export component MainWindow inherits Window {
     property <bool> list-shown: !root.one-column || root.at-list;
     property <bool> page-shown: !root.one-column || !root.at-list;
     // What the search looks for, by the page.
-    property <string> look-for: root.page == Page.generators ? Words.generators.search : root.page == Page.tools ? Words.tools.search : root.page == Page.settings ? Words.settings.search : Words.values.search;
+    property <string> look-for: root.page == Page.generators ? Words.generators.search : root.page == Page.tools ? Words.tools.search : root.page == Page.settings ? Words.settings.search : root.page == Page.help ? Words.help.search : Words.values.search;
 
     // One key press. The answer says whether it was used.
     callback pressed(text: string, control: bool, alt: bool, shift: bool, meta: bool) -> bool;

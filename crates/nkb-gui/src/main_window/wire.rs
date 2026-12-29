@@ -2,6 +2,7 @@
 
 use std::rc::Rc;
 
+use nkb_adapters::help_page::HelpTopic;
 use nkb_adapters::settings_page::Topic;
 use slint::winit_030::winit::event::WindowEvent;
 use slint::winit_030::{EventResult, WinitWindowAccessor as _};
@@ -10,7 +11,8 @@ use slint::{ComponentHandle as _, SharedString};
 use super::{Elsewhere, Open};
 use crate::callbacks::{on, on_frame_close, on_line_press, on_press, on_value};
 use crate::live::Command;
-use crate::look::{GeneratorsData, Setting, SettingsData, ToolsData, ValuesData};
+use crate::look::{GeneratorsData, HelpData, Setting, SettingsData, ToolsData, ValuesData};
+use crate::web_pages::Online;
 
 /// The callbacks of the window.
 pub(super) fn wire(open: &Rc<Open>) {
@@ -20,17 +22,18 @@ pub(super) fn wire(open: &Rc<Open>) {
     window.on_fold(on_value(open, |open, row| open.pick(row)));
     window.on_wiped(on(open, |open| open.wipe()));
     window.on_said_read(on(open, |open| open.said_read()));
-    window.on_turn_to(on_value(open, |open, page| open.turn_to(page)));
+    window.on_turn_to(on_value(open, |open, page| open.show_page(page)));
     window.on_small_window(on(open, |open| open.to_small()));
     let go = |to: Elsewhere| on(open, move |open| open.go(to));
-    window.on_github(go(Elsewhere::GitHub));
-    window.on_donate(go(Elsewhere::Donate));
+    window.on_github(go(Elsewhere::Web(Online::Source)));
+    window.on_donate(go(Elsewhere::Web(Online::Support)));
     window.on_add_own(on(open, |open| open.show_topic(Topic::Packs)));
     wire_values(open);
     wire_generators(open);
     wire_tools(open);
     wire_settings(open);
     wire_folders(open);
+    wire_help(open);
     let window = window.window();
     window.on_close_requested(on_frame_close(open, |open| open.close()));
     // From the backend and not from the view, whose parts are told only while
@@ -125,6 +128,14 @@ fn wire_folders(open: &Rc<Open>) {
     data.on_open_team_folder(on(open, |open| open.open_team_folder()));
     data.on_choose_folder(on(open, |open| open.choose_folder()));
     data.on_stop_using_folder(on(open, |open| open.use_folder(None, false)));
+    data.on_how_to_write(on(open, |open| open.show_help(HelpTopic::OwnPacks)));
+}
+
+/// The callbacks of the page of the help.
+fn wire_help(open: &Rc<Open>) {
+    let data = open.window.global::<HelpData<'_>>();
+    data.on_open_setting(on(open, |open| open.open_what_help_names()));
+    data.on_read_more(on(open, |open| open.read_more()));
 }
 
 /// The callbacks of the page of the tools.

@@ -34,6 +34,10 @@ pub enum Icon {
     Code,
     Calendar,
     Check,
+    /// The pages of the main window, as they stand at its left edge.
+    Values,
+    Generators,
+    Tools,
 }
 
 /// What a line is.

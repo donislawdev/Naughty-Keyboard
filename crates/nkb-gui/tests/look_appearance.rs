@@ -18,6 +18,7 @@ use std::rc::Rc;
 use nkb_adapters::coded::with_codes;
 use nkb_adapters::folders_page::Held;
 use nkb_adapters::generators_page::{self, GeneratorsPage};
+use nkb_adapters::help_page::{HelpPage, HelpTopic};
 use nkb_adapters::language::{ENGLISH, LANGUAGES, Words, speak};
 use nkb_adapters::page::{Changed, Step};
 use nkb_adapters::query::KeyPress;
@@ -37,10 +38,11 @@ use nkb_core::calendar::Day;
 use nkb_core::hotkeys::{HotkeyAction, HotkeyChord};
 use nkb_core::identity::ValueKey;
 use nkb_gui::dress::{Look, dress};
-use nkb_gui::live::wired;
+use nkb_gui::live::{InUseNow, wired};
 use nkb_gui::look::{MainWindow, Page, PartsGallery, SettingsData};
 use nkb_gui::main_window::folders::Folders;
 use nkb_gui::main_window::generators::Generators;
+use nkb_gui::main_window::help::{Help, shortcuts_of};
 use nkb_gui::main_window::pages::{Shown, Side, side_lines};
 use nkb_gui::main_window::settings::Settings;
 use nkb_gui::main_window::shortcuts::Shortcuts;
@@ -119,6 +121,7 @@ fn every_part_and_the_main_window_are_drawn_in_every_theme() {
     generators_in_every_width(&screen);
     tools_in_every_width(&screen);
     settings_in_every_width(&screen);
+    help_in_every_width(&screen);
     shortcuts_in_every_theme(&screen);
     folders_in_every_state(&screen);
     pages_in_every_language(&screen);
@@ -503,6 +506,47 @@ fn settings_in_every_width(screen: &Screen) {
     screen.at((1240, 760), "settings-largest");
 }
 
+/// The help, with the shortcuts of a new start.
+fn help_page(window: &MainWindow) -> Help {
+    let now = InUseNow {
+        shortcuts: Some(default_bindings()),
+        ..InUseNow::default()
+    };
+    let page = HelpPage::new(HelpTopic::default(), shortcuts_of(&now));
+    Help::on(window, page)
+}
+
+/// Every topic of the help, as wide and as narrow as the window gets, and the
+/// first of them in every theme.
+fn help_in_every_width(screen: &Screen) {
+    let window = MainWindow::new().expect("the main window builds");
+    say(&window);
+    dress(&window, Look::usual(theme("dark")));
+    let side = Side::on(&window);
+    window.set_page(Page::Help);
+    window.show().expect("the main window shows");
+    let help = help_page(&window);
+    help.draw(&window, &side, Changed::ALL);
+    for topic in HelpTopic::ALL {
+        let changed = help.show(topic);
+        help.draw(&window, &side, changed);
+        let name = format!("{topic:?}").to_lowercase();
+        screen.at((1240, 760), &format!("help-{name}"));
+        screen.at((640, 440), &format!("help-{name}-least"));
+    }
+    let changed = help.show(HelpTopic::FirstSteps);
+    help.draw(&window, &side, changed);
+    screen.at((1920, 1040), "help-full-screen");
+    for theme in THEMES {
+        dress(&window, Look::usual(theme));
+        screen.at((1240, 760), &format!("help-theme-{}", theme.id));
+    }
+    let mut large = Look::usual(theme("dark"));
+    (large.text_size, large.window_size) = (150, 150);
+    dress(&window, large);
+    screen.at((1240, 760), "help-largest");
+}
+
 /// Sentences are longer in most languages than in English, so the pages are
 /// drawn in each where they have the least room for them.
 fn pages_in_every_language(screen: &Screen) {
@@ -568,6 +612,16 @@ fn pages_in_every_language(screen: &Screen) {
             }
             screen.at((1240, 760), &format!("language-{code}-{name}"));
             screen.at((640, 440), &format!("language-{code}-{name}-least"));
+        }
+
+        window.set_page(Page::Help);
+        let help = help_page(&window);
+        help.draw(&window, &side, Changed::ALL);
+        for topic in HelpTopic::ALL {
+            let changed = help.show(topic);
+            help.draw(&window, &side, changed);
+            let name = format!("{topic:?}").to_lowercase();
+            screen.at((1240, 760), &format!("language-{code}-help-{name}"));
         }
         window.hide().expect("the main window hides");
         speak(None);

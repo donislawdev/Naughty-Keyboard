@@ -17,7 +17,7 @@ use crate::look::Page;
 use crate::main_window::{self, Elsewhere, Main, Place};
 use crate::on_request::in_the_way_of_a_value;
 use crate::window_keys::System;
-use crate::{HeaderLinkKind, Palette, header_links, minimized, welcome};
+use crate::{HeaderLinkKind, Palette, header_links, minimized, web_pages, welcome};
 
 /// How the worker tells the windows its answers: each is handed to the main
 /// thread's event loop, where the window it is for takes it.
@@ -108,8 +108,7 @@ fn open_from(palette: &Palette, main: &Rc<Main>, asks: &Sender<Command>) {
 fn goes(palette: Weak<Palette>) -> impl Fn(Elsewhere) -> Option<String> {
     move |to| {
         match to {
-            Elsewhere::GitHub => return header_links::opened(HeaderLinkKind::SourceCode).err(),
-            Elsewhere::Donate => return header_links::opened(HeaderLinkKind::Donate).err(),
+            Elsewhere::Web(page) => return web_pages::opened(page).err(),
             Elsewhere::SmallWindow => {
                 if let Some(palette) = palette.upgrade() {
                     minimized::bring_back(&palette);

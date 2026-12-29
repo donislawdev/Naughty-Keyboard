@@ -1,7 +1,7 @@
 // Every icon of the program, by what it stands for, and the names a list of
 // data asks for one by, so the data knows no picture.
 
-export enum IconName { none, person, text, number, file, search, shield, globe, recent, folder, ruler, cursor, appearance, language, keyboard, assistant, info, code, calendar, check }
+export enum IconName { none, person, text, number, file, search, shield, globe, recent, folder, ruler, cursor, appearance, language, keyboard, assistant, info, code, calendar, check, values, generators, tools }
 
 export global Icons {
     property <image> nothing;
@@ -105,6 +105,15 @@ export global Icons {
         }
         if name == IconName.calendar {
             return root.calendar;
+        }
+        if name == IconName.values {
+            return root.values;
+        }
+        if name == IconName.generators {
+            return root.generators;
+        }
+        if name == IconName.tools {
+            return root.tools;
         }
         if name == IconName.check {
             return root.check;

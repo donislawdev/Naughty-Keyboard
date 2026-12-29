@@ -130,6 +130,18 @@ export struct FoldersWords {
     // That a folder can be dropped, and the same while one is over the window.
     drop-hint: string,
     drop-here: string,
+    // The way to the help on writing a pack.
+    how-to-write: string,
+}
+
+export struct HelpWords {
+    search: string,
+    all-topics: string,
+    // The keys that open the help on a page.
+    keys: string,
+    open-settings: string,
+    read-more: string,
+    read-more-action: string,
 }
 
 export global Words {
@@ -140,4 +152,5 @@ export global Words {
     in property <ToolsWords> tools;
     in property <SettingsWords> settings;
     in property <FoldersWords> folders;
+    in property <HelpWords> help;
 }

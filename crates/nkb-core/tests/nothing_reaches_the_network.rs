@@ -12,11 +12,11 @@
 //! **Forbidden** spellings have no legitimate place in this workspace at all:
 //! the standard library's sockets, an HTTP client, a name lookup, handing an
 //! address to the shell or the browser. Their presence is the finding - with
-//! ONE exception, register 3: the palette's GitHub and Donate links hand the
-//! browser the project's repository and the support page, on the tester's
-//! click, from one file, and that file may name no other address (the owner's
-//! decisions, 2026-10-14). The program still opens no connection - the
-//! browser does, where the tester asked it to go.
+//! ONE exception, register 3: the links to GitHub, to the support page and to the
+//! project's website hand the browser their page, on the tester's click, from one
+//! file, and that file may name no other address (the owner's decisions,
+//! 2026-10-14 and `D233`). The program still opens no connection - the browser
+//! does, where the tester asked it to go.
 //!
 //! **Watched** spellings are legitimate in named test files and nowhere else:
 //! starting a process, and a local socket. Two tests start the `nkb` they were
@@ -309,7 +309,7 @@ const ALLOWED: &[(&str, &str, &str)] = &[
 ];
 
 // ---------------------------------------------------------------------------
-// Register 3: the two addresses the product hands to the browser
+// Register 3: the addresses the product hands to the browser
 // ---------------------------------------------------------------------------
 
 /// The one forbidden spelling the PRODUCT may use: the file, the spelling, the
@@ -317,15 +317,17 @@ const ALLOWED: &[(&str, &str, &str)] = &[
 /// must be one of these, and the spelling anywhere else is forbidden as
 /// before - the canary below watches both refusals.
 const GRANTED_TO_THE_PRODUCT: (&str, &str, &[&str], &str) = (
-    "crates/nkb-gui/src/header_links.rs",
+    "crates/nkb-gui/src/web_pages.rs",
     "webbrowser::",
     &[
         "https://github.com/donislawdev/Naughty-Keyboard",
         "https://donislawdev.com/support/",
+        "https://naughtykeyboard.donislawdev.com/",
     ],
-    "the GitHub and Donate links in the palette's header open the project's repository and \
-     the support page in the default browser, on the tester's click alone (the owner's \
-     decisions of 2026-10-14). The browser makes the connection, the program makes none",
+    "GitHub, Donate and the links of the help open the project's repository, the support page \
+     and a page of the project's website in the default browser, on the tester's click alone \
+     (the owner's decisions of 2026-10-14 and D233). The browser makes the connection, the \
+     program makes none",
 );
 
 /// Spellings of register 1 that one file of the product may use, with the reason. They

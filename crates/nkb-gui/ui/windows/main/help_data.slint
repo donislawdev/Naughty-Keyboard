@@ -1,0 +1,25 @@
+// What the page of the help is told, and what it asks for.
+
+export enum HelpKind { text, heading, step, point, keys, command }
+
+// One thing a topic says. What stands alone stands in `name`.
+export struct HelpBlock {
+    kind: HelpKind,
+    // Of a step, its place in the row.
+    number: string,
+    name: string,
+    about: string,
+}
+
+export global HelpData {
+    in property <[HelpBlock]> blocks;
+    // Another number with every topic, which is then read from its beginning.
+    in property <int> turn;
+    // What the button that opens the settings does, or empty where the topic has
+    // nothing to do there.
+    in property <string> setting;
+    // The topic is to have the keyboard. The page takes it back once it has.
+    in-out property <bool> wanted;
+    callback open-setting();
+    callback read-more();
+}

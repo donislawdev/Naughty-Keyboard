@@ -20,6 +20,7 @@ pub mod english;
 pub mod focus;
 pub mod folders_page;
 pub mod fs;
+pub mod help_page;
 pub mod i18n;
 pub mod json;
 pub mod keyboard;
@@ -63,6 +64,7 @@ pub mod tools_page;
 // carry, and the core must not learn where its tables come from.
 pub mod typeface;
 pub mod values_page;
+pub mod web_page;
 
 pub use boundary_text::BoundaryWords;
 pub use built_in::BUILT_IN_PACKS;

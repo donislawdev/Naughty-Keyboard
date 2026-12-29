@@ -131,6 +131,9 @@ export component Column inherits FocusScope {
     public function take-focus() {
         root.focus();
     }
+    public function to-top() {
+        all.reveal(0px, 0px);
+    }
     focus-on-click: false;
     focus-on-tab-navigation: false;
     key-pressed(event) => {

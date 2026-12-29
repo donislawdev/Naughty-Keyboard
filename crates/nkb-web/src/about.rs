@@ -7,7 +7,7 @@
 //! holds one - `extension/build.py` verify refuses `https://` in every script
 //! it ships - but names a link, and [`page_of`] gives the link's page: one of
 //! the two the palette's links open, which a test holds to
-//! `crates/nkb-gui/src/header_links.rs`. The browser makes the connection,
+//! `crates/nkb-gui/src/web_pages.rs`. The browser makes the connection,
 //! on the tester's click, as for the palette's links.
 
 use nkb_adapters::about;
@@ -138,7 +138,7 @@ mod tests {
     /// the same pages: the address the palette's file names is the one here.
     #[test]
     fn the_links_open_the_pages_the_palette_s_links_open() {
-        let palette = include_str!("../../nkb-gui/src/header_links.rs");
+        let palette = include_str!("../../nkb-gui/src/web_pages.rs");
         assert_eq!(
             line_of(palette, "pub const SOURCE_PAGE"),
             format!("pub const SOURCE_PAGE: &str = \"{SOURCE_PAGE}\";")

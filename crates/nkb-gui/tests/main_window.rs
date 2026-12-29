@@ -32,6 +32,7 @@ use nkb_gui::live::{Command, MainNews};
 use nkb_gui::look::{GeneratorsData, MainWindow, Page, SaidKind, ValuesData};
 use nkb_gui::main_window::Elsewhere;
 use nkb_gui::on_request::{AtASend, InTheWay};
+use nkb_gui::web_pages::Online;
 use slint::platform::{Key, WindowEvent};
 use slint::{ComponentHandle, LogicalSize, Model, SharedString};
 
@@ -429,7 +430,11 @@ fn the_buttons_at_the_edge_go_where_they_say() {
     assert!(kit.main.window().is_none(), "only the small window is left");
     assert_eq!(
         *kit.went.borrow(),
-        [Elsewhere::Donate, Elsewhere::GitHub, Elsewhere::SmallWindow]
+        [
+            Elsewhere::Web(Online::Support),
+            Elsewhere::Web(Online::Source),
+            Elsewhere::SmallWindow
+        ]
     );
 }
 
