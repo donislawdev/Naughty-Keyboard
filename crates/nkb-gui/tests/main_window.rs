@@ -421,8 +421,6 @@ fn the_buttons_at_the_edge_go_where_they_say() {
     let _surface = offscreen::start(1240, 760);
     let kit = kit();
     let open = kit.opened();
-    open.view().invoke_turn_to(Page::Settings);
-    open.view().invoke_turn_to(Page::Help);
     open.view().invoke_donate();
     open.view().invoke_add_own();
     *kit.refusal.borrow_mut() = Some(String::from("The browser did not open."));
@@ -433,8 +431,6 @@ fn the_buttons_at_the_edge_go_where_they_say() {
     assert_eq!(
         *kit.went.borrow(),
         [
-            Elsewhere::Settings,
-            Elsewhere::Help,
             Elsewhere::Donate,
             Elsewhere::Folders,
             Elsewhere::GitHub,

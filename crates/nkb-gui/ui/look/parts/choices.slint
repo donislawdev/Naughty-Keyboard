@@ -1,0 +1,181 @@
+// What a setting is chosen with: a few words side by side, a switch, and the row
+// that says what the choice is about.
+//
+// Each of them is one stop of the Tab key, and the arrows choose inside it, as
+// radio buttons do everywhere.
+
+import { Tokens, Theme } from "../tokens.slint";
+import { Heading, Prose, Small } from "text.slint";
+import { Answer } from "form.slint";
+
+component Segment inherits Rectangle {
+    in property <string> text;
+    in property <bool> on;
+    callback clicked <=> area.clicked;
+    accessible-role: radio-button;
+    accessible-label: root.text;
+    accessible-checked: root.on;
+    accessible-action-default => {
+        area.clicked();
+    }
+    horizontal-stretch: 1;
+    preferred-width: 0px;
+    border-radius: max(0px, Tokens.radius - Tokens.space-half);
+    border-width: root.on ? Tokens.hairline : 0px;
+    border-color: Tokens.c.accent-text.with-alpha(0.55);
+    background: root.on ? Tokens.c.selected : area.has-hover ? Tokens.c.hover : transparent;
+    HorizontalLayout {
+        padding-left: Tokens.space-1;
+        padding-right: Tokens.space-1;
+        Text {
+            text: root.text;
+            color: root.on ? Tokens.c.text : Tokens.c.text-second;
+            font-size: Tokens.type-body;
+            font-weight: root.on ? Tokens.medium : Tokens.regular;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+    area := TouchArea {
+        mouse-cursor: pointer;
+    }
+}
+
+// One of a few short words. None is marked while `chosen` is none of them.
+export component Segmented inherits Answer {
+    in property <string> name;
+    in property <[string]> options;
+    in property <int> chosen;
+    callback picked(int);
+    function pick(to: int) {
+        if to >= 0 && to < root.options.length && to != root.chosen {
+            root.picked(to);
+        }
+    }
+    accessible-role: radio-group;
+    accessible-label: root.name;
+    accessible-value: root.options[root.chosen];
+    height: Tokens.control;
+    here: keys.has-focus;
+    background: Tokens.c.field;
+    keys := FocusScope {
+        key-pressed(event) => {
+            if event.text == Key.LeftArrow {
+                root.pick(root.chosen - 1);
+                return accept;
+            }
+            if event.text == Key.RightArrow {
+                root.pick(root.chosen + 1);
+                return accept;
+            }
+            reject
+        }
+    }
+    HorizontalLayout {
+        padding: Tokens.space-half + Tokens.hairline;
+        spacing: Tokens.space-half;
+        for option[index] in root.options: Segment {
+            text: option;
+            on: index == root.chosen;
+            clicked => {
+                keys.focus();
+                root.pick(index);
+            }
+        }
+    }
+}
+
+// On or off, said by a word beside it too.
+export component Switch inherits HorizontalLayout {
+    in property <string> name;
+    in property <string> state;
+    in property <bool> on;
+    callback toggled();
+    public function take-focus() {
+        keys.focus();
+    }
+    spacing: Tokens.space-2;
+    alignment: end;
+    VerticalLayout {
+        alignment: center;
+        Small {
+            text: root.state;
+            color: Tokens.c.text-second;
+        }
+    }
+    VerticalLayout {
+        alignment: center;
+        Answer {
+            width: Tokens.switch-width;
+            height: Tokens.icon + Tokens.space-1;
+            border-radius: self.height / 2 * Theme.round;
+            background: root.on ? Tokens.c.accent : Tokens.c.field;
+            here: keys.has-focus;
+            accessible-role: switch;
+            accessible-label: root.name;
+            accessible-checked: root.on;
+            accessible-action-default => {
+                root.toggled();
+            }
+            keys := FocusScope {
+                key-pressed(event) => {
+                    if event.text == Key.Space || event.text == Key.Return {
+                        root.toggled();
+                        return accept;
+                    }
+                    reject
+                }
+            }
+            Rectangle {
+                x: root.on ? parent.width - self.width - Tokens.space-1 : Tokens.space-1;
+                width: self.height;
+                height: parent.height - 2 * Tokens.space-1;
+                border-radius: self.width / 2 * Theme.round;
+                background: root.on ? Tokens.c.on-accent : Tokens.c.text-second;
+            }
+            TouchArea {
+                mouse-cursor: pointer;
+                clicked => {
+                    keys.focus();
+                    root.toggled();
+                }
+            }
+        }
+    }
+}
+
+// What a choice is about, with the control beside it - or under it, where the two
+// do not fit side by side.
+export component SettingRow inherits FlexboxLayout {
+    in property <string> name;
+    in property <string> about;
+    in property <length> control-width: Tokens.choice;
+    padding-top: Tokens.space-3;
+    padding-bottom: Tokens.space-3;
+    spacing-horizontal: Tokens.space-5;
+    spacing-vertical: Tokens.space-2;
+    alignment: stretch;
+    cross-axis-alignment: center;
+    VerticalLayout {
+        horizontal-stretch: 1;
+        preferred-width: Tokens.label-column;
+        alignment: center;
+        spacing: Tokens.space-1;
+        Heading {
+            text: root.name;
+            font-weight: Tokens.medium;
+        }
+        if root.about != "": Prose {
+            text: root.about;
+            color: Tokens.c.text-third;
+        }
+    }
+    VerticalLayout {
+        alignment: center;
+        horizontal-stretch: 0;
+        preferred-width: root.control-width;
+        min-width: min(root.control-width, Tokens.choice);
+        @children
+    }
+}

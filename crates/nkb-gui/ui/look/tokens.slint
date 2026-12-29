@@ -144,6 +144,15 @@ export global Tokens {
     // there on: what the tool says of the texts stays in sight.
     out property <float> tool-share: 0.42;
 
+    // The settings: a switch, a choice of sizes, and the cards of the themes, up
+    // to four of which stand side by side.
+    out property <length> switch-width: 42px * s;
+    out property <length> choice: 204px * t + 136px * s;
+    out property <length> theme-card: 156px * s;
+    out property <length> theme-card-most: 200px * s;
+    out property <length> theme-picture: 88px * s;
+    out property <length> settings: root.theme-card-most * 4 + root.space-3 * 3;
+
     // No tip is wider than this, however long the text it shows.
     out property <length> tip-most: 320px * t;
 

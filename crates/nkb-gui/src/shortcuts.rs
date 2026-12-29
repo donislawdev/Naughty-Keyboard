@@ -136,7 +136,7 @@ pub fn tell() -> Tell {
             }
             Told::Main(news) => crate::main_window::hear(news),
             Told::Typed { name, breaks } => crate::welcome::hear(&name, &breaks),
-            Told::Settings(news) => crate::settings::hear(news),
+            Told::Settings(news) => crate::main_window::settings::hear(news),
             told => {
                 if let Some(window) = WINDOW.with(|slot| slot.borrow().upgrade()) {
                     window.told(told);

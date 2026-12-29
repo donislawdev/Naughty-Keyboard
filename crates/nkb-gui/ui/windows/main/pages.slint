@@ -1,0 +1,73 @@
+// The page beside the list: one of them at a time, by what the rail says.
+
+import { Page } from "rail.slint";
+import { Head } from "header.slint";
+import { ValuesPage } from "values.slint";
+import { GeneratorsPage } from "generators.slint";
+import { ToolsPage } from "tools.slint";
+import { SettingsPage } from "settings.slint";
+
+export component Pages inherits HorizontalLayout {
+    in property <Page> page;
+    in property <Head> head;
+    // Only the page is shown, so its top has the way back to the list.
+    in property <bool> alone;
+    // How wide the page is, and how tall the window.
+    in property <length> room;
+    in property <length> tall;
+    // The row of a list on the page to bring into sight, as `Sight` says it.
+    in property <int> in-sight;
+    in property <int> turn;
+    callback to-list();
+    if root.page == Page.values: ValuesPage {
+        horizontal-stretch: 1;
+        alone: root.alone;
+        room: root.room;
+        head: root.head;
+        in-sight: root.in-sight;
+        turn: root.turn;
+        to-list => {
+            root.to-list();
+        }
+        search => {
+            root.to-list();
+        }
+    }
+    if root.page == Page.generators: GeneratorsPage {
+        horizontal-stretch: 1;
+        alone: root.alone;
+        room: root.room;
+        head: root.head;
+        to-list => {
+            root.to-list();
+        }
+        search => {
+            root.to-list();
+        }
+    }
+    if root.page == Page.tools: ToolsPage {
+        horizontal-stretch: 1;
+        alone: root.alone;
+        room: root.room;
+        tall: root.tall;
+        head: root.head;
+        to-list => {
+            root.to-list();
+        }
+        search => {
+            root.to-list();
+        }
+    }
+    if root.page == Page.settings: SettingsPage {
+        horizontal-stretch: 1;
+        alone: root.alone;
+        room: root.room;
+        head: root.head;
+        to-list => {
+            root.to-list();
+        }
+        search => {
+            root.to-list();
+        }
+    }
+}

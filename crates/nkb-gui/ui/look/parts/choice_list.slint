@@ -1,0 +1,78 @@
+// One of many, every one of them in sight.
+
+import { Tokens } from "../tokens.slint";
+import { ListRow } from "rows.slint";
+import { Reached } from "reach.slint";
+
+export struct Choice {
+    name: string,
+    // Said at the end of the row, or empty.
+    detail: string,
+}
+
+// The arrows go through the rows and choose nothing on the way: what is chosen
+// here changes the whole program.
+export component Choices inherits Rectangle {
+    in property <string> name;
+    in property <[Choice]> options;
+    in property <int> chosen;
+    // Beside the one in use.
+    in property <string> in-use;
+    callback picked(int);
+    property <int> at;
+    public function take-focus() {
+        keys.focus();
+    }
+    function go(to: int) {
+        root.at = clamp(to, 0, root.options.length - 1);
+        Reached.at(root.absolute-position.x, root.absolute-position.y + root.at * Tokens.row, Tokens.row);
+    }
+    accessible-role: radio-group;
+    accessible-label: root.name;
+    accessible-value: root.options[keys.has-focus ? root.at : root.chosen].name;
+    keys := FocusScope {
+        property <bool> here: self.has-focus;
+        changed here => {
+            if self.here {
+                root.go(root.chosen);
+            }
+        }
+        key-pressed(event) => {
+            if event.text == Key.UpArrow {
+                root.go(root.at - 1);
+                return accept;
+            }
+            if event.text == Key.DownArrow {
+                root.go(root.at + 1);
+                return accept;
+            }
+            if event.text == Key.Home {
+                root.go(0);
+                return accept;
+            }
+            if event.text == Key.End {
+                root.go(root.options.length - 1);
+                return accept;
+            }
+            if event.text == Key.Return || event.text == Key.Space {
+                root.picked(root.at);
+                return accept;
+            }
+            reject
+        }
+    }
+    VerticalLayout {
+        for option[index] in root.options: ListRow {
+            text: option.name;
+            trailing: option.detail;
+            tag: index == root.chosen ? root.in-use : "";
+            selected: index == root.chosen;
+            cursor: keys.has-focus && index == root.at;
+            clicked => {
+                keys.focus();
+                root.at = index;
+                root.picked(index);
+            }
+        }
+    }
+}

@@ -6,6 +6,7 @@ import { Tokens, Preview } from "../tokens.slint";
 import { Icons } from "../icons.slint";
 import { Caret } from "line.slint";
 import { IconButton } from "buttons.slint";
+import { Reached } from "reach.slint";
 
 // What an answer stands in, whether it is typed or chosen.
 export component Answer inherits Rectangle {
@@ -14,6 +15,11 @@ export component Answer inherits Rectangle {
     border-radius: Tokens.radius;
     border-width: root.here || root.at-fault ? Tokens.ring : Tokens.hairline;
     border-color: root.at-fault ? Tokens.c.bad : root.here ? Tokens.c.accent-text : Tokens.c.outline.with-alpha(0.6);
+    changed here => {
+        if root.here {
+            Reached.at(root.absolute-position.x, root.absolute-position.y, root.height);
+        }
+    }
 }
 
 // One line to type into. What is typed lives in Rust, for the reason the search

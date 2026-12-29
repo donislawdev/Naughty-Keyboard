@@ -3,13 +3,17 @@
 //! of its own.
 
 use nkb_adapters::i18n::{
-    GeneratorsLabel, MainLabel, ToolsLabel, ValuesLabel, box_placeholder, generators_label,
-    main_label, page_keys, search_keys, tools_label, values_label,
+    AboutLabel, GeneratorsLabel, MainLabel, SettingsLabel, ToolsLabel, ValuesLabel, about_label,
+    box_placeholder, connect_command, generators_label, main_label, page_keys, search_keys,
+    settings_label, tools_label, topic_words, values_label,
 };
+use nkb_adapters::settings_page::Topic;
 use slint::{ComponentHandle, Global};
 
+use crate::about::copyright;
 use crate::look::{
-    CommonWords, GeneratorsWords, MainWindow, RailWords, ToolsWords, ValuesWords, Words,
+    CommonWords, GeneratorsWords, MainWindow, RailWords, SettingsWords, ToolsWords, ValuesWords,
+    Words,
 };
 
 /// Puts the words on the main window, with the title the system shows in the
@@ -31,6 +35,7 @@ where
     words.set_values(values());
     words.set_generators(generators());
     words.set_tools(tools());
+    words.set_settings(settings());
 }
 
 fn common() -> CommonWords {
@@ -118,5 +123,33 @@ fn tools() -> ToolsWords {
         normalization: word(ToolsLabel::Normalization),
         category: word(ToolsLabel::CategoryHead),
         bytes: word(ToolsLabel::ColumnUtf8),
+    }
+}
+
+fn settings() -> SettingsWords {
+    let word = |label| settings_label(label).into();
+    let about = |label| about_label(label).into();
+    SettingsWords {
+        search: word(SettingsLabel::Search),
+        all_settings: word(SettingsLabel::AllSettings),
+        theme: word(SettingsLabel::Theme),
+        text_size: word(SettingsLabel::TextSize),
+        text_size_about: word(SettingsLabel::TextSizeAbout),
+        window_size: word(SettingsLabel::WindowSize),
+        window_size_about: word(SettingsLabel::WindowSizeAbout),
+        language: topic_words(Topic::Language).0.into(),
+        allow_assistants: word(SettingsLabel::AllowAssistants),
+        off: word(SettingsLabel::Off),
+        on: word(SettingsLabel::On),
+        assistants_scope: word(SettingsLabel::AssistantsScope),
+        connect: word(SettingsLabel::Connect),
+        command: connect_command().into(),
+        summary: about(AboutLabel::Summary),
+        copyright: copyright().into(),
+        warranty: about(AboutLabel::Warranty),
+        licence: about(AboutLabel::LicenceText),
+        file: word(SettingsLabel::File),
+        open_file: word(SettingsLabel::OpenFile),
+        open_file_action: word(SettingsLabel::OpenFileAction),
     }
 }

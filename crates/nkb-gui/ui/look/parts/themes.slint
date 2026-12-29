@@ -1,0 +1,197 @@
+// The themes to choose from, each shown as a small window in its own colours.
+
+import { Tokens, ColorSet } from "../tokens.slint";
+import { Icons } from "../icons.slint";
+import { Body } from "text.slint";
+import { Icon } from "marks.slint";
+import { Reached } from "reach.slint";
+
+export struct ThemeCard {
+    name: string,
+    // Letters in the typeface of the theme: a specimen, not a word.
+    sample: string,
+    colors: ColorSet,
+    round: float,
+    mono: bool,
+}
+
+// A window as it looks in the theme: its list, a word, a button and a code.
+component Picture inherits Rectangle {
+    in property <ThemeCard> card;
+    background: root.card.colors.page;
+    border-radius: Tokens.radius;
+    border-width: Tokens.hairline;
+    border-color: root.card.colors.line;
+    clip: true;
+    side := Rectangle {
+        x: 0;
+        width: 30%;
+        background: root.card.colors.side;
+        for part in [0, 1, 2]: Rectangle {
+            x: Tokens.space-2;
+            y: Tokens.space-3 + part * (Tokens.space-3 + Tokens.space-1);
+            width: parent.width - 2 * Tokens.space-2;
+            height: Tokens.space-2;
+            border-radius: Tokens.space-half * root.card.round;
+            background: part == 0 ? root.card.colors.selected : root.card.colors.hover;
+        }
+    }
+    Text {
+        x: side.width + Tokens.space-3;
+        y: Tokens.space-2;
+        text: root.card.sample;
+        color: root.card.colors.text;
+        font-family: root.card.mono ? Tokens.font-mono : "";
+        font-size: Tokens.type-title;
+        font-weight: Tokens.bold;
+        accessible-role: none;
+    }
+    Rectangle {
+        x: side.width + Tokens.space-3;
+        y: parent.height - self.height - Tokens.space-3;
+        width: 40%;
+        height: Tokens.space-4;
+        border-radius: Tokens.space-1 * root.card.round;
+        background: root.card.colors.accent;
+    }
+    Rectangle {
+        x: parent.width - self.width - Tokens.space-3;
+        y: parent.height - self.height - Tokens.space-3 - Tokens.space-1;
+        width: Tokens.space-2;
+        height: self.width;
+        border-radius: self.width / 2;
+        background: root.card.colors.unseen;
+    }
+}
+
+component Card inherits Rectangle {
+    in property <ThemeCard> card;
+    in property <bool> on;
+    // The keyboard is with the cards, and the arrows go from this one.
+    in property <bool> here;
+    callback clicked <=> area.clicked;
+    accessible-role: radio-button;
+    accessible-label: root.card.name;
+    accessible-checked: root.on;
+    accessible-action-default => {
+        area.clicked();
+    }
+    border-radius: Tokens.radius-large;
+    border-width: root.on ? Tokens.ring : Tokens.hairline;
+    border-color: root.on ? Tokens.c.accent-text : Tokens.c.line;
+    background: root.on ? Tokens.c.selected : area.has-hover ? Tokens.c.hover : Tokens.c.card;
+    if root.here: Rectangle {
+        x: -Tokens.space-1;
+        y: -Tokens.space-1;
+        width: parent.width + 2 * Tokens.space-1;
+        height: parent.height + 2 * Tokens.space-1;
+        border-radius: Tokens.radius-large + Tokens.space-1;
+        border-width: Tokens.ring;
+        border-color: Tokens.c.text;
+    }
+    VerticalLayout {
+        padding: Tokens.space-1;
+        Picture {
+            height: Tokens.theme-picture;
+            card: root.card;
+        }
+        HorizontalLayout {
+            height: Tokens.control - Tokens.space-1;
+            padding-left: Tokens.space-2;
+            padding-right: Tokens.space-2;
+            spacing: Tokens.space-2;
+            Body {
+                horizontal-stretch: 1;
+                preferred-width: 0px;
+                text: root.card.name;
+                font-weight: root.on ? Tokens.medium : Tokens.regular;
+            }
+            if root.on: VerticalLayout {
+                alignment: center;
+                Icon {
+                    source: Icons.check;
+                    tint: Tokens.c.accent-text;
+                }
+            }
+        }
+    }
+    area := TouchArea {
+        mouse-cursor: pointer;
+    }
+}
+
+// One stop of the Tab key, and the arrows choose, as everywhere.
+export component ThemeCards inherits Rectangle {
+    in property <string> name;
+    in property <[ThemeCard]> cards;
+    in property <int> chosen;
+    // How wide the place for them is. A page knows it from the window.
+    in property <length> across;
+    callback picked(int);
+    public function take-focus() {
+        keys.focus();
+    }
+    property <int> columns: clamp(floor((root.across + Tokens.space-3) / (Tokens.theme-card + Tokens.space-3)), 1, 4);
+    property <length> one: floor((root.across - (root.columns - 1) * Tokens.space-3) / root.columns / 1px) * 1px;
+    function pick(to: int) {
+        if to >= 0 && to < root.cards.length && to != root.chosen {
+            root.picked(to);
+        }
+    }
+    // All of them may be taller than the window, so it is the one in use that is
+    // brought into sight.
+    property <length> card-height: Tokens.theme-picture + Tokens.control + Tokens.space-1;
+    function say-where() {
+        Reached.at(root.absolute-position.x, root.absolute-position.y + floor(max(root.chosen, 0) / root.columns) * (root.card-height + Tokens.space-3), root.card-height);
+    }
+    changed chosen => {
+        if keys.has-focus {
+            root.say-where();
+        }
+    }
+    accessible-role: radio-group;
+    accessible-label: root.name;
+    accessible-value: root.cards[root.chosen].name;
+    keys := FocusScope {
+        property <bool> here: self.has-focus;
+        changed here => {
+            if self.here {
+                root.say-where();
+            }
+        }
+        key-pressed(event) => {
+            if event.text == Key.LeftArrow {
+                root.pick(root.chosen - 1);
+                return accept;
+            }
+            if event.text == Key.RightArrow {
+                root.pick(root.chosen + 1);
+                return accept;
+            }
+            if event.text == Key.UpArrow {
+                root.pick(root.chosen - root.columns);
+                return accept;
+            }
+            if event.text == Key.DownArrow {
+                root.pick(root.chosen + root.columns);
+                return accept;
+            }
+            reject
+        }
+    }
+    FlexboxLayout {
+        spacing: Tokens.space-3;
+        alignment: start;
+        for card[index] in root.cards: Card {
+            width: root.one;
+            height: root.card-height;
+            card: card;
+            on: index == root.chosen;
+            here: keys.has-focus && index == root.chosen;
+            clicked => {
+                keys.focus();
+                root.pick(index);
+            }
+        }
+    }
+}

@@ -97,19 +97,13 @@ pub mod trial;
 // The welcome window itself, on the main thread: opened once at the first run,
 // the keyboard taken for the box, closing remembered through the worker.
 pub mod welcome;
-// The About window, on the main thread: what the program is, which version,
-// whose, under which licence - opened by the palette's link (the owner's
-// point 4 of 2026-10-10).
+// What the program says of itself: its version, whose it is, under which licence.
 pub mod about;
 // The pack folders window, on the main thread: where the team's packs and the
 // tester's own come from, the team folder chosen or dropped, both opened in the
 // file manager (`D175`). It stays open when the tester goes elsewhere, so a
 // folder can be dropped on it - the module says why.
 pub mod pack_folders;
-// The Settings window, on the main thread (`D225`): the language of the windows,
-// the consent for AI assistants, and the way to what is set elsewhere. What a
-// choice there does is the worker's (`live/settings.rs`).
-pub mod settings;
 // The rows of a list on a window, changed in place, for the windows whose list
 // keeps its place while it changes.
 mod rows;

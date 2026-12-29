@@ -18,14 +18,18 @@ use crate::side_list::{Icon, Line, LineKind, Place, Shelf, Shelves, row_of_shelf
 const FITS: usize = 12;
 
 /// One thing to choose.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Thing {
     pub name: String,
     /// What it is for, in one short sentence.
     pub about: String,
+    /// Its own picture, where it stands in no group that has one.
+    pub icon: Icon,
 }
 
-/// Things that belong together, under one name.
+/// Things that belong together, under one name - or under none, for a short list
+/// that needs no groups. What each is for is then said on its page, and in the
+/// list only while a search may have found it by that.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Group {
     pub name: String,
@@ -280,7 +284,14 @@ impl ThingList {
             .iter()
             .map(|row| match *row {
                 Row::Place(Place::Shelf(at)) => self.shelf_line(at, in_use),
-                Row::Place(Place::Thing { thing, .. }) => self.thing_line(thing, true, in_use),
+                Row::Place(Place::Thing { shelf, thing }) => {
+                    let inside = self.shelves.is_named(shelf);
+                    let line = self.thing_line(thing, inside, in_use);
+                    Line {
+                        below: if inside { line.below } else { String::new() },
+                        ..line
+                    }
+                }
                 Row::Found(thing) => {
                     let line = self.thing_line(thing, false, in_use);
                     Line {
@@ -309,6 +320,7 @@ impl ThingList {
         let thing = &self.things[at];
         Line {
             below: thing.about.clone(),
+            icon: thing.icon,
             in_use: in_use == Some(at),
             ..Line::new(LineKind::Thing { inside }, &thing.name)
         }
@@ -357,6 +369,7 @@ mod tests {
                                 "Made for {}",
                                 if number % 2 == 0 { "even" } else { "odd" }
                             ),
+                            ..Thing::default()
                         }
                     })
                     .collect(),
@@ -457,6 +470,41 @@ mod tests {
         assert_eq!(marked(&list), ["Thing 2"]);
         list.pick(0);
         assert_eq!(marked(&list), ["Group 0"]);
+    }
+
+    /// Settings are few and need no group: each has its own picture, and what it
+    /// is about comes into the list only with a search, which may have found it
+    /// by that.
+    #[test]
+    fn things_under_no_name_stand_alone_and_say_what_they_are_for_once_searched() {
+        let alone = |name: &str, icon| Thing {
+            name: name.to_owned(),
+            about: format!("{name} and more"),
+            icon,
+        };
+        let mut list = ThingList::new(
+            vec![Group {
+                name: String::new(),
+                icon: Icon::None,
+                things: vec![alone("Looks", Icon::Appearance), alone("Keys", Icon::Info)],
+            }],
+            1,
+        );
+        assert_eq!(names(&list), ["Looks", "Keys"]);
+        let lines = list.lines(None);
+        assert_eq!(lines[0].icon, Icon::Appearance);
+        assert!(lines.iter().all(|line| line.below.is_empty()));
+        assert!(
+            lines
+                .iter()
+                .all(|line| line.kind == LineKind::Thing { inside: false })
+        );
+        assert_eq!(list.chosen_row(), Some(1));
+        assert_eq!(list.enter(), None);
+        assert_eq!(list.step(Step::Out), Changed::NOTHING, "out of nothing");
+
+        typed(&mut list, "more");
+        assert_eq!(list.lines(None)[1].below, "Keys and more");
     }
 
     /// What a person can do with the list, for the property below.

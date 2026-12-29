@@ -609,12 +609,12 @@ mod tests {
         );
     }
 
-    /// `D224`, `D226`: each choice of the Settings window is written into a
+    /// `D224`, `D226`: each choice of the settings is written into a
     /// table of its own and read back, the same choice again writes nothing,
     /// and following the system takes even a value nobody could read away.
     #[test]
-    fn the_choices_of_the_settings_window_are_written_and_read_back() {
-        let scratch = Scratch::new("settings-window");
+    fn the_choices_of_the_settings_are_written_and_read_back() {
+        let scratch = Scratch::new("settings-choices");
         scratch.write("schema = 1\n# mine\n[interface]\nlanguage = \"xx\" # which?\n");
         let store = scratch.store();
         let language = |code: Option<&str>| SettingChange::Language(code.map(str::to_owned));

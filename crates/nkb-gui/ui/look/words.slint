@@ -83,10 +83,37 @@ export struct ToolsWords {
     bytes: string,
 }
 
+export struct SettingsWords {
+    search: string,
+    all-settings: string,
+    theme: string,
+    text-size: string,
+    text-size-about: string,
+    window-size: string,
+    window-size-about: string,
+    language: string,
+    allow-assistants: string,
+    off: string,
+    on: string,
+    assistants-scope: string,
+    // Over the command that connects an app, and the command.
+    connect: string,
+    command: string,
+    // What the program is, who made it and what may be done with it.
+    summary: string,
+    copyright: string,
+    warranty: string,
+    licence: string,
+    file: string,
+    open-file: string,
+    open-file-action: string,
+}
+
 export global Words {
     in property <CommonWords> common;
     in property <RailWords> rail;
     in property <ValuesWords> values;
     in property <GeneratorsWords> generators;
     in property <ToolsWords> tools;
+    in property <SettingsWords> settings;
 }

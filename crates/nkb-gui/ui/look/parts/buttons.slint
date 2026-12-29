@@ -3,6 +3,7 @@
 import { Tokens } from "../tokens.slint";
 import { TipBox } from "text.slint";
 import { Icon, KeyCap } from "marks.slint";
+import { Reached } from "reach.slint";
 
 export enum ButtonKind { main, plain, quiet }
 
@@ -23,6 +24,10 @@ export component Button inherits Rectangle {
     property <bool> off: root.kind == ButtonKind.main && !root.enabled;
     property <color> ink: root.filled ? Tokens.c.on-accent : root.off ? Tokens.c.text-third : root.kind == ButtonKind.quiet ? Tokens.c.text-second : Tokens.c.text;
 
+    public function take-focus() {
+        keys-in.focus();
+    }
+
     accessible-role: button;
     accessible-label: root.action;
     accessible-enabled: root.enabled;
@@ -41,6 +46,12 @@ export component Button inherits Rectangle {
     keys-in := FocusScope {
         enabled: root.enabled;
         focus-on-click: false;
+        property <bool> here: self.has-focus;
+        changed here => {
+            if self.here {
+                Reached.at(root.absolute-position.x, root.absolute-position.y, root.height);
+            }
+        }
         key-pressed(event) => {
             if event.text == Key.Return || event.text == Key.Space {
                 area.clicked();

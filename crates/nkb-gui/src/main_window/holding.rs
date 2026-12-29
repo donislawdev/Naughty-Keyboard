@@ -10,17 +10,17 @@ use nkb_adapters::query::KeyPress;
 use slint::ComponentHandle as _;
 
 use super::early::Early;
-use super::{Main, Open, standing};
+use super::{Main, Open, Place, standing};
 use crate::focus::{window_handle, with_handle};
 use crate::keyboard::forget_held_modifiers;
-use crate::look::{Page, SaidKind};
+use crate::look::SaidKind;
 use crate::on_request::{self, AtASend, InTheWay};
 
 impl Open {
     /// Asked for again while it stands open: to the front, from the taskbar
-    /// too, on `page`. Who holds the keyboard now is the field under test -
+    /// too, at `place`. Who holds the keyboard now is the field under test -
     /// unless it is this window, and then nothing is new.
-    pub(super) fn come_back(self: &Rc<Self>, page: Page) {
+    pub(super) fn come_back(self: &Rc<Self>, place: Place) {
         if self.coming.get() {
             return;
         }
@@ -33,7 +33,7 @@ impl Open {
         // One on the screen already is left as it is, and one that a person
         // hid some other way comes back.
         let _ = self.window.show();
-        self.show_page(page);
+        self.show_place(place);
         self.take_keyboard();
     }
 
@@ -159,6 +159,7 @@ impl Open {
     pub fn entered(&self) {
         self.holds.set(true);
         forget_held_modifiers(self.window.window());
+        self.shown().seen_again(&self.window);
         self.catch_up();
     }
 

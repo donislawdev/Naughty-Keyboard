@@ -6,19 +6,17 @@ use std::sync::Arc;
 use std::sync::mpsc::Sender;
 
 use nkb_adapters::SettingsFile;
+use nkb_adapters::settings_page::{Chosen, Topic};
 use slint::{ComponentHandle, Weak};
 
 use super::palette::{self, say_in};
-use crate::about::About;
 use crate::clipboard::SystemClipboardReader;
-use crate::dress::Look;
 use crate::keyboard::SystemKeyboard;
 use crate::live::{self, Command, InUse, SettingsAtStart};
 use crate::look::Page;
-use crate::main_window::{self, Elsewhere, Main};
+use crate::main_window::{self, Elsewhere, Main, Place};
 use crate::on_request::{InTheWay, Later, in_the_way_of_a_value};
-use crate::pack_folders::{self, Folders, SharedFolders};
-use crate::settings::{self, SettingsView};
+use crate::pack_folders::{self, Folders, SharedFolders, SystemFolders};
 use crate::shortcuts::Shortcuts;
 use crate::{HeaderLinkKind, Palette, header_links, minimized};
 
@@ -34,10 +32,6 @@ pub(super) struct Windows {
     /// The one window the worker's answers about shortcuts are delivered to
     /// (`shortcuts::tell`), from the moment it is made.
     shortcuts: Rc<Later<Shortcuts>>,
-    /// The About window (the owner's point 4).
-    about: Rc<Later<About>>,
-    /// The Settings window (`D225`).
-    settings: Rc<Later<SettingsView>>,
 }
 
 impl Windows {
@@ -60,11 +54,6 @@ impl Windows {
             say_in(palette),
         );
         let shortcuts = Shortcuts::later(asks.clone(), say_in(palette));
-        let about = About::later(say_in(palette));
-        // What the main window opens includes the settings window, and that one
-        // says the words of the main window again: the first of the two is
-        // finished once the second is there.
-        let opens_settings: OpensLater = Rc::default();
         let main = Main::new(
             main_window::Wiring {
                 keyboard: Box::new(SystemKeyboard::default()),
@@ -72,40 +61,18 @@ impl Windows {
                 in_use: Arc::clone(in_use),
                 folders,
                 clipboard: Arc::new(SystemClipboardReader),
-                say: say_in(palette),
-                go: Box::new(goes(
-                    palette.as_weak(),
-                    [
-                        (Elsewhere::Folders, opens(&pack_folders)),
-                        (Elsewhere::Help, opens(&about)),
-                    ],
-                    Rc::clone(&opens_settings),
-                )),
-            },
-            Look::of(at_start.kept.settings()),
-        );
-        let settings = SettingsView::later(
-            settings::Wiring {
-                commands: asks.clone(),
                 store: store.clone(),
-                chosen: at_start.kept.settings().language.clone(),
-                reword: reword_all(
-                    palette,
-                    &main,
-                    vec![rewords(&pack_folders), rewords(&shortcuts), rewords(&about)],
-                ),
-                open_shortcuts: opens(&shortcuts),
-                open_folders: opens(&pack_folders),
+                system: Box::new(SystemFolders),
+                reword: reword_all(palette, vec![rewords(&pack_folders), rewords(&shortcuts)]),
+                say: say_in(palette),
+                go: Box::new(goes(palette.as_weak(), opens(&pack_folders))),
             },
-            say_in(palette),
+            Chosen::of(at_start.kept.settings()),
         );
-        *opens_settings.borrow_mut() = Some(opens(&settings));
         let windows = Self {
             main,
             pack_folders,
             shortcuts,
-            about,
-            settings,
         };
         windows.open_from(palette, asks);
         windows.stand_aside_for_a_value();
@@ -116,15 +83,13 @@ impl Windows {
     pub(super) fn close(&self) {
         self.main.close();
         self.shortcuts.close();
-        self.about.close();
         self.pack_folders.close();
-        self.settings.close();
     }
 
     /// What on the palette opens which window: the name of the pack, the link
     /// under the two switches, and the links in the header (the owner's points
-    /// of 2026-10-14) - two pages in the browser, the page of the tools, and the
-    /// About and Settings windows.
+    /// of 2026-10-14) - two pages in the browser, and the tools, the settings and
+    /// what the program is in the main window.
     fn open_from(&self, palette: &Palette, asks: &Sender<Command>) {
         palette.on_open_packs({
             let main = Rc::clone(&self.main);
@@ -139,14 +104,12 @@ impl Windows {
             asks,
         );
         palette.on_open_link({
-            let about = Rc::clone(&self.about);
             let main = Rc::clone(&self.main);
-            let settings = Rc::clone(&self.settings);
             let palette = palette.as_weak();
             move |link| match link {
-                HeaderLinkKind::Settings => settings.open(),
-                HeaderLinkKind::About => about.open(),
-                HeaderLinkKind::Tools => main.open_at(Page::Tools),
+                HeaderLinkKind::Settings => main.open_at(Place::Setting(Topic::Appearance)),
+                HeaderLinkKind::About => main.open_at(Place::Setting(Topic::About)),
+                HeaderLinkKind::Tools => main.open_at(Place::Page(Page::Tools)),
                 HeaderLinkKind::SourceCode | HeaderLinkKind::Donate => {
                     if let Some(palette) = palette.upgrade() {
                         header_links::open_page(&palette, link);
@@ -163,24 +126,15 @@ impl Windows {
     fn stand_aside_for_a_value(&self) {
         in_the_way_of_a_value(vec![
             Rc::clone(&self.pack_folders) as Rc<dyn InTheWay>,
-            Rc::clone(&self.about) as _,
-            Rc::clone(&self.settings) as _,
             Rc::clone(&self.main) as _,
         ]);
     }
 }
 
-/// What opens a window that is made after the one that asks for it.
-type OpensLater = Rc<RefCell<Option<Box<dyn Fn()>>>>;
-
-/// Where the main window's own buttons lead: to `windows`, to the settings, to a
-/// page in the browser, or back to the small window. The answer is what to say
-/// when it did not get there.
-fn goes(
-    palette: Weak<Palette>,
-    windows: [(Elsewhere, Box<dyn Fn()>); 2],
-    settings: OpensLater,
-) -> impl Fn(Elsewhere) -> Option<String> {
+/// Where the main window's own buttons lead out of it: to the folders of the
+/// packs, to a page in the browser, or back to the small window. The answer is
+/// what to say when it did not get there.
+fn goes(palette: Weak<Palette>, folders: Box<dyn Fn()>) -> impl Fn(Elsewhere) -> Option<String> {
     move |to| {
         match to {
             Elsewhere::GitHub => return header_links::opened(HeaderLinkKind::SourceCode).err(),
@@ -190,16 +144,7 @@ fn goes(
                     minimized::bring_back(&palette);
                 }
             }
-            Elsewhere::Settings => {
-                if let Some(open) = settings.borrow().as_ref() {
-                    open();
-                }
-            }
-            Elsewhere::Folders | Elsewhere::Help => {
-                if let Some((_, open)) = windows.iter().find(|(named, _)| *named == to) {
-                    open();
-                }
-            }
+            Elsewhere::Folders => folders(),
         }
         None
     }
@@ -217,16 +162,14 @@ fn rewords<T: crate::on_request::Requested + 'static>(window: &Rc<Later<T>>) -> 
     Box::new(move || window.reword())
 }
 
-/// What says every word of the palette, of the main window and of `others`
-/// again, once the windows speak another language.
-fn reword_all(palette: &Palette, main: &Rc<Main>, others: Vec<Box<dyn Fn()>>) -> Box<dyn Fn()> {
-    let main = Rc::clone(main);
+/// What says every word of the palette and of `others` again, once the windows
+/// speak another language. The main window says its own.
+fn reword_all(palette: &Palette, others: Vec<Box<dyn Fn()>>) -> Box<dyn Fn()> {
     let palette = palette.as_weak();
     Box::new(move || {
         if let Some(palette) = palette.upgrade() {
             palette::label(&palette);
         }
-        main.reword();
         for reword in &others {
             reword();
         }

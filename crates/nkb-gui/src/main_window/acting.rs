@@ -4,6 +4,7 @@
 use nkb_adapters::i18n;
 use nkb_adapters::page::Changed;
 use nkb_adapters::query::KeyPress;
+use nkb_adapters::settings_page::Topic;
 use nkb_app::Ended;
 
 use super::keys::{Asks, asked};
@@ -108,13 +109,11 @@ impl Open {
         }
     }
 
-    /// One of the pages at the left edge. Those that are windows of their own
-    /// still open there.
+    /// One of the pages at the left edge.
     pub(super) fn turn_to(&self, page: Page) {
         match page {
-            Page::Values | Page::Generators | Page::Tools => self.show_page(page),
-            Page::Settings => self.go(Elsewhere::Settings),
-            Page::Help => self.go(Elsewhere::Help),
+            Page::Values | Page::Generators | Page::Tools | Page::Settings => self.show_page(page),
+            Page::Help => self.show_topic(Topic::About),
         }
     }
 

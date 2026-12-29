@@ -1,24 +1,27 @@
 //! The main window with stand-ins for all it is wired to, for the tests of its
-//! pages: a keyboard that records, a worker that is a channel, and a clipboard
-//! that holds what a test put there - a test must never touch the owner's.
+//! pages: a keyboard that records, a worker that is a channel, a file manager
+//! that writes down what it was asked, and a clipboard that holds what a test put
+//! there - a test must never touch the owner's.
 //!
 //! Lives in a subdirectory so that Cargo treats it as a module rather than as a
 //! test binary of its own, like `offscreen`.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::mpsc::{self, Receiver};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use nkb_adapters::PackFolders;
-use nkb_adapters::theme::theme_named;
+use nkb_adapters::settings_page::Chosen;
+use nkb_adapters::system_folders::{PickAnswer, PickRequest, ShowAnswer};
+use nkb_adapters::{PackFolders, SettingsFile};
 use nkb_app::ports::{ClipboardReader, PasteError};
 use nkb_core::inspect::Item;
-use nkb_gui::dress::Look;
 use nkb_gui::live::{self, Command, InUseNow};
 use nkb_gui::main_window::{Elsewhere, Main, Open, Wiring};
+use nkb_gui::pack_folders::FolderSystem;
 use slint::platform::software_renderer::MinimalSoftwareWindow;
 
 use crate::keyboard::{Recorded, StandIn};
@@ -68,6 +71,37 @@ impl ClipboardReader for Clipboard {
     }
 }
 
+/// The file manager, writing down which folders it was asked to show.
+struct FileManager(Rc<RefCell<Vec<PathBuf>>>);
+
+impl FolderSystem for FileManager {
+    fn pick(&self, _request: PickRequest, _answer: PickAnswer) {}
+    fn show(&self, folder: &Path, _answer: ShowAnswer) {
+        self.0.borrow_mut().push(folder.to_path_buf());
+    }
+}
+
+/// What a kit begins with. As it is, nothing is remembered from before.
+pub struct Start {
+    pub folders: PackFolders,
+    pub store: SettingsFile,
+    pub chosen: Chosen,
+}
+
+impl Default for Start {
+    fn default() -> Self {
+        Self {
+            folders: PackFolders::none(),
+            store: SettingsFile::at(
+                std::env::temp_dir()
+                    .join("nkb-kit-not-made")
+                    .join("settings.toml"),
+            ),
+            chosen: Chosen::default(),
+        }
+    }
+}
+
 /// The main window with a keyboard that records, a worker that is a channel and
 /// the packs the program carries, on the pack `whitespace`.
 pub struct Kit {
@@ -81,13 +115,24 @@ pub struct Kit {
     pub went: Rc<RefCell<Vec<Elsewhere>>>,
     /// What the next way elsewhere answers with.
     pub refusal: Rc<RefCell<Option<String>>>,
+    /// The folders the file manager was asked to show.
+    pub folders: Rc<RefCell<Vec<PathBuf>>>,
+    /// How many times the other windows were told of another language.
+    pub reworded: Rc<Cell<usize>>,
 }
 
 pub fn kit() -> Kit {
-    kit_with(PackFolders::none())
+    kit_from(Start::default())
 }
 
 pub fn kit_with(folders: PackFolders) -> Kit {
+    kit_from(Start {
+        folders,
+        ..Start::default()
+    })
+}
+
+pub fn kit_from(start: Start) -> Kit {
     let keyboard = Rc::new(Recorded::default());
     let (asks, commands) = mpsc::channel();
     let in_use = live::in_use();
@@ -101,13 +146,21 @@ pub fn kit_with(folders: PackFolders) -> Kit {
     let went: Rc<RefCell<Vec<Elsewhere>>> = Rc::default();
     let refusal: Rc<RefCell<Option<String>>> = Rc::default();
     let clipboard = Arc::<Clipboard>::default();
+    let folders: Rc<RefCell<Vec<PathBuf>>> = Rc::default();
+    let reworded: Rc<Cell<usize>> = Rc::default();
     let main = Main::new(
         Wiring {
             keyboard: Box::new(StandIn(Rc::clone(&keyboard))),
             commands: asks,
             in_use: Arc::clone(&in_use),
-            folders: Rc::new(RefCell::new(folders)),
+            folders: Rc::new(RefCell::new(start.folders)),
             clipboard: Arc::clone(&clipboard) as Arc<dyn ClipboardReader>,
+            store: start.store,
+            system: Box::new(FileManager(Rc::clone(&folders))),
+            reword: Box::new({
+                let reworded = Rc::clone(&reworded);
+                move || reworded.set(reworded.get() + 1)
+            }),
             say: Box::new({
                 let said = Rc::clone(&said);
                 move |line| said.borrow_mut().push(line)
@@ -121,7 +174,7 @@ pub fn kit_with(folders: PackFolders) -> Kit {
                 }
             }),
         },
-        Look::usual(*theme_named("dark").expect("a theme of the table")),
+        start.chosen,
     );
     // The list with the window, however slow the build that reads it.
     main.set_list_wait(Duration::from_secs(60));
@@ -136,6 +189,8 @@ pub fn kit_with(folders: PackFolders) -> Kit {
         said,
         went,
         refusal,
+        folders,
+        reworded,
     }
 }
 

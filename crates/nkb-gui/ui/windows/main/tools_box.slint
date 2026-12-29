@@ -8,30 +8,11 @@ import {
     ButtonKind,
     TypedBox,
     Count,
+    Fact,
     Heading,
-    Small,
     Prose,
 } from "../../look.slint";
 import { ToolBox, ToolsData } from "tools_data.slint";
-
-// What there is to say of a text in words, with the name of it in front.
-component Fact inherits HorizontalLayout {
-    in property <string> name;
-    in property <string> text;
-    spacing: Tokens.space-3;
-    VerticalLayout {
-        width: Tokens.label-column;
-        alignment: start;
-        Small {
-            text: root.name;
-        }
-    }
-    Prose {
-        horizontal-stretch: 1;
-        text: root.text;
-        font-size: Tokens.type-small;
-    }
-}
 
 // How long the text is, each count with its name.
 component Counts inherits FlexboxLayout {

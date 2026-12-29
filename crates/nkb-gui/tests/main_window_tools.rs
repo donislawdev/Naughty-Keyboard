@@ -25,7 +25,7 @@ use main_kit::{Kit, kit, settle, wait_until};
 use nkb_app::ports::PasteError;
 use nkb_core::inspect::Item;
 use nkb_gui::look::{MainWindow, Page, SaidKind, SignLine, ToolBox, ToolsData};
-use nkb_gui::main_window::Open;
+use nkb_gui::main_window::{Open, Place};
 use slint::platform::Key;
 use slint::platform::software_renderer::MinimalSoftwareWindow;
 use slint::{ComponentHandle, Model, SharedString};
@@ -294,7 +294,7 @@ fn the_texts_are_there_again_at_the_next_opening() {
     assert!(kit.main.window().is_none());
 
     // From the small window, straight to the page of the tools.
-    kit.main.open_at(Page::Tools);
+    kit.main.open_at(Place::Page(Page::Tools));
     let open = kit.main.window().expect("the window is open");
     open.take_with(None);
     settle(&surface);
@@ -308,7 +308,7 @@ fn the_texts_are_there_again_at_the_next_opening() {
     // And while it stands open on another page.
     tap_with_control(window, "1");
     assert_eq!(window.get_page(), Page::Values);
-    kit.main.open_at(Page::Tools);
+    kit.main.open_at(Place::Page(Page::Tools));
     assert_eq!(window.get_page(), Page::Tools);
 }
 
@@ -406,7 +406,7 @@ fn a_slow_clipboard_says_so_and_the_paste_lands_when_it_answers() {
     late.send(Ok(vec![Item::Scalar('y')])).expect("it waits");
     std::thread::sleep(Duration::from_millis(50));
     slint::platform::update_timers_and_animations();
-    kit.main.open_at(Page::Tools);
+    kit.main.open_at(Place::Page(Page::Tools));
     let open = kit.main.window().expect("the window is open");
     assert_eq!(held(open.view(), 0), "z");
 }

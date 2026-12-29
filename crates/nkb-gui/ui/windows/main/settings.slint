@@ -1,0 +1,142 @@
+// The page of the settings: the topic chosen in the list, one at a time.
+
+import {
+    Tokens,
+    Words,
+    PageGround,
+    Column,
+    Divider,
+    ThemeCards,
+    Segmented,
+    SettingRow,
+    Heading,
+    Prose,
+} from "../../look.slint";
+import { Head, PageHeader } from "header.slint";
+import { LanguageTopic, AssistantsTopic, AboutTopic } from "settings_topics.slint";
+import { SettingsData, Setting, Topic } from "settings_data.slint";
+
+// How the windows look: the theme, and the two sizes.
+component AppearanceTopic inherits VerticalLayout {
+    in property <length> across;
+    VerticalLayout {
+        padding-bottom: Tokens.space-4;
+        spacing: Tokens.space-1;
+        Heading {
+            text: Words.settings.theme;
+            font-weight: Tokens.medium;
+        }
+        if SettingsData.theme-note != "": Prose {
+            text: SettingsData.theme-note;
+            color: Tokens.c.text-third;
+        }
+        VerticalLayout {
+            padding-top: Tokens.space-2;
+            ThemeCards {
+                name: Words.settings.theme;
+                cards: SettingsData.themes;
+                chosen: SettingsData.theme;
+                across: root.across;
+                property <bool> wanted: SettingsData.wanted;
+                init => {
+                    self.come();
+                }
+                changed wanted => {
+                    self.come();
+                }
+                function come() {
+                    if self.wanted {
+                        self.take-focus();
+                        SettingsData.wanted = false;
+                    }
+                }
+                picked(index) => {
+                    SettingsData.choose(Setting.theme, index);
+                }
+            }
+        }
+    }
+    Divider { }
+    SettingRow {
+        name: Words.settings.text-size;
+        about: Words.settings.text-size-about;
+        Segmented {
+            name: Words.settings.text-size;
+            options: SettingsData.text-sizes;
+            chosen: SettingsData.text-size;
+            picked(index) => {
+                SettingsData.choose(Setting.text-size, index);
+            }
+        }
+    }
+    Divider { }
+    SettingRow {
+        name: Words.settings.window-size;
+        about: Words.settings.window-size-about;
+        Segmented {
+            name: Words.settings.window-size;
+            options: SettingsData.window-sizes;
+            chosen: SettingsData.window-size;
+            picked(index) => {
+                SettingsData.choose(Setting.window-size, index);
+            }
+        }
+    }
+}
+
+export component SettingsPage inherits PageGround {
+    in property <Head> head;
+    in property <bool> alone;
+    // How wide the page is.
+    in property <length> room;
+    callback to-list();
+    callback search();
+    property <length> across: min(root.room - 2 * Tokens.space-5, Tokens.settings) - Tokens.hairline;
+    VerticalLayout {
+        x: 0;
+        PageHeader {
+            head: root.head;
+            alone: root.alone;
+            back: Words.settings.all-settings;
+            to-list => {
+                root.to-list();
+            }
+            search => {
+                root.search();
+            }
+        }
+        Divider { }
+        if SettingsData.topic == Topic.appearance: Column {
+            vertical-stretch: 1;
+            AppearanceTopic {
+                across: root.across;
+            }
+        }
+        if SettingsData.topic == Topic.language: Column {
+            vertical-stretch: 1;
+            LanguageTopic { }
+        }
+        if SettingsData.topic == Topic.assistants: Column {
+            vertical-stretch: 1;
+            AssistantsTopic { }
+        }
+        if SettingsData.topic == Topic.about: Column {
+            vertical-stretch: 1;
+            property <bool> wanted: SettingsData.wanted;
+            init => {
+                self.come();
+            }
+            changed wanted => {
+                self.come();
+            }
+            // Something to read first, so the arrows scroll it.
+            function come() {
+                if self.wanted {
+                    self.take-focus();
+                    SettingsData.wanted = false;
+                }
+            }
+            AboutTopic { }
+        }
+    }
+}

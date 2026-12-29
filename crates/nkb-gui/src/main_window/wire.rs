@@ -8,7 +8,8 @@ use slint::winit_030::{EventResult, WinitWindowAccessor as _};
 
 use super::{Elsewhere, Open};
 use crate::callbacks::{on, on_frame_close, on_line_press, on_press, on_value};
-use crate::look::{GeneratorsData, ToolsData, ValuesData};
+use crate::live::Command;
+use crate::look::{GeneratorsData, Setting, SettingsData, ToolsData, ValuesData};
 
 /// The callbacks of the window.
 pub(super) fn wire(open: &Rc<Open>) {
@@ -27,6 +28,7 @@ pub(super) fn wire(open: &Rc<Open>) {
     wire_values(open);
     wire_generators(open);
     wire_tools(open);
+    wire_settings(open);
     let window = window.window();
     window.on_close_requested(on_frame_close(open, |open| open.close()));
     // From the backend and not from the view, whose parts are told only while
@@ -81,6 +83,19 @@ fn wire_generators(open: &Rc<Open>) {
     data.on_use(on(open, |open| {
         open.ask_here(open.generators().type_these());
     }));
+}
+
+/// The callbacks of the page of the settings.
+fn wire_settings(open: &Rc<Open>) {
+    let data = open.window.global::<SettingsData<'_>>();
+    let choose = on_value(open, |open, (what, row): (Setting, i32)| {
+        open.choose(what, row);
+    });
+    data.on_choose(move |what, row| choose((what, row)));
+    data.on_allow_assistants(on_value(open, |open, allowed| {
+        open.ask_here(Some(Command::Assistants(allowed)));
+    }));
+    data.on_open_file(on(open, |open| open.main.open_settings_file()));
 }
 
 /// The callbacks of the page of the tools.

@@ -382,6 +382,7 @@ fn groups() -> Vec<Group> {
             .map(|generator| Thing {
                 name: i18n::generator_heading(generator).to_owned(),
                 about: i18n::generator_finds(generator).to_owned(),
+                ..Thing::default()
             })
             .collect(),
     }]

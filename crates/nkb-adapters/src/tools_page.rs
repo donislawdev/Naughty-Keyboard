@@ -340,6 +340,7 @@ fn groups() -> Vec<Group> {
                 Thing {
                     name: name.to_owned(),
                     about: about.to_owned(),
+                    ..Thing::default()
                 }
             })
             .collect(),

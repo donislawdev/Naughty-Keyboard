@@ -1,0 +1,46 @@
+// What the page of the settings is told, and what it asks for.
+
+import { Choice, ThemeCard } from "../../look.slint";
+
+export enum Topic { appearance, language, assistants, about }
+
+// What is chosen by its place in a list.
+export enum Setting { theme, text-size, window-size, language }
+
+// A fact about the program, with its name.
+export struct Known {
+    name: string,
+    text: string,
+}
+
+// Where the settings are kept, and what is wrong with the file.
+export struct SettingsFile {
+    path: string,
+    state: string,
+    fault: bool,
+    // There is a file, so its folder can be opened.
+    there: bool,
+}
+
+export global SettingsData {
+    in property <Topic> topic;
+    in property <[ThemeCard]> themes;
+    in property <int> theme;
+    // What the system has to do with the theme, or empty where it has nothing.
+    in property <string> theme-note;
+    in property <[string]> text-sizes;
+    in property <int> text-size;
+    in property <[string]> window-sizes;
+    in property <int> window-size;
+    in property <[Choice]> languages;
+    in property <int> language;
+    in property <bool> assistants;
+    in property <[Known]> facts;
+    in property <SettingsFile> file;
+    // The first control of the topic is to have the keyboard. The page takes it
+    // back once the control has it.
+    in-out property <bool> wanted;
+    callback choose(Setting, int);
+    callback allow-assistants(bool);
+    callback open-file();
+}

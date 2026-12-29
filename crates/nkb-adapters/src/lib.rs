@@ -42,6 +42,7 @@ pub(crate) mod read_pack;
 pub mod report_text;
 pub mod screens;
 pub mod settings_file;
+pub mod settings_page;
 pub(crate) mod shortcut_claim;
 pub mod shortcuts;
 pub mod side_list;

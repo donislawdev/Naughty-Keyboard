@@ -2,6 +2,7 @@
 
 import { Tokens, Theme, Preview } from "../tokens.slint";
 import { OneLine } from "text.slint";
+import { Reached } from "reach.slint";
 
 // The ground of a page, and the ground of the list beside it.
 export component PageGround inherits Rectangle {
@@ -74,6 +75,8 @@ export component Scroll inherits Rectangle {
     in property <length> inset;
     // Content lower than the page stands in the middle of it.
     in property <bool> middle;
+    // Brings the control the keyboard comes to into sight.
+    in property <bool> follows;
     // How tall all of the content is, for a place that is no taller than that.
     out property <length> whole: inside.preferred-height;
     // Scrolls no further than it takes to see what stands `from` the top of the
@@ -81,6 +84,25 @@ export component Scroll inherits Rectangle {
     // room for.
     public function reveal(from: length, tall: length) {
         flick.content-y = clamp(max(min(flick.content-y, flick.height - from - tall), -from), flick.height - flick.content-height, 0px);
+    }
+    // The first control of a page comes with the heading over it.
+    function reveal-control(from: length) {
+        if from < flick.height / 3 {
+            root.reveal(0px, from + Reached.tall + Tokens.space-2);
+        } else {
+            root.reveal(from - Tokens.space-2, Reached.tall + 2 * Tokens.space-2);
+        }
+    }
+    // Scrolls down by `rows`, or up where there are fewer than none.
+    public function by(rows: float) {
+        flick.content-y = clamp(flick.content-y - rows * Tokens.row, flick.height - flick.content-height, 0px);
+    }
+    property <int> reached: Reached.turn;
+    changed reached => {
+        // Not for a control beside this one.
+        if root.follows && Reached.left >= root.absolute-position.x && Reached.left < root.absolute-position.x + root.width {
+            root.reveal-control(Reached.top - inside.absolute-position.y);
+        }
     }
     clip: true;
     flick := Flickable {
@@ -97,6 +119,53 @@ export component Scroll inherits Rectangle {
         content: flick.content-height;
         seen: flick.height;
         at: flick.content-y;
+    }
+}
+
+// A page of words and choices, no wider than is easy to read, that the arrows
+// scroll where nothing else takes them.
+export component Column inherits FocusScope {
+    in property <length> widest: Tokens.settings;
+    public function take-focus() {
+        root.focus();
+    }
+    focus-on-click: false;
+    focus-on-tab-navigation: false;
+    key-pressed(event) => {
+        if event.text == Key.UpArrow {
+            all.by(-1);
+            return accept;
+        }
+        if event.text == Key.DownArrow {
+            all.by(1);
+            return accept;
+        }
+        if event.text == Key.PageUp {
+            all.by(1 - all.height / Tokens.row);
+            return accept;
+        }
+        if event.text == Key.PageDown {
+            all.by(all.height / Tokens.row - 1);
+            return accept;
+        }
+        reject
+    }
+    all := Scroll {
+        follows: true;
+        HorizontalLayout {
+            padding-left: Tokens.space-5;
+            padding-right: Tokens.space-5;
+            padding-top: Tokens.space-3;
+            padding-bottom: Tokens.space-5;
+            VerticalLayout {
+                max-width: root.widest;
+                horizontal-stretch: 1000;
+                @children
+            }
+            Rectangle {
+                horizontal-stretch: 1;
+            }
+        }
     }
 }
 

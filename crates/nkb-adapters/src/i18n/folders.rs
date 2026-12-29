@@ -21,7 +21,7 @@ use nkb_sys::folders::{PickError, ShowError};
 
 use super::fill::fill;
 use super::foreign::shown_path;
-use super::settings::{FileFault, not_saved_because};
+use super::settings::not_saved_because;
 use crate::catalogue::FolderHolds;
 use crate::language::said;
 use crate::pack_folder::{FOLDER_FILES_LIMIT, FOLDER_WAIT};
@@ -270,7 +270,7 @@ fn pattern_folder_news(news: FolderNews) -> &'static str {
 /// window's status line. `file` is the settings file, named when a save failed.
 #[must_use]
 pub fn team_folder_kept(stopped: bool, saved: &ChangeSaved, file: Option<&Path>) -> String {
-    let Some(reason) = not_saved_because(saved, FileFault::Said(file)) else {
+    let Some(reason) = not_saved_because(saved, file) else {
         let done = if stopped {
             FolderNews::TeamStopped
         } else {

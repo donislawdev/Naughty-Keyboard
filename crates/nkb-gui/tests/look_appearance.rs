@@ -11,6 +11,7 @@
 #[allow(dead_code)]
 mod offscreen;
 
+use std::cell::RefCell;
 use std::rc::Rc;
 
 use nkb_adapters::coded::with_codes;
@@ -18,18 +19,20 @@ use nkb_adapters::generators_page::{self, GeneratorsPage};
 use nkb_adapters::language::{ENGLISH, LANGUAGES, Words, speak};
 use nkb_adapters::page::{Changed, Step};
 use nkb_adapters::query::KeyPress;
+use nkb_adapters::settings_page::{Chosen, Topic};
 use nkb_adapters::theme::{THEMES, Theme, theme_named};
 use nkb_adapters::tool_text::BoxId;
 use nkb_adapters::tools_page::{Kept, ToolsPage};
 use nkb_adapters::values_page::{Library, Now, ValuesPage};
-use nkb_adapters::{BuiltInCatalogue, TomlPackFormat};
+use nkb_adapters::{BuiltInCatalogue, SettingsFile, TomlPackFormat};
 use nkb_app::browse_packs::list_packs;
 use nkb_core::calendar::Day;
 use nkb_core::identity::ValueKey;
 use nkb_gui::dress::{Look, dress};
-use nkb_gui::look::{MainWindow, Page, PartsGallery};
+use nkb_gui::look::{MainWindow, Page, PartsGallery, SettingsData};
 use nkb_gui::main_window::generators::Generators;
 use nkb_gui::main_window::pages::{Shown, Side, side_lines};
+use nkb_gui::main_window::settings::Settings;
 use nkb_gui::main_window::tools::Tools;
 use nkb_gui::main_window::values::Values;
 use nkb_gui::main_words::say;
@@ -104,6 +107,7 @@ fn every_part_and_the_main_window_are_drawn_in_every_theme() {
     main_window_in_every_theme_and_size(&screen);
     generators_in_every_width(&screen);
     tools_in_every_width(&screen);
+    settings_in_every_width(&screen);
     pages_in_every_language(&screen);
 }
 
@@ -298,6 +302,66 @@ fn tools_in_every_width(screen: &Screen) {
     }
 }
 
+/// The page of the settings, as somebody has it who chose `chosen`.
+fn settings_page(window: &MainWindow, chosen: Chosen) -> Settings {
+    let nowhere = std::env::temp_dir()
+        .join("nkb-look-not-made")
+        .join("settings.toml");
+    Settings::on(
+        window,
+        Rc::new(RefCell::new(chosen)),
+        SettingsFile::at(nowhere),
+    )
+}
+
+/// Every topic of the settings, as wide and as narrow as the window gets, and
+/// the first of them in every theme.
+fn settings_in_every_width(screen: &Screen) {
+    let window = MainWindow::new().expect("the main window builds");
+    say(&window);
+    dress(&window, Look::usual(theme("dark")));
+    let side = Side::on(&window);
+    window.set_page(Page::Settings);
+    window.show().expect("the main window shows");
+    let settings = settings_page(&window, Chosen::default());
+    settings.draw(&window, &side, Changed::ALL);
+    for topic in Topic::ALL {
+        let changed = settings.show(topic);
+        settings.draw(&window, &side, changed);
+        for (size, how) in [
+            ((1240, 760), ""),
+            ((1000, 640), "-beside"),
+            ((640, 440), "-least"),
+            ((1920, 1040), "-full-screen"),
+        ] {
+            let name = format!("{topic:?}{how}").to_lowercase();
+            screen.at(size, &format!("settings-{name}"));
+        }
+    }
+    let changed = settings.show(Topic::Appearance);
+    settings.draw(&window, &side, changed);
+    for (at, theme) in THEMES.into_iter().enumerate() {
+        let of = settings_page(
+            &window,
+            Chosen {
+                theme: Some(theme.id.to_owned()),
+                ..Chosen::default()
+            },
+        );
+        of.draw(&window, &side, Changed::ALL);
+        assert_eq!(
+            window.global::<SettingsData<'_>>().get_theme(),
+            i32::try_from(at).expect("few themes")
+        );
+        dress(&window, Look::usual(theme));
+        screen.at((1240, 760), &format!("settings-theme-{}", theme.id));
+    }
+    let mut large = Look::usual(theme("dark"));
+    (large.text_size, large.window_size) = (150, 150);
+    dress(&window, large);
+    screen.at((1240, 760), "settings-largest");
+}
+
 /// Sentences are longer in most languages than in English, so the pages are
 /// drawn in each where they have the least room for them.
 fn pages_in_every_language(screen: &Screen) {
@@ -346,6 +410,17 @@ fn pages_in_every_language(screen: &Screen) {
         ] {
             let tools = Tools::on(&window, tools_page(texts, compare));
             tools.draw(&window, &side, Changed::ALL);
+            screen.at((1240, 760), &format!("language-{code}-{name}"));
+            screen.at((640, 440), &format!("language-{code}-{name}-least"));
+        }
+
+        window.set_page(Page::Settings);
+        let settings = settings_page(&window, Chosen::default());
+        settings.draw(&window, &side, Changed::ALL);
+        for topic in Topic::ALL {
+            let changed = settings.show(topic);
+            settings.draw(&window, &side, changed);
+            let name = format!("{topic:?}").to_lowercase();
             screen.at((1240, 760), &format!("language-{code}-{name}"));
             screen.at((640, 440), &format!("language-{code}-{name}-least"));
         }

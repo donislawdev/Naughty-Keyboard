@@ -1,5 +1,5 @@
 //! The links in the palette's header - GitHub, Donate, Tools, About and the
-//! gear of the Settings window, in that order (the owner's points of
+//! gear of the settings, in that order (the owner's points of
 //! 2026-10-14, Tools since `D207`, the gear since `D225`) - and the two pages
 //! the first two open in the browser.
 //!
@@ -12,7 +12,7 @@
 //! grants `webbrowser::` to this file alone and holds the addresses in it to
 //! [`SOURCE_PAGE`] and [`SUPPORT_PAGE`].
 
-use nkb_adapters::i18n::{self, PaletteLabel, SettingsLabel, ToolsLabel};
+use nkb_adapters::i18n::{self, MainLabel, PaletteLabel, ToolsLabel};
 use slint::{ModelRc, SharedString, VecModel};
 
 use crate::about::shown_address;
@@ -44,7 +44,7 @@ pub fn links() -> Vec<HeaderLink> {
         (HeaderLinkKind::About, i18n::label(PaletteLabel::AboutLink)),
         (
             HeaderLinkKind::Settings,
-            i18n::settings_label(SettingsLabel::Heading),
+            i18n::main_label(MainLabel::Settings),
         ),
     ]
     .into_iter()

@@ -5,6 +5,7 @@ import { Icons } from "../icons.slint";
 import { Words } from "../words.slint";
 import { Icon } from "marks.slint";
 import { IconButton } from "buttons.slint";
+import { Small, Prose } from "text.slint";
 
 // A name with its number. In this order no language needs a plural (`D80`).
 // Never cut, so it stands in a row that wraps.
@@ -22,6 +23,25 @@ export component Count inherits HorizontalLayout {
         color: Tokens.c.text;
         font-size: Tokens.type-small;
         font-weight: Tokens.bold;
+    }
+}
+
+// What there is to say of something in words, with the name of it in front.
+export component Fact inherits HorizontalLayout {
+    in property <string> name;
+    in property <string> text;
+    spacing: Tokens.space-3;
+    VerticalLayout {
+        width: Tokens.label-column;
+        alignment: start;
+        Small {
+            text: root.name;
+        }
+    }
+    Prose {
+        horizontal-stretch: 1;
+        text: root.text;
+        font-size: Tokens.type-small;
     }
 }
 

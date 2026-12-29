@@ -18,6 +18,14 @@ import {
     TypedLine,
     Picker,
     FormLine,
+    Segmented,
+    Switch,
+    Choices,
+    SettingRow,
+    ThemeCard,
+    ThemeCards,
+    Theme,
+    Fact,
     Card,
     ValueBox,
     Count,
@@ -268,6 +276,70 @@ component Forms inherits Shelf {
     }
 }
 
+component Settings inherits Shelf {
+    in property <string> long;
+    in property <length> across;
+    property <ThemeCard> usual: {
+        name: "The theme in use",
+        sample: "Aa",
+        colors: Tokens.c,
+        round: Theme.round,
+        mono: Theme.mono,
+    };
+    name: "ThemeCards, SettingRow, Segmented: chosen and none, Switch: off and on, Choices, Fact";
+    ThemeCards {
+        name: "Theme";
+        cards: [root.usual, { name: root.long, sample: root.long, colors: Tokens.c, round: 0, mono: true }];
+        across: root.across;
+        chosen: 0;
+    }
+    SettingRow {
+        name: "Text size";
+        about: "Only the letters.";
+        Segmented {
+            name: "Text size";
+            options: ["90%", "100%", "115%"];
+            chosen: 1;
+        }
+    }
+    SettingRow {
+        name: root.long;
+        about: root.long;
+        Segmented {
+            name: "None is chosen";
+            options: ["One", root.long];
+            chosen: -1;
+        }
+    }
+    SettingRow {
+        name: "Off";
+        control-width: Tokens.label-column;
+        Switch {
+            name: "Off";
+            state: "Off";
+        }
+    }
+    SettingRow {
+        name: "On";
+        control-width: Tokens.label-column;
+        Switch {
+            name: "On";
+            state: "On";
+            on: true;
+        }
+    }
+    Choices {
+        name: "Language";
+        in-use: "In use";
+        chosen: 1;
+        options: [{ name: "Same as the system", detail: "English" }, { name: "English" }, { name: root.long, detail: "Long" }];
+    }
+    Fact {
+        name: "Version";
+        text: root.long;
+    }
+}
+
 component Rows inherits Shelf {
     in property <string> long;
     in property <string> coded;
@@ -456,6 +528,10 @@ export component PartsGallery inherits Window {
                 }
                 Forms {
                     long: root.long;
+                }
+                Settings {
+                    long: root.long;
+                    across: (root.width - 3 * Tokens.space-4) / 2 - 2 * Tokens.space-4;
                 }
                 Lists {
                     lines: root.lines;

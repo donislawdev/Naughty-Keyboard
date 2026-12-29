@@ -38,6 +38,7 @@ mod holding;
 mod keys;
 pub mod pages;
 mod reading;
+pub mod settings;
 mod standing;
 pub mod tools;
 pub mod values;
@@ -49,12 +50,13 @@ use std::sync::Arc;
 use std::sync::mpsc::Sender;
 use std::time::Duration;
 
-use nkb_adapters::SystemClock;
 use nkb_adapters::generators_page::GeneratorsPage;
 use nkb_adapters::i18n::{self, Environment, Startup};
 use nkb_adapters::page::Changed;
+use nkb_adapters::settings_page::{Chosen, Topic};
 use nkb_adapters::tools_page::Kept;
 use nkb_adapters::values_page::{Library, ValuesPage};
+use nkb_adapters::{SettingsFile, SystemClock};
 use nkb_app::Clock as _;
 use nkb_app::ports::ClipboardReader;
 use nkb_core::screens::Point;
@@ -67,12 +69,13 @@ use crate::keyboard::Keyboard;
 use crate::live::{Command, InUse, MainNews, in_use_now};
 use crate::look::{MainWindow, Page, SaidKind};
 use crate::main_words;
-use crate::pack_folders::SharedFolders;
+use crate::pack_folders::{FolderSystem, SharedFolders};
 use early::Early;
 use generators::Generators;
 use pages::{Shown, Side};
 pub use reading::LIST_WAIT;
 use reading::Reader;
+use settings::Settings;
 use standing::Left;
 use tools::{PASTE_WAIT, Tools};
 use values::Values;
@@ -95,8 +98,14 @@ pub enum Elsewhere {
     Donate,
     /// The folders a person's own packs are in.
     Folders,
-    Settings,
-    Help,
+}
+
+/// Where in this window an opening leads.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Place {
+    Page(Page),
+    /// A topic of the settings.
+    Setting(Topic),
 }
 
 /// What this window needs from the rest of the program.
@@ -107,6 +116,12 @@ pub struct Wiring {
     pub folders: SharedFolders,
     /// Read for a paste into a box of a tool, and for nothing else.
     pub clipboard: Arc<dyn ClipboardReader>,
+    /// The settings file: where it is, and what it says of AI assistants.
+    pub store: SettingsFile,
+    /// The file manager, for the folder of that file.
+    pub system: Box<dyn FolderSystem>,
+    /// Says every word of the program's other windows again.
+    pub reword: Box<dyn Fn()>,
     /// Puts a line in the small window, where every sentence goes that this
     /// window is not there to show.
     pub say: Box<dyn Fn(String)>,
@@ -139,7 +154,9 @@ pub(crate) fn folders_changed() {
 /// is open.
 pub struct Main {
     wiring: Wiring,
-    look: Cell<Look>,
+    /// How the windows look and speak, as the person chose. Shared with the page
+    /// that shows it.
+    chosen: Rc<RefCell<Chosen>>,
     left: Cell<Left>,
     /// The texts in the boxes of the tools (`tools_page`).
     kept: RefCell<Kept>,
@@ -152,10 +169,10 @@ impl Main {
     /// Nothing on the screen yet - and registered as the one the worker's
     /// answers find.
     #[must_use]
-    pub fn new(wiring: Wiring, look: Look) -> Rc<Self> {
+    pub fn new(wiring: Wiring, chosen: Chosen) -> Rc<Self> {
         let main = Rc::new(Self {
             wiring,
-            look: Cell::new(look),
+            chosen: Rc::new(RefCell::new(chosen)),
             left: Cell::default(),
             kept: RefCell::default(),
             reader: Reader::default(),
@@ -179,13 +196,13 @@ impl Main {
     /// Opens the window on the pack in use with the keyboard in it - or, open
     /// already, brings it to the front as it is, search and all.
     pub fn open(self: &Rc<Self>) {
-        self.open_at(Page::Values);
+        self.open_at(Place::Page(Page::Values));
     }
 
-    /// [`Self::open`] on another page.
-    pub fn open_at(self: &Rc<Self>, page: Page) {
+    /// [`Self::open`] somewhere else.
+    pub fn open_at(self: &Rc<Self>, place: Place) {
         if let Some(open) = self.window() {
-            open.come_back(page);
+            open.come_back(place);
             return;
         }
         // Before the window is there: afterwards the answer is the window.
@@ -195,7 +212,7 @@ impl Main {
         let meanwhile = early.as_ref().and_then(Early::handle);
         // Read while the window is being made.
         self.reader.begin(&self.wiring.folders.borrow());
-        match Open::on_screen(self, early, page) {
+        match Open::on_screen(self, early, place) {
             Ok(open) => {
                 *self.open.borrow_mut() = Some(Rc::clone(&open));
                 open.take_keyboard();
@@ -224,6 +241,19 @@ impl Main {
     pub fn close(&self) {
         if let Some(open) = self.window() {
             open.close();
+        }
+    }
+
+    /// How a window looks now. Asked at every use: the system may have turned
+    /// high contrast on since.
+    fn look(&self) -> Look {
+        Look::of(&self.chosen.borrow())
+    }
+
+    /// Puts a look chosen just now on the window.
+    fn dress_again(&self) {
+        if let Some(open) = self.window() {
+            dress(&open.window, self.look());
         }
     }
 
@@ -299,6 +329,7 @@ pub struct Open {
     /// Made when somebody turns to it.
     generators: OnceCell<Generators>,
     tools: OnceCell<Tools>,
+    settings: OnceCell<Settings>,
     /// The packs are being read, and whether what comes says the same things
     /// in other words.
     reading: Cell<Option<bool>>,
@@ -323,10 +354,10 @@ impl Open {
     fn on_screen(
         main: &Rc<Main>,
         early: Option<Early>,
-        page: Page,
+        place: Place,
     ) -> Result<Rc<Self>, slint::PlatformError> {
         let window = MainWindow::new()?;
-        dress(&window, main.look.get());
+        dress(&window, main.look());
         main_words::say_in(&window);
         let now = values::now_of(&in_use_now(&main.wiring.in_use));
         let read = main.reader.first();
@@ -343,6 +374,7 @@ impl Open {
             values,
             generators: OnceCell::new(),
             tools: OnceCell::new(),
+            settings: OnceCell::new(),
             reading: Cell::new(None),
             placed: Cell::new(None),
             closed: Cell::new(false),
@@ -357,7 +389,7 @@ impl Open {
         if late {
             open.wait_for_packs(false);
         }
-        open.show_page(page);
+        open.show_place(place);
         open.placed
             .set(standing::stand(&open.window, main.left.get()));
         open.window.show()?;
@@ -436,6 +468,12 @@ impl Open {
                 self.draw(changed);
             }
         }
+        if let Some(settings) = self.settings.get() {
+            let changed = settings.reword(&self.window);
+            if self.window.get_page() == Page::Settings {
+                self.draw(changed);
+            }
+        }
     }
 
     /// The pack in use, the value typed next and the ones used lately, as the
@@ -447,19 +485,20 @@ impl Open {
         let generators = self.generators.get().map(|page| page.told(&now));
         let changed = match self.window.get_page() {
             Page::Generators => generators.unwrap_or_default(),
-            Page::Tools => Changed::NOTHING,
-            Page::Values | Page::Help | Page::Settings => values,
+            Page::Tools | Page::Settings => Changed::NOTHING,
+            Page::Values | Page::Help => values,
         };
         self.draw(changed);
     }
 
-    /// The page that is shown. The last two are windows of their own still, and
-    /// [`Self::turn_to`] opens them there.
+    /// The page that is shown. Help is a topic of the settings still, and
+    /// [`Self::turn_to`] goes there.
     fn shown(&self) -> &dyn Shown {
         match self.window.get_page() {
             Page::Generators => self.generators(),
             Page::Tools => self.tools(),
-            Page::Values | Page::Help | Page::Settings => &self.values,
+            Page::Settings => self.settings(),
+            Page::Values | Page::Help => &self.values,
         }
     }
 
@@ -473,6 +512,14 @@ impl Open {
             let now = generators::now_of(&in_use_now(&self.main.wiring.in_use));
             Generators::on(&self.window, GeneratorsPage::new(now))
         })
+    }
+
+    /// Goes to a page, or to a part of one.
+    fn show_place(&self, place: Place) {
+        match place {
+            Place::Page(page) => self.show_page(page),
+            Place::Setting(topic) => self.show_topic(topic),
+        }
     }
 
     /// Turns to a page of this window, as it was left.

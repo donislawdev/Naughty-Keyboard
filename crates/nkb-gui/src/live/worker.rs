@@ -129,6 +129,7 @@ impl Worker<'_> {
             Command::ShortcutList(open) => self.remember_list(open),
             Command::TeamFolder(chosen) => self.team_folder(chosen),
             Command::Language(chosen) => self.speak(chosen),
+            Command::Look(change) => self.keep_look(change),
             Command::Assistants(allowed) => self.allow_assistants(allowed),
             Command::UseMade { rule, start } => self.use_made(rule, start.as_deref()),
             Command::SetClearing(clearing) => self.clear_this_way(clearing),
