@@ -31,6 +31,7 @@
 //! which field they mean, and a value typed into a guess would be worse than
 //! none. The press then types nothing and says to click the field.
 
+mod early;
 pub mod generators;
 mod holding;
 mod keys;
@@ -64,6 +65,7 @@ use crate::look::{MainWindow, Page, SaidKind};
 use crate::main_words;
 use crate::on_request::{AtASend, InTheWay};
 use crate::pack_folders::SharedFolders;
+use early::Early;
 use generators::Generators;
 use keys::{Asks, asked};
 use pages::{Came, Shown, Side};
@@ -173,18 +175,26 @@ impl Main {
             return;
         }
         // Before the window is there: afterwards the answer is the window.
-        self.wiring.keyboard.remember();
+        let keyboard = &self.wiring.keyboard;
+        keyboard.remember();
+        let early = Early::take(keyboard.as_ref());
+        let meanwhile = early.as_ref().and_then(Early::handle);
         // Read while the window is being made.
         self.reader.begin(&self.wiring.folders.borrow());
-        match Open::on_screen(self) {
+        match Open::on_screen(self, early) {
             Ok(open) => {
                 *self.open.borrow_mut() = Some(Rc::clone(&open));
                 open.take_keyboard();
             }
-            Err(error) => (self.wiring.say)(i18n::startup_failure(
-                Startup::WindowFailed,
-                &error.to_string(),
-            )),
+            Err(error) => {
+                if meanwhile.is_some() {
+                    let _ = self.wiring.keyboard.give_back(meanwhile);
+                }
+                (self.wiring.say)(i18n::startup_failure(
+                    Startup::WindowFailed,
+                    &error.to_string(),
+                ));
+            }
         }
     }
 
@@ -268,6 +278,8 @@ pub struct Open {
     closed: Cell<bool>,
     /// The keyboard is here, as far as the toolkit has said.
     holds: Cell<bool>,
+    /// The small window has the keyboard until this one is there.
+    early: RefCell<Option<Early>>,
     /// The keyboard can go back to the field it came from: it came from another
     /// program, and nobody has been anywhere else since.
     field_known: Cell<bool>,
@@ -275,7 +287,7 @@ pub struct Open {
 
 impl Open {
     /// The window made, filled, put in its place and shown.
-    fn on_screen(main: &Rc<Main>) -> Result<Rc<Self>, slint::PlatformError> {
+    fn on_screen(main: &Rc<Main>, early: Option<Early>) -> Result<Rc<Self>, slint::PlatformError> {
         let window = MainWindow::new()?;
         dress(&window, main.look.get());
         main_words::say_in(&window);
@@ -296,7 +308,8 @@ impl Open {
             reading: Cell::new(None),
             placed: Cell::new(None),
             closed: Cell::new(false),
-            holds: Cell::new(false),
+            holds: Cell::new(early.is_some()),
+            early: RefCell::new(early),
             field_known: Cell::new(main.wiring.keyboard.remembers_a_field()),
         });
         wire::wire(&open);

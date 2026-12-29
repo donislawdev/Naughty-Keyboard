@@ -85,31 +85,30 @@ impl Index {
         rows
     }
 
-    /// A pack the search found, and why.
-    pub(super) fn pack_line(&self, library: &Library, at: usize, query: &str) -> Line {
-        let (stored, words) = (&library.packs[at], words_of(query));
+    /// A pack the search for `words` found, and why.
+    pub(super) fn pack_line(&self, library: &Library, at: usize, words: &[String]) -> Line {
+        let stored = &library.packs[at];
         let mut line = Line::new(LineKind::Thing { inside: false }, &stored.name);
-        line.name_marked = found(&line.name, &words);
+        line.name_marked = found(&line.name, words);
         // The description is long, so it is shown where the letters are in it.
-        let about = found(&stored.about, &words);
+        let about = found(&stored.about, words);
         if !about.is_empty() {
             line.below.clone_from(&stored.about);
             line.below_marked = about;
         }
-        line.trailing = i18n::found_in(&self.packs[at].0.places(&words)).unwrap_or_default();
+        line.trailing = i18n::found_in(&self.packs[at].0.places(words)).unwrap_or_default();
         line
     }
 
-    /// A value the search found, and why.
-    pub(super) fn value_line(&self, (at, value): (usize, usize), query: &str) -> Line {
-        let words = words_of(query);
+    /// A value the search for `words` found, and why.
+    pub(super) fn value_line(&self, (at, value): (usize, usize), words: &[String]) -> Line {
         let (haystack, shown) = &self.packs[at].1[value];
         let mut line = Line::new(LineKind::Thing { inside: false }, &shown.name);
-        line.name_marked = found(&shown.name, &words);
-        line.below_marked = found(&shown.preview, &words);
+        line.name_marked = found(&shown.name, words);
+        line.below_marked = found(&shown.preview, words);
         line.below.clone_from(&shown.preview);
         line.sample = true;
-        line.trailing = i18n::found_in(&haystack.places(&words)).unwrap_or_default();
+        line.trailing = i18n::found_in(&haystack.places(words)).unwrap_or_default();
         line
     }
 }

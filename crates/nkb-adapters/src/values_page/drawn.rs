@@ -7,6 +7,7 @@ use super::detail::{self, Detail, Sign, ValueLine};
 use super::{Row, ValuesPage};
 use crate::i18n::{self, ValuesLabel, values_count, values_label};
 use crate::page::Head;
+use crate::picker::haystack::words_of;
 use crate::side_list::{Line, LineKind, Place};
 
 impl ValuesPage {
@@ -44,11 +45,15 @@ impl ValuesPage {
 
     #[must_use]
     pub fn lines(&self) -> Vec<Line> {
-        self.rows.iter().map(|row| self.line(*row)).collect()
+        let words = words_of(self.query.as_str());
+        self.rows
+            .iter()
+            .map(|row| self.line(*row, &words))
+            .collect()
     }
 
-    fn line(&self, row: Row) -> Line {
-        let query = self.query.as_str();
+    /// `words` are those of the search, the same for every row.
+    fn line(&self, row: Row, words: &[String]) -> Line {
         let line = match (row, &self.index) {
             (Row::Place(Place::Shelf(at)), _) => self.shelf_line(at),
             (Row::Place(Place::Thing { thing, .. }), _) => self.pack_line(thing),
@@ -58,9 +63,9 @@ impl ValuesPage {
             (Row::ValuesHeading(pack), _) => {
                 Line::new(LineKind::Heading, &self.library.packs[pack].name)
             }
-            (Row::FoundPack(pack), Some(index)) => index.pack_line(&self.library, pack, query),
+            (Row::FoundPack(pack), Some(index)) => index.pack_line(&self.library, pack, words),
             (Row::FoundValue { pack, value }, Some(index)) => {
-                index.value_line((pack, value), query)
+                index.value_line((pack, value), words)
             }
             // A search has its index before it has a row.
             (Row::FoundPack(_) | Row::FoundValue { .. }, None) => Line::new(LineKind::Heading, ""),

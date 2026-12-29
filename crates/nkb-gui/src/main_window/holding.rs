@@ -6,8 +6,10 @@
 use std::rc::Rc;
 
 use nkb_adapters::i18n::{self, Environment};
+use nkb_adapters::query::KeyPress;
 use slint::ComponentHandle as _;
 
+use super::early::Early;
 use super::{Open, standing};
 use crate::focus::{window_handle, with_handle};
 use crate::keyboard::forget_held_modifiers;
@@ -50,9 +52,17 @@ impl Open {
     /// no window handle to wait for reaches the same code.
     pub fn take_with(&self, handle: Option<u64>) {
         standing::again(self.window.window(), self.placed.take());
-        match self.main.wiring.keyboard.take(handle) {
-            Ok(()) => self.holds.set(true),
+        let keyboard = &self.main.wiring.keyboard;
+        let early = self.early.take();
+        match keyboard.take(handle) {
+            Ok(()) => {
+                self.holds.set(true);
+                self.catch_up(early.map_or_else(Vec::new, |early| early.typed()));
+            }
             Err(reason) => {
+                if let Some(early) = early {
+                    let _ = keyboard.give_back(early.handle());
+                }
                 self.holds.set(false);
                 // Nothing will say when a person leaves the field now, so by the
                 // time they come here themselves it may be another one.
@@ -60,6 +70,21 @@ impl Open {
                 let line = i18n::environment(Environment::MainFocusNotTaken, &reason);
                 self.say(&line, SaidKind::Warn);
             }
+        }
+    }
+
+    /// The keys that came before the window did, as if they came now.
+    fn catch_up(&self, typed: Vec<String>) {
+        for text in typed {
+            if !self.is_open() {
+                return;
+            }
+            self.press(KeyPress {
+                text: &text,
+                control: false,
+                alt: false,
+                meta: false,
+            });
         }
     }
 
@@ -88,19 +113,24 @@ impl Open {
     /// Whether the keyboard is here now: as the system says it, and as the
     /// toolkit last did where the system does not.
     pub(super) fn has_keyboard(&self) -> bool {
-        nkb_adapters::is_in_front(window_handle(self.window.window()))
-            .unwrap_or_else(|| self.holds.get())
+        nkb_adapters::is_in_front(self.handle_with_keys()).unwrap_or_else(|| self.holds.get())
+    }
+
+    /// The window of ours that has the keyboard for this one: itself, once it is
+    /// there.
+    fn handle_with_keys(&self) -> Option<u64> {
+        let early = self.early.borrow();
+        early
+            .as_ref()
+            .map_or_else(|| window_handle(self.window.window()), Early::handle)
     }
 
     /// Hands the keyboard back to the field it was taken from. After this the
     /// field is not known: it is known by having been the one before.
     pub(super) fn give_back(&self) -> Result<(), String> {
-        let given = self
-            .main
-            .wiring
-            .keyboard
-            .give_back(window_handle(self.window.window()));
+        let given = self.main.wiring.keyboard.give_back(self.handle_with_keys());
         if given.is_ok() {
+            self.early.take();
             self.holds.set(false);
             self.field_known.set(false);
         }
