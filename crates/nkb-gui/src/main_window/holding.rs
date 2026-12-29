@@ -1,0 +1,121 @@
+//! The keyboard in the window and out of it again: taken at an opening, given
+//! back to the field it came from at the closing or before a value is typed.
+//! The header of `main_window` says why the window stays when a person goes
+//! elsewhere, and when the field is not known.
+
+use std::rc::Rc;
+
+use nkb_adapters::i18n::{self, Environment};
+use slint::ComponentHandle as _;
+
+use super::{Open, standing};
+use crate::focus::{window_handle, with_handle};
+use crate::keyboard::forget_held_modifiers;
+use crate::look::{Page, SaidKind};
+use crate::on_request;
+
+impl Open {
+    /// Asked for again while it stands open: to the front, from the taskbar
+    /// too, on the page of the values. Who holds the keyboard now is the field
+    /// under test - unless it is this window, and then nothing is new.
+    pub(super) fn come_back(self: &Rc<Self>) {
+        if !self.has_keyboard() {
+            self.main.wiring.keyboard.remember();
+            self.field_known.set(true);
+        }
+        self.window.window().set_minimized(false);
+        // One on the screen already is left as it is, and one that a person
+        // hid some other way comes back.
+        let _ = self.window.show();
+        self.show_page(Page::Values);
+        self.take_keyboard();
+    }
+
+    /// Asks for the keyboard, once the system has a window to give it to.
+    pub(super) fn take_keyboard(self: &Rc<Self>) {
+        on_request::take_the_front(self.window.window());
+        self.window.invoke_focus_keys();
+        with_handle(
+            self,
+            |open| open.window.window(),
+            Self::is_open,
+            Self::take_with,
+        );
+    }
+
+    /// Takes the keyboard for `handle`, and says so when the system keeps it
+    /// elsewhere - the letters of a search would go to the application under
+    /// test, so silence here would be the worst answer. Public so a test with
+    /// no window handle to wait for reaches the same code.
+    pub fn take_with(&self, handle: Option<u64>) {
+        standing::again(self.window.window(), self.placed.take());
+        match self.main.wiring.keyboard.take(handle) {
+            Ok(()) => self.holds.set(true),
+            Err(reason) => {
+                self.holds.set(false);
+                let line = i18n::environment(Environment::MainFocusNotTaken, &reason);
+                self.say(&line, SaidKind::Warn);
+            }
+        }
+    }
+
+    /// Closes the window: the keyboard back to the field it came from, when it
+    /// is still here and the field is known, and then the window away.
+    ///
+    /// In THAT order: while the window is in front the program may move the
+    /// foreground, and once it is hidden the system has given it to somebody -
+    /// measured, see `keyboard`.
+    pub fn close(&self) {
+        if self.closed.replace(true) {
+            return;
+        }
+        let main = &self.main;
+        main.left.set(main.left.get().by(self.window.window()));
+        if self.field_known.get()
+            && self.has_keyboard()
+            && let Err(reason) = self.give_back()
+        {
+            (main.wiring.say)(i18n::environment(Environment::FocusNotReturned, &reason));
+        }
+        let _ = self.window.hide();
+        main.let_go();
+    }
+
+    /// Whether the keyboard is here now: as the system says it, and as the
+    /// toolkit last did where the system does not.
+    pub(super) fn has_keyboard(&self) -> bool {
+        nkb_adapters::is_in_front(window_handle(self.window.window()))
+            .unwrap_or_else(|| self.holds.get())
+    }
+
+    /// Hands the keyboard back to the field it was taken from. After this the
+    /// field is not known: it is known by having been the one before.
+    pub(super) fn give_back(&self) -> Result<(), String> {
+        let given = self
+            .main
+            .wiring
+            .keyboard
+            .give_back(window_handle(self.window.window()));
+        if given.is_ok() {
+            self.holds.set(false);
+            self.field_known.set(false);
+        }
+        given
+    }
+
+    /// The toolkit says that the keyboard came. Public, like [`Self::left`],
+    /// for a test, which has no system to say it.
+    pub fn entered(&self) {
+        self.holds.set(true);
+        forget_held_modifiers(self.window.window());
+    }
+
+    /// The toolkit says that the keyboard went. The window stays (the module
+    /// header).
+    pub fn left(&self) {
+        if self.is_open() && on_request::has_left(self.window.window()) {
+            self.holds.set(false);
+            self.field_known.set(false);
+        }
+    }
+}

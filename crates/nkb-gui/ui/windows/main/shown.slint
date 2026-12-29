@@ -1,0 +1,61 @@
+// What a value looks like and how long it is.
+
+import {
+    Tokens,
+    Words,
+    Small,
+    Prose,
+    Title,
+    ValueBox,
+    Count,
+} from "../../look.slint";
+import { Detail, ValuesData } from "values_data.slint";
+
+export component Shown inherits VerticalLayout {
+    property <Detail> detail: ValuesData.detail;
+    spacing: Tokens.space-2;
+    ValueBox {
+        value: root.detail.preview;
+    }
+    FlexboxLayout {
+        spacing-horizontal: Tokens.space-4;
+        spacing-vertical: Tokens.space-half;
+        alignment: start;
+        Count {
+            name: Words.values.characters;
+            value: root.detail.characters;
+        }
+        Count {
+            name: Words.values.code-points;
+            value: root.detail.code-points;
+        }
+        Count {
+            name: Words.values.bytes;
+            value: root.detail.bytes;
+        }
+    }
+    if root.detail.left-out != "": Prose {
+        text: root.detail.left-out;
+        font-size: Tokens.type-small;
+    }
+    if root.detail.not-drawn != "": Prose {
+        text: root.detail.not-drawn;
+        font-size: Tokens.type-small;
+    }
+    if root.detail.has-unseen: Prose {
+        text: Words.values.unseen-about;
+        font-size: Tokens.type-small;
+        color: Tokens.c.unseen;
+    }
+    if root.detail.looks != "": HorizontalLayout {
+        spacing: Tokens.space-2;
+        Small {
+            text: Words.values.looks;
+        }
+        Title {
+            horizontal-stretch: 1;
+            font-weight: Tokens.regular;
+            text: root.detail.looks;
+        }
+    }
+}

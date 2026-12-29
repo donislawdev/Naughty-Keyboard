@@ -16,7 +16,7 @@ use nkb_app::ports::{Clearing, SettingChange};
 use nkb_app::{AdvanceSequence, Message, SettingsMessage};
 use nkb_core::hotkeys::{Bindings, HotkeyAction, HotkeyChord};
 
-use super::command::{Command, Told};
+use super::command::{Command, MainNews, Told};
 use super::folders::{PackOpening, open_pack};
 use super::folds::Collapse;
 use super::hold::Hold;
@@ -90,13 +90,8 @@ impl Worker<'_> {
     /// Carries out what the main thread asked for.
     pub(super) fn carry_out(&mut self, command: Command) -> Carried {
         match command {
-            Command::Choose(asked) => Carried {
-                view: self.choose(&asked),
-                ..Carried::default()
-            },
-            Command::ChooseValue { pack, value } | Command::Restart { pack, value } => {
-                Carried::drawn(self.choose_value(&pack, &value))
-            }
+            Command::ChooseValue { pack, value } => self.choose_value(&pack, &value),
+            Command::CopyShown(shown) => self.copy_shown(&shown),
             Command::Pause => self.pause(),
             // Held already: the window did not pause, or a second close came.
             // Taking them again would say every line about them twice. Where a
@@ -224,10 +219,8 @@ impl Worker<'_> {
     /// Opens `asked` in place of the pack in use, and the view that says what
     /// came of it.
     ///
-    /// `None` when `asked` is the pack in use. The pack window never asks for
-    /// it - Enter on that row just closes - but the window works from a
-    /// snapshot, and the pack in use is decided here: choosing it again must
-    /// not send `7 / 34` back to the start.
+    /// `None` when `asked` is the pack in use: choosing it again must not send
+    /// `7 / 34` back to the start.
     ///
     /// The value sent last stays on screen, whatever its pack: a ticket is
     /// often written after moving on (`UX-GUI-106`). A pack that cannot be
@@ -242,24 +235,33 @@ impl Worker<'_> {
     }
 
     /// Opens `asked` when it is another pack, then makes `value` the one the
-    /// next press sends - the value window (UX2). The view says what came of
-    /// it.
+    /// next press sends - the main window (UX2). The view says what came of
+    /// it, and so does an answer for that window when nothing did.
     ///
     /// A pack that cannot be opened stops here, and says why, exactly as a
     /// pack row does. A value the pack in use does not hold changes nothing and
     /// is said: the window offered it from its own reading of the catalogue,
     /// and the palette sends from the pack it holds (`W5`).
-    fn choose_value(&mut self, asked: &str, value: &str) -> View {
+    fn choose_value(&mut self, asked: &str, value: &str) -> Carried {
         let mut said = match open_pack(&mut self.sequence, self.memory, &mut self.pack, asked) {
             PackOpening::Same => Vec::new(),
             PackOpening::New(said) => said,
-            PackOpening::Failed(said) => return self.failed(said),
+            PackOpening::Failed(said) => return self.not_chosen(said),
         };
         if !self.sequence.choose_next(value) {
             said.push(i18n::value_gone(value, &shown(&self.sequence, &self.pack)));
-            return self.failed(said);
+            return self.not_chosen(said);
         }
-        self.view(said, ValueBand::Keep, None)
+        Carried::drawn(self.view(said, ValueBand::Keep, None))
+    }
+
+    /// Nothing came of a choice in the main window. It says why, and so does the
+    /// palette: the window may have closed as it asked.
+    fn not_chosen(&self, said: Vec<String>) -> Carried {
+        Carried {
+            told: Some(Told::Main(MainNews::NotChosen(said.clone()))),
+            ..Carried::drawn(self.failed(said))
+        }
     }
 
     /// The view that says why nothing came of what the tester asked for - a

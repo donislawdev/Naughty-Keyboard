@@ -62,25 +62,14 @@ mod tests {
         // the library's own words inside it. A caller building its own sentence
         // is exactly what this prevents, so the check is that the two halves are
         // both present.
-        let text = i18n::startup_failure(Startup::WindowFailed, "Cannot create OpenGL context");
-        assert!(
-            text.contains("Cannot create OpenGL context"),
-            "the library's reason must survive into the sentence: {text}"
-        );
-        assert!(
-            text.contains("SLINT_BACKEND=winit-software"),
-            "the one thing a tester can actually do must be in the sentence: {text}"
-        );
-    }
-
-    #[test]
-    fn a_thread_that_did_not_start_is_not_sent_to_the_renderer() {
-        // The renderer's variable is the remedy for a window that could not be
-        // drawn. Naming it for a thread the system refused would send a tester
-        // after the wrong setting.
-        let text = i18n::startup_failure(Startup::WorkerFailed, "Resource temporarily unavailable");
-        assert!(text.contains("Resource temporarily unavailable"), "{text}");
-        assert!(!text.contains("SLINT_BACKEND"), "{text}");
+        for failure in [Startup::WindowFailed, Startup::WorkerFailed] {
+            let text = i18n::startup_failure(failure, "no {display} here");
+            assert!(
+                text.contains("no {display} here"),
+                "the system's reason must survive into the sentence: {text}"
+            );
+            assert!(text.contains("start it again") || text.contains("Start it again"));
+        }
     }
 
     #[test]

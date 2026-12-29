@@ -1,0 +1,196 @@
+// The rows of a list.
+
+import { Tokens } from "../tokens.slint";
+import { Icons } from "../icons.slint";
+import { Words } from "../words.slint";
+import { Body, Small, Mono, Code, OneLine } from "text.slint";
+import { Icon } from "marks.slint";
+
+export component GroupName inherits Rectangle {
+    in property <string> text;
+    in property <length> inset: Tokens.space-3;
+    height: Tokens.row;
+    HorizontalLayout {
+        padding-left: root.inset;
+        padding-right: root.inset;
+        padding-top: Tokens.space-2;
+        Small {
+            text: root.text;
+            font-weight: Tokens.medium;
+        }
+    }
+}
+
+export component ListRow inherits Rectangle {
+    in property <string> text;
+    in property <string> below;
+    in property <string> trailing;
+    in property <color> trailing-ink: Tokens.c.text-third;
+    // The least room for it, where it stands in a column.
+    in property <length> trailing-column;
+    in property <image> icon;
+    in property <bool> selected;
+    // The arrow keys move from this row.
+    in property <bool> active;
+    // A word that sets this row apart from the others: in use, next.
+    in property <string> tag;
+    in property <bool> below-mono;
+    in property <color> below-ink: Tokens.c.text-third;
+    in property <string> number;
+    // Stands under the name of its group, not under the icon of it.
+    in property <bool> inside;
+    // One line, with the second text in a column of its own, where the list is wide.
+    in property <bool> beside;
+    // The same texts with a part of them marked: what a search found, or the
+    // codes of invisible characters. Empty where nothing is marked.
+    in property <string> marked;
+    in property <string> below-marked;
+    in property <color> mark: Tokens.c.unseen;
+    // Only to be read, so it does not answer to the pointer.
+    in property <bool> still;
+    callback clicked <=> area.clicked;
+
+    accessible-role: list-item;
+    accessible-label: root.text;
+    accessible-item-selected: root.selected;
+    accessible-item-selectable: !root.still;
+
+    height: root.below == "" || root.beside ? Tokens.row : Tokens.row-two;
+    border-radius: Tokens.radius;
+    background: root.selected ? Tokens.c.selected : area.has-hover && !root.still ? Tokens.c.hover : transparent;
+    border-width: root.selected && root.active ? Tokens.hairline : 0px;
+    border-color: Tokens.c.accent-text;
+
+    // Under the texts: over them it would keep the tip of a cut name from showing.
+    area := TouchArea {
+        mouse-cursor: root.still ? default : pointer;
+    }
+    HorizontalLayout {
+        padding-left: Tokens.space-3 + (root.inside ? Tokens.icon-small + Tokens.space-3 : 0px);
+        padding-right: Tokens.space-3;
+        spacing: Tokens.space-3;
+        if root.number != "": VerticalLayout {
+            alignment: center;
+            Small {
+                width: Tokens.number-column;
+                text: root.number;
+                horizontal-alignment: right;
+                color: root.selected ? Tokens.c.accent-text : Tokens.c.text-third;
+            }
+        }
+        if root.icon.width > 0: VerticalLayout {
+            alignment: center;
+            Icon {
+                source: root.icon;
+                size: root.below == "" ? Tokens.icon-small : Tokens.icon;
+                tint: root.selected ? Tokens.c.accent-text : Tokens.c.text-second;
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: root.beside ? 2 : 1;
+            preferred-width: 0px;
+            alignment: center;
+            spacing: Tokens.space-half;
+            if root.marked == "": Body {
+                text: root.text;
+                font-weight: root.selected ? Tokens.medium : Tokens.regular;
+            }
+            if root.marked != "": OneLine {
+                text: root.marked;
+                mark: root.mark;
+                family: Tokens.font;
+            }
+            if root.below != "" && root.below-marked == "" && !root.below-mono && !root.beside: Small {
+                text: root.below;
+                color: root.below-ink;
+            }
+            if root.below-marked != "" && !root.beside: OneLine {
+                text: root.below-marked;
+                mark: root.mark;
+                family: root.below-mono ? Tokens.font-mono : Tokens.font;
+                size: Tokens.type-small;
+                ink: Tokens.c.text-third;
+            }
+            if root.below != "" && root.below-marked == "" && root.below-mono && !root.beside: Mono {
+                text: root.below;
+                font-size: Tokens.type-small;
+                color: Tokens.c.text-third;
+            }
+        }
+        // Both columns start from nothing and share the row, so they line up in every row.
+        if root.beside: Code {
+            horizontal-stretch: 3;
+            preferred-width: 0px;
+            text: root.below;
+            ink: Tokens.c.text-second;
+        }
+        if root.tag != "": Small {
+            text: root.tag;
+            color: Tokens.c.accent-text;
+            font-weight: Tokens.medium;
+        }
+        if root.trailing != "": Small {
+            text: root.trailing;
+            min-width: max(root.trailing-column, self.preferred-width);
+            horizontal-alignment: right;
+            color: root.trailing-ink;
+        }
+    }
+}
+
+// The name of a group that opens and closes.
+export component GroupRow inherits Rectangle {
+    in property <string> text;
+    in property <string> count;
+    in property <image> icon;
+    in property <bool> open;
+    in property <bool> in-use;
+    // The arrow keys move from this row.
+    in property <bool> active;
+    callback clicked <=> area.clicked;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-expandable: true;
+    accessible-expanded: root.open;
+    accessible-action-default => {
+        area.clicked();
+    }
+    height: Tokens.row;
+    border-radius: Tokens.radius;
+    background: area.has-hover ? Tokens.c.hover : transparent;
+    border-width: root.active ? Tokens.hairline : 0px;
+    border-color: Tokens.c.accent-text;
+    HorizontalLayout {
+        padding-left: Tokens.space-3;
+        padding-right: Tokens.space-3;
+        spacing: Tokens.space-3;
+        VerticalLayout {
+            alignment: center;
+            Icon {
+                source: root.icon;
+                tint: root.open ? Tokens.c.accent-text : Tokens.c.text-second;
+            }
+        }
+        Body {
+            horizontal-stretch: 1;
+            text: root.text;
+            font-weight: Tokens.medium;
+        }
+        // The pack in use is inside, so its group says so while it is closed.
+        Small {
+            text: root.in-use ? Words.common.in-use : root.count;
+            color: root.in-use ? Tokens.c.accent-text : Tokens.c.text-third;
+            font-weight: root.in-use ? Tokens.medium : Tokens.regular;
+        }
+        VerticalLayout {
+            alignment: center;
+            Icon {
+                source: root.open ? Icons.down : Icons.right;
+                tint: Tokens.c.text-third;
+            }
+        }
+    }
+    area := TouchArea {
+        mouse-cursor: pointer;
+    }
+}

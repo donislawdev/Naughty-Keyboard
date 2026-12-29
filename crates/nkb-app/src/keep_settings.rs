@@ -364,6 +364,9 @@ impl KeptSettings {
             }
             SettingChange::WelcomeDone => self.settings.welcome_done == Some(true),
             SettingChange::Recent(recent) => self.settings.recent == *recent,
+            SettingChange::Theme(theme) => self.settings.theme.as_deref() == Some(theme.as_str()),
+            SettingChange::TextSize(size) => self.settings.text_size == Some(*size),
+            SettingChange::WindowSize(size) => self.settings.window_size == Some(*size),
             // Never "already in effect", for the shortcut's reason: a value the
             // file holds and that could not be read is not in the settings, and
             // stopping the team folder is meant to clear it. The store writes
@@ -395,6 +398,9 @@ impl KeptSettings {
             SettingChange::Recent(recent) => self.settings.recent = recent,
             SettingChange::TeamFolder(folder) => self.settings.team_folder = folder,
             SettingChange::Language(code) => self.settings.language = code,
+            SettingChange::Theme(theme) => self.settings.theme = Some(theme),
+            SettingChange::TextSize(size) => self.settings.text_size = Some(size),
+            SettingChange::WindowSize(size) => self.settings.window_size = Some(size),
             SettingChange::Assistants(allowed) => self.settings.assistants = Some(allowed),
         }
     }

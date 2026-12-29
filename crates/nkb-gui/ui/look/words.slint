@@ -1,0 +1,73 @@
+// Every sentence of the windows. None is written here: Rust fills these when a
+// window is made and again when the language changes, from the tables in
+// `nkb-adapters/src/i18n`, so a language is chosen in one place.
+//
+// One struct for each page, so a page that is not built costs its words alone.
+
+// What more than one page says.
+export struct CommonWords {
+    in-use: string,
+    next: string,
+    copy: string,
+    search: string,
+    clear-search: string,
+    close-message: string,
+    nothing-found: string,
+    nothing-found-about: string,
+    // The key that starts a search, as this system writes it.
+    search-keys: string,
+}
+
+export struct RailWords {
+    small-window: string,
+    small-window-action: string,
+    values: string,
+    generators: string,
+    tools: string,
+    github: string,
+    github-action: string,
+    donate: string,
+    donate-action: string,
+    help: string,
+    settings: string,
+    // The keys that turn to a page, without the number of the page.
+    page-keys: string,
+}
+
+export struct ValuesWords {
+    search: string,
+    // The way back to the list, where the list and the page take turns.
+    all-packs: string,
+    own-packs: string,
+    attack-text: string,
+    breaks: string,
+    expects: string,
+    characters: string,
+    code-points: string,
+    bytes: string,
+    unseen-about: string,
+    looks: string,
+    type-next: string,
+    type-next-keys: string,
+    signs: string,
+    sign: string,
+    sign-code: string,
+    sign-name: string,
+    invisible: string,
+}
+
+export struct GeneratorsWords {
+    search: string,
+    all-generators: string,
+    type-these: string,
+    type-these-keys: string,
+    value: string,
+    rule-says: string,
+}
+
+export global Words {
+    in property <CommonWords> common;
+    in property <RailWords> rail;
+    in property <ValuesWords> values;
+    in property <GeneratorsWords> generators;
+}

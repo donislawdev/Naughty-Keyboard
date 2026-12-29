@@ -159,8 +159,8 @@ impl KeptFocus {
     }
 }
 
-/// The keyboard focus lent to the one window of ours that must take it - the
-/// pack window - and the window it goes back to.
+/// The keyboard focus lent to a window of ours that must take it - the main
+/// window - and the window it goes back to.
 ///
 /// The palette's [`KeptFocus`] turned inside out: that window never takes the
 /// focus, this one takes it on opening and gives it back on closing
@@ -230,6 +230,19 @@ pub fn no_keyboard_menu(window: Option<u64>) -> Result<(), KeyMenuError> {
 #[must_use]
 pub fn holds_keyboard(window: Option<u64>) -> Option<bool> {
     holds_foreground(WindowRef(window?))
+}
+
+/// Whether `window` - the raw handle of our own window - is where the keys go
+/// now. Asked before a value is typed, so that it does not go into a window of
+/// ours. `None` where the system cannot say it of one window - macOS answers
+/// for a whole program - and without a handle.
+#[must_use]
+pub fn is_in_front(window: Option<u64>) -> Option<bool> {
+    let window = window?;
+    if cfg!(windows) {
+        return Some(nkb_sys::foreground_window() == Some(WindowRef(window)));
+    }
+    holds_keyboard(Some(window))
 }
 
 /// What the palette's window stood as before it stepped aside, and how it can fail

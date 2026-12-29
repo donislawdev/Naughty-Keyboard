@@ -1,0 +1,125 @@
+// The strip of pages at the left edge of the main window.
+
+import { Tokens } from "../tokens.slint";
+import { TipBox } from "text.slint";
+import { Icon, Edge } from "marks.slint";
+
+// What the strip stands on.
+export component RailGround inherits Rectangle {
+    width: Tokens.rail;
+    background: Tokens.c.ground;
+    @children
+    Edge { }
+}
+
+component RailFace inherits Rectangle {
+    in property <string> text;
+    in property <image> icon;
+    in property <bool> selected;
+    // Only the icon, where the window is too low for the words.
+    in property <bool> bare;
+    // The keys that do the same, said in the tip.
+    in property <string> keys-named;
+    in property <color> tint: root.selected ? Tokens.c.accent-text : Tokens.c.text-second;
+    callback clicked <=> area.clicked;
+    height: root.bare ? Tokens.rail-item-bare : Tokens.rail-item;
+    border-radius: Tokens.radius;
+    background: root.selected ? Tokens.c.selected : area.has-hover ? Tokens.c.hover : transparent;
+    VerticalLayout {
+        alignment: center;
+        spacing: Tokens.space-1;
+        HorizontalLayout {
+            alignment: center;
+            Icon {
+                source: root.icon;
+                size: Tokens.icon-big;
+                tint: root.tint;
+            }
+        }
+        if !root.bare: Text {
+            text: root.text;
+            color: root.selected ? Tokens.c.text : Tokens.c.text-second;
+            font-size: Tokens.type-small;
+            font-weight: root.selected ? Tokens.medium : Tokens.regular;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+    }
+    area := TouchArea {
+        mouse-cursor: pointer;
+    }
+    // An icon alone says its name when the pointer rests on it.
+    if root.bare || root.keys-named != "": Tooltip {
+        HorizontalLayout {
+            TipBox {
+                text: root.keys-named == "" ? root.text : root.text + "  " + root.keys-named;
+            }
+        }
+    }
+}
+
+// A page of the main window.
+export component RailItem inherits RailFace {
+    accessible-role: tab;
+    accessible-label: root.text;
+    accessible-item-selected: root.selected;
+}
+
+// A page outside the program, which its look does not tell.
+export component RailLink inherits RailFace {
+    // The name with where it opens, for whoever hears it rather than sees it.
+    in property <string> action;
+    accessible-role: button;
+    accessible-label: root.action;
+    accessible-action-default => {
+        root.clicked();
+    }
+}
+
+// The way to the small window from any page: the one thing on the rail that
+// is not a page, so it looks like a button.
+export component RailButton inherits Rectangle {
+    in property <string> text;
+    in property <image> icon;
+    in property <string> action;
+    in property <bool> bare;
+    callback clicked <=> area.clicked;
+    accessible-role: button;
+    accessible-label: root.action;
+    accessible-action-default => {
+        area.clicked();
+    }
+    height: root.bare ? Tokens.rail-item-bare : Tokens.rail-button;
+    border-radius: Tokens.radius;
+    border-width: Tokens.hairline;
+    border-color: Tokens.c.outline.with-alpha(0.6);
+    background: area.has-hover ? Tokens.c.hover : transparent;
+    VerticalLayout {
+        alignment: center;
+        spacing: Tokens.space-1;
+        HorizontalLayout {
+            alignment: center;
+            Icon {
+                source: root.icon;
+                size: Tokens.icon-big;
+                tint: Tokens.c.accent-text;
+            }
+        }
+        if !root.bare: HorizontalLayout {
+            padding-left: Tokens.space-half;
+            padding-right: Tokens.space-half;
+            Text {
+                text: root.text;
+                color: Tokens.c.text;
+                font-size: Tokens.type-small;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+                max-lines: 2;
+                overflow: elide;
+            }
+        }
+    }
+    area := TouchArea {
+        mouse-cursor: pointer;
+    }
+}

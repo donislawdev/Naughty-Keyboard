@@ -1,4 +1,4 @@
-//! The words of the generator window (`ux-spec.md` 6 Q, `D178`, `D217`): the
+//! The words of a generator's form (`ux-spec.md` 6 Q, `D178`, `D217`): the
 //! rule a field states, typed in two or three lines with one or two choices,
 //! and the values that test it.
 //!
@@ -28,17 +28,11 @@ use crate::language::said;
 /// The words of the window that carry nothing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GeneratorLabel {
-    /// The window's title for each generator, which the system shows in the
-    /// task switcher.
-    LengthTitle,
-    NumberTitle,
-    DateTitle,
-    /// The heading in the window's header, and the name of the row that opens
-    /// the window from the value window.
+    /// The heading of the generator, and its name in a list.
     LengthHeading,
     NumberHeading,
     DateHeading,
-    /// What the row in the value window says beside its name.
+    /// What its row in a list says beside its name.
     LengthDetail,
     NumberDetail,
     DateDetail,
@@ -95,9 +89,6 @@ pub enum GeneratorLabel {
 
 fn pattern_generator_label(label: GeneratorLabel) -> &'static str {
     said!(match label {
-        GeneratorLabel::LengthTitle => "Naughty Keyboard - length limit",
-        GeneratorLabel::NumberTitle => "Naughty Keyboard - number range",
-        GeneratorLabel::DateTitle => "Naughty Keyboard - date range",
         GeneratorLabel::LengthHeading => "Length limit",
         GeneratorLabel::NumberHeading => "Number range",
         GeneratorLabel::DateHeading => "Date range",
@@ -144,17 +135,7 @@ pub fn generator_label(label: GeneratorLabel) -> &'static str {
     pattern_generator_label(label)
 }
 
-/// The window's title while it is `generator`'s.
-#[must_use]
-pub fn generator_title(generator: Generator) -> &'static str {
-    pattern_generator_label(match generator {
-        Generator::Length => GeneratorLabel::LengthTitle,
-        Generator::Number => GeneratorLabel::NumberTitle,
-        Generator::Date => GeneratorLabel::DateTitle,
-    })
-}
-
-/// What `generator` is called, in the window's header and in the list.
+/// What `generator` is called, over its form and in the list.
 #[must_use]
 pub fn generator_heading(generator: Generator) -> &'static str {
     pattern_generator_label(match generator {
@@ -324,7 +305,7 @@ enum GeneratorLine {
 fn pattern_generator_line(line: GeneratorLine) -> &'static str {
     said!(match line {
         // The dot itself, not its escape: `ux-spec.md` 6 holds this pattern
-        // byte for byte, as it holds the arrows of the value window's keys.
+        // byte for byte, as it holds the arrows of the list's keys.
         GeneratorLine::Account => "values: {values} · code points: {code_points} · bytes: {bytes}",
         GeneratorLine::Count => "values: {values}",
         GeneratorLine::LengthGraphemes => "graphemes: {length}",

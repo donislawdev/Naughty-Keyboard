@@ -9,7 +9,7 @@ use nkb_core::sequence::Position;
 impl AdvanceSequence {
     /// Where the sequence stands now: what a caller keeps to [`Self::resume`]
     /// from - after a step that sent nothing, such as a value chosen in the
-    /// value window.
+    /// main window.
     #[must_use]
     pub const fn position(&self) -> Position {
         self.sequence.position

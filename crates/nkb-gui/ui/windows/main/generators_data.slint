@@ -1,0 +1,47 @@
+// What the page of a generator is told, and what it asks for.
+
+// One question: a line to type into, or a choice when it has options.
+export struct FormField {
+    name: string,
+    text: string,
+    // What an empty line means.
+    hint: string,
+    at-fault: bool,
+    options: [string],
+    chosen: int,
+    note: string,
+}
+
+// One value of the set.
+export struct MadeLine {
+    name: string,
+    // What it is, counted the way the field counts.
+    what: string,
+    // What a field that keeps to the rule does with it.
+    side: string,
+    // The two in one line, where there is no room for columns.
+    both: string,
+    refused: bool,
+    next: bool,
+}
+
+export global GeneratorsData {
+    in property <[FormField]> fields;
+    in property <[MadeLine]> made;
+    // The value the set is typed from.
+    in property <int> start;
+    // Why there are no values yet.
+    in property <string> nothing;
+    // Under the button: what a press of it does, or that it is done.
+    in property <string> said;
+    // How many values there are and how much they come to.
+    in property <string> account;
+    // Over the second column of the values.
+    in property <string> what;
+    // The first line is to have the keyboard. The page takes it back once it has.
+    in-out property <bool> wanted;
+    callback typed(line: int, text: string, control: bool, alt: bool, shift: bool, meta: bool) -> bool;
+    callback choose(line: int, option: int);
+    callback pick(int);
+    callback use();
+}

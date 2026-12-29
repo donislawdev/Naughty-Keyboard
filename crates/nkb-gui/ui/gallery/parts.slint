@@ -1,0 +1,423 @@
+// Every part of the rebuilt windows in every state it has, with a very long text
+// and an empty one. A part is changed here first and looked at, before any window
+// shows it. `tests/look_appearance.rs` draws it in every theme.
+
+import {
+    Tokens,
+    Icons,
+    Icon,
+    KeyCap,
+    Pill,
+    PillKind,
+    Divider,
+    Button,
+    ButtonKind,
+    IconButton,
+    SearchLine,
+    TypedLine,
+    Picker,
+    FormLine,
+    Card,
+    ValueBox,
+    Band,
+    Count,
+    Said,
+    SaidKind,
+    GroupName,
+    ListRow,
+    SideLine,
+    SideList,
+    RailItem,
+    RailLink,
+    RailButton,
+    RailGround,
+    PageGround,
+    Body,
+    Second,
+    Prose,
+    Small,
+    Strong,
+    Heading,
+    Title,
+    Mono,
+    Code,
+    OneLine,
+    Gap,
+} from "../look.slint";
+
+component Shelf inherits Card {
+    in property <string> name;
+    Small {
+        text: root.name;
+    }
+    @children
+}
+
+component Texts inherits Shelf {
+    in property <string> long;
+    in property <string> coded;
+    name: "Title, Strong, Heading, Body, Second, Small, Prose, Mono, Code, OneLine";
+    Title {
+        text: "Names and identity";
+    }
+    Strong {
+        text: "Name with a zero-width space";
+    }
+    Heading {
+        text: "What it can break";
+    }
+    Body {
+        text: root.long;
+    }
+    Second {
+        text: root.long;
+    }
+    Small {
+        text: root.long;
+    }
+    Prose {
+        text: root.long;
+    }
+    Mono {
+        text: "0O 1lI {}[]";
+    }
+    HorizontalLayout {
+        spacing: Tokens.space-2;
+        Code {
+            text: "U+200B";
+        }
+        Body {
+            text: "beside other text";
+        }
+        Gap { }
+    }
+    OneLine {
+        text: root.coded;
+    }
+    OneLine {
+        text: root.long + " " + root.long;
+    }
+    Body {
+        text: "";
+    }
+}
+
+component Buttons inherits Shelf {
+    name: "Button: main, plain, quiet, big, with keys, switched off, empty. IconButton";
+    HorizontalLayout {
+        alignment: start;
+        spacing: Tokens.space-2;
+        Button {
+            text: "Type this next";
+            kind: ButtonKind.main;
+            keys: "Enter";
+            big: true;
+        }
+        Button {
+            text: "Copy";
+            icon: Icons.copy;
+        }
+        Button {
+            text: "All packs";
+            icon: Icons.back;
+            kind: ButtonKind.quiet;
+        }
+        Button {
+            text: "Type this next";
+            kind: ButtonKind.main;
+            enabled: false;
+        }
+        Button {
+            text: "Copy";
+            enabled: false;
+        }
+        Button {
+            text: "";
+        }
+        IconButton {
+            icon: Icons.search;
+            action: "Search";
+            keys-named: "Ctrl+F";
+        }
+    }
+}
+
+component Marks inherits Shelf {
+    name: "Pill, KeyCap, Icon, Count";
+    HorizontalLayout {
+        alignment: start;
+        spacing: Tokens.space-2;
+        for kind in [PillKind.quiet, PillKind.accent, PillKind.warn, PillKind.unseen]: Pill {
+            text: "attack text";
+            kind: kind;
+        }
+        KeyCap {
+            keys: "Alt+Shift+N";
+        }
+        for picture in [Icons.values, Icons.generators, Icons.tools, Icons.settings, Icons.help, Icons.heart, Icons.github, Icons.window]: Icon {
+            source: picture;
+        }
+        Count {
+            name: "Characters";
+            value: "1024";
+        }
+    }
+}
+
+component Lines inherits Shelf {
+    in property <string> long;
+    in property <string> coded;
+    name: "SearchLine: empty, with the keyboard, with a query, with a long one";
+    SearchLine {
+        hint: "Search packs and values";
+    }
+    SearchLine {
+        hint: "Search packs and values";
+        active: true;
+    }
+    SearchLine {
+        query: "zero";
+        active: true;
+    }
+    SearchLine {
+        query: root.long;
+    }
+    Divider { }
+    ValueBox {
+        value: root.coded;
+    }
+    ValueBox {
+        value: root.long + " " + root.long;
+    }
+}
+
+component Forms inherits Shelf {
+    in property <string> long;
+    name: "FormLine, TypedLine: empty, typed, at fault, long. Picker: closed, with a long choice";
+    FormLine {
+        name: "At least";
+        TypedLine {
+            hint: "no limit";
+        }
+    }
+    FormLine {
+        name: "At most";
+        TypedLine {
+            text: "255";
+        }
+    }
+    FormLine {
+        name: "First day";
+        TypedLine {
+            text: "2026-02-31";
+            at-fault: true;
+        }
+    }
+    FormLine {
+        name: "A question with a long name, which wraps";
+        note: root.long;
+        TypedLine {
+            text: root.long;
+        }
+    }
+    FormLine {
+        name: "Counted in";
+        Picker {
+            options: ["Graphemes", "Bytes"];
+        }
+    }
+    FormLine {
+        stacked: true;
+        name: "The question over the answer";
+        note: "A note under it";
+        Picker {
+            options: [root.long];
+        }
+    }
+}
+
+component Rows inherits Shelf {
+    in property <string> long;
+    in property <string> coded;
+    name: "ListRow: plain, two lines, numbered, selected, with the keyboard, tagged, long. Band";
+    GroupName {
+        text: "Packs";
+    }
+    ListRow {
+        text: "Names and identity";
+        trailing: "13";
+        icon: Icons.person;
+    }
+    ListRow {
+        text: "Trailing space";
+        below: "admin";
+        below-marked: root.coded;
+        below-mono: true;
+        number: 1;
+    }
+    ListRow {
+        text: "Trailing space";
+        below: "admin";
+        below-marked: root.coded;
+        below-mono: true;
+        number: 2;
+        selected: true;
+        tag: "Next";
+    }
+    ListRow {
+        text: "Trailing space";
+        selected: true;
+        active: true;
+        icon: Icons.person;
+    }
+    ListRow {
+        text: root.long;
+        below: root.long;
+        number: 384;
+        tag: "Next";
+    }
+    ListRow {
+        text: "Number range";
+        below: "Which numbers a field takes";
+        below-marked: root.coded;
+    }
+    ListRow {
+        text: "Exactly the limit";
+        below: "graphemes: 255";
+        beside: true;
+        number: 3;
+        trailing: "inside the limit";
+        trailing-column: Tokens.side-column;
+    }
+    for even in [true, false]: Band {
+        even: even;
+        HorizontalLayout {
+            Body {
+                text: "One row of a table";
+            }
+        }
+    }
+}
+
+component Messages inherits Shelf {
+    in property <string> long;
+    name: "Said: information, good, a warning, a failure";
+    for kind in [SaidKind.info, SaidKind.good, SaidKind.warn, SaidKind.bad]: Said {
+        text: kind == SaidKind.bad ? root.long : "Copied. Paste it where you need it.";
+        kind: kind;
+    }
+}
+
+component Rails inherits Shelf {
+    in property <bool> bare;
+    name: "Rail";
+    HorizontalLayout {
+        alignment: start;
+        RailGround {
+            VerticalLayout {
+                padding: Tokens.space-2;
+                spacing: Tokens.space-1;
+                RailButton {
+                    text: "Open small window";
+                    icon: Icons.window;
+                    bare: root.bare;
+                }
+                RailItem {
+                    text: "Values";
+                    icon: Icons.values;
+                    selected: true;
+                    bare: root.bare;
+                }
+                RailItem {
+                    text: "Generators";
+                    icon: Icons.generators;
+                    bare: root.bare;
+                }
+                RailLink {
+                    text: "Donate";
+                    icon: Icons.heart;
+                    tint: Tokens.c.heart;
+                    bare: root.bare;
+                }
+            }
+        }
+    }
+}
+
+component Lists inherits Shelf {
+    in property <[SideLine]> lines;
+    name: "SideList: groups open and closed, the pack in use, what a search found";
+    VerticalLayout {
+        height: Tokens.row * 11;
+        SideList {
+            lines: root.lines;
+            chosen: 1;
+            active: true;
+        }
+    }
+}
+
+export component PartsGallery inherits Window {
+    // How wide the picture is, and how tall it turns out.
+    out property <length> needed: shelves.preferred-height;
+    in property <[SideLine]> lines;
+    // A value with a code marked in it.
+    in property <string> coded;
+    property <string> long: "A name that goes on for much longer than any place kept for it, the way a pack from a stranger or a sentence in another language does";
+    title: "Naughty Keyboard - parts";
+    default-font-family: Tokens.font;
+    background: Tokens.c.page;
+    PageGround {
+        shelves := HorizontalLayout {
+            y: 0;
+            padding: Tokens.space-4;
+            spacing: Tokens.space-4;
+            VerticalLayout {
+                horizontal-stretch: 1;
+                preferred-width: 0px;
+                alignment: start;
+                spacing: Tokens.space-4;
+                Texts {
+                    coded: root.coded;
+                    long: root.long;
+                }
+                Buttons { }
+                Marks { }
+                Lines {
+                    coded: root.coded;
+                    long: root.long;
+                }
+            }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                preferred-width: 0px;
+                alignment: start;
+                spacing: Tokens.space-4;
+                Rows {
+                    coded: root.coded;
+                    long: root.long;
+                }
+                Messages {
+                    long: root.long;
+                }
+                Forms {
+                    long: root.long;
+                }
+                Lists {
+                    lines: root.lines;
+                }
+                HorizontalLayout {
+                    alignment: start;
+                    spacing: Tokens.space-4;
+                    Rails { }
+                    VerticalLayout {
+                        alignment: start;
+                        Rails {
+                            bare: true;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

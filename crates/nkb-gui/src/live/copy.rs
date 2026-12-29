@@ -6,12 +6,12 @@
 use std::time::Duration;
 
 use nkb_adapters::i18n::{self, PaletteLabel};
-use nkb_app::advance_sequence::CopyFrom;
+use nkb_app::advance_sequence::{CopyFrom, ShownValue};
 use nkb_app::{Message, ValueKey};
 use nkb_core::hotkeys::HotkeyAction;
 use slint::ComponentHandle;
 
-use super::command::Command;
+use super::command::{Command, MainNews, Told};
 use super::view::{ValueBand, View};
 use super::worker::{Carried, Worker};
 use crate::{CopiedButton, Palette, ValueKey as ShownKey};
@@ -92,6 +92,16 @@ pub(super) fn copied_by(said: &[Message], button: CopyButton) -> Option<CopyButt
 }
 
 impl Worker<'_> {
+    /// The main window's Copy: the value it shows, through the same route as
+    /// every other copy, answered in that window. The palette stays as it is -
+    /// what it shows did not change.
+    pub(super) fn copy_shown(&self, shown: &ShownValue) -> Carried {
+        let message = shown.copy(self.ports);
+        let done = matches!(message, Message::ValueCopied { .. });
+        let said = i18n::message(&message, &self.memory.bindings.get());
+        Carried::told(Told::Main(MainNews::Copied { said, done }))
+    }
+
     /// A value's Copy (`D98`): the value by its identifiers, through the
     /// clipboard route, answered in the message band - and with "Copied" on
     /// the button when the clipboard took it.

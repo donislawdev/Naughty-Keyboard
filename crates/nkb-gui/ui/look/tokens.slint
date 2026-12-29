@@ -1,0 +1,158 @@
+// The dictionary of the look, in one file: colours by the job they do, sizes by
+// step. No other file writes a colour or a number of its own.
+
+import "../fonts/DejaVuSansMono.ttf";
+
+export struct ColorSet {
+    // Surfaces, from the furthest back to the nearest.
+    ground: color,
+    side: color,
+    page: color,
+    card: color,
+    field: color,
+    sample: color,
+    hover: color,
+    selected: color,
+    // Lines.
+    line: color,
+    outline: color,
+    // Text.
+    text: color,
+    text-second: color,
+    text-third: color,
+    // The one accent and what stands on it.
+    accent: color,
+    accent-hover: color,
+    accent-text: color,
+    on-accent: color,
+    // Meaning.
+    good: color,
+    warn: color,
+    warn-ground: color,
+    bad: color,
+    bad-ground: color,
+    unseen: color,
+    // The heart of Donate, and nothing else.
+    heart: color,
+}
+
+// The theme in use. The colours come from the one table outside the views
+// (`nkb-adapters/src/theme.rs`), which other faces of the program read too, so a
+// theme is never written here. A global lives apart in every window, so each
+// window is dressed when it is made and again when the choice changes.
+export global Theme {
+    in property <ColorSet> colors;
+    // Every text in one typeface of equal steps.
+    in property <bool> mono;
+    // How much of a rounded corner stays: 1 is all of it, 0 a sharp one.
+    in property <float> round: 1;
+    // Surfaces that share a colour are parted by a line.
+    in property <bool> lined;
+    // The size of everything, and the size of the text alone on top of it.
+    in property <float> scale: 1;
+    in property <float> text-scale: 1;
+}
+
+// A value with its invisible characters written as codes, and those codes in
+// a colour of their own, so nobody takes them for letters that get typed.
+export global Preview {
+    pure callback of(string, color) -> styled-text;
+}
+
+export global Tokens {
+    out property <ColorSet> c: Theme.colors;
+    property <float> s: Theme.scale;
+    property <float> t: Theme.scale * Theme.text-scale;
+    // A typeface of equal steps is wider, so it is set a little smaller.
+    property <float> letters: root.t * (Theme.mono ? 0.92 : 1);
+    property <float> r: Theme.scale * Theme.round;
+
+    // Space, one scale of steps.
+    out property <length> space-half: 2px * s;
+    out property <length> space-1: 4px * s;
+    out property <length> space-2: 8px * s;
+    out property <length> space-3: 12px * s;
+    out property <length> space-4: 16px * s;
+    out property <length> space-5: 24px * s;
+    out property <length> space-6: 32px * s;
+
+    // Type: five sizes and three weights.
+    out property <length> type-small: 12px * letters;
+    out property <length> type-body: 14px * letters;
+    out property <length> type-strong: 16px * letters;
+    out property <length> type-title: 22px * letters;
+    out property <length> type-value: 20px * t;
+    out property <int> regular: 400;
+    out property <int> medium: 500;
+    out property <int> bold: 600;
+    out property <string> font-mono: "DejaVu Sans Mono";
+    // The typeface of values stands a little higher in its line than the other one.
+    out property <length> mono-drop: Theme.mono ? 0px : 2px * t;
+    out property <string> font: Theme.mono ? root.font-mono : "";
+
+    // Corners.
+    out property <length> radius-small: 4px * r;
+    out property <length> radius: 8px * r;
+    out property <length> radius-large: 12px * r;
+    out property <length> hairline: 1px;
+    out property <length> ring: 2px;
+
+    // Things a pointer hits: a line of text and the room around it. The text
+    // size moves the line only, so it and the size of everything stay two things.
+    out property <length> control: 19px * t + 15px * s;
+    out property <length> control-big: 19px * t + 23px * s;
+    out property <length> row: 19px * t + 15px * s;
+    out property <length> row-two: 35px * t + 17px * s;
+    out property <length> cap: 16px * t + 6px * s;
+    out property <length> icon-small: 16px * s;
+    out property <length> icon: 20px * s;
+    out property <length> icon-big: 22px * s;
+
+    // Columns of short words and numbers.
+    out property <length> number-column: 20px * t;
+    out property <length> sign-column: 64px * t;
+    out property <length> code-column: 100px * t;
+    out property <length> keys-column: 128px * t;
+    out property <length> name-least: 104px * t;
+    // What a rule says about a value, at the end of its row.
+    out property <length> side-column: 128px * t;
+
+    // A form: the questions beside their answers, and how wide one of them is.
+    out property <length> label-column: 128px * t;
+    out property <length> form-min: 296px * s;
+    out property <length> form-max: 400px * s;
+    out property <float> form-share: 0.4;
+    out property <length> form-cell: 376px * s;
+    out property <length> form-cell-most: 500px * s;
+    // A longer list of choices scrolls.
+    out property <int> picker-rows: 8;
+
+    // No tip is wider than this, however long the text it shows.
+    out property <length> tip-most: 320px * t;
+
+    // The main window and its columns.
+    out property <length> main-width: 1240px * s;
+    out property <length> main-height: 760px * s;
+    // Half of a Full HD screen at 150 % is 640 wide: the window still fits there.
+    out property <length> main-min-width: 640px * s;
+    // Narrower than this, a page shows its list or its content, one at a time.
+    out property <length> one-column: 940px * s;
+    out property <length> main-min-height: 440px * s;
+    out property <length> rail: 68px * t + 22px * s;
+    out property <length> rail-item: 16px * t + 44px * s;
+    out property <length> rail-item-bare: 42px * s;
+    out property <length> rail-button: 32px * t + 44px * s;
+    // A window lower than this shows the rail without its words.
+    out property <length> rail-full: 7 * root.rail-item + root.rail-button + 2 * root.space-6;
+    out property <length> list-column: 296px * s;
+    // The list of values takes a share of the page, between two bounds.
+    out property <length> values-min: 236px * s;
+    out property <length> values-max: 460px * s;
+    out property <float> values-share: 0.38;
+    // A page narrower than this keeps its words and drops its extras.
+    out property <length> narrow: 460px * s;
+    out property <length> wide: 760px * s;
+    // Wider than this, a value and its button would lose each other.
+    out property <length> detail-most: 1080px * s;
+    out property <length> scroll-thumb: 6px * s;
+}

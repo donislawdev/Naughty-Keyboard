@@ -11,5 +11,8 @@ rust-version.workspace = true
 # formats, clocks or interfaces - so the compiler, not a guard, keeps it honest.
 [dependencies]
 
+[dev-dependencies]
+proptest.workspace = true
+
 [lints]
 workspace = true

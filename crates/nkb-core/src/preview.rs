@@ -68,7 +68,7 @@ pub const PREVIEW_LIMIT: usize = 100;
 /// "half the values in the catalogue are interesting exactly at the end, where
 /// the space or the invisible character sits". A preview that showed only the
 /// beginning would hide the very thing most of these values are about.
-const KEPT_PER_END: usize = PREVIEW_LIMIT / 2;
+pub const KEPT_PER_END: usize = PREVIEW_LIMIT / 2;
 
 /// A value as a person can see it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -188,8 +188,12 @@ pub const fn is_unusual_space(c: char) -> bool {
 /// Builds the preview: markers for the invisible, elision for the long.
 #[must_use]
 pub fn preview(text: &str) -> Preview {
+    preview_by(text, substitute)
+}
+
+fn preview_by(text: &str, by: Written) -> Preview {
     Preview {
-        shown: shown(text),
+        shown: shown_by(text, by),
         elided_total: text
             .chars()
             .nth(PREVIEW_LIMIT)
@@ -205,8 +209,12 @@ pub fn preview(text: &str) -> Preview {
 /// reads at most [`PREVIEW_LIMIT`] code points and one more.
 #[must_use]
 pub fn shown(text: &str) -> String {
+    shown_by(text, substitute)
+}
+
+fn shown_by(text: &str, by: Written) -> String {
     if text.chars().nth(PREVIEW_LIMIT).is_none() {
-        return text.chars().map(substitute).collect();
+        return text.chars().map(by).collect();
     }
     // Both ends, because the interesting character is as often at the end as at
     // the beginning. The join is left to the caller's sentence rather than baked
@@ -217,7 +225,7 @@ pub fn shown(text: &str) -> String {
     text.chars()
         .take(KEPT_PER_END)
         .chain(tail)
-        .map(substitute)
+        .map(by)
         .collect()
 }
 
@@ -254,6 +262,9 @@ pub struct Recipe {
     pub count: u32,
 }
 
+/// What stands for a character in a preview.
+type Written = fn(char) -> char;
+
 /// What the palette shows for a value, worked out from the recipe.
 ///
 /// 🔴 A generated value is shown as its RECIPE whenever the unit fits in a
@@ -267,39 +278,32 @@ pub struct Recipe {
 /// built WITHOUT building the value, which may be a million characters.
 #[must_use]
 pub fn preview_of(body: &ValueBody) -> ValuePreview {
+    written(body, substitute)
+}
+
+/// The same preview with every character as it is, for a face that writes the
+/// invisible ones in a way of its own.
+///
+/// 🔴 Never shown like this: a direction control in it would turn around the
+/// text beside it.
+#[must_use]
+pub fn preview_as_is(body: &ValueBody) -> ValuePreview {
+    written(body, |c| c)
+}
+
+fn written(body: &ValueBody, by: Written) -> ValuePreview {
     match body {
-        ValueBody::Literal(text) => ValuePreview::Text(preview(text.as_str())),
-        ValueBody::Repeat { unit, count } => {
-            let unit = unit.as_str();
-            if unit.chars().count() <= PREVIEW_LIMIT {
-                ValuePreview::Recipe(Recipe {
-                    unit: unit.chars().map(substitute).collect(),
-                    count: *count,
-                })
-            } else {
-                ValuePreview::Text(preview_repeated(unit, *count))
-            }
-        }
+        ValueBody::Literal(text) => ValuePreview::Text(preview_by(text.as_str(), by)),
+        ValueBody::Repeat { unit, count } => recipe_or_ends(&[(unit.as_str(), *count)], by),
         ValueBody::Padded {
             padding,
             padding_count,
             unit,
             count,
-        } => {
-            let runs = [(padding.as_str(), *padding_count), (unit.as_str(), *count)];
-            if runs
-                .iter()
-                .all(|(unit, _)| unit.chars().count() <= PREVIEW_LIMIT)
-            {
-                let [padding, rest] = runs.map(|(unit, count)| Recipe {
-                    unit: unit.chars().map(substitute).collect(),
-                    count,
-                });
-                ValuePreview::Padded { padding, rest }
-            } else {
-                ValuePreview::Text(preview_of_runs(&runs))
-            }
-        }
+        } => recipe_or_ends(
+            &[(padding.as_str(), *padding_count), (unit.as_str(), *count)],
+            by,
+        ),
         // 🔴 As text, where every other generated value is a recipe: a
         // counterstring ends in its own length, so its two ends tell `49`
         // from `50` on sight - the thing the wall of `a` could not do.
@@ -317,10 +321,28 @@ pub fn preview_of(body: &ValueBody) -> ValuePreview {
     }
 }
 
+/// One or two repeated units: as their recipe while each fits in a preview,
+/// and as both ends of the text they make when one does not.
+fn recipe_or_ends(runs: &[(&str, u32)], by: Written) -> ValuePreview {
+    let fits = |unit: &str| unit.chars().nth(PREVIEW_LIMIT).is_none();
+    let recipe = |(unit, count): &(&str, u32)| Recipe {
+        unit: unit.chars().map(by).collect(),
+        count: *count,
+    };
+    match runs {
+        [one] if fits(one.0) => ValuePreview::Recipe(recipe(one)),
+        [padding, rest] if fits(padding.0) && fits(rest.0) => ValuePreview::Padded {
+            padding: recipe(padding),
+            rest: recipe(rest),
+        },
+        _ => ValuePreview::Text(preview_of_runs(runs, by)),
+    }
+}
+
 /// The preview of several units in a row, each repeated, without building the
 /// text - exactly what [`preview`] would return for it. Both ends are reached
 /// from their own side, so the cost is the preview's, not the value's.
-fn preview_of_runs(runs: &[(&str, u32)]) -> Preview {
+fn preview_of_runs(runs: &[(&str, u32)], by: Written) -> Preview {
     let length = |(unit, count): &(&str, u32)| unit.chars().count().saturating_mul(*count as usize);
     let total = runs.iter().map(length).fold(0, usize::saturating_add);
     let forwards = runs
@@ -328,7 +350,7 @@ fn preview_of_runs(runs: &[(&str, u32)]) -> Preview {
         .flat_map(|run| run.0.chars().cycle().take(length(run)));
     if total <= PREVIEW_LIMIT {
         return Preview {
-            shown: forwards.map(substitute).collect(),
+            shown: forwards.map(by).collect(),
             elided_total: None,
         };
     }
@@ -340,36 +362,7 @@ fn preview_of_runs(runs: &[(&str, u32)]) -> Preview {
         .collect();
     end.reverse();
     Preview {
-        shown: forwards
-            .take(KEPT_PER_END)
-            .chain(end)
-            .map(substitute)
-            .collect(),
-        elided_total: Some(total),
-    }
-}
-
-/// The preview of `unit` repeated `count` times, without the repetition.
-///
-/// Exactly what [`preview`] would return for the built text - the test below
-/// holds it to that - at the cost of the preview rather than of the value.
-fn preview_repeated(unit: &str, count: u32) -> Preview {
-    let unit_length = unit.chars().count();
-    let total = unit_length.saturating_mul(usize::try_from(count).unwrap_or(usize::MAX));
-    if total <= PREVIEW_LIMIT {
-        return Preview {
-            shown: unit.chars().cycle().take(total).map(substitute).collect(),
-            elided_total: None,
-        };
-    }
-    // Character `i` of the built text is character `i % unit_length` of the
-    // unit, so the tail starts that far into a unit. `unit_length` is not zero
-    // here: an empty unit makes `total` zero, which returned above.
-    let tail_start = (total - KEPT_PER_END) % unit_length;
-    let head = unit.chars().cycle().take(KEPT_PER_END);
-    let tail = unit.chars().cycle().skip(tail_start).take(KEPT_PER_END);
-    Preview {
-        shown: head.chain(tail).map(substitute).collect(),
+        shown: forwards.take(KEPT_PER_END).chain(end).map(by).collect(),
         elided_total: Some(total),
     }
 }
@@ -784,7 +777,7 @@ mod tests {
         // And with nothing long, the same function agrees for a text that fits.
         let runs = [("a", 2), ("b\u{200B}", 3)];
         assert_eq!(
-            preview_of_runs(&runs),
+            preview_of_runs(&runs, substitute),
             preview("aab\u{200B}b\u{200B}b\u{200B}")
         );
     }

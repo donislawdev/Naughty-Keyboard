@@ -8,8 +8,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use nkb_adapters::LentFocus;
-use nkb_gui::packs::Keyboard;
+use nkb_gui::keyboard::Keyboard;
 use slint::platform::{Key, WindowEvent};
 use slint::{ComponentHandle, SharedString};
 
@@ -58,11 +57,6 @@ impl Keyboard for StandIn {
         Ok(())
     }
 
-    fn pass_on(&self) -> Option<LentFocus> {
-        self.0.note("pass on");
-        None
-    }
-
     fn give_back(&self, _window: Option<u64>) -> Result<(), String> {
         self.0.note("give back");
         let shown = self.0.window_shown.borrow();
@@ -84,6 +78,23 @@ pub fn tap<W: ComponentHandle>(window: &W, text: &str) {
     window
         .window()
         .dispatch_event(WindowEvent::KeyReleased { text });
+}
+
+/// The same with Control held.
+pub fn tap_with_control<W: ComponentHandle>(window: &W, text: &str) {
+    tap_with(window, Key::Control, text);
+}
+
+/// The same with `held` down.
+pub fn tap_with<W: ComponentHandle>(window: &W, held: Key, text: &str) {
+    let held = SharedString::from(held);
+    window
+        .window()
+        .dispatch_event(WindowEvent::KeyPressed { text: held.clone() });
+    tap(window, text);
+    window
+        .window()
+        .dispatch_event(WindowEvent::KeyReleased { text: held });
 }
 
 /// The same for a key that types nothing.

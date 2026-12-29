@@ -55,6 +55,30 @@ pub(crate) fn on_press<T: 'static>(
     }
 }
 
+/// [`on_press`] for a press in one line of a form, which comes with the number
+/// of the line.
+pub(crate) fn on_line_press<T: 'static>(
+    owner: &Rc<T>,
+    press: impl Fn(&Rc<T>, usize, KeyPress<'_>) -> bool + 'static,
+) -> impl Fn(i32, SharedString, bool, bool, bool, bool) -> bool + 'static {
+    let owner = Rc::downgrade(owner);
+    move |line, text, control, alt, _shift, meta| {
+        let (Some(owner), Ok(line)) = (owner.upgrade(), usize::try_from(line)) else {
+            return false;
+        };
+        press(
+            &owner,
+            line,
+            KeyPress {
+                text: text.as_str(),
+                control,
+                alt,
+                meta,
+            },
+        )
+    }
+}
+
 /// The Close button of the window's own frame. `close` hides the window itself,
 /// after the keyboard went back to where it was, so the toolkit is told to
 /// leave the window as it is.

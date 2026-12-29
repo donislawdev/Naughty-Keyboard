@@ -40,8 +40,8 @@ yanked = "deny"
 # another crate.
 ignore = [
     { id = "RUSTSEC-2026-0192", reason = "`ttf-parser` is reached only through the window decorations that Slint's winit backend draws itself under Wayland on Linux (sctk-adwaita, then ab_glyph). It reads a font the toolkit ships and never a file the tester supplies. No vulnerability is reported against it." },
-    { id = "RUSTSEC-2026-0370", reason = "`zvariant` is unmaintained. It is reached only on Linux, through zbus 5, which Slint and crates under it (accessibility, the tray icon) use to talk over the session bus. It moved into zbus 6, released on 2026-10-16, and nothing in Slint's tree uses zbus 6 yet. No vulnerability is reported against it." },
-    { id = "RUSTSEC-2026-0371", reason = "`zbus_names` is unmaintained. It is reached only on Linux, through zbus 5, which Slint and crates under it (accessibility, the tray icon) use to talk over the session bus. It moved into zbus 6, released on 2026-10-16, and nothing in Slint's tree uses zbus 6 yet. No vulnerability is reported against it." },
+    { id = "RUSTSEC-2026-0370", reason = "`zvariant` is unmaintained. It is reached only on Linux, through zbus 5, which Slint and crates under it (accessibility) use to talk over the session bus. It moved into zbus 6, released on 2026-10-16, and nothing in Slint's tree uses zbus 6 yet. No vulnerability is reported against it." },
+    { id = "RUSTSEC-2026-0371", reason = "`zbus_names` is unmaintained. It is reached only on Linux, through zbus 5, which Slint and crates under it (accessibility) use to talk over the session bus. It moved into zbus 6, released on 2026-10-16, and nothing in Slint's tree uses zbus 6 yet. No vulnerability is reported against it." },
     { id = "RUSTSEC-2026-0372", reason = "`zvariant_derive` is unmaintained. It is the derive macro of `zvariant`, runs only while a Linux build compiles and is not part of the program. It moved into zbus 6 with `zvariant`. No vulnerability is reported against it." },
     { id = "RUSTSEC-2026-0441", reason = "`pin-utils` is unmaintained. It is reached only through `spin_on`, which Slint's macro crate and `slint-build` use while a build compiles the windows, so it runs on the build machine and is not part of the program. No vulnerability is reported against it." },
     { id = "RUSTSEC-2026-0543", reason = "`chrono` is unmaintained. Slint's core links it on every system for the date functions behind its DatePicker widget (the days in a month, today's date, reading and writing a date as text). No window here has a date picker, so the program never calls them. No vulnerability is reported against it." },
@@ -64,9 +64,6 @@ allow = [
     "Unicode-3.0",
     "BSL-1.0",
     "CC0-1.0",
-    # A public-domain dedication, offered by `ksni` (the Linux tray icon, reached
-    # through Slint's core) with no alternative. The FSF lists it as free.
-    "Unlicense",
     # Slint is offered under GPL-3.0-only OR two proprietary licences, and this
     # is the one taken. It is also the licence of the workspace itself. The
     # price is written beside `slint` in the root Cargo.toml: nkb-gui cannot be

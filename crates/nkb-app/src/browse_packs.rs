@@ -98,7 +98,7 @@ impl Listing {
 
 /// The pack one step from `current` among the packs that load, in the order
 /// of the catalogue's list and wrapping at either end - what "next pack" and
-/// "previous pack" open (`D120`). The order is the value window's, which
+/// "previous pack" open (`D120`). The order is the main window's, which
 /// lists the same packs, so the shortcut walks the list the tester sees.
 ///
 /// Loads only what the step passes: the packs past `current`, one at a time,

@@ -56,6 +56,13 @@ nkb-sys = { path = "crates/nkb-sys" }
 # not recalled from memory - see the untouchable rule about dependency versions.
 toml_edit = "0.25.13"
 
+# Made-up inputs for the tests that hold a rule for any text at all, and the
+# smallest input that breaks one. Test-only, never linked into a released
+# program. Checked against the registry 2026-12-29: 1.12.0, MIT OR Apache-2.0.
+# Without the default set, which runs every case in a process of its own and
+# makes text from regular expressions, and nothing here asks for either.
+proptest = { version = "1.12.0", default-features = false, features = ["std"] }
+
 # The operating system, on Windows. Version checked against the registry on
 # 2026-09-08 - not recalled. Used by nkb-sys alone, and only under
 # `cfg(windows)`. The features are named there rather than here so that the
@@ -77,7 +84,11 @@ windows-sys = "0.101.0"
 #
 # Only nkb-gui depends on this. `nkb` links no graphical toolkit at all, and that
 # is a property of the artefact rather than of anyone's discipline - D25.
-slint = "1.19.1"
+#
+# `default-features = false` because the default set carries the OpenGL renderer
+# and a tray icon, and the product uses neither: which parts it takes and why is
+# in nkb-gui's manifest.
+slint = { version = "1.19.1", default-features = false }
 slint-build = "1.19.1"
 
 # The window-handle vocabulary. Not a second toolkit: it is the set of types

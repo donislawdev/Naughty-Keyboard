@@ -1,0 +1,67 @@
+// The top of a page: its name, what it is for, and the way back to the list
+// where the two take turns.
+
+import { Tokens, Words, Icons, Button, ButtonKind, IconButton, Title, Second, Prose, Pill, PillKind, Gap } from "../../look.slint";
+
+// The same for a pack, a generator, a tool and a setting.
+export struct Head {
+    name: string,
+    about: string,
+    count: string,
+    // A word in a frame beside the name, where the page has one to say.
+    mark: string,
+}
+
+export component PageHeader inherits VerticalLayout {
+    in property <Head> head;
+    in property <bool> alone;
+    in property <string> back;
+    callback to-list();
+    callback search();
+    padding: Tokens.space-5;
+    padding-top: root.alone ? Tokens.space-3 : Tokens.space-5;
+    padding-bottom: Tokens.space-4;
+    spacing: Tokens.space-1;
+    if root.alone: HorizontalLayout {
+        alignment: space-between;
+        padding-left: -Tokens.space-2;
+        padding-right: -Tokens.space-2;
+        Button {
+            kind: ButtonKind.quiet;
+            icon: Icons.back;
+            text: root.back;
+            clicked => {
+                root.to-list();
+            }
+        }
+        IconButton {
+            icon: Icons.search;
+            action: Words.common.search;
+            keys-named: Words.common.search-keys;
+            clicked => {
+                root.search();
+            }
+        }
+    }
+    HorizontalLayout {
+        spacing: Tokens.space-3;
+        Title {
+            text: root.head.name;
+        }
+        if root.head.mark != "": VerticalLayout {
+            alignment: center;
+            Pill {
+                text: root.head.mark;
+                kind: PillKind.warn;
+            }
+        }
+        if root.head.count != "": Second {
+            text: root.head.count;
+            color: Tokens.c.text-third;
+        }
+        Gap { }
+    }
+    Prose {
+        text: root.head.about;
+    }
+}

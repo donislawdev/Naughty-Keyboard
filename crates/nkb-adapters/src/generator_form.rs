@@ -1,4 +1,4 @@
-//! The form of the generator window (`D178`, `D217`): the rule a field states,
+//! The form of a generator (`D178`, `D217`): the rule a field states,
 //! typed as two or three lines and one or two choices, and the values that
 //! test it.
 //!
@@ -68,7 +68,7 @@ const fn choices_of(generator: Generator) -> &'static [usize] {
 
 /// What the window opens with: a generator, and the rule to change from there,
 /// which is the one in use, the one the field in the page declares, or the one the
-/// tester typed in the value window's search. `None` opens it empty.
+/// tester typed in the search of the extension's panel. `None` opens it empty.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Opening {
     pub generator: Generator,
@@ -396,6 +396,18 @@ impl GeneratorForm {
                 refused: value.side() == Side::Refused,
             })
             .collect()
+    }
+
+    /// How many values there are.
+    #[must_use]
+    pub fn count(&self) -> usize {
+        self.values().len()
+    }
+
+    /// The row of the value called `id`, when it is one of them.
+    #[must_use]
+    pub fn row_of(&self, id: &str) -> Option<usize> {
+        self.values().iter().position(|value| value.id() == id)
     }
 
     /// The row the walk starts from, or `None` while the list is empty.

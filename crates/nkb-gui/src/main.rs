@@ -32,21 +32,13 @@
 //! class of `OBS-83`, where the thing being judged is not the thing being
 //! shipped.
 //!
-//! The attribute could not go in on its own. Slint has no runtime fallback from
-//! its hardware renderer to the software one, so a machine without a graphics
-//! context gets a `PlatformError` back out of `run()` and nothing else
-//! (`OBS-103`). Before this change that error reached a console. After it, with
-//! no channel of its own, it would reach NOBODY - which is exactly the silence
-//! untouchable rule 1 forbids. So the console disappears in the same commit as
-//! `report_window_failure`, which says the failure through standard error when
-//! there is one and through a message box when there is not.
-//!
-//! ⚠️ What this still does NOT do: try the software renderer by itself. Which
-//! route Slint 1.17 allows after a failed `run()` is unmeasured - the platform
-//! is set once per process - and there is no machine here without OpenGL 2 to
-//! measure it on. The gap is named in `OBS-103` and the sentence the tester sees
-//! names the environment variable instead. Minimum of rule 1 is to SHOW the
-//! failure, not to repair it quietly.
+//! The attribute could not go in on its own. A window that cannot be made - no
+//! desktop to stand on, a system out of something - gives a `PlatformError`
+//! back out of `run()` and nothing else (`OBS-103`). With no console and no
+//! channel of its own that error would reach NOBODY, which is exactly the
+//! silence untouchable rule 1 forbids. So `report_window_failure` says it
+//! through standard error when there is one and through a message box when
+//! there is not.
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
 use std::process::ExitCode;

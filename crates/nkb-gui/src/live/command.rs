@@ -5,6 +5,7 @@
 //! waits for the end of a press is in the loop, `live.rs`.
 
 use nkb_adapters::i18n::OwnWindow;
+use nkb_app::advance_sequence::ShownValue;
 use nkb_app::browse_packs::Direction;
 use nkb_app::ports::{Clearing, GivenShortcut, ShortcutRegistration};
 use nkb_app::{AdvanceSequence, ShortcutChange, ValueKey};
@@ -18,17 +19,16 @@ use super::settings::SettingsNews;
 /// What the main thread asks the worker to do between presses.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Command {
-    /// Open this pack, by identifier, in place of the one in use.
-    Choose(String),
     /// Make this value the one the next press sends, opening its pack first
-    /// when that is another one - the value window (UX2). By identifiers: the
-    /// value is looked up in the pack the worker holds.
+    /// when that is another one - the main window (UX2). By identifiers: the
+    /// value is looked up in the pack the worker holds. Answered with
+    /// [`MainNews::NotChosen`] when nothing came of it.
     ChooseValue { pack: String, value: String },
-    /// Start `pack` again from `value`, its first value - the restart row of
-    /// the value window. Carried out as [`Command::ChooseValue`] is, but the
-    /// value does not become recent: the tester chose a place in the pack,
-    /// not that value (`D106`).
-    Restart { pack: String, value: String },
+    /// Put the value the main window shows on the clipboard, whichever pack it
+    /// is in - its Copy button. The value itself and not its identifiers: the
+    /// pack need not be in use, and what is copied is what was read. Answered
+    /// with [`MainNews::Copied`].
+    CopyShown(Box<ShownValue>),
     /// Give the palette's shortcuts back to the system - the shortcuts window
     /// is opening, and a press there must reach it rather than send a value.
     /// Answered with [`Told::Paused`].
@@ -77,7 +77,7 @@ pub enum Command {
     Skip,
     /// Move it one back without typing - the other arrow.
     Back,
-    /// Open the pack one step along the value window's list, from its first
+    /// Open the pack one step along the main window's list, from its first
     /// value - `NextPack` and `PreviousPack` (`D120`), taken in front of the
     /// sequence and carried out here, where the pack in use and the settings
     /// that remember it live.
@@ -110,7 +110,7 @@ pub enum Command {
     /// (`D226`) - the same window. Answered with [`Told::Settings`].
     Assistants(bool),
     /// Walk the values made for this rule in place of the pack in use, from
-    /// `start` or from the first - the generator window (`D178`). Nothing of
+    /// `start` or from the first - the generators (`D178`). Nothing of
     /// it is remembered: `made` says why.
     UseMade {
         rule: FieldRule,
@@ -144,6 +144,21 @@ pub enum Told {
     /// palette shows them in: the name, and what the value breaks, empty where
     /// the pack does not say.
     Typed { name: String, breaks: String },
+    /// Something the main window shows has changed.
+    Main(MainNews),
+}
+
+/// What the worker tells the main window. Nobody hears it while the window is
+/// closed: it reads everything afresh as it opens.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum MainNews {
+    /// The pack in use, the next value or the ones used lately may be others
+    /// now - to be read from the shared slot (`InUse`).
+    InUse,
+    /// The value asked for did not become the next one, and why.
+    NotChosen(Vec<String>),
+    /// What came of a copy, and whether the value is on the clipboard.
+    Copied { said: String, done: bool },
 }
 
 /// How a window other than the palette hears what the worker has to tell it.
@@ -182,10 +197,10 @@ pub struct DesktopNow {
 /// The palette's own actions: about windows rather than the pack in use, so
 /// `PaletteShortcuts` takes them before the sequence sees them.
 ///
-/// `OpenPacks` opens the value window (step 7, K3.2c) through the palette's
+/// `OpenPacks` opens the main window (step 7, K3.2c) through the palette's
 /// `open-packs` callback, and `ToggleVisibility` collapses or expands the
 /// palette (`D83`). `NextPack` and `PreviousPack` open another pack the way
-/// the value window does (`D120`), so the settings remember it - a choice of
+/// the main window does (`D120`), so the settings remember it - a choice of
 /// the palette's, not a step of the sequence.
 pub(super) const PALETTE_OWN: [HotkeyAction; 4] = [
     HotkeyAction::OpenPacks,

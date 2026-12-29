@@ -22,18 +22,10 @@ pub enum Startup {
 }
 
 /// The pattern for a startup failure. `ux-spec.md` 6, section B.
-///
-/// ⚠️ The sentence names an environment variable, which document `08` section 3
-/// would normally call an implementation detail. It stays because the same
-/// document's section 4 is stronger here: an option that will do nothing in
-/// somebody's setup MUST say so, and this is the only thing a tester can
-/// actually do today. Slint has no runtime fallback from its hardware renderer
-/// to the software one (`OBS-103`), so without the variable the answer would be
-/// "it does not work", full stop.
 fn pattern_startup(failure: Startup) -> &'static str {
     said!(match failure {
         Startup::WindowFailed => {
-            "Naughty Keyboard could not open its window: {reason}. If this machine has no graphics acceleration, set SLINT_BACKEND=winit-software and start it again."
+            "Naughty Keyboard could not open its window: {reason}. Start it again on a computer with a desktop, and report this text if it does not help."
         }
         Startup::WorkerFailed => {
             "Naughty Keyboard could not start listening for its shortcuts: {reason}. Start it again, and report it with this text if it happens again."
@@ -101,7 +93,7 @@ pub(super) mod tests {
     /// stops would fail it for something we did not write.
     pub(in crate::i18n) fn every_sentence() -> Vec<String> {
         vec![
-            startup_failure(Startup::WindowFailed, "no OpenGL context"),
+            startup_failure(Startup::WindowFailed, "no display"),
             startup_failure(Startup::WorkerFailed, "out of memory"),
             worker_stopped(Some("index out of bounds")),
             worker_stopped(None),

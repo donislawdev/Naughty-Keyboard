@@ -22,34 +22,31 @@ mod keyboard;
 #[allow(dead_code)]
 mod offscreen;
 
+use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::{Arc, mpsc};
 use std::time::{Duration, Instant};
 
 use keyboard::StandIn;
-use nkb_adapters::generator_form::Opening;
 use nkb_adapters::language::{Words, speak};
 use nkb_adapters::system_folders::{PickAnswer, PickRequest, ShowAnswer};
+use nkb_adapters::theme::theme_named;
 use nkb_adapters::{ChordHeld, PackFolders, SettingsFile, default_bindings};
 use nkb_app::SourceSkipped;
 use nkb_app::ports::{ClipboardReader, PasteError, ShortcutRegistration};
-use nkb_core::boundary::{FieldRule, Generator, Limit, Unit};
 use nkb_core::inspect::Item;
 use nkb_gui::about::About;
-use nkb_gui::generator::{self, Asked, GeneratorView};
+use nkb_gui::dress::Look;
 use nkb_gui::live::{self, Command, ShortcutsNow, Told};
+use nkb_gui::look::Page;
+use nkb_gui::main_window::{self, Main};
 use nkb_gui::on_request::Requested;
-use nkb_gui::pack_folders::{self, FolderLink, FolderSystem, Folders};
-use nkb_gui::packs::Packs;
+use nkb_gui::pack_folders::{self, FolderSystem, Folders};
 use nkb_gui::settings::{self, SettingsView};
 use nkb_gui::shortcuts::{Shortcuts, SystemKeys};
 use nkb_gui::tools::Tools;
-use nkb_gui::value_window::ValueWindow;
-use nkb_gui::{
-    AboutWindow, FoldersWindow, GeneratorWindow, PacksWindow, SettingsWindow, ShortcutsWindow,
-    ToolsWindow,
-};
+use nkb_gui::{AboutWindow, FoldersWindow, SettingsWindow, ShortcutsWindow, ToolsWindow};
 use slint::platform::software_renderer::MinimalSoftwareWindow;
 
 const HEIGHT: u32 = 900;
@@ -112,10 +109,6 @@ fn missing(name: &str) -> PathBuf {
         .join(name)
 }
 
-fn value_window() -> ValueWindow {
-    ValueWindow::new(Rc::default(), Box::new(|| {}), Box::new(|| {}))
-}
-
 fn about() -> Box<dyn Drawn> {
     let view = About::new(
         AboutWindow::new().expect("the About window must build"),
@@ -123,29 +116,6 @@ fn about() -> Box<dyn Drawn> {
         quiet(),
     );
     window(view, About::open)
-}
-
-fn generator() -> Box<dyn Drawn> {
-    let (commands, _) = mpsc::channel();
-    let asked = Asked::default();
-    let view = GeneratorView::new(
-        GeneratorWindow::new().expect("the generator window must build"),
-        Box::new(StandIn::default()),
-        generator::Wiring {
-            commands,
-            asked: Rc::clone(&asked),
-            value_window: value_window(),
-        },
-        quiet(),
-    );
-    window(view, move |view| {
-        let limit = Limit::new(Unit::Graphemes, Some(3), Some(50)).expect("a limit");
-        asked.set(Some(Opening {
-            generator: Generator::Length,
-            rule: Some(FieldRule::Length(limit)),
-        }));
-        view.open();
-    })
 }
 
 struct NoSystem;
@@ -157,18 +127,14 @@ impl FolderSystem for NoSystem {
 
 fn folders() -> Box<dyn Drawn> {
     let (commands, _) = mpsc::channel();
-    let link = FolderLink::new(PackFolders::new(
-        Err(SourceSkipped::NotSet),
-        Ok(missing("packs")),
-    ));
+    let folders = PackFolders::new(Err(SourceSkipped::NotSet), Ok(missing("packs")));
     let view = Folders::new(
         FoldersWindow::new().expect("the pack folders window must build"),
         Box::new(StandIn::default()),
         Box::new(NoSystem),
         pack_folders::Wiring {
             commands,
-            folders: Rc::clone(&link.folders),
-            value_window: value_window(),
+            folders: Rc::new(RefCell::new(folders)),
             settings_file: None,
         },
         quiet(),
@@ -268,32 +234,36 @@ fn tools() -> Box<dyn Drawn> {
     window(view, Tools::open)
 }
 
-fn packs() -> Box<dyn Drawn> {
+/// The main window, standing on `page`.
+struct MainDrawn {
+    main: Rc<Main>,
+    page: Page,
+}
+
+fn main_window(page: Page) -> Box<dyn Drawn> {
     let (commands, _) = mpsc::channel();
     let in_use = live::in_use();
     in_use.lock().expect("a fresh lock").pack = Some(String::from("whitespace"));
-    let packs = Packs::new(
-        PacksWindow::new().expect("the pack window must build"),
-        Box::new(StandIn::default()),
-        commands,
-        in_use,
-        quiet(),
-        FolderLink::new(PackFolders::none()),
+    let main = Main::new(
+        main_window::Wiring {
+            keyboard: Box::new(StandIn::default()),
+            commands,
+            in_use,
+            folders: Rc::new(RefCell::new(PackFolders::none())),
+            say: quiet(),
+            go: Box::new(|to| panic!("nobody asked to go to {to:?}")),
+        },
+        Look::usual(*theme_named("dark").expect("a theme of the table")),
     );
     // The list with the window, however slow the build reading it.
-    packs.set_list_wait(Duration::from_secs(60));
-    Box::new(PacksDrawn(packs))
+    main.set_list_wait(Duration::from_secs(60));
+    Box::new(MainDrawn { main, page })
 }
 
-/// Made with the palette rather than at its first opening, so it is not one of
-/// the windows `Requested` stands for.
-struct PacksDrawn(Rc<Packs>);
-
-impl Drawn for PacksDrawn {
-    fn open(&self) {
-        self.0.open();
+impl MainDrawn {
+    fn wait(&self) {
         let started = Instant::now();
-        while self.0.is_reading() {
+        while self.main.window().is_some_and(|open| open.is_reading()) {
             assert!(
                 started.elapsed() < Duration::from_secs(60),
                 "the list never came"
@@ -302,8 +272,18 @@ impl Drawn for PacksDrawn {
             slint::platform::update_timers_and_animations();
         }
     }
+}
+
+impl Drawn for MainDrawn {
+    fn open(&self) {
+        self.main.open();
+        self.wait();
+        let open = self.main.window().expect("the window is open");
+        open.view().invoke_turn_to(self.page);
+    }
     fn reword(&self) {
-        self.0.reword();
+        self.main.reword();
+        self.wait();
     }
 }
 
@@ -352,12 +332,12 @@ fn a_window_told_of_another_language_looks_like_one_made_in_it() {
     // as wide as `tokens.slint` opens it.
     let windows: [(&str, Make, u32, bool); 7] = [
         ("about", about, 480, false),
-        ("generator", generator, 520, false),
         ("folders", folders, 480, true),
         ("settings", settings, 480, true),
         ("shortcuts", shortcuts, 480, false),
         ("tools", tools, 840, true),
-        ("packs", packs, 520, false),
+        ("values", || main_window(Page::Values), 1240, true),
+        ("generators", || main_window(Page::Generators), 1240, true),
     ];
     for (name, make, width, stays) in windows {
         let wanted = picture(make, width, Heard::Made, words);

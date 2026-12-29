@@ -285,8 +285,8 @@
       "file": "crates/nkb-adapters/src/query.rs",
       "find": "    press.meta || (press.control != press.alt && press.text.is_ascii())",
       "replace": "    press.meta",
-      "test": "the_query_line_types_letters_and_nothing_from_the_clipboard_shortcuts",
-      "runner": "rust:nkb-gui:packs_keys"
+      "test": "no_line_of_the_window_answers_to_the_keys_of_the_clipboard",
+      "runner": "rust:nkb-gui:main_window"
     },
     {
       "id": "M233",
@@ -308,12 +308,12 @@
     },
     {
       "id": "M246",
-      "why": "closing the pack window does not hand the keyboard back - after Enter the tester types into nothing instead of the field they had before",
-      "file": "crates/nkb-gui/src/packs.rs",
-      "find": "        if self.is_open()\n            && let Err(reason) = self.keyboard.give_back(window_handle(self.window.window()))",
-      "replace": "        if self.is_open()\n            && let Err(reason) = Ok::<(), String>(())",
-      "test": "the_pack_window_chooses_closes_and_always_hands_the_keyboard_back",
-      "runner": "rust:nkb-gui:packs_window"
+      "why": "closing the main window does not hand the keyboard back - after Enter the tester types into nothing instead of the field they had before",
+      "file": "crates/nkb-gui/src/main_window/holding.rs",
+      "find": "            && let Err(reason) = self.give_back()\n",
+      "replace": "            && let Err(reason) = Ok::<(), String>(())\n",
+      "test": "it_opens_on_the_value_typed_next_and_hands_the_keyboard_back_before_it_goes",
+      "runner": "rust:nkb-gui:main_window"
     },
     {
       "id": "M64",
@@ -859,8 +859,8 @@
       "id": "M427",
       "why": "Copy writes the value by the DIRECT ROUTE instead of the clipboard - the button types the value into the focused field (D98)",
       "file": "crates/nkb-app/src/advance_sequence/copy.rs",
-      "find": "        match ports.by_clipboard.deliver(",
-      "replace": "        match ports.direct.deliver(",
+      "find": "    match ports.by_clipboard.deliver(",
+      "replace": "    match ports.direct.deliver(",
       "test": "advance_sequence::copy::tests::a_copy_takes_the_clipboard_route_with_the_value_named_and_moves_nothing",
       "runner": "rust:nkb-app:lib"
     },
@@ -877,8 +877,8 @@
       "id": "M429",
       "why": "the clipboard is held by another application and the palette says 'is on the clipboard' - a lie about copying (rule 1)",
       "file": "crates/nkb-app/src/advance_sequence/copy.rs",
-      "find": "            Err(DeliveryError::Busy) => Message::CopyBusy,",
-      "replace": "            Err(DeliveryError::Busy) => Message::ValueCopied { name },",
+      "find": "        Err(DeliveryError::Busy) => Message::CopyBusy,",
+      "replace": "        Err(DeliveryError::Busy) => Message::ValueCopied { name },",
       "test": "advance_sequence::copy::tests::a_copy_the_clipboard_refuses_is_said_in_the_words_of_a_copy",
       "runner": "rust:nkb-app:lib"
     },
@@ -3772,15 +3772,6 @@
       "runner": "rust:nkb-adapters:lib"
     },
     {
-      "id": "M1858",
-      "why": "the value window gives way as soon as it hands the keyboard over, before the limit window shows and takes it - the application under test holds the foreground meanwhile and the digits typed then go into its field (OBS-248)",
-      "file": "crates/nkb-gui/src/value_window.rs",
-      "find": "        self.up.set(true);\n",
-      "replace": "        self.up.set(true);\n        self.gives_way();\n",
-      "test": "a_limit_is_typed_with_the_keyboard_alone_and_its_values_go_to_the_palette",
-      "runner": "rust:nkb-gui:generator_window"
-    },
-    {
       "id": "M1860",
       "why": "a key-down the system took and a suspended application had not read yet is said to be nothing arrived, and the person presses again and gets the first character twice once the application is resumed (OBS-259)",
       "file": "crates/nkb-sys/src/confirm.rs",
@@ -3860,6 +3851,15 @@
       "replace": "        if !(self.allowed)() && name.is_empty() {",
       "test": "a_yes_and_a_no_reach_a_server_that_is_running",
       "runner": "rust:nkb-cli:mcp_conversations"
+    },
+    {
+      "id": "M1873",
+      "why": "the main window hands the keyboard over for a value also after the tester has been elsewhere - the value goes into a field nobody chose (D231)",
+      "file": "crates/nkb-gui/src/main_window.rs",
+      "find": "open.field_known.get() && open.give_back().is_ok()",
+      "replace": "open.give_back().is_ok()",
+      "test": "the_keyboard_goes_back_for_a_value_only_while_the_field_is_known",
+      "runner": "rust:nkb-gui:main_window"
     }
   ]
 }

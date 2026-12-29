@@ -14,6 +14,7 @@ use nkb_core::screens::{Layout, Point};
 use toml_edit::{DocumentMut, Item};
 
 use crate::language::language_named;
+use crate::theme::{TEXT_SIZES, WINDOW_SIZES, theme_named};
 
 /// What was read so far.
 #[derive(Default)]
@@ -160,7 +161,8 @@ fn shortcuts_key(reading: &mut Reading, key: &str, item: &Item) -> bool {
     true
 }
 
-/// The table `[interface]`: the language of the windows (`D224`).
+/// The table `[interface]`: the language of the windows (`D224`), their theme
+/// and their two sizes (`D228`).
 fn interface_key(reading: &mut Reading, key: &str, item: &Item) -> bool {
     match key {
         "language" => match item.as_str().and_then(language_named) {
@@ -169,6 +171,19 @@ fn interface_key(reading: &mut Reading, key: &str, item: &Item) -> bool {
                 key: String::from("interface.language"),
             }),
         },
+        "theme" => match item.as_str().and_then(theme_named) {
+            Some(theme) => reading.settings.theme = Some(theme.id.to_owned()),
+            None => reading.notes.push(SettingsNote::NotATheme {
+                key: String::from("interface.theme"),
+            }),
+        },
+        "text-size" => {
+            reading.settings.text_size = reading.one_of("interface.text-size", item, &TEXT_SIZES);
+        }
+        "window-size" => {
+            reading.settings.window_size =
+                reading.one_of("interface.window-size", item, &WINDOW_SIZES);
+        }
         _ => return false,
     }
     true
@@ -186,6 +201,20 @@ fn assistants_key(reading: &mut Reading, key: &str, item: &Item) -> bool {
 }
 
 impl Reading {
+    /// A key that is one of the sizes offered, and a note where it is not.
+    fn one_of(&mut self, key: &str, item: &Item, sizes: &[u16]) -> Option<u16> {
+        let read = item
+            .as_integer()
+            .and_then(|size| u16::try_from(size).ok())
+            .filter(|size| sizes.contains(size));
+        if read.is_none() {
+            self.notes.push(SettingsNote::NotASize {
+                key: key.to_owned(),
+            });
+        }
+        read
+    }
+
     /// A key that is `true` or `false`, and a note where it is neither.
     fn true_or_false(&mut self, key: &str, item: &Item) -> Option<bool> {
         let read = item.as_bool();
@@ -389,6 +418,37 @@ mod tests {
                 key: String::from("interface.language"),
             };
             assert_eq!(notes.contains(&note), code.is_none(), "{value}: {notes:?}");
+            assert_eq!(scratch.text(), written, "reading changed the file");
+        }
+    }
+
+    /// `D228`: a theme or a size this version does not offer is named and left
+    /// in the file, and the windows look as they usually do.
+    #[test]
+    fn a_theme_and_a_size_are_read_when_the_program_has_them() {
+        let scratch = Scratch::new("look");
+        for (line, theme, text, window) in [
+            ("theme = \"sand\"", Some("sand"), None, None),
+            ("theme = \"Sand\"", None, None, None),
+            ("theme = 1", None, None, None),
+            ("text-size = 115", None, Some(115), None),
+            ("text-size = 110", None, None, None),
+            ("text-size = -115", None, None, None),
+            ("text-size = 65651", None, None, None),
+            ("text-size = \"115\"", None, None, None),
+            ("text-size = 115.0", None, None, None),
+            ("window-size = 110", None, None, Some(110)),
+            ("window-size = 9223372036854775807", None, None, None),
+            ("window-size = [110]", None, None, None),
+        ] {
+            let written = format!("schema = 1\n[interface]\n{line}\n");
+            scratch.write(&written);
+            let (settings, notes) = read(&scratch.store());
+            assert_eq!(settings.theme.as_deref(), theme, "{line}");
+            assert_eq!(settings.text_size, text, "{line}");
+            assert_eq!(settings.window_size, window, "{line}");
+            let used = theme.is_some() || text.is_some() || window.is_some();
+            assert_eq!(notes.is_empty(), used, "{line}: {notes:?}");
             assert_eq!(scratch.text(), written, "reading changed the file");
         }
     }

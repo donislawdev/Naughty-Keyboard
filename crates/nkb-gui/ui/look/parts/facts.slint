@@ -1,0 +1,70 @@
+// What the program has to say: a number with its name, and a message.
+
+import { Tokens } from "../tokens.slint";
+import { Icons } from "../icons.slint";
+import { Words } from "../words.slint";
+import { Icon } from "marks.slint";
+import { IconButton } from "buttons.slint";
+
+// A name with its number. In this order no language needs a plural (`D80`).
+// Never cut, so it stands in a row that wraps.
+export component Count inherits HorizontalLayout {
+    in property <string> name;
+    in property <string> value;
+    spacing: Tokens.space-1;
+    Text {
+        text: root.name;
+        color: Tokens.c.text-third;
+        font-size: Tokens.type-small;
+    }
+    Text {
+        text: root.value;
+        color: Tokens.c.text;
+        font-size: Tokens.type-small;
+        font-weight: Tokens.bold;
+    }
+}
+
+export enum SaidKind { info, good, warn, bad }
+
+// What the program has to say, always at the bottom of a window.
+export component Said inherits Rectangle {
+    in property <string> text;
+    in property <SaidKind> kind;
+    callback done();
+    property <color> ink: root.kind == SaidKind.good ? Tokens.c.good : root.kind == SaidKind.warn ? Tokens.c.warn : root.kind == SaidKind.bad ? Tokens.c.bad : Tokens.c.text-second;
+    background: root.kind == SaidKind.warn ? Tokens.c.warn-ground : root.kind == SaidKind.bad ? Tokens.c.bad-ground : transparent;
+    accessible-role: AccessibleRole.text;
+    accessible-label: root.text;
+    HorizontalLayout {
+        padding: Tokens.space-2;
+        padding-left: Tokens.space-4;
+        padding-right: Tokens.space-2;
+        spacing: Tokens.space-3;
+        VerticalLayout {
+            alignment: center;
+            Icon {
+                source: root.kind == SaidKind.good ? Icons.check : root.kind == SaidKind.info ? Icons.info : Icons.alert;
+                tint: root.ink;
+            }
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: root.text;
+            wrap: word-wrap;
+            color: Tokens.c.text;
+            font-size: Tokens.type-body;
+            vertical-alignment: center;
+        }
+        VerticalLayout {
+            alignment: center;
+            IconButton {
+                icon: Icons.close;
+                action: Words.common.close-message;
+                clicked => {
+                    root.done();
+                }
+            }
+        }
+    }
+}

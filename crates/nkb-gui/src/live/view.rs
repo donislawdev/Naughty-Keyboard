@@ -297,7 +297,7 @@ pub(super) fn with_standing(mut messages: Vec<String>, standing: &Standing) -> V
 /// not answered, or not held at all - every such view says so (`held_back`, the
 /// sentences that do), first among its own lines and behind the standing
 /// sentence: the band is rebuilt from scratch each time, so a line said once
-/// would last exactly one view - and a pack chosen in the pack window would
+/// would last exactly one view - and a pack chosen in the main window would
 /// take it away.
 pub(super) fn view_between(
     sequence: &AdvanceSequence,

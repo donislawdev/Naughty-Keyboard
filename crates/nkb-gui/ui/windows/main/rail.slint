@@ -1,0 +1,106 @@
+// The pages of the program at the left edge of the main window, and the way back
+// to the small window.
+
+import { Tokens, Words, Icons, RailItem, RailLink, RailButton, RailGround, Divider, Gap } from "../../look.slint";
+
+export enum Page { values, generators, tools, help, settings }
+
+export component Rail inherits RailGround {
+    in property <Page> page;
+    // Only the icons, where the window is too low for the words.
+    in property <bool> bare;
+    callback turn-to(Page);
+    callback small-window();
+    callback github();
+    callback donate();
+    VerticalLayout {
+        padding: Tokens.space-2;
+        padding-top: Tokens.space-3;
+        spacing: Tokens.space-1;
+        RailButton {
+            text: Words.rail.small-window;
+            icon: Icons.window;
+            action: Words.rail.small-window-action;
+            bare: root.bare;
+            clicked => {
+                root.small-window();
+            }
+        }
+        // It is not a page, so a line parts it from the pages.
+        VerticalLayout {
+            padding-top: Tokens.space-1;
+            padding-bottom: Tokens.space-1;
+            Divider { }
+        }
+        RailItem {
+            text: Words.rail.values;
+            keys-named: Words.rail.page-keys + "1";
+            icon: Icons.values;
+            bare: root.bare;
+            selected: root.page == Page.values;
+            clicked => {
+                root.turn-to(Page.values);
+            }
+        }
+        RailItem {
+            text: Words.rail.generators;
+            keys-named: Words.rail.page-keys + "2";
+            icon: Icons.generators;
+            bare: root.bare;
+            selected: root.page == Page.generators;
+            clicked => {
+                root.turn-to(Page.generators);
+            }
+        }
+        RailItem {
+            text: Words.rail.tools;
+            keys-named: Words.rail.page-keys + "3";
+            icon: Icons.tools;
+            bare: root.bare;
+            selected: root.page == Page.tools;
+            clicked => {
+                root.turn-to(Page.tools);
+            }
+        }
+        Gap { }
+        RailLink {
+            text: Words.rail.github;
+            action: Words.rail.github-action;
+            icon: Icons.github;
+            bare: root.bare;
+            clicked => {
+                root.github();
+            }
+        }
+        RailLink {
+            text: Words.rail.donate;
+            action: Words.rail.donate-action;
+            icon: Icons.heart;
+            tint: Tokens.c.heart;
+            bare: root.bare;
+            clicked => {
+                root.donate();
+            }
+        }
+        RailItem {
+            text: Words.rail.help;
+            keys-named: Words.rail.page-keys + "4";
+            icon: Icons.help;
+            bare: root.bare;
+            selected: root.page == Page.help;
+            clicked => {
+                root.turn-to(Page.help);
+            }
+        }
+        RailItem {
+            text: Words.rail.settings;
+            keys-named: Words.rail.page-keys + "5";
+            icon: Icons.settings;
+            bare: root.bare;
+            selected: root.page == Page.settings;
+            clicked => {
+                root.turn-to(Page.settings);
+            }
+        }
+    }
+}

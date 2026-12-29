@@ -1,0 +1,161 @@
+// One value: how it looks, what is in it, what it can break, and the one thing
+// to do with it - to type it next.
+
+import {
+    Tokens,
+    Words,
+    Icons,
+    Icon,
+    Button,
+    ButtonKind,
+    Strong,
+    Heading,
+    Small,
+    Prose,
+    Scroll,
+} from "../../look.slint";
+import { Detail, ValuesData } from "values_data.slint";
+import { Shown } from "shown.slint";
+import { SignNames, SignRow } from "signs.slint";
+
+component Said inherits VerticalLayout {
+    in property <string> name;
+    in property <string> text;
+    horizontal-stretch: 1;
+    preferred-width: 0px;
+    alignment: start;
+    spacing: Tokens.space-1;
+    Heading {
+        text: root.name;
+    }
+    Prose {
+        text: root.text;
+    }
+}
+
+// The button that chooses the value, or the word that it is chosen. Both are as
+// tall, so nothing under them moves.
+component Choice inherits HorizontalLayout {
+    in property <bool> narrow;
+    property <Detail> detail: ValuesData.detail;
+    spacing: Tokens.space-3;
+    if root.detail.next: VerticalLayout {
+        alignment: center;
+        Icon {
+            source: Icons.check;
+            tint: Tokens.c.good;
+        }
+    }
+    if !root.detail.next: VerticalLayout {
+        alignment: center;
+        horizontal-stretch: root.narrow ? 1 : 0;
+        Button {
+            big: true;
+            kind: ButtonKind.main;
+            text: Words.values.type-next;
+            keys: Words.values.type-next-keys;
+            clicked => {
+                ValuesData.type-next();
+            }
+        }
+    }
+    if !root.narrow || root.detail.next: Prose {
+        horizontal-stretch: 1;
+        min-height: Tokens.control-big;
+        vertical-alignment: center;
+        color: root.detail.next ? Tokens.c.text : Tokens.c.text-third;
+        text: root.detail.next-said;
+    }
+}
+
+export component DetailPane inherits VerticalLayout {
+    // How wide it may be, from the window.
+    in property <length> across;
+    property <Detail> detail: ValuesData.detail;
+    property <bool> narrow: root.across < Tokens.narrow;
+    property <bool> wide: root.across > Tokens.wide;
+    property <length> inset: root.narrow ? Tokens.space-4 : Tokens.space-5;
+    Scroll {
+        vertical-stretch: 1;
+        HorizontalLayout {
+            alignment: start;
+            padding: root.inset;
+            VerticalLayout {
+                width: root.across - 2 * root.inset;
+                spacing: Tokens.space-4;
+                HorizontalLayout {
+                    spacing: Tokens.space-3;
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: Tokens.space-half;
+                        Strong {
+                            text: root.detail.name;
+                            wrap: word-wrap;
+                            max-lines: 3;
+                        }
+                        if root.detail.half != "": Small {
+                            text: root.detail.half;
+                        }
+                    }
+                    VerticalLayout {
+                        alignment: start;
+                        Button {
+                            text: Words.common.copy;
+                            icon: Icons.copy;
+                            clicked => {
+                                ValuesData.copy();
+                            }
+                        }
+                    }
+                }
+                Shown { }
+                Choice {
+                    narrow: root.narrow;
+                }
+                if root.narrow && !root.detail.next: Prose {
+                    text: root.detail.next-said;
+                    font-size: Tokens.type-small;
+                    color: Tokens.c.text-third;
+                }
+                if !root.wide: Said {
+                    name: Words.values.breaks;
+                    text: root.detail.breaks;
+                }
+                if !root.wide: Said {
+                    name: Words.values.expects;
+                    text: root.detail.expects;
+                }
+                if root.wide: HorizontalLayout {
+                    spacing: Tokens.space-6;
+                    Said {
+                        name: Words.values.breaks;
+                        text: root.detail.breaks;
+                    }
+                    Said {
+                        name: Words.values.expects;
+                        text: root.detail.expects;
+                    }
+                }
+                if ValuesData.signs.length > 0: VerticalLayout {
+                    spacing: Tokens.space-1;
+                    Heading {
+                        text: Words.values.signs;
+                    }
+                    VerticalLayout {
+                        padding-top: Tokens.space-1;
+                        SignNames { }
+                        for sign[index] in ValuesData.signs: SignRow {
+                            sign: sign;
+                            even: mod(index, 2) == 0;
+                        }
+                    }
+                    if root.detail.others != "": Prose {
+                        text: root.detail.others;
+                        font-size: Tokens.type-small;
+                        color: Tokens.c.text-third;
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,5 +1,5 @@
 //! The values made for a rule, as the palette's worker meets them (`D178`):
-//! the set chosen in the generator window, what a step to another pack does
+//! the set chosen in the generators, what a step to another pack does
 //! from it, and what the two threads say of it.
 //!
 //! # A set is not a pack of the catalogue
@@ -36,7 +36,7 @@ impl Worker<'_> {
         Carried::drawn(self.view(Vec::new(), ValueBand::Keep, None))
     }
 
-    /// The pack one step along the value window's list, opened as a choice
+    /// The pack one step along the main window's list, opened as a choice
     /// there opens it - from its first value, and remembered (`D120`). With no
     /// other pack that opens, the palette says so rather than doing nothing.
     ///
@@ -80,7 +80,7 @@ mod tests {
     use super::super::view::View;
     use super::super::{Command, in_use, in_use_now};
     use super::*;
-    use crate::live::test_kit::{Registrar, a_store, with_worker};
+    use crate::live::test_kit::{Registrar, a_store, choosing, with_worker};
     use nkb_adapters::{PackFolders, SystemClock, default_bindings};
     use nkb_app::browse_packs::{PackEntry, list_packs};
     use nkb_app::{AdvanceSequence, KeptSettings};
@@ -96,7 +96,7 @@ mod tests {
     }
 
     /// `D178`: the set is in use at once and the palette says so in the place
-    /// of the pack's name, nothing is written to the settings, and the value
+    /// of the pack's name, nothing is written to the settings, and the main
     /// window is told a rule is in use and no pack.
     #[test]
     fn a_rule_is_in_use_at_once_and_nothing_is_remembered() {
@@ -163,7 +163,7 @@ mod tests {
             });
             // The pack that was in use before the set: the names are equal and
             // it still has to open, because the set took its place.
-            let view = drawn(worker.carry_out(Command::Choose(before.clone())));
+            let view = drawn(worker.carry_out(choosing(&before)));
             assert_eq!(worker.sequence.made_for(), None);
             assert_eq!(worker.sequence.pack_id(), Some(before.as_str()));
             assert_ne!(view.pack, "Length limit: at most 8 graphemes");

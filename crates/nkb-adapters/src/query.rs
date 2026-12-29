@@ -5,7 +5,7 @@
 //! A Slint text field copies and pastes on its own: `Ctrl+C` and `Ctrl+X` write
 //! the clipboard, `Ctrl+V` reads it, and on Linux a selection is a clipboard of
 //! its own. Untouchable rule 17 names every place the clipboard is used, and a
-//! field in the pack window would have been one more that no Rust call shows.
+//! field in the search of the packs would have been one more that no Rust call shows.
 //! Swallowing the paste keys inside the field would hold the promise by
 //! discipline - until the toolkit learns one more key. So the window has no
 //! field: a focus scope hands every key press to [`Query::press`], and the view

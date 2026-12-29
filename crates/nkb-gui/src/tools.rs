@@ -6,7 +6,7 @@
 //!
 //! A text to inspect is usually copied in another application and pasted
 //! here, so this window does not close when another one is clicked - the pack
-//! folders window's way (`D175`), not the value window's (`OBS-147`). It
+//! folders window's way (`D175`), not About's (`OBS-147`). It
 //! remembers that the tester went elsewhere, so closing it then hands the
 //! keyboard to nobody. Unlike the folders window it does not stand on top:
 //! it waits behind the application the text comes from, and the Tools link
@@ -44,8 +44,8 @@ use crate::ToolsWindow;
 use crate::callbacks::{on, on_frame_close, on_press, on_value};
 use crate::clipboard::SystemClipboardReader;
 use crate::focus::{POLL, window_handle, with_handle};
+use crate::keyboard::{Keyboard, SystemKeyboard, build_before_the_loop, forget_held_modifiers};
 use crate::on_request::{self, Later, Ready, Requested};
-use crate::packs::{Keyboard, SystemKeyboard, build_before_the_loop, forget_held_modifiers};
 use crate::tool_keys::{Meaning, Scroll};
 use nkb_adapters::query::KeyPress;
 use nkb_adapters::tool_text::{BOX_LIMIT, ToolText};
@@ -208,7 +208,7 @@ impl Tools {
     }
 
     /// Hands the keyboard back - only when it is still here - and hides the
-    /// window, in that order, for the reason `Packs::close` gives. A paste
+    /// window, in that order, for the reason `main_window` gives. A paste
     /// still under way is dropped: it was for this opening.
     pub fn close(&self) {
         self.pending.borrow_mut().take();
@@ -557,8 +557,9 @@ impl on_request::InTheWay for Tools {
             on_request::AtASend::Holds
         }
     }
-    fn close(&self) {
+    fn stand_aside(&self) -> bool {
         Self::close(self);
+        true
     }
 }
 

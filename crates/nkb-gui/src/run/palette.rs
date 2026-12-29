@@ -48,7 +48,7 @@ pub(super) fn label(palette: &Palette) {
     // The clipboard bar's words come with each view, because two conditions
     // share the bar and say different things (`D72`) - see `live::View`.
     live::label_shortcut_list(palette);
-    // The pack's name opens the pack window when clicked, and UI Automation
+    // The pack's name opens the main window when clicked, and UI Automation
     // names that click with the words the hint bar gives the shortcut.
     palette.set_open_packs_label(i18n::action_name(HotkeyAction::OpenPacks).into());
     // The link under the hint bar opens the shortcuts window (K5.5), and those
@@ -136,7 +136,7 @@ pub(super) fn show(
 }
 
 /// A line into the palette's message band, for a window that has something to
-/// say after it closed - the pack window and the shortcuts window alike.
+/// say after it closed - the main window and the shortcuts window alike.
 pub(super) fn say_in(palette: &Palette) -> Box<dyn Fn(String)> {
     let palette = palette.as_weak();
     Box::new(move |line| {

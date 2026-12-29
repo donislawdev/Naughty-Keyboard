@@ -19,7 +19,7 @@
 //!
 //! # What this leaves to others
 //!
-//! - the shortcuts that open another pack, the value window or the palette itself
+//! - the shortcuts that open another pack, the main window or the palette itself
 //!   are the palette's business. An action this module does not carry out is
 //!   answered with [`Message::Unhandled`] rather than with silence, and
 //!   [`AdvanceSequence::handles`] says which ones it does.
@@ -61,7 +61,7 @@ use report::LastSent;
 
 pub use crate::made_set::MADE_SET_ID;
 pub use choose::ChooseError;
-pub use copy::CopyFrom;
+pub use copy::{CopyFrom, ShownValue};
 pub use outcome::{Message, Outcome, RuleSide, Sent, UpcomingValue, ValueSource};
 pub use route::RouteRequest;
 
@@ -231,7 +231,7 @@ impl AdvanceSequence {
     ///
     /// `NextPack` and `PreviousPack` are not among them, and that is not a gap:
     /// a pack is opened where the settings remember it, which is the palette's
-    /// business (`D120`) - the same path the value window takes.
+    /// business (`D120`) - the same path the main window takes.
     #[must_use]
     pub const fn handles(action: HotkeyAction) -> bool {
         matches!(

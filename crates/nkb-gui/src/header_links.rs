@@ -70,19 +70,29 @@ fn page_of(link: HeaderLinkKind) -> Option<&'static str> {
     }
 }
 
-/// A click on a link that opens a page, on the MAIN thread: the page opens,
-/// or the palette's status line says it did not and names the page, so the
-/// tester can type it - a click with no effect is never a silence
-/// (untouchable rule 1). A link that opens no page does nothing here: the
-/// windows are the caller's.
+/// Opens the page of `link` in the browser, on the MAIN thread. A link that
+/// opens no page does nothing here: the windows are the caller's.
+///
+/// # Errors
+///
+/// What to say when the browser did not open: a sentence that names the page,
+/// so that a person can type it. A click with no effect is never a silence
+/// (untouchable rule 1).
+pub(crate) fn opened(link: HeaderLinkKind) -> Result<(), String> {
+    match page_of(link) {
+        Some(page) if webbrowser::open(page).is_err() => {
+            Err(i18n::browser_did_not_open(&shown_address(page)))
+        }
+        _ => Ok(()),
+    }
+}
+
+/// A click on a link of the palette that opens a page. A browser that did not
+/// open is said in its status line.
 pub fn open_page(palette: &Palette, link: HeaderLinkKind) {
-    let Some(page) = page_of(link) else {
-        return;
-    };
-    if webbrowser::open(page).is_err() {
-        palette.set_messages(ModelRc::new(VecModel::from(vec![SharedString::from(
-            i18n::browser_did_not_open(&shown_address(page)),
-        )])));
+    if let Err(line) = opened(link) {
+        let lines = vec![SharedString::from(line)];
+        palette.set_messages(ModelRc::new(VecModel::from(lines)));
     }
 }
 

@@ -1,5 +1,5 @@
-// Compiles the interface, and puts the program's icon and the file's details
-// into the executable. The first is one call, one entry point - see
+// Compiles the interface, and puts the program's icon, the file's details and
+// the manifest into the executable. The first is one call, one entry point - see
 // ui/all.slint for why a second call would silently discard the first.
 
 // A build script that cannot build has nothing to fall back to, and the message
@@ -25,14 +25,30 @@ fn main() {
     // `slint!` blocks in the tests name the same edition.
     let config = slint_build::CompilerConfiguration::new().with_edition((1, 18));
     slint_build::compile_with_config("ui/all.slint", config).expect("the interface must compile");
+    compile_rebuilt_windows();
     embed_resources();
+}
+
+/// The rebuilt windows (`D228`), into a file of their own: they are written
+/// for the language of Slint 1.19 and share no part with the old ones, which go
+/// away one by one. The library reads the file as `nkb_gui::look`.
+fn compile_rebuilt_windows() {
+    let config = slint_build::CompilerConfiguration::new().with_edition((1, 19));
+    let folder = std::env::var_os("OUT_DIR").expect("cargo names the folder for what is built");
+    let output = std::path::Path::new(&folder).join("look.rs");
+    let input = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("ui/look/all.slint");
+    let read = slint_build::compile_with_output_path(input, output, config)
+        .expect("the rebuilt interface must compile");
+    for file in read {
+        println!("cargo:rerun-if-changed={}", file.display());
+    }
 }
 
 /// The icon a file manager, a desktop shortcut and the taskbar show for
 /// `nkb-gui.exe`, and the details its Properties and the task manager read -
 /// what the program is, which version, whose, under which licence.
 ///
-/// Both live inside the executable and nowhere beside it, so on Windows this
+/// All of it lives inside the executable and nowhere beside it, so on Windows this
 /// compiles `assets/nkb-gui.rc` - which includes the version block
 /// `file_details.rs` writes - and links the result into `nkb-gui` alone: the
 /// library and the tests do not carry it. On every other target nothing is
@@ -53,6 +69,7 @@ fn embed_resources() {
     // The details' words live in the two manifests.
     println!("cargo:rerun-if-changed=assets/nkb-gui.rc");
     println!("cargo:rerun-if-changed=assets/edamame.ico");
+    println!("cargo:rerun-if-changed=assets/nkb-gui.manifest");
     println!("cargo:rerun-if-changed=../nkb-cli/file_details.rs");
     println!("cargo:rerun-if-changed=Cargo.toml");
     println!("cargo:rerun-if-changed=../../Cargo.toml");

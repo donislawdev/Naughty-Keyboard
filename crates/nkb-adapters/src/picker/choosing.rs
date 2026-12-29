@@ -20,7 +20,7 @@ pub enum Chosen {
     /// chosen would put it - but no value the tester chose, so it does not
     /// become recent (`D106`).
     Restart { pack: String, value: String },
-    /// The generator window, opening on what the row offered: the rule the
+    /// A generator, opening on what the row offered: the rule the
     /// query reads as, the field's own, or the one in use (`D178`).
     Generator(Opening),
     /// The window the tester's own packs are added in: the pack folders window

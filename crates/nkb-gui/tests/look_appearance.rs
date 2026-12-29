@@ -1,0 +1,232 @@
+//! The rebuilt windows drawn WITHOUT A SCREEN, in every theme and at the ends of
+//! every size, for a person to look at (`target/tmp/appearance/look-*.png`) -
+//! and measured where a measurement can say that something is wrong.
+//!
+//! One test in this binary, for the reason `offscreen/mod.rs` gives.
+
+// A failed expectation in a test is a failed test.
+#![allow(clippy::panic, clippy::expect_used)]
+
+// Not every test draws with everything the harness has.
+#[allow(dead_code)]
+mod offscreen;
+
+use std::rc::Rc;
+
+use nkb_adapters::coded::with_codes;
+use nkb_adapters::generators_page::{self, GeneratorsPage};
+use nkb_adapters::page::{Changed, Step};
+use nkb_adapters::query::KeyPress;
+use nkb_adapters::theme::{THEMES, Theme, theme_named};
+use nkb_adapters::values_page::{Library, Now, ValuesPage};
+use nkb_adapters::{BuiltInCatalogue, TomlPackFormat};
+use nkb_app::browse_packs::list_packs;
+use nkb_core::calendar::Day;
+use nkb_core::identity::ValueKey;
+use nkb_gui::dress::{Look, dress};
+use nkb_gui::look::{MainWindow, Page, PartsGallery};
+use nkb_gui::main_window::generators::Generators;
+use nkb_gui::main_window::pages::{Shown, Side, side_lines};
+use nkb_gui::main_window::values::Values;
+use nkb_gui::main_words::say;
+use offscreen::{Pixel, draw, save, start};
+use slint::platform::WindowEvent;
+use slint::platform::software_renderer::MinimalSoftwareWindow;
+use slint::{ComponentHandle, LogicalSize, ModelRc, VecModel};
+
+/// 2026-10-15, so that a value with a date previews the same in every run.
+const TODAY: Day = Day::from_days_since_1970(20_741);
+
+/// The gallery is drawn this wide, and as tall as it asks.
+const GALLERY_WIDTH: u32 = 1180;
+
+struct Screen {
+    window: Rc<MinimalSoftwareWindow>,
+}
+
+impl Screen {
+    /// Draws at a size, and keeps the picture under `name`.
+    fn at(&self, (width, height): (u32, u32), name: &str) -> Vec<Pixel> {
+        self.window
+            .set_size(slint::PhysicalSize::new(width, height));
+        self.window.dispatch_event(WindowEvent::Resized {
+            size: LogicalSize::new(width as f32, height as f32),
+        });
+        // The first pass places the lists, the second scrolls them.
+        let _ = draw(&self.window, width, height);
+        let picture = draw(&self.window, width, height);
+        save(&picture, width, height, &format!("look-{name}.png"));
+        picture
+    }
+}
+
+fn theme(id: &str) -> Theme {
+    *theme_named(id).expect("a theme of the table")
+}
+
+fn page() -> ValuesPage {
+    let listing = list_packs(&BuiltInCatalogue::new(), &TomlPackFormat).expect("the packs list");
+    let recent = |pack: &str| ValueKey {
+        pack: pack.to_owned(),
+        value: String::new(),
+    };
+    ValuesPage::new(
+        Library::of(Ok(listing), TODAY, Vec::new()),
+        Now {
+            pack: Some("whitespace".to_owned()),
+            next: Some("zero-width-space-x3".to_owned()),
+            recent: vec![recent("unicode-text"), recent("numbers-extreme")],
+            keys: Some("Alt+Shift+N".to_owned()),
+            made: false,
+        },
+    )
+}
+
+/// How many colours a picture has at its edges' own line, which is none where a
+/// part was drawn past the window.
+fn colours(picture: &[Pixel]) -> usize {
+    let mut seen: Vec<(u8, u8, u8)> = picture.iter().map(|p| (p.r, p.g, p.b)).collect();
+    seen.sort_unstable();
+    seen.dedup();
+    seen.len()
+}
+
+#[test]
+fn every_part_and_the_main_window_are_drawn_in_every_theme() {
+    let screen = Screen {
+        window: start(GALLERY_WIDTH, 800),
+    };
+    gallery_in_every_theme(&screen);
+    main_window_in_every_theme_and_size(&screen);
+    generators_in_every_width(&screen);
+}
+
+fn gallery_in_every_theme(screen: &Screen) {
+    let gallery = PartsGallery::new().expect("the gallery builds");
+    say(&gallery);
+    let mut page = page();
+    page.step(Step::Down);
+    let lines = side_lines(&page.lines());
+    gallery.set_lines(ModelRc::new(VecModel::from(lines)));
+    gallery.set_coded(with_codes("first\u{200B}last").into());
+    gallery.show().expect("the gallery shows");
+    for of in THEMES {
+        dress(&gallery, Look::usual(of));
+        let _ = screen.at((GALLERY_WIDTH, 800), "parts-measured");
+        let height = gallery.get_needed().ceil() as u32;
+        let picture = screen.at((GALLERY_WIDTH, height), &format!("parts-{}", of.id));
+        assert!(colours(&picture) > 40, "{} drew next to nothing", of.id);
+    }
+    gallery.hide().expect("the gallery hides");
+}
+
+fn main_window_in_every_theme_and_size(screen: &Screen) {
+    let window = MainWindow::new().expect("the main window builds");
+    say(&window);
+    let side = Side::on(&window);
+    let page = Values::on(&window, page());
+    page.draw(&window, &side, Changed::ALL);
+    window.show().expect("the main window shows");
+    for of in THEMES {
+        dress(&window, Look::usual(of));
+        screen.at((1120, 720), &format!("main-{}", of.id));
+    }
+
+    let mut dark = Look::usual(theme("dark"));
+    dress(&window, dark);
+    screen.at((640, 440), "main-least-page");
+    window.set_at_list(true);
+    screen.at((640, 440), "main-least-list");
+    window.set_at_list(false);
+    screen.at((1920, 1040), "main-full-screen");
+
+    for (text_size, window_size) in [(150, 100), (100, 150), (90, 80)] {
+        dark.text_size = text_size;
+        dark.window_size = window_size;
+        dress(&window, dark);
+        screen.at(
+            (1120, 720),
+            &format!("main-text-{text_size}-window-{window_size}"),
+        );
+    }
+
+    dress(&window, Look::usual(theme("dark")));
+    for letter in "zero width".chars() {
+        let (_, changed) = page.press(press(&letter.to_string()));
+        page.draw(&window, &side, changed);
+        page.look_there(&window);
+    }
+    screen.at((1120, 720), "main-search");
+    page.wipe();
+    page.draw(&window, &side, Changed::ALL);
+    page.step(&window, Step::In);
+    let changed = page.step(&window, Step::Last);
+    page.draw(&window, &side, changed);
+    page.look_there(&window);
+    screen.at((1120, 720), "main-last-value");
+}
+
+fn press(text: &str) -> KeyPress<'_> {
+    KeyPress {
+        text,
+        control: false,
+        alt: false,
+        meta: false,
+    }
+}
+
+/// The page of a generator: with nothing typed, with a limit, and as wide and as
+/// narrow as the window gets.
+fn generators_in_every_width(screen: &Screen) {
+    let window = MainWindow::new().expect("the main window builds");
+    say(&window);
+    dress(&window, Look::usual(theme("dark")));
+    let side = Side::on(&window);
+    window.set_page(Page::Generators);
+    let keys = Some("Alt+Shift+N".to_owned());
+    let mut empty = GeneratorsPage::new(generators_page::Now {
+        keys: keys.clone(),
+        ..generators_page::Now::default()
+    });
+    let drawn = Generators::on(&window, empty.clone());
+    drawn.draw(&window, &side, Changed::ALL);
+    window.show().expect("the main window shows");
+    screen.at((1240, 760), "generators-empty");
+
+    for digit in "255".chars() {
+        empty.typed(0, press(&digit.to_string()));
+    }
+    let made = Generators::on(&window, empty.clone());
+    made.draw(&window, &side, Changed::ALL);
+    screen.at((1240, 760), "generators-length");
+    screen.at((1000, 640), "generators-beside");
+    screen.at((640, 440), "generators-least");
+    screen.at((1920, 1040), "generators-full-screen");
+
+    let chosen = empty.chosen().expect("the limit makes values");
+    let in_use = Generators::on(
+        &window,
+        GeneratorsPage::new(generators_page::Now {
+            rule: Some(chosen.rule),
+            next: Some("a-254".to_owned()),
+            keys,
+        }),
+    );
+    in_use.draw(&window, &side, Changed::ALL);
+    dress(&window, Look::usual(theme("light")));
+    screen.at((1240, 760), "generators-in-use-light");
+
+    for word in ["number", "date"] {
+        let mut page = GeneratorsPage::new(generators_page::Now::default());
+        for letter in word.chars() {
+            page.press(press(&letter.to_string()));
+        }
+        for digit in "20261231".chars().take(if word == "date" { 8 } else { 2 }) {
+            page.typed(0, press(&digit.to_string()));
+        }
+        let drawn = Generators::on(&window, page);
+        drawn.draw(&window, &side, Changed::ALL);
+        dress(&window, Look::usual(theme("dark")));
+        screen.at((1240, 760), &format!("generators-{word}"));
+    }
+}

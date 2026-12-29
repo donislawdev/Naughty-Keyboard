@@ -1,4 +1,4 @@
-//! The slot the value window reads: which pack is in use, which value the next
+//! The slot the main window reads: which pack is in use, which value the next
 //! press sends, and which values were chosen last. The worker writes it and
 //! the main thread reads it.
 
@@ -10,7 +10,7 @@ use nkb_core::hotkeys::{Bindings, HotkeyAction, HotkeyChord};
 use nkb_core::text::{SHOWN_NAME, shown_prose};
 
 /// The pack in use and the value its next press sends, by identifier,
-/// published by the worker for the value window, which marks both and opens on
+/// published by the worker for the main window, which marks both and opens on
 /// the second (UX2).
 ///
 /// A shared slot rather than a message, for the reason [`Standing`](crate::focus::Standing) gives: the
@@ -28,13 +28,13 @@ pub struct InUseNow {
     pub pack_name: Option<String>,
     /// `None` when the next press sends no value: the end of a pack, or no pack.
     pub next: Option<String>,
-    /// The restart shortcut of the table in effect, which the window's restart
-    /// row names at its end (`UX-GUI-007`). Here because the table lives with
+    /// The shortcut of the table in effect that types the next value, which the
+    /// main window names beside that value. Here because the table lives with
     /// the worker and changes when the shortcuts window closes. `None` where the
     /// table cannot name one: a desktop that chose the chords left it out or gave it
     /// in other words (`OBS-225`).
-    pub restart: Option<HotkeyChord>,
-    /// The values chosen last in the value window, from any pack, the most
+    pub type_next: Option<HotkeyChord>,
+    /// The values chosen last in the main window, from any pack, the most
     /// recent first (`UX-GUI-016`, `D106`) - the list itself, not a copy:
     /// the worker keeps it here, for the window to read when it opens, and
     /// saves it from here when the palette closes.
@@ -58,7 +58,7 @@ pub fn in_use_now(in_use: &InUse) -> InUseNow {
     in_use.lock().map(|held| held.clone()).unwrap_or_default()
 }
 
-/// What the value window reads when it opens: the pack in use and the value
+/// What the main window reads when it opens: the pack in use and the value
 /// the next press sends - or, in place of the pack, the rule the values in
 /// use were made for.
 pub(super) fn publish(in_use: &InUse, sequence: &AdvanceSequence, bindings: &Bindings) {
@@ -75,7 +75,7 @@ pub(super) fn publish(in_use: &InUse, sequence: &AdvanceSequence, bindings: &Bin
                 .map(|name| shown_prose(name, SHOWN_NAME)),
         };
         held.next = next_id(sequence.upcoming().as_ref());
-        held.restart = bindings.named(HotkeyAction::RestartPack);
+        held.type_next = bindings.named(HotkeyAction::NextValue);
     }
 }
 
@@ -103,15 +103,15 @@ mod tests {
     use super::*;
     use crate::live::test_kit::{chord, on};
 
-    /// The value window opens on what this slot says (UX2): the pack in use and
+    /// The main window opens on what this slot says (UX2): the pack in use and
     /// its next value once a pack opens, the next value moved by a press with
-    /// the pack kept, and no value named at the end of a pack - and the restart
-    /// shortcut of the table it was given, which its restart row names (UX4).
+    /// the pack kept, and no value named at the end of a pack - and the shortcut
+    /// that types it, from the table it was given.
     #[test]
     fn the_slot_says_the_pack_in_use_and_the_value_its_next_press_sends() {
         let slot = in_use();
         let (mine, refused) = nkb_adapters::default_bindings()
-            .with(&[(HotkeyAction::RestartPack, chord("Alt+Shift+F9"))]);
+            .with(&[(HotkeyAction::NextValue, chord("Alt+Shift+F9"))]);
         assert!(refused.is_empty(), "{refused:?}");
         publish(&slot, &on("whitespace"), &mine);
         assert_eq!(
@@ -120,7 +120,7 @@ mod tests {
                 pack: Some(String::from("whitespace")),
                 pack_name: Some(String::from("Whitespace")),
                 next: Some(String::from("trailing-space")),
-                restart: Some(chord("Alt+Shift+F9")),
+                type_next: Some(chord("Alt+Shift+F9")),
                 recent: Vec::new(),
                 made: None,
             }
@@ -141,12 +141,12 @@ mod tests {
         );
         assert_eq!(in_use_now(&slot).next, None);
 
-        // `OBS-225`: a restart shortcut the table cannot name is not named by the row.
+        // `OBS-225`: a shortcut the table cannot name is not named by the window.
         publish(
             &slot,
             &on("whitespace"),
-            &mine.unnamed(&[HotkeyAction::RestartPack]),
+            &mine.unnamed(&[HotkeyAction::NextValue]),
         );
-        assert_eq!(in_use_now(&slot).restart, None);
+        assert_eq!(in_use_now(&slot).type_next, None);
     }
 }

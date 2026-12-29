@@ -1,0 +1,98 @@
+// The buttons: one main one on a page, plain ones, and icons that act.
+
+import { Tokens } from "../tokens.slint";
+import { TipBox } from "text.slint";
+import { Icon, KeyCap } from "marks.slint";
+
+export enum ButtonKind { main, plain, quiet }
+
+export component Button inherits Rectangle {
+    in property <string> text;
+    in property <string> keys;
+    in property <image> icon;
+    in property <ButtonKind> kind: ButtonKind.plain;
+    in property <bool> enabled: true;
+    in property <bool> big;
+    in property <string> action: root.text;
+    callback clicked <=> area.clicked;
+
+    property <bool> has-icon: root.icon.width > 0;
+    property <color> ink: root.kind == ButtonKind.main ? Tokens.c.on-accent : root.kind == ButtonKind.quiet ? Tokens.c.text-second : Tokens.c.text;
+
+    accessible-role: button;
+    accessible-label: root.action;
+    accessible-enabled: root.enabled;
+    accessible-action-default => {
+        area.clicked();
+    }
+
+    height: root.big ? Tokens.control-big : Tokens.control;
+    min-width: root.height;
+    opacity: root.enabled ? 1 : 0.45;
+    border-radius: Tokens.radius;
+    border-width: root.kind == ButtonKind.plain || keys-in.has-focus ? Tokens.hairline : 0px;
+    border-color: keys-in.has-focus ? Tokens.c.accent-text : Tokens.c.outline.with-alpha(0.6);
+    background: root.kind == ButtonKind.main ? (area.has-hover ? Tokens.c.accent-hover : Tokens.c.accent) : area.has-hover && root.enabled ? Tokens.c.hover : root.kind == ButtonKind.plain ? Tokens.c.card : transparent;
+
+    keys-in := FocusScope {
+        enabled: root.enabled;
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == Key.Return || event.text == Key.Space {
+                area.clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+
+    HorizontalLayout {
+        alignment: center;
+        spacing: Tokens.space-2;
+        padding-left: root.text == "" ? 0px : Tokens.space-3;
+        padding-right: root.text == "" ? 0px : Tokens.space-3;
+        if root.has-icon: VerticalLayout {
+            alignment: center;
+            Icon {
+                source: root.icon;
+                size: root.big ? Tokens.icon : Tokens.icon-small;
+                tint: root.ink;
+            }
+        }
+        if root.text != "": Text {
+            text: root.text;
+            color: root.ink;
+            font-size: Tokens.type-body;
+            font-weight: root.kind == ButtonKind.main ? Tokens.bold : Tokens.medium;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        if root.keys != "": VerticalLayout {
+            alignment: center;
+            KeyCap {
+                keys: root.keys;
+                on-accent: root.kind == ButtonKind.main;
+            }
+        }
+    }
+
+    area := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+    }
+}
+
+// A button that is one icon. `action` is what it does, in words.
+export component IconButton inherits Button {
+    kind: ButtonKind.quiet;
+    width: self.height;
+    Tooltip {
+        HorizontalLayout {
+            TipBox {
+                text: root.keys-named == "" ? root.action : root.action + "  " + root.keys-named;
+            }
+        }
+    }
+    // The shortcut that does the same, said in the tip.
+    in property <string> keys-named;
+}

@@ -35,10 +35,9 @@
 //! Esc, the close button or `Alt+F4` hand the keyboard back, hide the window,
 //! and ask the worker to take the shortcuts again - with the table the
 //! settings give now. Leaving for another window closes too, without handing
-//! the keyboard back, for the reason `packs` gives (`OBS-147`): a window that
+//! the keyboard back (`OBS-147`): a window that
 //! stayed open would keep the palette's shortcuts paused where nobody sees it.
-//! Minimizing it is leaving, made safe the pack window's way (`on_request`,
-//! `OBS-183`).
+//! Minimizing it is leaving, made safe by `on_request` (`OBS-183`).
 
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
@@ -52,9 +51,9 @@ use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
 use crate::callbacks::{on, on_frame_close, on_press, on_value};
 use crate::focus::{window_handle, with_handle};
+use crate::keyboard::{Keyboard, SystemKeyboard, forget_held_modifiers};
 use crate::live::{Command, ShortcutsNow, Tell, Told};
 use crate::on_request::{self, Later, Ready, Requested};
-use crate::packs::{Keyboard, SystemKeyboard, forget_held_modifiers};
 use crate::shortcut_list::{Act, ShortcutList, ShortcutRow, key_of};
 use crate::window_keys::KeyTracker;
 use crate::{HintRow, Marker, PickRow, ShortcutsWindow, rows};
@@ -131,7 +130,11 @@ thread_local! {
 pub fn tell() -> Tell {
     Box::new(|told| {
         let _ = slint::invoke_from_event_loop(move || match told {
-            Told::TeamFolder(news) => crate::pack_folders::hear(news),
+            Told::TeamFolder(news) => {
+                crate::pack_folders::hear(news);
+                crate::main_window::folders_changed();
+            }
+            Told::Main(news) => crate::main_window::hear(news),
             Told::Typed { name, breaks } => crate::welcome::hear(&name, &breaks),
             Told::Settings(news) => crate::settings::hear(news),
             told => {
@@ -269,11 +272,11 @@ impl Shortcuts {
     }
 
     /// Hands the keyboard back, hides the window and asks the worker to take
-    /// the shortcuts again. In that order, for the reason `Packs::close`
+    /// the shortcuts again. In that order, for the reason the main window
     /// gives: once hidden, the system has already given the foreground away.
     ///
     /// A window already closed is hidden all the same, with nothing handed
-    /// back and nothing resumed - `Packs::close` says why.
+    /// back and nothing resumed - `About::close` says why.
     pub fn close(&self) {
         if self.list.borrow().is_none() {
             let _ = self.window.hide();
@@ -352,7 +355,7 @@ impl Shortcuts {
                 }
             }
             // Other windows', routed there by `tell`.
-            Told::TeamFolder(_) | Told::Settings(_) | Told::Typed { .. } => {}
+            Told::TeamFolder(_) | Told::Settings(_) | Told::Typed { .. } | Told::Main(_) => {}
         }
     }
 

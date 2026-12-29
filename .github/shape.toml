@@ -36,7 +36,7 @@ excessive-nesting-threshold = 16
 too-many-arguments-threshold = 1
 
 [clippy.near.all]
-too-many-lines-threshold = 3
+too-many-lines-threshold = 2
 cognitive-complexity-threshold = 6
 excessive-nesting-threshold = 6
 too-many-arguments-threshold = 1

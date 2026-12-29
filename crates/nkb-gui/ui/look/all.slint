@@ -1,0 +1,14 @@
+// The build entry of the rebuilt windows: the one file the compiler is given and
+// the one Rust sees. It is compiled apart from `ui/all.slint`, which goes away
+// with the last of the old windows (`build.rs`).
+
+import { Theme, Preview, Words, IconName } from "../look.slint";
+import { SideLine, SaidKind } from "../look.slint";
+import { MainWindow, Sight } from "../windows/main.slint";
+import { Page } from "../windows/main/rail.slint";
+import { Head } from "../windows/main/header.slint";
+import { ValuesData, ValueLine, Detail, SignLine } from "../windows/main/values_data.slint";
+import { GeneratorsData, FormField, MadeLine } from "../windows/main/generators_data.slint";
+import { PartsGallery } from "../gallery/parts.slint";
+
+export { Theme, Preview, Words, IconName, MainWindow, Page, SideLine, SaidKind, Sight, Head, ValuesData, ValueLine, Detail, SignLine, GeneratorsData, FormField, MadeLine, PartsGallery }

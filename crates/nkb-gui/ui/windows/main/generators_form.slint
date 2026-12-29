@@ -1,0 +1,54 @@
+// The questions of a generator, each with its answer.
+
+import { Tokens, TypedLine, Picker, FormLine } from "../../look.slint";
+import { GeneratorsData } from "generators_data.slint";
+
+// The questions, in as many columns as fit, at most two.
+export component Form inherits VerticalLayout {
+    // How wide it may be, from the window.
+    in property <length> across;
+    property <int> columns: root.across >= 2 * Tokens.form-cell + Tokens.space-6 ? 2 : 1;
+    property <length> cell: root.columns == 2 ? min(Tokens.form-cell-most, floor((root.across - Tokens.space-6) / 2 / 1px) * 1px - 1px) : root.across - 1px;
+    FlexboxLayout {
+        spacing-horizontal: Tokens.space-6;
+        spacing-vertical: Tokens.space-3;
+        alignment: start;
+        cross-axis-alignment: start;
+        for field[index] in GeneratorsData.fields: FormLine {
+            width: root.cell;
+            stacked: root.cell < Tokens.form-cell;
+            name: field.name;
+            note: field.note;
+            if field.options.length == 0: TypedLine {
+                name: field.name;
+                text: field.text;
+                hint: field.hint;
+                at-fault: field.at-fault;
+                property <bool> wanted: GeneratorsData.wanted && index == 0;
+                init => {
+                    self.come();
+                }
+                changed wanted => {
+                    self.come();
+                }
+                function come() {
+                    if self.wanted {
+                        self.take-focus();
+                        GeneratorsData.wanted = false;
+                    }
+                }
+                typed(text, control, alt, shift, meta) => {
+                    return GeneratorsData.typed(index, text, control, alt, shift, meta);
+                }
+            }
+            if field.options.length > 0: Picker {
+                name: field.name;
+                options: field.options;
+                chosen: field.chosen;
+                picked(option) => {
+                    GeneratorsData.choose(index, option);
+                }
+            }
+        }
+    }
+}

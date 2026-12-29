@@ -56,6 +56,7 @@ mod macos;
 mod macos_hotkeys;
 #[cfg(any(target_os = "macos", test))]
 mod macos_rules;
+pub mod memory;
 pub mod portal;
 pub mod privilege;
 pub mod program;

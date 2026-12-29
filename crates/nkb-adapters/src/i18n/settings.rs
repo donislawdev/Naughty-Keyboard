@@ -73,7 +73,7 @@ pub fn settings_message(
 /// The pattern for the settings messages that are a sentence of their own. The
 /// others ask the function for what they carry.
 ///
-/// 🔴 `RememberedPackUnavailable` names the shortcut of the pack window, and it
+/// 🔴 `RememberedPackUnavailable` names the shortcut of the main window, and it
 /// could only start doing so once that window opened (K3.2c). Until then it sent
 /// the tester to the command line, the one way to choose a pack - the same rule
 /// that made `Taken` stop naming a settings screen that did not exist. A pack
@@ -188,13 +188,19 @@ fn pattern_settings_note(note: &SettingsNote) -> &'static str {
             "In the settings file {file}, {key} should name a layout of screens and give the palette's place on it as whole numbers x and y, so it is not used. Fix the line, or remove it."
         }
         SettingsNote::NotARecentList { .. } => {
-            "In the settings file {file}, {key} should be a list of values written as pack/value, such as \"whitespace/trailing-space\", so the value window starts with no recent values. The list is written anew when the palette closes."
+            "In the settings file {file}, {key} should be a list of values written as pack/value, such as \"whitespace/trailing-space\", so the list of values used lately starts empty. The list is written anew when the palette closes."
         }
         SettingsNote::NotAFolderPath { .. } => {
             "In the settings file {file}, {key} should be the full path of a folder, so no team folder is read. Fix the value, or remove the line."
         }
         SettingsNote::NotALanguage { .. } => {
             "In the settings file {file}, {key} should be the code of a language the program has, such as \"en\", so the language of the system is used. Choose a language in the Settings window, or remove the line."
+        }
+        SettingsNote::NotATheme { .. } => {
+            "In the settings file {file}, {key} should be the name of a theme the program has, such as \"light\", so the usual one is used. Choose a theme in the settings, or remove the line."
+        }
+        SettingsNote::NotASize { .. } => {
+            "In the settings file {file}, {key} should be one of the sizes the settings offer, such as 115, so the usual size is used. Choose a size in the settings, or remove the line."
         }
     })
 }
@@ -229,7 +235,9 @@ fn not_used(note: &SettingsNote, file: &str) -> String {
         | SettingsNote::NotAPosition { key }
         | SettingsNote::NotARecentList { key }
         | SettingsNote::NotAFolderPath { key }
-        | SettingsNote::NotALanguage { key } => fill(pattern, &[("file", file), ("key", key)]),
+        | SettingsNote::NotALanguage { key }
+        | SettingsNote::NotATheme { key }
+        | SettingsNote::NotASize { key } => fill(pattern, &[("file", file), ("key", key)]),
     }
 }
 

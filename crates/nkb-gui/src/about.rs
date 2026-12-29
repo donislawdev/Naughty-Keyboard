@@ -6,11 +6,10 @@
 //!
 //! Nothing here records a key, so the palette keeps its shortcuts while the
 //! window is open. The keyboard is taken as it opens, so Esc closes it, and
-//! handed back when it closes, to the window the tester was in - the pack
-//! window's reason: the next press of a shortcut belongs in the field under
+//! handed back when it closes, to the window the tester was in: the next press of a shortcut belongs in the field under
 //! test. Leaving for another window closes it without handing the keyboard
 //! back, because it is where the tester put it (`OBS-147`) - and minimizing
-//! it is leaving, made safe the pack window's way (`on_request`, `OBS-183`).
+//! it is leaving, made safe by `on_request` (`OBS-183`).
 //!
 //! # Where the facts come from
 //!
@@ -30,8 +29,8 @@ use slint::{ComponentHandle, ModelRc, VecModel};
 
 use crate::callbacks::{on, on_frame_close, on_press};
 use crate::focus::{window_handle, with_handle};
+use crate::keyboard::{Keyboard, SystemKeyboard, build_before_the_loop, forget_held_modifiers};
 use crate::on_request::{self, Later, Ready, Requested};
-use crate::packs::{Keyboard, SystemKeyboard, build_before_the_loop, forget_held_modifiers};
 use crate::shortcut_list::{Key, key_of};
 use crate::{AboutWindow, Fact};
 
@@ -59,8 +58,8 @@ impl About {
         say: Box<dyn Fn(String)>,
     ) -> Rc<Self> {
         label(&window);
-        // After the words, which are part of what the layout measures - the
-        // pack window's reason (`OBS-154`).
+        // After the words, which are part of what the layout measures
+        // (`OBS-154`).
         build_before_the_loop(window.window());
         let about = Rc::new(Self {
             window,
@@ -133,9 +132,10 @@ impl About {
     }
 
     /// Hands the keyboard back and hides the window, in that order, for the
-    /// reason `Packs::close` gives: once hidden, the system has already given
-    /// the foreground away. A window already closed is hidden all the same,
-    /// with nothing handed back - `Packs::close` says why.
+    /// reason the main window gives: once hidden, the system has already given
+    /// the foreground away. A window already closed is hidden all the same, with
+    /// nothing handed back: one still standing would answer no key, and its own
+    /// close button would not close it (`OBS-183`).
     pub fn close(&self) {
         if self.open.replace(false)
             && let Err(reason) = self.keyboard.give_back(window_handle(self.window.window()))
@@ -208,8 +208,9 @@ impl on_request::InTheWay for About {
             on_request::AtASend::Closed
         }
     }
-    fn close(&self) {
+    fn stand_aside(&self) -> bool {
         Self::close(self);
+        true
     }
 }
 

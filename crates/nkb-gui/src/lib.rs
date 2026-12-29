@@ -32,6 +32,12 @@
 )]
 mod generated {
     slint::include_modules!();
+
+    /// The rebuilt windows (`D228`), compiled apart from the old ones - see
+    /// `build.rs`.
+    pub mod look {
+        include!(concat!(env!("OUT_DIR"), "/look.rs"));
+    }
 }
 
 pub use generated::*;
@@ -51,6 +57,13 @@ pub mod spoken;
 // a pair swapped there shows up as two labels trading places, which nothing else
 // in this crate would notice.
 pub mod live;
+
+// The theme, the sizes and the coloured codes, put on every window of the
+// rebuilt interface when it is made and when a choice changes (`D228`), and the
+// words of the main window.
+pub mod dress;
+pub mod main_window;
+pub mod main_words;
 
 // Making the window refuse the keyboard focus. Beside `live` rather than inside
 // it for one reason: this runs on the MAIN thread and `live` is the worker, and
@@ -75,10 +88,9 @@ pub mod shortcuts;
 // macOS records a shortcut, where the system cannot be asked (`D142`). No
 // window in it, so the tracking is tested without one.
 pub mod window_keys;
-// The pack window itself, on the main thread: what `picker` decides moved onto
-// the window, the keyboard taken on opening and handed back on closing. Beside
-// `focus` for the reason `focus` gives - it is main-thread code.
-pub mod packs;
+// The keyboard taken for a window of the program and handed back. Beside `focus`
+// for the reason `focus` gives - it is main-thread code.
+pub mod keyboard;
 // The welcome window's box for the first try: its text, caret and selection,
 // tested without a window like `query` (UX7, `D105`).
 pub mod trial;
@@ -94,13 +106,6 @@ pub mod about;
 // file manager (`D175`). It stays open when the tester goes elsewhere, so a
 // folder can be dropped on it - the module says why.
 pub mod pack_folders;
-// The value window as the windows it opens see it: the keyboard it hands over
-// to them, and when it gives way.
-pub mod value_window;
-// The generator window, on the main thread: what the form with no window
-// (`nkb_adapters::generator_form`) decides moved onto the window, opened from
-// the value window's first rows (`D178`, `D217`).
-pub mod generator;
 // The Tools window (`D207`): a box with what a key press means in it, and
 // what the window shows of its boxes - both without a window, like the
 // generators' form - then the window itself, on the main thread, with the one

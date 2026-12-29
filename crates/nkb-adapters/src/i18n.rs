@@ -77,6 +77,8 @@ mod fill;
 mod folders;
 mod foreign;
 mod generator;
+mod generators_page;
+mod main_window;
 mod messages;
 mod packs;
 mod palette;
@@ -95,7 +97,7 @@ mod welcome;
 use crate::language::said;
 pub use about::{AboutLabel, about_copyright, about_label};
 pub use catalogue::{
-    catalogue_notes, choose_error, folder_not_read, misnamed_note, pack_overrides, pack_source,
+    choose_error, folder_not_read, misnamed_note, pack_overrides, pack_source, packs_left_out,
     source_badge,
 };
 pub use causes::closed_window as closed_window_cause;
@@ -109,10 +111,17 @@ pub use folders::{
 pub use foreign::shown_path;
 pub use generator::{
     GeneratorLabel, generator_count, generator_detail, generator_heading, generator_label,
-    generator_title, length_account, made_side, rule_side,
+    length_account, made_side, rule_side,
 };
 pub(crate) use generator::{
     generator_choices, generator_length, generator_lines, generator_problem,
+};
+pub use generators_page::{
+    GeneratorsLabel, generator_finds, generators_label, made_column, made_order,
+};
+pub use main_window::{
+    MainLabel, ValuesLabel, found_count, is_next, left_out, main_label, next_now, pack_not_loaded,
+    page_keys, search_keys, values_count, values_label,
 };
 pub use messages::message;
 pub use packs::{
@@ -386,7 +395,7 @@ mod tests {
         );
         let out = message(&Message::CounterKept { done: 1, total: 2 }, &mine);
         assert!(out.contains(&nine), "{out}");
-        // `UX-GUI-014`: no pack sends the tester to the value window's shortcut.
+        // `UX-GUI-014`: no pack sends the tester to the shortcut that opens the main window.
         assert_eq!(
             message(&Message::NoPack, &mine),
             format!("No pack is chosen, so there is nothing to send. Press {f7} to choose one.")

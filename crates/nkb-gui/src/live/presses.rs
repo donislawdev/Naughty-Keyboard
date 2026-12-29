@@ -66,7 +66,7 @@ pub(super) struct PaletteShortcuts<'a> {
     /// What a `ToggleVisibility` press does. A closure rather than the window
     /// handle, so the interception can be tested without a window.
     pub(super) on_toggle: &'a dyn Fn(),
-    /// What an `OpenPacks` press does - asks the main thread to open the pack
+    /// What an `OpenPacks` press does - asks the main thread to open the main
     /// window. A press during a send is answered after it, like a toggle: the
     /// window opens once the value is in, and no value is replayed.
     pub(super) on_open: &'a dyn Fn(),
@@ -160,6 +160,7 @@ fn on_the_main_thread<T: Send + 'static>(
 const fn refusal(why: MadeWay) -> OwnWindow {
     match why {
         MadeWay::Choosing => OwnWindow::ChoosingFolder,
+        MadeWay::FieldNotKnown => OwnWindow::FieldNotKnown,
         MadeWay::Clear | MadeWay::NoAnswer => OwnWindow::DidNotClose,
     }
 }
@@ -196,17 +197,23 @@ mod tests {
         let pending = Cell::new(None);
         assert!(between_presses(&stop, &commands, &pending), "nothing waits");
 
-        send.send(Command::Choose(String::from("x")))
+        send.send(Command::Language(Some(String::from("x"))))
             .expect("the receiver is alive");
         assert!(!between_presses(&stop, &commands, &pending));
-        assert_eq!(pending.take(), Some(Command::Choose(String::from("x"))));
+        assert_eq!(
+            pending.take(),
+            Some(Command::Language(Some(String::from("x"))))
+        );
 
-        send.send(Command::Choose(String::from("y")))
+        send.send(Command::Language(Some(String::from("y"))))
             .expect("the receiver is alive");
         stop.store(true, Ordering::Relaxed);
         assert!(!between_presses(&stop, &commands, &pending));
-        assert_eq!(pending.take(), None, "a closing palette chose a pack");
-        assert_eq!(commands.try_recv(), Ok(Command::Choose(String::from("y"))));
+        assert_eq!(pending.take(), None, "a closing palette took a command");
+        assert_eq!(
+            commands.try_recv(),
+            Ok(Command::Language(Some(String::from("y"))))
+        );
 
         stop.store(false, Ordering::Relaxed);
         drop(send);
@@ -365,7 +372,7 @@ mod tests {
             2,
             "both toggles were answered, none was dropped"
         );
-        assert_eq!(opens.get(), 1, "the pack window was asked for, once");
+        assert_eq!(opens.get(), 1, "the main window was asked for, once");
         assert_eq!(
             *packs.borrow(),
             vec![
@@ -380,7 +387,7 @@ mod tests {
     /// when it is clear (`OBS-269`). One that could not be cleared sends
     /// nothing, says why, and the presses behind it are still answered. A
     /// press that types nothing never asks: walking the pack must not close
-    /// the value window the tester walks it with.
+    /// the main window the tester walks it with.
     #[test]
     fn a_press_that_types_goes_on_only_once_no_window_of_ours_holds_the_keyboard() {
         let queued = Queued(std::cell::RefCell::new(

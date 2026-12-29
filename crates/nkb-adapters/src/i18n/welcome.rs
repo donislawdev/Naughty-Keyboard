@@ -103,7 +103,7 @@ pub fn welcome_clears() -> String {
 }
 
 /// The third step: the pack the palette is on by the name its lists show, when
-/// it is known, and the shortcut of the value window.
+/// it is known, and the shortcut of the main window.
 #[must_use]
 pub fn welcome_ready(pack: Option<&str>, open_packs: HotkeyChord) -> String {
     let shortcut = chord(open_packs);

@@ -5,7 +5,7 @@
 //! # Every question has a deadline
 //!
 //! A team folder may sit on a network share, and a share that stops answering
-//! can hold `read_dir` or a read for tens of seconds. The value window asks on
+//! can hold `read_dir` or a read for tens of seconds. The main window asks on
 //! the interface thread and the palette asks on the thread that carries the
 //! shortcuts, so a folder that hangs would freeze the window or swallow the
 //! presses. Each question therefore runs on a helper thread of its own, and the
@@ -32,7 +32,7 @@
 //! More than [`FOLDER_FILES_LIMIT`] such files and the folder is not read at
 //! all: a folder like that is far likelier a repository's root or a whole drive
 //! named by mistake than a catalogue, and reading and checking every file in it
-//! on each opening of the value window would be the cost of the mistake.
+//! on each opening of the main window would be the cost of the mistake.
 
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};

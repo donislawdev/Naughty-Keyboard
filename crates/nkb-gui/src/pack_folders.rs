@@ -5,8 +5,8 @@
 //!
 //! # It stays open when the tester goes elsewhere
 //!
-//! Unlike the value window and About, which close when another window is
-//! clicked (`OBS-147`), this one stays: dropping a folder on it starts with a
+//! Unlike About, which closes when another window is clicked (`OBS-147`), this
+//! one stays: dropping a folder on it starts with a
 //! click in the file manager, and a window that closed at that click could never
 //! be dropped on. It stands on top, ready for the drop, and remembers that the
 //! tester went elsewhere - so closing it then hands the keyboard to nobody, and
@@ -39,35 +39,15 @@ use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
 use crate::callbacks::{on, on_frame_close, on_press, on_value};
 use crate::focus::{HANDLE_WAIT, POLL, window_handle};
+use crate::keyboard::{Keyboard, SystemKeyboard, build_before_the_loop, forget_held_modifiers};
 use crate::live::{Command, TeamFolderNews};
 use crate::on_request::{self, Later, Ready, Requested};
-use crate::packs::{Keyboard, SystemKeyboard, build_before_the_loop, forget_held_modifiers};
 use crate::shortcut_list::{Key, key_of};
-use crate::value_window::{HandedOver, ValueWindow};
 use crate::{FolderAction, FolderPlace, FoldersWindow};
 
-/// The pack folders of this run, on the main thread: the value window reads
+/// The pack folders of this run, on the main thread: the main window reads
 /// them at every opening, and this window changes the team folder in them.
 pub type SharedFolders = Rc<RefCell<PackFolders>>;
-
-/// What the value window shares with the windows it opens: the folders, and
-/// the cell it hands its lent keyboard over in.
-#[derive(Clone)]
-pub struct FolderLink {
-    pub folders: SharedFolders,
-    pub handed_over: HandedOver,
-}
-
-impl FolderLink {
-    /// A link around `folders`, with nothing handed over yet.
-    #[must_use]
-    pub fn new(folders: PackFolders) -> Self {
-        Self {
-            folders: Rc::new(RefCell::new(folders)),
-            handed_over: Rc::new(Cell::new(None)),
-        }
-    }
-}
 
 /// How long after one dropped thing another counts as part of the same drop.
 /// A drop of several things arrives as one event per thing, all at once.
@@ -128,8 +108,6 @@ fn on_the_window(then: impl FnOnce(&Rc<Folders>) + Send + 'static) {
 pub struct Wiring {
     pub commands: Sender<Command>,
     pub folders: SharedFolders,
-    /// The value window, which opens this one and gives way to it.
-    pub value_window: ValueWindow,
     /// The settings file, named where the desktop has no folder window.
     pub settings_file: Option<PathBuf>,
 }
@@ -212,25 +190,18 @@ impl Folders {
         &self.window
     }
 
-    /// Opens the window with the keyboard in it, or brings it back. The value
-    /// window hands over the keyboard it lent, so the field under test gets it
-    /// back when this one closes - also when this one stood open already, with
-    /// the tester elsewhere. Opened otherwise, the window remembers who holds
-    /// the keyboard now.
+    /// Opens the window with the keyboard in it, or brings it back. The window
+    /// that has the keyboard now gets it back when this one closes: the one it
+    /// was opened from.
     pub fn open(self: &Rc<Self>) {
-        let lent = self.wiring.value_window.hands_over();
-        if lent.is_some() || !self.is_open() {
-            match lent {
-                Some(lent) => self.keyboard.take_over(lent),
-                None => self.keyboard.remember(),
-            }
+        if !self.is_open() || self.away.get() {
+            self.keyboard.remember();
             self.notes.borrow_mut().clear();
             self.away.set(false);
         }
         self.show();
         if let Err(error) = on_request::bring_up(self.window.window()) {
             self.open.set(false);
-            self.wiring.value_window.gives_way();
             (self.say)(i18n::startup_failure(
                 i18n::Startup::WindowFailed,
                 &error.to_string(),
@@ -243,7 +214,7 @@ impl Folders {
     }
 
     /// Hands the keyboard back - only when it is still here - and hides the
-    /// window, in that order, for the reason `Packs::close` gives.
+    /// window, in that order, for the reason `main_window` gives.
     pub fn close(&self) {
         if self.open.replace(false)
             && !self.away.get()
@@ -252,7 +223,6 @@ impl Folders {
             (self.say)(i18n::environment(Environment::FocusNotReturned, &reason));
         }
         let _ = self.window.hide();
-        self.wiring.value_window.gives_way();
     }
 
     fn take_keyboard(self: &Rc<Self>, started: Instant) {
@@ -264,19 +234,16 @@ impl Folders {
         self.take_with(handle);
     }
 
-    /// The handle looked for once more - or, the window closed meanwhile, the
-    /// value window gives way without it.
+    /// The handle looked for once more, unless the window closed meanwhile.
     fn look_again(self: &Rc<Self>, started: Instant) {
         if self.is_open() {
             self.take_keyboard(started);
-        } else {
-            self.wiring.value_window.gives_way();
         }
     }
 
     /// Takes the keyboard for `handle`, and says so when the system keeps it
-    /// elsewhere. Then, and not before, the value window gives way. Public so
-    /// a test with no window handle to wait for reaches the same code.
+    /// elsewhere. Public so a test with no window handle to wait for reaches
+    /// the same code.
     pub fn take_with(&self, handle: Option<u64>) {
         if let Err(reason) = self.keyboard.take(handle) {
             (self.say)(i18n::environment(
@@ -284,7 +251,6 @@ impl Folders {
                 &reason,
             ));
         }
-        self.wiring.value_window.gives_way();
     }
 
     /// Draws both folders as a fresh look at the disk finds them, and the
@@ -658,8 +624,9 @@ impl on_request::InTheWay for Folders {
             on_request::AtASend::Holds
         }
     }
-    fn close(&self) {
+    fn stand_aside(&self) -> bool {
         Self::close(self);
+        true
     }
 }
 

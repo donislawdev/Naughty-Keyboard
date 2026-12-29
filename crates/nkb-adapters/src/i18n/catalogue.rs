@@ -1,4 +1,4 @@
-//! What the palette and the value window say about where packs come from: a
+//! What the small window and the main window say about where packs come from: a
 //! pack that could not be chosen, a pack used instead of another of the same
 //! name, a folder that was not read (`ux-spec.md` 6 D and K, `D173`).
 //!
@@ -56,15 +56,13 @@ enum FolderNote {
     MisnamedMany,
     /// Several, and more than are named.
     MisnamedMore,
-    /// Where the tester's own packs go.
-    OwnHere,
-    /// Where a pack in the value window comes from, before its description.
+    /// Where a pack in the main window comes from, before its description.
     FromFolder,
     /// The same, for a pack used instead of a built-in one.
     FromFolderInstead,
     /// The same, for an own pack used instead of the team's.
     FromOwnInsteadOfTeam,
-    /// The pill beside a pack from a folder in the value window.
+    /// The tag beside a pack from a folder in the main window.
     BadgeTeam,
     BadgeOwn,
     /// The folder words inside the sentences.
@@ -109,7 +107,6 @@ fn pattern_folder_note(note: FolderNote) -> &'static str {
         FolderNote::MisnamedMore => {
             "In your {folder}, {names} and {more} more files are not read: a pack file is named after its pack, such as whitespace.toml."
         }
-        FolderNote::OwnHere => "Put your own pack files in {path}.",
         FolderNote::FromFolder => "From your {folder}.",
         FolderNote::FromFolderInstead => {
             "From your {folder}, used instead of the built-in pack of the same name."
@@ -265,15 +262,10 @@ pub fn folder_not_read(
     ))
 }
 
-/// The notes under the list of the value window: what was not read and why,
-/// files that are not named as packs, and where the tester's own packs go.
-///
-/// The last line is there on every opening on purpose - it is the one place
-/// the window tells a tester that packs of their own can be added, and it
-/// reads as an instruction, not as a fault (`UX-GUI-009`: a note that sounds
-/// like a failure on every opening teaches the tester to skip the real one).
+/// What was not read of the packs and why, and files that are not named as
+/// packs - nothing on a machine where all is well.
 #[must_use]
-pub fn catalogue_notes(coverage: &CatalogueCoverage, folders: &PackFolders) -> Vec<String> {
+pub fn packs_left_out(coverage: &CatalogueCoverage, folders: &PackFolders) -> Vec<String> {
     let mut notes = Vec::new();
     for (source, why) in &coverage.skipped {
         match (source, why) {
@@ -295,16 +287,10 @@ pub fn catalogue_notes(coverage: &CatalogueCoverage, folders: &PackFolders) -> V
             .collect();
         notes.extend(misnamed_note(source, &names));
     }
-    if let Ok(own) = folders.own() {
-        notes.push(fill(
-            pattern_folder_note(FolderNote::OwnHere),
-            &[("path", &shown_path(own))],
-        ));
-    }
     notes
 }
 
-/// Where a pack comes from, as the value window says it before the pack's
+/// Where a pack comes from, as the main window says it before the pack's
 /// description - `None` for a built-in pack. The override is never silent
 /// (`pack-format.md` 12).
 #[must_use]
@@ -323,7 +309,7 @@ pub fn pack_source(origin: &PackOrigin) -> Option<String> {
     ))
 }
 
-/// The pill beside a pack from a folder - `None` for a built-in pack.
+/// The tag beside a pack from a folder - `None` for a built-in pack.
 #[must_use]
 pub fn source_badge(origin: &PackOrigin) -> Option<&'static str> {
     match origin.source {
@@ -448,7 +434,7 @@ pub(super) mod tests {
                     .map(|n| (CatalogueSource::Team, format!("Pack {n}.toml")))
                     .collect(),
             };
-            all.extend(catalogue_notes(&misnamed, &folders));
+            all.extend(packs_left_out(&misnamed, &folders));
         }
         all
     }
@@ -546,7 +532,7 @@ pub(super) mod tests {
     }
 
     #[test]
-    fn the_value_window_says_where_a_folder_pack_comes_from_and_nothing_for_a_built_in_one() {
+    fn the_main_window_says_where_a_folder_pack_comes_from_and_nothing_for_a_built_in_one() {
         assert_eq!(pack_source(&PackOrigin::built_in()), None);
         assert_eq!(source_badge(&PackOrigin::built_in()), None);
         assert_eq!(
@@ -597,7 +583,7 @@ pub(super) mod tests {
             skipped: Vec::new(),
             misnamed: vec![(CatalogueSource::Team, hostile.to_owned())],
         };
-        let notes = catalogue_notes(&coverage, &team_folders());
+        let notes = packs_left_out(&coverage, &team_folders());
         let note = notes.first().expect("the misnamed file is named");
         assert!(!note.contains('\u{202E}'), "{note}");
         assert!(!note.contains('\n'), "{note}");
@@ -614,18 +600,13 @@ pub(super) mod tests {
                 .map(|name| (CatalogueSource::Own, name.clone()))
                 .collect(),
         };
-        let notes = catalogue_notes(&coverage, &team_folders());
+        let notes = packs_left_out(&coverage, &team_folders());
         assert!(
             notes[0].contains("\"Pack 5.toml\" and 3 more files are not read"),
             "{}",
             notes[0]
         );
         assert!(!notes[0].contains("Pack 6.toml"));
-        assert!(
-            notes
-                .last()
-                .expect("the own line")
-                .starts_with("Put your own pack files in ")
-        );
+        assert_eq!(notes.len(), 1, "one note for the files of one folder");
     }
 }

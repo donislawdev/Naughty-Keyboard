@@ -1,0 +1,91 @@
+// The page of a pack: its values in a list, and the chosen one beside it.
+
+import { Tokens, Words, PageGround, ListView, ListRow, Divider, Upright } from "../../look.slint";
+import { Head, PageHeader } from "header.slint";
+import { ValueLine, ValuesData } from "values_data.slint";
+import { DetailPane } from "detail.slint";
+
+// A row of the list, built as it scrolls into view.
+component ValueRow inherits VerticalLayout {
+    in property <ValueLine> line;
+    in property <int> number;
+    in property <bool> selected;
+    in property <bool> active;
+    in property <bool> next;
+    callback clicked();
+    padding-left: Tokens.space-2;
+    padding-right: Tokens.space-3;
+    padding-bottom: Tokens.space-half;
+    ListRow {
+        number: root.number;
+        text: root.line.name;
+        below: root.line.preview;
+        below-mono: true;
+        below-marked: root.line.marked;
+        selected: root.selected;
+        active: root.active;
+        tag: root.next ? Words.common.next : "";
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+export component ValuesPage inherits PageGround {
+    in property <Head> head;
+    // The list of packs is hidden, so the page has the way back to it.
+    in property <bool> alone;
+    // How wide the page is, from the window: the one number its columns are
+    // measured from.
+    in property <length> room;
+    callback to-list();
+    callback search();
+    public function show-row(row: int) {
+        rows.ensure-row-visible(row, ScrollBehavior.instant);
+    }
+    property <length> list: clamp(root.room * Tokens.values-share, Tokens.values-min, Tokens.values-max);
+    // Placed, not sized from its content: the widths come from the window.
+    VerticalLayout {
+        x: 0;
+        PageHeader {
+            head: root.head;
+            alone: root.alone;
+            back: Words.values.all-packs;
+            to-list => {
+                root.to-list();
+            }
+            search => {
+                root.search();
+            }
+        }
+        Divider { }
+        HorizontalLayout {
+            vertical-stretch: 1;
+            VerticalLayout {
+                width: root.list;
+                padding-top: Tokens.space-2;
+                rows := ListView {
+                    for line[index] in ValuesData.values: ValueRow {
+                        line: line;
+                        number: index + 1;
+                        selected: index == ValuesData.value;
+                        active: ValuesData.in-values;
+                        next: index == ValuesData.next-value;
+                        clicked => {
+                            ValuesData.pick(index);
+                        }
+                    }
+                }
+            }
+            Upright { }
+            // A pack that does not open has no value to show.
+            if ValuesData.values.length > 0: DetailPane {
+                horizontal-stretch: 1;
+                across: min(Tokens.detail-most, root.room - root.list - Tokens.hairline);
+            }
+            if ValuesData.values.length == 0: PageGround {
+                horizontal-stretch: 1;
+            }
+        }
+    }
+}

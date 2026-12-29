@@ -28,6 +28,17 @@
 //!   ui/all.slint         the build entry point, re-exports views to Rust.
 //! ```
 //!
+//! The rebuilt windows (`D228`) have the same layers under names of their own,
+//! and stand beside the old ones until the last of those is gone:
+//!
+//! ```text
+//!   ui/look/tokens.slint  the dictionary. Colours come from `nkb-adapters::theme`.
+//!   ui/look/parts/*       the vocabulary. Raw primitives, and every size a token.
+//!   ui/look.slint         THE DOOR.
+//!   ui/windows/*          the windows, each with a folder for its pages.
+//!   ui/look/all.slint     the build entry point.
+//! ```
+//!
 //! # Why the catalogue has a directory of its own
 //!
 //! Untouchable rule 9 says a sentence shown to a person is a key, never a
@@ -92,7 +103,7 @@
 
 use std::path::{Path, PathBuf};
 
-/// Visual primitives. A screen that reaches for one of these is building a
+/// Visual primitives. A view that reaches for one of these is building a
 /// control instead of using one, which is exactly the drift this guard exists
 /// to stop. Layout containers are deliberately absent: arranging things is
 /// composition, not appearance.
@@ -226,6 +237,13 @@ fn holds_absolute_length(value: &str) -> bool {
         }
         let rest = &value[i..];
         let after_digits = rest.trim_start_matches(|c: char| c.is_ascii_digit() || c == '.');
+        // Nothing is nothing in every scale.
+        if rest[..rest.len() - after_digits.len()]
+            .bytes()
+            .all(|b| b == b'0')
+        {
+            continue;
+        }
         if ABSOLUTE_UNITS.iter().any(|u| {
             after_digits.starts_with(u)
                 && !after_digits[u.len()..].starts_with(|c: char| c.is_ascii_alphanumeric())
@@ -365,6 +383,24 @@ fn is_import(line: &str) -> bool {
         })
 }
 
+/// The line without the path of an `export { ... } from "..."`, which names a
+/// file as an import does. It ends in one line whatever stands between its
+/// braces, so no state is kept: an `export` without a path has no end to look
+/// for, and a state waiting for one would go blind to the rest of the file.
+fn without_export_path(line: &str) -> &str {
+    let start = line.trim_start();
+    if !start.starts_with("export {") && !start.starts_with('}') {
+        return line;
+    }
+    line.find("} from \"").map_or(line, |at| &line[..at])
+}
+
+/// Whether a literal says anything: an empty text, a gap, a sign of a cut and a
+/// number are the same in every language.
+fn says_something(literal: &str) -> bool {
+    literal.chars().any(char::is_alphabetic)
+}
+
 /// Sentences written into a `.slint` file, as (line number, text).
 ///
 /// A pure function over the file's text, and that is deliberate: it can be shown
@@ -397,8 +433,11 @@ fn sentences_written_into(body: &str, allow_font_names: bool) -> Vec<(usize, Str
         if allow_font_names && bound_name(line).is_some_and(|name| name.starts_with("font-")) {
             continue;
         }
-        let line = without_asset_paths(line);
-        for literal in string_literals(&line) {
+        let line = without_asset_paths(without_export_path(line));
+        for literal in string_literals(&line)
+            .into_iter()
+            .filter(|text| says_something(text))
+        {
             found.push((n + 1, literal.to_owned()));
         }
     }
@@ -513,8 +552,35 @@ fn files_under(dir: &Path, extension: &str) -> Vec<PathBuf> {
 /// exactly as they do to a product screen - only its LABELS are its own.
 fn composed_views() -> Vec<PathBuf> {
     let mut out = files_in(&ui_dir().join("screens"), "slint");
+    out.extend(files_under(&ui_dir().join("windows"), "slint"));
     out.extend(files_in(&catalogue_dir(), "slint"));
     out
+}
+
+/// The two vocabularies: the door of each and the folder it opens on.
+const DOORS: [(&str, &str); 2] = [
+    ("components.slint", "components"),
+    ("look.slint", "look/parts"),
+];
+
+/// The parts of the rebuilt windows. Primitives are their business, and a size
+/// or a colour of their own is not: a part in the size of its own is what does
+/// not follow the size a person chose for the windows.
+fn parts() -> Vec<PathBuf> {
+    files_in(&ui_dir().join("look").join("parts"), "slint")
+}
+
+/// Whether a view may take its names from `target`: from a door, or - a page of
+/// a window - from the pages beside it.
+fn is_a_door(view: &Path, target: &str) -> bool {
+    let doors = DOORS.iter().any(|(door, _)| {
+        target
+            .strip_suffix(door)
+            .is_some_and(|before| before.is_empty() || before.ends_with('/'))
+    });
+    let windows = ui_dir().join("windows");
+    let beside = !target.contains("..") && view.starts_with(&windows);
+    doors || beside
 }
 
 /// Every `.slint` file the product ships except the catalogue's.
@@ -565,14 +631,16 @@ const SENTENCE_RULE: &str = "A sentence shown to a person is a KEY, never a lite
 #[test]
 fn views_hold_no_appearance_of_their_own() {
     let views = composed_views();
+    let parts = parts();
     assert!(
-        !views.is_empty(),
-        "neither ui/screens nor ui/gallery holds a .slint file - a guard with nothing to \
-         guard passes for the wrong reason, which is indistinguishable from a broken guard"
+        !views.is_empty() && !parts.is_empty(),
+        "neither ui/screens, ui/windows nor ui/gallery holds a .slint file, or ui/look/parts \
+         does not - a guard with nothing to guard passes for the wrong reason, which is \
+         indistinguishable from a broken guard"
     );
 
     let mut problems = Vec::new();
-    for path in &views {
+    for path in views.iter().chain(&parts) {
         let name = shown(path);
         for (n, raw) in read(path).lines().enumerate() {
             let line = strip_line_comment(raw);
@@ -589,7 +657,7 @@ fn views_hold_no_appearance_of_their_own() {
                 }
             }
             for element in instantiated_elements(line) {
-                if RAW_PRIMITIVES.contains(&element) {
+                if !parts.contains(path) && RAW_PRIMITIVES.contains(&element) {
                     problems.push(format!(
                         "{at}  raw `{element}` - build it once in ui/components/ and use it here"
                     ));
@@ -600,26 +668,49 @@ fn views_hold_no_appearance_of_their_own() {
     report(problems, APPEARANCE_RULE);
 }
 
+/// The files a view takes names from, as (line number, path). The path stands
+/// at the end of the import, which is on another line than its beginning as
+/// soon as there are more than a few names.
+fn imported_by(body: &str) -> Vec<(usize, String)> {
+    let lines = body.lines().map(strip_line_comment).enumerate();
+    lines
+        .filter_map(|(n, line)| {
+            let (_, path) = line.split_once("} from \"")?;
+            Some((n + 1, path.split('"').next()?.to_owned()))
+        })
+        .collect()
+}
+
+#[test]
+fn the_path_of_an_import_is_read_wherever_it_ends() {
+    let body = "import { Icon } from \"../look.slint\";\nimport {\n    Small,\n    \
+                Body,\n} from \"../look/parts/text.slint\";\n// } from \"a comment\"\n";
+    assert_eq!(
+        imported_by(body),
+        [
+            (1, "../look.slint".to_owned()),
+            (5, "../look/parts/text.slint".to_owned())
+        ]
+    );
+    let page = ui_dir().join("windows/main/side.slint");
+    let screen = ui_dir().join("screens/palette.slint");
+    assert!(is_a_door(&page, "../../look.slint") && is_a_door(&screen, "../components.slint"));
+    assert!(is_a_door(&page, "header.slint"), "the page beside it");
+    assert!(!is_a_door(&page, "../../look/parts/text.slint"));
+    assert!(!is_a_door(&screen, "header.slint"), "no page is beside it");
+}
+
 #[test]
 fn views_reach_the_vocabulary_only_through_the_door() {
     let mut problems = Vec::new();
 
     for path in &composed_views() {
         let name = shown(path);
-        for (n, raw) in read(path).lines().enumerate() {
-            let line = strip_line_comment(raw);
-            if !line.trim_start().starts_with("import ") {
-                continue;
-            }
-            let Some(from) = line.split(" from ").nth(1) else {
-                continue;
-            };
-            let target = from.trim().trim_end_matches(';').trim_matches('"');
-            if !target.ends_with("components.slint") {
+        for (line, target) in imported_by(&read(path)) {
+            if !is_a_door(path, &target) {
                 problems.push(format!(
-                    "{name}:{}  imports \"{target}\" - views see the vocabulary only \
-                     through ui/components.slint",
-                    n + 1
+                    "{name}:{line}  imports \"{target}\" - views see the vocabulary only \
+                     through ui/components.slint and ui/look.slint"
                 ));
             }
         }
@@ -630,28 +721,30 @@ fn views_reach_the_vocabulary_only_through_the_door() {
 /// The door has to list everything, or the next session cannot find it by
 /// opening one file - which is the whole reason the door exists.
 #[test]
-fn the_door_re_exports_every_component() {
-    let door_path = ui_dir().join("components.slint");
-    let door = read(&door_path);
+fn the_doors_re_export_every_component() {
+    let mut problems = Vec::new();
+    for (door, folder) in DOORS {
+        problems.extend(door_problems(door, folder));
+    }
+    report(problems, APPEARANCE_RULE);
+}
+
+fn door_problems(door_name: &str, folder: &str) -> Vec<String> {
+    let door = read(&ui_dir().join(door_name));
     let mut problems = Vec::new();
 
-    let components = files_in(&ui_dir().join("components"), "slint");
+    let components = files_in(&ui_dir().join(folder), "slint");
     assert!(
         !components.is_empty(),
-        "ui/components holds no .slint file, so this test would pass by having nothing to check"
+        "ui/{folder} holds no .slint file, so this test would pass by having nothing to check"
     );
 
     for path in &components {
-        let stem = path
-            .file_stem()
-            .unwrap_or_default()
-            .to_string_lossy()
-            .into_owned();
-        let expected = format!("components/{stem}.slint");
-        if !door.contains(&expected) {
+        let file = shown(path);
+        if !door.contains(&format!("{folder}/{file}")) {
             problems.push(format!(
-                "ui/components/{stem}.slint exists but ui/components.slint does not import it - \
-                 a component nobody can find is a component that gets written again"
+                "ui/{folder}/{file} exists but ui/{door_name} does not import it - a component \
+                 nobody can find is a component that gets written again"
             ));
         }
     }
@@ -662,20 +755,13 @@ fn the_door_re_exports_every_component() {
             continue;
         };
         let target = from.trim().trim_end_matches(';').trim_matches('"');
-        if let Some(stem) = target
-            .strip_prefix("components/")
-            .and_then(|t| t.strip_suffix(".slint"))
-            && !ui_dir()
-                .join("components")
-                .join(format!("{stem}.slint"))
-                .exists()
-        {
+        if target.starts_with(folder) && !ui_dir().join(target).exists() {
             problems.push(format!(
-                "ui/components.slint imports components/{stem}.slint, which does not exist"
+                "ui/{door_name} imports {target}, which does not exist"
             ));
         }
     }
-    report(problems, APPEARANCE_RULE);
+    problems
 }
 
 /// Only the dictionary is allowed to hold a value out of thin air.
@@ -703,11 +789,14 @@ fn views_hold_no_sentence_of_their_own() {
         "no .slint file outside ui/gallery - this rule would then pass by having nothing to read"
     );
 
-    let dictionary = ui_dir().join("tokens.slint");
+    let dictionaries = [
+        ui_dir().join("tokens.slint"),
+        ui_dir().join("look").join("tokens.slint"),
+    ];
     let mut problems = Vec::new();
     for path in &files {
         let name = shown(path);
-        for (line, text) in sentences_written_into(&read(path), *path == dictionary) {
+        for (line, text) in sentences_written_into(&read(path), dictionaries.contains(path)) {
             problems.push(format!("{name}:{line}  text written out: \"{text}\""));
         }
     }
@@ -807,6 +896,24 @@ fn the_sentence_rules_can_actually_fail() {
     assert!(
         sentences_written_into(door, false).is_empty(),
         "an import is a statement, not a line - the path may sit under the names it brings in"
+    );
+    // A door that hands its names out in one line, and the entry point, whose
+    // list has no path and no end: what follows it is still read.
+    let handed_out = "export { TextBody } from \"look/parts/text.slint\";\n\
+                      export { Words }\n\
+                      component Row { Text { text: \"Next\"; } }\n";
+    assert_eq!(
+        sentences_written_into(handed_out, false),
+        vec![(3, "Next".to_owned())],
+        "the path of an export is not a sentence, and the lines after one are read"
+    );
+    assert!(
+        sentences_written_into(
+            "    text: root.cut ? \"\u{2026}\" : root.a + \"  \" + \"1\";",
+            false
+        )
+        .is_empty(),
+        "a sign, a gap and a number say nothing in any language"
     );
     // A path to an asset is a name of a file, like an import. The icon is the
     // first one, and the rule had to learn the difference without going blind:
