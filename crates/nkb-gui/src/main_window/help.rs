@@ -151,6 +151,7 @@ impl Open {
             Page::Generators => HelpTopic::Generators,
             Page::Tools => HelpTopic::Tools,
             Page::Settings => HelpTopic::on(self.settings().topic()),
+            Page::Start => HelpTopic::FirstSteps,
             Page::Help => return,
         };
         self.show_help(topic);

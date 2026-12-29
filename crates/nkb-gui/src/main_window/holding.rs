@@ -119,6 +119,8 @@ impl Open {
         self.early.take();
         self.take_back();
         main.folders.stop_choosing();
+        // A start page that is closed is left. In THIS order (`start`).
+        main.begin();
         let _ = self.window.hide();
         if let Some(tools) = self.tools.get() {
             main.kept.replace(tools.keep());
@@ -213,7 +215,7 @@ impl Open {
     /// Said there of a person who went nowhere, too: letting go of the shortcut
     /// that opened the window reaches it as the keyboard gone and back, some
     /// 0.1 s after the opening (measured 2026-12-29 on GNOME, three runs of three).
-    fn lose_the_field(&self) {
+    pub(super) fn lose_the_field(&self) {
         if !self.main.wiring.keyboard.goes_back_by_hiding() {
             self.field_known.set(false);
         }
@@ -225,13 +227,23 @@ impl InTheWay for Main {
         match self.window() {
             None => AtASend::Closed,
             Some(_) if self.folders.is_choosing() => AtASend::Choosing,
+            Some(open) if open.is_starting() && open.has_keyboard() => AtASend::Takes,
+            Some(open) if open.is_starting() => AtASend::Away,
             Some(open) if open.is_coming() || open.has_keyboard() => AtASend::Holds,
             Some(_) => AtASend::Away,
         }
     }
 
-    /// The keyboard goes back and the window stays (the module header).
+    /// The keyboard goes back and the window stays (the module header) - or it
+    /// goes into the box of the start page, which is where the value goes.
     fn stand_aside(&self) -> bool {
-        self.window().is_none_or(|open| open.step_back())
+        let Some(open) = self.window() else {
+            return true;
+        };
+        if open.is_starting() {
+            open.start_page().to_box(&open.window);
+            return true;
+        }
+        open.step_back()
     }
 }

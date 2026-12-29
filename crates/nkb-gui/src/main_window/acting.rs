@@ -10,7 +10,7 @@ use super::keys::{Asks, asked};
 use super::pages::Came;
 use super::{Elsewhere, Open};
 use crate::live::Command;
-use crate::look::SaidKind;
+use crate::look::{Page, SaidKind};
 
 impl Open {
     /// One key press anywhere in the window. The answer says whether it was
@@ -94,6 +94,11 @@ impl Open {
     }
 
     fn to_search(&self) {
+        // There is nothing to search on the start page, and somebody who looks for
+        // a value has seen enough of it.
+        if self.is_starting() {
+            self.show_page(Page::Values);
+        }
         self.window.set_at_list(true);
         self.window.invoke_focus_keys();
         self.draw(self.shown().to_list());

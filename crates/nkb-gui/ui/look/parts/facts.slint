@@ -5,7 +5,7 @@ import { Icons } from "../icons.slint";
 import { Words } from "../words.slint";
 import { Icon } from "marks.slint";
 import { IconButton } from "buttons.slint";
-import { Small, Prose } from "text.slint";
+import { Small, Prose, Second, Strong } from "text.slint";
 
 // A name with its number. In this order no language needs a plural (`D80`).
 // Never cut, so it stands in a row that wraps.
@@ -48,6 +48,49 @@ export component Fact inherits HorizontalLayout {
 export enum SaidKind { info, good, warn, bad }
 
 // What the program has to say, always at the bottom of a window.
+// What has just come, by its name, with a tick - or that nothing has. It is as
+// tall before as after, so nothing below it moves when something comes.
+export component Arrived inherits VerticalLayout {
+    in property <string> status;
+    in property <string> name;
+    in property <string> about;
+    property <bool> here: root.name != "";
+    spacing: Tokens.space-1;
+    accessible-role: AccessibleRole.text;
+    accessible-label: root.status + " " + root.name + " " + root.about;
+    HorizontalLayout {
+        spacing: Tokens.space-2;
+        if root.here: VerticalLayout {
+            alignment: center;
+            Icon {
+                source: Icons.check;
+                tint: Tokens.c.good;
+            }
+        }
+        Second {
+            horizontal-stretch: 1;
+            text: root.status;
+        }
+    }
+    Strong {
+        text: root.name;
+    }
+    Rectangle {
+        height: 2 * line.preferred-height;
+        line := Prose {
+            visible: false;
+            text: "0";
+        }
+        Prose {
+            y: 0;
+            width: root.width;
+            height: min(self.preferred-height, parent.height);
+            text: root.about;
+            overflow: elide;
+        }
+    }
+}
+
 export component Said inherits Rectangle {
     in property <string> text;
     in property <SaidKind> kind;

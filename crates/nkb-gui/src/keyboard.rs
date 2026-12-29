@@ -150,27 +150,6 @@ pub fn forget_held_modifiers(window: &slint::Window) {
     }
 }
 
-/// Makes `window` build its whole element tree now, so that the size the
-/// backend creates it with is the size its layout asks for.
-///
-/// 🔴 Measured, not read (`OBS-154`, `slint.md` 2.40, Slint 1.18.1, winit
-/// backend). The backend creates every window, hidden, as the event loop
-/// starts, at the preferred size of its layout, and a later `show()` keeps that
-/// size. A window that was never shown, drawn or sent an event has not built
-/// its whole tree, and its layout then reports a maximum no larger than its
-/// content's minimum: the pack window was created 360 x 560 instead of
-/// 440 x 560. Once the tree is built the same window asks for 440 x 560, with
-/// no maximum, and is created at that size.
-///
-/// A pointer leaving the window is the lightest event Slint answers by building
-/// the tree first (`process_mouse_input`), and on a window nothing hovers over
-/// it does nothing else. Slint has no public call that only builds the tree.
-/// Should a later Slint build it before answering for the layout, this becomes
-/// a no-op.
-pub(crate) fn build_before_the_loop(window: &slint::Window) {
-    window.dispatch_event(slint::platform::WindowEvent::PointerExited);
-}
-
 #[cfg(test)]
 mod tests {
     use super::{Keyboard as _, SystemKeyboard};

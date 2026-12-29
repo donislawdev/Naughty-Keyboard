@@ -148,6 +148,23 @@ export struct HelpWords {
     read-more-action: string,
 }
 
+export struct StartWords {
+    title: string,
+    about: string,
+    click: string,
+    click-about: string,
+    press-about: string,
+    report: string,
+    report-about: string,
+    try-it: string,
+    // What a screen reader calls the box.
+    box-name: string,
+    begin: string,
+    browse: string,
+    promise: string,
+    allowed: string,
+}
+
 export global Words {
     in property <CommonWords> common;
     in property <RailWords> rail;
@@ -157,4 +174,5 @@ export global Words {
     in property <SettingsWords> settings;
     in property <FoldersWords> folders;
     in property <HelpWords> help;
+    in property <StartWords> start;
 }

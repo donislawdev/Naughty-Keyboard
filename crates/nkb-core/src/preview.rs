@@ -212,6 +212,13 @@ pub fn shown(text: &str) -> String {
     shown_by(text, substitute)
 }
 
+/// The same with every character as it is, for the reason [`preview_as_is`] gives,
+/// and never shown like this either.
+#[must_use]
+pub fn shown_as_is(text: &str) -> String {
+    shown_by(text, |c| c)
+}
+
 fn shown_by(text: &str, by: Written) -> String {
     if text.chars().nth(PREVIEW_LIMIT).is_none() {
         return text.chars().map(by).collect();

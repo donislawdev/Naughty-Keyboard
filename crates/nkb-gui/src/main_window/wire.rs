@@ -11,7 +11,10 @@ use slint::{ComponentHandle as _, SharedString};
 use super::{Elsewhere, Open};
 use crate::callbacks::{on, on_frame_close, on_line_press, on_press, on_value};
 use crate::live::Command;
-use crate::look::{GeneratorsData, HelpData, Setting, SettingsData, ToolsData, ValuesData};
+use crate::look::{
+    GeneratorsData, HelpData, Page, Setting, SettingsData, StartData, ToolsData, ValuesData,
+};
+use crate::trial::TrialKey;
 use crate::web_pages::Online;
 
 /// The callbacks of the window.
@@ -29,6 +32,7 @@ pub(super) fn wire(open: &Rc<Open>) {
     window.on_github(go(Elsewhere::Web(Online::Source)));
     window.on_donate(go(Elsewhere::Web(Online::Support)));
     window.on_add_own(on(open, |open| open.show_topic(Topic::Packs)));
+    wire_start(open);
     wire_values(open);
     wire_generators(open);
     wire_tools(open);
@@ -61,6 +65,27 @@ impl Open {
         }
         EventResult::Propagate
     }
+}
+
+/// The callbacks of the start page. The box is told of Shift, which the keys that
+/// clear a line hold (`trial`).
+fn wire_start(open: &Rc<Open>) {
+    let data = open.window.global::<StartData<'_>>();
+    let weak = Rc::downgrade(open);
+    data.on_typed(move |text, control, alt, shift, meta| {
+        weak.upgrade().is_some_and(|open| {
+            let key = TrialKey {
+                text: text.as_str(),
+                control,
+                alt,
+                shift,
+                meta,
+            };
+            open.start_page().typed(&open.window, key)
+        })
+    });
+    data.on_begin(on(open, |open| open.to_small()));
+    data.on_browse(on(open, |open| open.show_page(Page::Values)));
 }
 
 /// The callbacks of the page of a pack.

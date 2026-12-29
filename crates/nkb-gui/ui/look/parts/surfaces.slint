@@ -128,6 +128,8 @@ export component Scroll inherits Rectangle {
 // scroll where nothing else takes them.
 export component Column inherits FocusScope {
     in property <length> widest: Tokens.settings;
+    // In the middle of the page, for a page that is this column alone.
+    in property <bool> middle;
     public function take-focus() {
         root.focus();
     }
@@ -157,11 +159,15 @@ export component Column inherits FocusScope {
     }
     all := Scroll {
         follows: true;
+        middle: root.middle;
         HorizontalLayout {
             padding-left: Tokens.space-5;
             padding-right: Tokens.space-5;
             padding-top: Tokens.space-3;
             padding-bottom: Tokens.space-5;
+            if root.middle: Rectangle {
+                horizontal-stretch: 1;
+            }
             VerticalLayout {
                 max-width: root.widest;
                 horizontal-stretch: 1000;

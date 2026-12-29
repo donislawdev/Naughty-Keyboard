@@ -83,12 +83,9 @@ pub mod window_keys;
 // The keyboard taken for a window of the program and handed back. Beside `focus`
 // for the reason `focus` gives - it is main-thread code.
 pub mod keyboard;
-// The welcome window's box for the first try: its text, caret and selection,
-// tested without a window like `query` (UX7, `D105`).
+// The start page's box for the first try: its text, caret and selection, tested
+// without a window like `query` (UX7, `D105`).
 pub mod trial;
-// The welcome window itself, on the main thread: opened once at the first run,
-// the keyboard taken for the box, closing remembered through the worker.
-pub mod welcome;
 // What the program says of itself: its version, whose it is, under which licence.
 pub mod about;
 // The system's window for choosing a folder and its file manager, behind a trait

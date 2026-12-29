@@ -968,7 +968,7 @@ fn the_bands_name_no_key_for_a_shortcut_that_is_apart() {
     assert_eq!(palette.get_no_value(), i18n::no_value_yet(None));
 }
 
-/// Testing starts after the welcome window (`ValueBand::Clear`): the band goes
+/// Testing starts after the start page (`ValueBand::Clear`): the band goes
 /// back to its first frame on the WINDOW, line by line, not only behind its
 /// switch - the folded band's heading names the value while faded (`D107`),
 /// and a name left there would still be read (measured on the live window,

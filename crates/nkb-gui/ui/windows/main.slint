@@ -55,11 +55,13 @@ export component MainWindow inherits Window {
     out property <length> wanted-height: Tokens.main-height;
     out property <length> least-beside: Tokens.one-column;
     property <length> rail: root.collapsed ? Tokens.rail-narrow : Tokens.rail;
-    property <length> room: root.width - root.rail - (root.one-column ? 0px : Tokens.list-column);
-    property <bool> list-shown: !root.one-column || root.at-list;
-    property <bool> page-shown: !root.one-column || !root.at-list;
+    // The start page stands alone, however wide the window is.
+    property <bool> starting: root.page == Page.start;
+    property <length> room: root.width - root.rail - (root.one-column || root.starting ? 0px : Tokens.list-column);
+    property <bool> list-shown: !root.starting && (!root.one-column || root.at-list);
+    property <bool> page-shown: root.starting || !root.one-column || !root.at-list;
     // What the search looks for, by the page.
-    property <string> look-for: root.page == Page.generators ? Words.generators.search : root.page == Page.tools ? Words.tools.search : root.page == Page.settings ? Words.settings.search : root.page == Page.help ? Words.help.search : Words.values.search;
+    property <string> look-for: root.page == Page.generators ? Words.generators.search : root.page == Page.tools ? Words.tools.search : root.page == Page.settings ? Words.settings.search : root.page == Page.help ? Words.help.search : root.starting ? Words.start.title : Words.values.search;
 
     // One key press. The answer says whether it was used.
     callback pressed(text: string, control: bool, alt: bool, shift: bool, meta: bool) -> bool;

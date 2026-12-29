@@ -51,7 +51,7 @@ pub struct Settings {
     /// (UX7, `UX-GUI-012`), the most recently changed last. Only a layout that
     /// reads (`Layout::parse`) and a place of two whole numbers arrive here.
     pub positions: Vec<(Layout, Point)>,
-    /// Whether the tester closed the welcome window (`ux-spec.md` 5.1).
+    /// Whether the tester has left the start page (`ux-spec.md` 5.1).
     pub welcome_done: Option<bool>,
     /// The values the tester last sent or chose in the main window, the most
     /// recent first, at most [`RECENT_KEPT`] and each once (`UX-GUI-016`).
@@ -112,7 +112,7 @@ pub enum SettingChange {
         layout: Layout,
         at: Point,
     },
-    /// The tester closed the welcome window, so it does not open again.
+    /// The tester has left the start page, so the program does not open on it again.
     WelcomeDone,
     /// The values the tester last used, the most recent first - the whole
     /// list, which is one key, so one save writes it whole (`UX-GUI-016`).

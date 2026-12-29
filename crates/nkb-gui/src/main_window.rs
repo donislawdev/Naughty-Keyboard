@@ -43,6 +43,7 @@ mod reading;
 pub mod settings;
 pub mod shortcuts;
 mod standing;
+pub mod start;
 pub mod tools;
 mod topics;
 pub mod values;
@@ -87,6 +88,7 @@ pub use reading::LIST_WAIT;
 use reading::Reader;
 use settings::Settings;
 use standing::Left;
+use start::Start;
 use tools::{PASTE_WAIT, Tools};
 use values::Values;
 
@@ -167,6 +169,8 @@ pub struct Main {
     kept: RefCell<Kept>,
     reader: Reader,
     paste_wait: Cell<Duration>,
+    /// What shows the small window, until the start page has been left (`start`).
+    appear: RefCell<Option<Box<dyn FnOnce()>>>,
     open: RefCell<Option<Rc<Open>>>,
 }
 
@@ -183,6 +187,7 @@ impl Main {
             kept: RefCell::default(),
             reader: Reader::default(),
             paste_wait: Cell::new(PASTE_WAIT),
+            appear: RefCell::new(None),
             open: RefCell::new(None),
         });
         MAIN.with(|slot| *slot.borrow_mut() = Rc::downgrade(&main));
@@ -231,6 +236,7 @@ impl Main {
                     Startup::WindowFailed,
                     &error.to_string(),
                 ));
+                self.show_small();
             }
         }
     }
@@ -243,8 +249,11 @@ impl Main {
         }
     }
 
-    /// Closes the window, when it is open.
+    /// Closes the window, when it is open, because the small one closes and the
+    /// program with it. Nobody has left a start page that is still there: the next
+    /// start opens on it again.
     pub fn close(&self) {
+        self.appear.take();
         if let Some(open) = self.window() {
             open.close();
         }
@@ -290,6 +299,7 @@ impl Main {
         match news {
             MainNews::InUse => open.told(),
             MainNews::NotChosen(lines) => open.say(&lines.join(" "), SaidKind::Bad),
+            MainNews::Typed { name, breaks } => open.arrived(name, breaks),
             MainNews::Copied { said, done } => {
                 open.say(&said, if done { SaidKind::Good } else { SaidKind::Bad });
             }
@@ -332,6 +342,7 @@ pub struct Open {
     main: Rc<Main>,
     side: Side,
     values: Values,
+    start: OnceCell<Start>,
     /// Made when somebody turns to it.
     generators: OnceCell<Generators>,
     tools: OnceCell<Tools>,
@@ -390,6 +401,7 @@ impl Open {
             main: Rc::clone(main),
             side,
             values,
+            start: OnceCell::new(),
             generators: OnceCell::new(),
             tools: OnceCell::new(),
             settings: OnceCell::new(),
@@ -482,30 +494,19 @@ impl Open {
         // A sentence said in the language before is not translated.
         self.left_out.take();
         self.say("", SaidKind::Info);
-        if let Some(generators) = self.generators.get() {
-            let changed = generators.reword();
-            if self.window.get_page() == Page::Generators {
-                self.draw(changed);
-            }
-        }
-        if let Some(tools) = self.tools.get() {
-            let changed = tools.reword();
-            if self.window.get_page() == Page::Tools {
-                self.draw(changed);
-            }
-        }
-        if let Some(settings) = self.settings.get() {
-            let changed = settings.reword(&self.window);
-            if self.window.get_page() == Page::Settings {
-                self.draw(changed);
-            }
-        }
-        if let Some(help) = self.help.get() {
-            let changed = help.reword();
-            if self.window.get_page() == Page::Help {
-                self.draw(changed);
-            }
-        }
+        let generators = self.generators.get().map(Generators::reword);
+        let tools = self.tools.get().map(Tools::reword);
+        let settings = (self.settings.get()).map(|page| page.reword(&self.window));
+        let help = self.help.get().map(Help::reword);
+        let changed = match self.window.get_page() {
+            Page::Generators => generators,
+            Page::Tools => tools,
+            Page::Settings => settings,
+            Page::Help => help,
+            Page::Start => Some(Changed::ALL),
+            Page::Values => None,
+        };
+        self.draw(changed.unwrap_or_default());
     }
 
     /// The pack in use, the value typed next and the ones used lately, as the
@@ -516,9 +517,11 @@ impl Open {
         let values = self.values.told(&now);
         let generators = self.generators.get().map(|page| page.told(&now));
         let help = self.help.get().map(|page| page.told(&now));
+        let start = self.start.get().map(|page| page.told(&now));
         let changed = match self.window.get_page() {
             Page::Generators => generators.unwrap_or_default(),
             Page::Help => help.unwrap_or_default(),
+            Page::Start => start.unwrap_or_default(),
             Page::Tools | Page::Settings => Changed::NOTHING,
             Page::Values => values,
         };
@@ -532,6 +535,7 @@ impl Open {
             Page::Tools => self.tools(),
             Page::Settings => self.settings(),
             Page::Help => self.help(),
+            Page::Start => self.start_page(),
             Page::Values => &self.values,
         }
     }
@@ -560,7 +564,8 @@ impl Open {
     /// Turns to a page of this window, as it was left.
     fn show_page(&self, page: Page) {
         self.helped_on.set(None);
-        if self.window.get_page() == page {
+        let from = self.window.get_page();
+        if from == page {
             return;
         }
         self.window.set_page(page);
@@ -570,6 +575,9 @@ impl Open {
         self.draw(Changed::ALL);
         self.shown().look_there(&self.window);
         self.shown().start(&self.window);
+        if from == Page::Start {
+            self.leave_start();
+        }
     }
 
     /// Turns to a page where another topic is shown now, `changed` by that.

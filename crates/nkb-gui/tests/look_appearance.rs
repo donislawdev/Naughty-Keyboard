@@ -46,9 +46,11 @@ use nkb_gui::main_window::help::{Help, shortcuts_of};
 use nkb_gui::main_window::pages::{Shown, Side, side_lines};
 use nkb_gui::main_window::settings::Settings;
 use nkb_gui::main_window::shortcuts::Shortcuts;
+use nkb_gui::main_window::start::Start;
 use nkb_gui::main_window::tools::Tools;
 use nkb_gui::main_window::values::Values;
 use nkb_gui::main_words::say;
+use nkb_gui::trial::TrialKey;
 use offscreen::{Pixel, draw, save, start};
 use slint::platform::WindowEvent;
 use slint::platform::software_renderer::MinimalSoftwareWindow;
@@ -122,6 +124,7 @@ fn every_part_and_the_main_window_are_drawn_in_every_theme() {
     tools_in_every_width(&screen);
     settings_in_every_width(&screen);
     help_in_every_width(&screen);
+    start_in_every_width(&screen);
     shortcuts_in_every_theme(&screen);
     folders_in_every_state(&screen);
     pages_in_every_language(&screen);
@@ -562,6 +565,71 @@ fn help_in_every_width(screen: &Screen) {
     }
 }
 
+/// The start page of a new start, with nothing in its box yet.
+fn start_page(window: &MainWindow) -> Start {
+    window.set_page(Page::Start);
+    Start::new(&InUseNow {
+        shortcuts: Some(default_bindings()),
+        ..InUseNow::default()
+    })
+}
+
+/// Types `text` into the box of the start page, as the value `name`.
+fn arrives(window: &MainWindow, page: &Start, text: &str, name: &str, breaks: &str) {
+    for key in text.chars().map(String::from) {
+        let key = TrialKey {
+            text: &key,
+            control: false,
+            alt: false,
+            shift: false,
+            meta: false,
+        };
+        assert!(page.typed(window, key));
+    }
+    page.name(window, name.to_owned(), breaks.to_owned());
+}
+
+/// The start page before a value came and after, in every width and theme.
+fn start_in_every_width(screen: &Screen) {
+    let window = MainWindow::new().expect("the main window builds");
+    say(&window);
+    dress(&window, Look::usual(theme("dark")));
+    let side = Side::on(&window);
+    window.show().expect("the main window shows");
+    let start = start_page(&window);
+    start.draw(&window, &side, Changed::ALL);
+    let sizes = [(1240, 760), (1920, 1040), (940, 640), (640, 440)];
+    for size in sizes {
+        screen.at(size, &format!("start-{}x{}", size.0, size.1));
+    }
+    arrives(
+        &window,
+        &start,
+        " Kowalski",
+        "Leading space",
+        "Trimming that is done on one side only, and a comparison that then fails.",
+    );
+    for size in sizes {
+        screen.at(size, &format!("start-arrived-{}x{}", size.0, size.1));
+    }
+    for theme in THEMES {
+        dress(&window, Look::usual(theme));
+        screen.at((1240, 760), &format!("start-theme-{}", theme.id));
+    }
+    let mut large = Look::usual(theme("dark"));
+    (large.text_size, large.window_size) = (150, 150);
+    dress(&window, large);
+    screen.at((1240, 760), "start-largest");
+
+    // A long value of what nobody can see, and more said of it than there is room.
+    dress(&window, Look::usual(theme("dark")));
+    let long = "\u{200B}\u{A0}x".repeat(60);
+    let breaks = "A sentence that runs past the lines it is given. ".repeat(12);
+    arrives(&window, &start, &long, "A value with a name", &breaks);
+    screen.at((1240, 760), "start-long");
+    window.hide().expect("the main window hides");
+}
+
 /// Sentences are longer in most languages than in English, so the pages are
 /// drawn in each where they have the least room for them.
 fn pages_in_every_language(screen: &Screen) {
@@ -638,6 +706,11 @@ fn pages_in_every_language(screen: &Screen) {
             let name = format!("{topic:?}").to_lowercase();
             screen.at((1240, 760), &format!("language-{code}-help-{name}"));
         }
+
+        let start = start_page(&window);
+        start.draw(&window, &side, Changed::ALL);
+        screen.at((1240, 760), &format!("language-{code}-start"));
+        screen.at((640, 440), &format!("language-{code}-start-least"));
         window.hide().expect("the main window hides");
         speak(None);
     }

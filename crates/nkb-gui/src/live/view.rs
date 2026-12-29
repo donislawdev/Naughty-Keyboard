@@ -184,7 +184,7 @@ pub(super) enum ValueBand {
     /// KEEPS THE PREVIOUS VALUE on screen:
     /// blanking it would take away the thing the message is about.
     Keep,
-    /// The value on screen went into the welcome window's box, and testing
+    /// The value on screen went into the box of the start page, and testing
     /// starts now: nothing has gone to the field under test yet. Another pack
     /// opened is not this - what went out last went out (`UX-GUI-106`).
     Clear,

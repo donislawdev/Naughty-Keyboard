@@ -94,8 +94,8 @@ pub enum Command {
     /// (`OBS-269`): the palette says why. Made by the worker itself, as
     /// `Pack` is, and carried out between presses.
     NotSent(OwnWindow),
-    /// The tester closed the welcome window - remember it, so it does not open
-    /// again (`[welcome] done`, UX7, `D103`, `D105`), and start the pack over
+    /// The start page has been left - remember it, so it does not open again
+    /// (`[welcome] done`, UX7, `D103`, `D105`), and start the pack over
     /// from its first value (`D109`). Here, because the worker owns the
     /// settings and the sequence for the run.
     WelcomeDone,
@@ -140,11 +140,6 @@ pub enum Told {
     /// [`Command::Assistants`] - for the settings. After the view the language is
     /// drawn in.
     Settings(SettingsNews),
-    /// A value has just been typed - for the welcome window, which names it
-    /// when it was its own box that took it (`UX-GUI-104`). In the words the
-    /// palette shows them in: the name, and what the value breaks, empty where
-    /// the pack does not say.
-    Typed { name: String, breaks: String },
     /// Something the main window shows has changed.
     Main(MainNews),
 }
@@ -158,6 +153,11 @@ pub enum MainNews {
     InUse,
     /// The value asked for did not become the next one, and why.
     NotChosen(Vec<String>),
+    /// A value has just been typed, into whichever window had the keyboard - for the
+    /// start page, whose box may be where it went (`UX-GUI-104`). In the words the
+    /// palette shows them in, and what it breaks is empty where the pack does not
+    /// say.
+    Typed { name: String, breaks: String },
     /// What came of a copy, and whether the value is on the clipboard.
     Copied { said: String, done: bool },
 }

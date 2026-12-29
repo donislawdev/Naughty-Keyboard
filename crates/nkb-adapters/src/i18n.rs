@@ -88,12 +88,12 @@ mod registration;
 mod settings;
 mod settings_page;
 mod shortcuts;
+mod start_page;
 mod stop;
 mod substitutions;
 mod system_reasons;
 mod tools;
 mod typing;
-mod welcome;
 
 use crate::language::said;
 pub use about::{AboutLabel, about_copyright, about_label};
@@ -151,6 +151,7 @@ pub use shortcuts::{
     ShortcutsLabel, shortcut_answer, shortcut_change, shortcut_keep, shortcut_restore,
     shortcut_risk, shortcut_several_keys, shortcuts_label,
 };
+pub use start_page::{StartLabel, start_label};
 pub use stop::stop_reason;
 pub use substitutions::substitution_names;
 pub use system_reasons::{focus_reason, menu_reason, spaces_reason, stacking_reason};
@@ -160,7 +161,6 @@ pub use tools::{
     normalization_line, paste_note, too_many_changes, tool_about, tool_words, tools_label,
     verdict_pill, verdict_sentence,
 };
-pub use welcome::{WelcomeLabel, welcome_clears, welcome_label, welcome_ready, welcome_try_it};
 
 /// What one of the ten global actions is called, in the tester's words.
 ///

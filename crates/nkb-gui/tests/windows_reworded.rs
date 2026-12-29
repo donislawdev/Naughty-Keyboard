@@ -227,7 +227,8 @@ fn picture(make: Make, told: Heard, words: &'static Words) -> Vec<offscreen::Pix
 fn a_window_told_of_another_language_looks_like_one_made_in_it() {
     let asked = offscreen::asked_words();
     let words = asked.unwrap_or_else(made_up);
-    let pages: [(&str, Make); 11] = [
+    let pages: [(&str, Make); 12] = [
+        ("start", || page(Page::Start)),
         ("values", || page(Page::Values)),
         ("generators", || page(Page::Generators)),
         ("tools", || page(Page::Tools)),

@@ -38,7 +38,7 @@ impl AdvanceSequence {
     }
 
     /// Makes the first value of the pack in use the next one again, nothing
-    /// sent - the start of testing after the welcome window's box, where the
+    /// sent - the start of testing after the box of the start page, where the
     /// tester may have sent a value or two to try it (the owner's point 1,
     /// `D109`). Without it the first real field would get value 3, and values
     /// 1 and 2 would have gone only into the box.
@@ -176,7 +176,7 @@ mod tests {
         ));
     }
 
-    /// `D109` and `D214`: after the welcome window's box, testing starts at
+    /// `D109` and `D214`: after the box of the start page, testing starts at
     /// value 1 - and with nothing sent yet, because what went into the box did
     /// not go to the field under test.
     #[test]

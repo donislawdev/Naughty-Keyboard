@@ -28,29 +28,24 @@ use std::process::ExitCode;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{Receiver, Sender, channel};
+use std::sync::mpsc::{Receiver, channel};
 use std::thread::JoinHandle;
 
 use nkb_adapters::{
     KeptFocus, SettingsFile, report_window_failure, report_worker_failure, screens,
 };
 use nkb_app::{KeptSettings, RouteRequest};
-use nkb_core::hotkeys::Bindings;
 use nkb_core::screens::Point;
 use slint::{CloseRequestResponse, ComponentHandle, PlatformError};
 
 use crate::focus::{self, Standing};
-use crate::keyboard::SystemKeyboard;
 use crate::live::{self, Command, InUse, PackAtStart, SettingsAtStart, Start, WorkerEnd};
 use crate::main_window::Main;
-use crate::welcome::Welcome;
-use crate::{Palette, WelcomeWindow, own_frame, place, spoken};
+use crate::{Palette, own_frame, place, spoken};
 
 mod clicks;
 mod palette;
 mod windows;
-
-use palette::say_in;
 
 /// The pack the palette opens on when the command line names none and the
 /// settings remember none.
@@ -135,20 +130,15 @@ pub fn run(
     let main_window = windows::wired(&palette, &asks, &in_use, &store, &settings);
     clicks::wire(&palette, &asks);
     let failed: FailedToShow = Rc::default();
-    let appear = appearing(&palette, kept, &standing, place.remembered, &failed);
-    let welcome = if settings.kept.welcome_due() {
-        Some(welcomed(
-            &palette,
-            &asks,
-            &in_use,
-            &settings.bindings,
-            appear,
-        )?)
+    let appear = appearing(&palette, &standing, place.remembered, &failed);
+    if settings.kept.welcome_due() {
+        // The keyboard goes back to whoever has it when the small window comes, and
+        // that is no longer who had it at the start.
+        main_window.welcome(Box::new(move || appear(KeptFocus::remember())));
     } else {
-        appear();
-        None
-    };
-    let closed_at = close_together(&palette, main_window, welcome);
+        appear(kept);
+    }
+    let closed_at = close_together(&palette, main_window);
     let start = Start {
         pack: PackAtStart {
             asked: pack,
@@ -162,7 +152,7 @@ pub fn run(
     let worker = start_worker(&palette, &stop, commands, &in_use, &standing, start)?;
 
     // The loop rather than `palette.run()`, which would show the palette at
-    // once: on the first run the welcome stands alone until it goes.
+    // once: on the first run the start page stands alone until it is left.
     let ran = slint::run_event_loop().and_then(|()| failed.take().map_or(Ok(()), Err));
     stop.store(true, Ordering::Relaxed);
     // A worker that stopped on a fault has lost its shortcuts to its own unwind
@@ -182,21 +172,20 @@ pub fn run(
 /// Why the palette could not be shown, once it could not.
 type FailedToShow = Rc<RefCell<Option<PlatformError>>>;
 
-/// What shows the palette, once: at start, or - on the first run - when the
-/// welcome goes (the owner's point 1, `D109`). A palette that cannot be shown
-/// ends the run with the error, which waits in `failed` until the event loop
-/// has stopped.
+/// What shows the palette, once: at start, or - on the first run - when the start
+/// page of the main window is left (`D109`). It is given who has the keyboard,
+/// which goes back there. A palette that cannot be shown ends the run with the
+/// error, which waits in `failed` until the event loop has stopped.
 fn appearing(
     palette: &Palette,
-    kept: KeptFocus,
     standing: &Standing,
     remembered: bool,
     failed: &FailedToShow,
-) -> impl Fn() + 'static {
+) -> impl Fn(KeptFocus) + 'static {
     let palette = palette.as_weak();
     let standing = Arc::clone(standing);
     let failed = Rc::clone(failed);
-    move || {
+    move |kept| {
         let Some(palette) = palette.upgrade() else {
             return;
         };
@@ -207,37 +196,11 @@ fn appearing(
     }
 }
 
-/// The first run's window (UX7, `ux-spec.md` 5.1, `D105`), open and ALONE until
-/// it goes, and `appear` shows the palette then: two windows at once, with
-/// nothing saying which is which, was the owner's first complaint (`D109`).
-fn welcomed(
-    palette: &Palette,
-    asks: &Sender<Command>,
-    in_use: &InUse,
-    bindings: &Bindings,
-    appear: impl Fn() + 'static,
-) -> Result<Rc<Welcome>, PlatformError> {
-    let welcome = Welcome::new(
-        WelcomeWindow::new()?,
-        Box::new(SystemKeyboard::default()),
-        asks.clone(),
-        bindings,
-        say_in(palette),
-        Box::new(appear),
-    );
-    welcome.open_on_start(Arc::clone(in_use), std::time::Instant::now());
-    Ok(welcome)
-}
-
-/// Closing the palette closes every other window too - otherwise the event
-/// loop would wait for them, and the process would outlive the palette. Where
-/// the palette stood is read then, while its window is still up (UX7), and
-/// waits in what this gives back.
-fn close_together(
-    palette: &Palette,
-    main_window: Rc<Main>,
-    welcome: Option<Rc<Welcome>>,
-) -> Rc<Cell<Option<Point>>> {
+/// Closing the palette closes the main window too - otherwise the event loop
+/// would wait for it, and the process would outlive the palette. Where the
+/// palette stood is read then, while its window is still up (UX7), and waits in
+/// what this gives back.
+fn close_together(palette: &Palette, main_window: Rc<Main>) -> Rc<Cell<Option<Point>>> {
     let closed_at = Rc::new(Cell::new(None));
     palette.window().on_close_requested({
         let closed_at = Rc::clone(&closed_at);
@@ -247,9 +210,6 @@ fn close_together(
                 closed_at.set(Some(place::standing(palette.window())));
             }
             main_window.close();
-            if let Some(welcome) = &welcome {
-                welcome.dismiss();
-            }
             CloseRequestResponse::HideWindow
         }
     });

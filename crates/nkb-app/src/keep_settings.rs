@@ -158,11 +158,11 @@ impl KeptSettings {
         &self.settings
     }
 
-    /// Whether the welcome window opens (`ux-spec.md` 5.1): the tester has not
-    /// closed it before, AND closing it can be remembered. A file that cannot
+    /// Whether the program starts on its start page (`ux-spec.md` 5.1): the tester
+    /// has not left it before, AND leaving it can be remembered. A file that cannot
     /// be used, or no place for one, belongs to a tester who already has a
     /// settings file or to a machine that keeps nothing - and there the
-    /// welcome would open on every run.
+    /// page would open on every run.
     #[must_use]
     pub fn welcome_due(&self) -> bool {
         self.keeping == Keeping::Saving && self.settings.welcome_done != Some(true)
@@ -1173,7 +1173,7 @@ mod tests {
     }
 
     #[test]
-    fn the_welcome_is_due_until_it_was_closed_and_only_where_closing_it_is_remembered() {
+    fn the_start_page_is_due_until_it_was_left_and_only_where_leaving_it_is_remembered() {
         let due = |load: SettingsLoad| {
             KeptSettings::open(&FakeStore::loading(load))
                 .0

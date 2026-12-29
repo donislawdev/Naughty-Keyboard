@@ -17,7 +17,7 @@ use crate::look::Page;
 use crate::main_window::{self, Elsewhere, Main, Place};
 use crate::on_request::in_the_way_of_a_value;
 use crate::window_keys::System;
-use crate::{HeaderLinkKind, Palette, header_links, minimized, web_pages, welcome};
+use crate::{HeaderLinkKind, Palette, header_links, minimized, web_pages};
 
 /// How the worker tells the windows its answers: each is handed to the main
 /// thread's event loop, where the window it is for takes it.
@@ -30,7 +30,6 @@ pub(super) fn tell() -> Tell {
         let _ = slint::invoke_from_event_loop(move || match told {
             Told::TeamFolder(news) => main_window::folders::hear(news),
             Told::Main(news) => main_window::hear(news),
-            Told::Typed { name, breaks } => welcome::hear(&name, &breaks),
             Told::Settings(news) => main_window::settings::hear(news),
             Told::Shortcuts(news) => main_window::shortcuts::hear(news),
         });

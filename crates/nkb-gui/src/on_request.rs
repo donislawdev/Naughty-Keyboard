@@ -23,10 +23,10 @@
 //! (`OBS-269`). So a window that holds the keyboard first gives it back to the
 //! field it came from, and the value goes there: [`make_way`]. Every hand-back
 //! reads the system until the field's window is in front, so the value does not
-//! overtake it. The welcome window is not among them: its box is where the
-//! first value is meant to go. And while the system's window for choosing a
-//! folder stands, the tester is choosing there - nothing moves under them, and
-//! the press sends nothing and says why.
+//! overtake it. The start page is the exception: its box is where the first value
+//! is meant to go, so there the keyboard goes into the box. And while the system's
+//! window for choosing a folder stands, the tester is choosing there - nothing
+//! moves under them, and the press sends nothing and says why.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -132,6 +132,8 @@ pub enum AtASend {
     /// Open with the keyboard in it, as far as the window knows: the value
     /// would go into it.
     Holds,
+    /// Open with the keyboard in it, on a page that has a box for the value.
+    Takes,
     /// Open, and the tester went to another window, where the value goes.
     Away,
     /// The system's window for choosing a folder stands over it, and the tester
@@ -143,16 +145,17 @@ pub enum AtASend {
 pub trait InTheWay {
     /// Where the keyboard is, as this window knows it now.
     fn at_a_send(&self) -> AtASend;
-    /// Lets the keyboard go back to the field it came from. Whether it went
-    /// there: a window that does not know the field any more keeps the keyboard
-    /// and says no.
+    /// Lets the keyboard go back to the field it came from, or to the box where the
+    /// window has one for the value. Whether it went there: a window that does not
+    /// know the field any more keeps the keyboard and says no.
     fn stand_aside(&self) -> bool;
 }
 
 /// What making way for a press that types a value came to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MadeWay {
-    /// No window of ours held the keyboard: the press goes on.
+    /// No window of ours held the keyboard, or the one that did has a box for the
+    /// value: the press goes on.
     Clear,
     /// A window of ours held the keyboard and gave it back just now: the press goes
     /// on, once the system says what has the keyboard instead.
@@ -183,11 +186,14 @@ pub fn make_way(windows: &[&dyn InTheWay]) -> MadeWay {
     }
     let mut way = MadeWay::Clear;
     for window in windows {
-        if window.at_a_send() == AtASend::Holds {
+        let at = window.at_a_send();
+        if matches!(at, AtASend::Holds | AtASend::Takes) {
             if !window.stand_aside() {
                 return MadeWay::FieldNotKnown;
             }
-            way = MadeWay::GaveBack;
+            if at == AtASend::Holds {
+                way = MadeWay::GaveBack;
+            }
         }
     }
     way
@@ -206,7 +212,7 @@ pub(crate) fn ours_hold() -> bool {
     let windows = IN_THE_WAY.with(|named| named.borrow().clone());
     windows
         .iter()
-        .any(|window| window.at_a_send() == AtASend::Holds)
+        .any(|window| matches!(window.at_a_send(), AtASend::Holds | AtASend::Takes))
 }
 
 /// [`make_way`] over the windows named at start. On the main thread, where

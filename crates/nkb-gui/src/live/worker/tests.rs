@@ -140,11 +140,11 @@ fn a_click_on_the_collapse_button_flips_the_one_switch_and_saves_it() {
     );
 }
 
-/// `D109`: closing the welcome window starts the pack over - values tried
+/// `D109`: leaving the start page starts the pack over - values tried
 /// in its box do not eat the first ones of the real field - and draws the
-/// palette that now appears, and remembers the welcome as done.
+/// palette that now appears, and remembers that the page was left.
 #[test]
-fn closing_the_welcome_starts_the_pack_over_and_remembers_it() {
+fn leaving_the_start_page_starts_the_pack_over_and_remembers_it() {
     let store = a_store(false);
     let registrar = Registrar::default();
     with_worker(&store, &registrar, true, |worker, _| {

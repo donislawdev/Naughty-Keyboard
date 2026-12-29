@@ -375,7 +375,6 @@
 "The keyboard focus could not be returned to the window you were in: {reason}. Click into the field you are testing before pressing a shortcut." = "Nie udało się oddać klawiatury oknu, w którym jesteś: {reason}. Zanim naciśniesz skrót, kliknij w testowane pole."
 "This window could not take the keyboard: {reason}. Click it before you type, or the letters go to the app you are testing." = "To okno nie przejęło klawiatury: {reason}. Kliknij je, zanim zaczniesz pisać, bo inaczej litery trafią do testowanej aplikacji."
 "The menu of this window may open while you press the new keys: {reason}. Press Esc if it does." = "Gdy naciskasz nowe klawisze, może się otworzyć menu tego okna: {reason}. Jeśli tak się stanie, naciśnij Esc."
-"The welcome window could not take the keyboard focus: {reason}. Click the box in the welcome window before pressing the shortcut." = "Okno powitalne nie przejęło klawiatury: {reason}. Zanim naciśniesz skrót, kliknij pole w tym oknie."
 "The palette may stay out of sight while an application is in full screen: {reason}. The shortcuts still work. Leave full screen to see it." = "Gdy aplikacja działa na pełnym ekranie, palety może nie być widać: {reason}. Skróty nadal działają. Wyjdź z pełnego ekranu, żeby ją zobaczyć."
 "The palette may stay behind the other windows: {reason}. Restart it to bring it back." = "Paleta może zostać za innymi oknami: {reason}. Uruchom ją ponownie, żeby wróciła na wierzch."
 "The window for choosing a pack folder has the keyboard, so nothing was sent. Choose a folder or cancel, then press the shortcut again." = "Klawiaturę ma okno wyboru folderu paczek, więc nic nie wysłano. Wybierz folder albo anuluj, a potem naciśnij skrót jeszcze raz."
@@ -1009,6 +1008,19 @@
 "A shortcut ends with a letter, a digit, F1 to F24 or Space. Press other keys, or Esc to keep the old ones." = "Skrót kończy się literą, cyfrą, klawiszem od F1 do F24 albo spacją. Naciśnij inne klawisze albo Esc, żeby zostawić stare."
 "That was more than one key. Press a single one together with {modifiers}." = "To był więcej niż jeden klawisz. Naciśnij jeden razem z {modifiers}."
 
+[start-page]
+"Welcome to Naughty Keyboard" = "Witaj w Naughty Keyboard"
+"It types awkward test data into any app, so you can see what breaks: very long names, invisible characters, impossible dates." = "Wpisuje kłopotliwe dane testowe do każdej aplikacji, żeby było widać, co się w niej psuje: bardzo długie nazwy, niewidoczne znaki, niemożliwe daty."
+"In a browser, in a desktop app, anywhere you can type. For now, use the box below." = "W przeglądarce, w programie na komputerze, wszędzie, gdzie da się pisać. Na razie użyj pola poniżej."
+"A small window stays on top and keeps the exact value for your bug report." = "Małe okno zostaje na wierzchu i trzyma dokładną wartość do Twojego zgłoszenia błędu."
+"Try it here" = "Wypróbuj tutaj"
+"The box for the first try" = "Pole na pierwszą próbę"
+"Nothing has arrived yet." = "Nic jeszcze nie przyszło."
+"This value arrived. Press the same keys for the next one." = "Ta wartość przyszła. Naciśnij te same klawisze, żeby wpisać następną."
+"Open the small window and start" = "Otwórz małe okno i zacznij"
+"Browse the values first" = "Najpierw przejrzyj wartości"
+"The program does not read what other apps show, and it sends nothing over the internet." = "Program nie czyta tego, co pokazują inne aplikacje, i niczego nie wysyła przez internet."
+
 [stop]
 "the system did not deliver the keys - another program may be blocking input" = "system nie dostarczył klawiszy - możliwe, że inny program blokuje klawiaturę"
 "another window came to the front" = "na wierzch wyszło inne okno"
@@ -1117,23 +1129,6 @@
 "Ctrl, Alt or Win" = "Ctrl, Alt albo Win"
 "Ctrl, Alt or Super" = "Ctrl, Alt albo Super"
 "Control, Option or Command" = "Control, Option albo Command"
-
-[welcome]
-"Naughty Keyboard - welcome" = "Naughty Keyboard - witaj"
-"Welcome to Naughty Keyboard" = "Witaj w Naughty Keyboard"
-"Try it here first" = "Najpierw wypróbuj to tutaj"
-"Click the box below and press {shortcut}." = "Kliknij pole poniżej i naciśnij {shortcut}."
-"The box for the first try" = "Pole na pierwszą próbę"
-"Nothing has arrived yet." = "Nic jeszcze nie przyszło."
-"What it does" = "Co robi"
-"Naughty Keyboard types into the window in front, the way a keyboard does. It does not read what the window shows - only the name of its program and the kind of control that has the keyboard." = "Naughty Keyboard wpisuje do okna, które jest z przodu, tak jak robi to klawiatura. Nie czyta tego, co okno pokazuje - tylko nazwę jego programu i rodzaj elementu, który ma klawiaturę."
-"Each press first clears the line the cursor is on, unless you choose \"{keep}\" in the palette." = "Każde naciśnięcie najpierw czyści wiersz, w którym stoi kursor, chyba że wybierzesz w palecie „{keep}”."
-"Use it only on systems you are allowed to test." = "Używaj go tylko na systemach, które wolno Ci testować."
-"Ready" = "Gotowe"
-"Start testing opens the palette: a small window that stays on top and shows what each press sends. It starts on the pack \"{pack}\". Press {shortcut} to choose another pack or value." = "„Zacznij testować” otwiera paletę: małe okno, które zostaje na wierzchu i pokazuje, co wysyła każde naciśnięcie. Zaczyna od paczki „{pack}”. Inną paczkę albo wartość wybierzesz skrótem {shortcut}."
-"Start testing opens the palette: a small window that stays on top and shows what each press sends. Press {shortcut} to choose a pack or a value." = "„Zacznij testować” otwiera paletę: małe okno, które zostaje na wierzchu i pokazuje, co wysyła każde naciśnięcie. Paczkę albo wartość wybierzesz skrótem {shortcut}."
-"Start testing" = "Zacznij testować"
-"Close the welcome and start testing" = "Zamknij powitanie i zacznij testować"
 
 [general]
 "Type the next value" = "Wpisz następną wartość"

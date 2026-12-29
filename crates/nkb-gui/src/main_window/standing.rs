@@ -78,6 +78,34 @@ pub(super) fn again(window: &Window, at: Option<Point>) {
     }
 }
 
+/// Moves `window`, which is on the screen, beside the small window that has just
+/// come, when that one stands over it. A maximized one stays: nothing is beside it.
+pub(super) fn make_room(window: &MainWindow) {
+    let own = window.window();
+    let Some(small) = on_request::small_window() else {
+        return;
+    };
+    if own.is_maximized() || framed(own).meet(framed(small.window())).is_none() {
+        return;
+    }
+    let size = own.size().to_logical(own.scale_factor());
+    if let Some((at, size)) = beside_small(size, window.get_least_beside()) {
+        own.set_position(place::restore(at));
+        own.set_size(size);
+    }
+}
+
+/// Where a window stands with its frame.
+fn framed(window: &Window) -> Rect {
+    let (at, size) = (window.position(), on_request::outer_size(window));
+    Rect {
+        x: at.x,
+        y: at.y,
+        width: size.0,
+        height: size.1,
+    }
+}
+
 /// Whether a place kept is still on a screen. No, where the system does not
 /// say what screens there are.
 fn is_shown(at: Point) -> bool {
@@ -86,8 +114,8 @@ fn is_shown(at: Point) -> bool {
 
 /// The place beside the small window for a window of `size`, and the size it
 /// has there - which is less where the screen has no room for all of it, down
-/// to `least` wide. In the middle of the screen while the small window is
-/// minimized.
+/// to `least` wide. In the middle of the screen while there is no small window to
+/// see: it is minimized, or the start page has not been left yet.
 fn beside_small(size: LogicalSize, least: f32) -> Option<(Point, LogicalSize)> {
     let small = on_request::small_window()?;
     let anchor = small.window();
@@ -96,28 +124,22 @@ fn beside_small(size: LogicalSize, least: f32) -> Option<(Point, LogicalSize)> {
     // The frame of the small window, for one the system has not made yet: the
     // two have the same title bar.
     let frame = room::content_and_frame(anchor).map_or((0, 0), |(_, frame)| frame);
-    let framed = (
+    let wanted = (
         physical(size.width, scale).saturating_add(frame.0),
         physical(size.height, scale).saturating_add(frame.1),
     );
-    let stands = if minimized::is_minimized(&small) {
-        let at = middle(framed, screen);
+    let stands = if minimized::is_minimized(&small) || !anchor.is_visible() {
+        let at = middle(wanted, screen);
         Rect {
             x: at.x,
             y: at.y,
-            width: framed.0.min(screen.width),
-            height: framed.1.min(screen.height),
+            width: wanted.0.min(screen.width),
+            height: wanted.1.min(screen.height),
         }
     } else {
-        let (at, size) = (anchor.position(), on_request::outer_size(anchor));
         clear_of(
-            Rect {
-                x: at.x,
-                y: at.y,
-                width: size.0,
-                height: size.1,
-            },
-            framed,
+            framed(anchor),
+            wanted,
             physical(least, scale).saturating_add(frame.0),
             screen,
             physical(on_request::GAP, scale),

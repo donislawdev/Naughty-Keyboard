@@ -5,6 +5,7 @@
 import { Tokens, Preview } from "../tokens.slint";
 import { Icons } from "../icons.slint";
 import { Caret } from "line.slint";
+import { OneLine } from "text.slint";
 import { IconButton } from "buttons.slint";
 import { Reached } from "reach.slint";
 
@@ -27,8 +28,14 @@ export component Answer inherits Rectangle {
 export component TypedLine inherits Answer {
     in property <string> name;
     in property <string> text;
+    // The same with a code for what cannot be seen, before the caret and after it,
+    // for a line that values are typed into.
+    in property <string> marked;
+    in property <string> marked-after;
     // Shown while nothing is typed: what an empty line means.
     in property <string> hint;
+    in property <bool> big;
+    property <bool> coded: root.marked != "" || root.marked-after != "";
     // One key press. The answer says whether the line took it.
     callback typed(text: string, control: bool, alt: bool, shift: bool, meta: bool) -> bool;
     public function take-focus() {
@@ -37,7 +44,7 @@ export component TypedLine inherits Answer {
     accessible-role: text-input;
     accessible-label: root.name;
     accessible-value: root.text;
-    height: Tokens.control;
+    height: root.big ? Tokens.control-big : Tokens.control;
     here: scope.has-focus;
     background: Tokens.c.field;
     scope := FocusScope {
@@ -48,8 +55,12 @@ export component TypedLine inherits Answer {
     HorizontalLayout {
         padding-left: Tokens.space-3;
         padding-right: Tokens.space-3;
+        if root.marked != "": OneLine {
+            text: root.marked;
+            size: Tokens.type-strong;
+        }
         // Even an empty text that may be cut keeps room for the sign of it.
-        if root.text != "": Text {
+        if root.text != "" && !root.coded: Text {
             text: root.text;
             color: Tokens.c.text;
             font-size: Tokens.type-body;
@@ -57,6 +68,10 @@ export component TypedLine inherits Answer {
             overflow: elide;
         }
         if scope.has-focus: Caret { }
+        if root.marked-after != "": OneLine {
+            text: root.marked-after;
+            size: Tokens.type-strong;
+        }
         Text {
             horizontal-stretch: 1;
             text: root.text == "" ? root.hint : "";

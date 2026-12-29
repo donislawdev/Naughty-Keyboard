@@ -3,10 +3,11 @@
 //! of its own.
 
 use nkb_adapters::i18n::{
-    AboutLabel, FoldersLabel, GeneratorsLabel, HelpLabel, MainLabel, SettingsLabel, ShortcutsLabel,
-    ToolsLabel, ValuesLabel, about_label, box_placeholder, collapse_keys, connect_command,
-    folders_label, generators_label, help_key, help_label, main_label, page_keys, search_keys,
-    settings_label, shortcuts_label, tools_label, topic_words, values_label,
+    AboutLabel, FoldersLabel, GeneratorsLabel, HelpLabel, HelpPoint, MainLabel, SettingsLabel,
+    ShortcutsLabel, StartLabel, ToolsLabel, ValuesLabel, about_label, box_placeholder,
+    collapse_keys, connect_command, folders_label, generators_label, help_key, help_label,
+    help_point, main_label, page_keys, search_keys, settings_label, shortcuts_label, start_label,
+    tools_label, topic_words, values_label,
 };
 use nkb_adapters::settings_page::Topic;
 use slint::{ComponentHandle, Global};
@@ -14,7 +15,7 @@ use slint::{ComponentHandle, Global};
 use crate::about::copyright;
 use crate::look::{
     CommonWords, FoldersWords, GeneratorsWords, HelpWords, MainWindow, RailWords, SettingsWords,
-    ToolsWords, ValuesWords, Words,
+    StartWords, ToolsWords, ValuesWords, Words,
 };
 
 /// Puts the words on the main window, with the title the system shows in the
@@ -39,6 +40,7 @@ where
     words.set_settings(settings());
     words.set_folders(folders());
     words.set_help(help());
+    words.set_start(start());
 }
 
 fn common() -> CommonWords {
@@ -180,6 +182,25 @@ fn folders() -> FoldersWords {
         drop_hint: word(FoldersLabel::DropHint),
         drop_here: word(FoldersLabel::DropHere),
         how_to_write: help_label(HelpLabel::HowToWrite).into(),
+    }
+}
+
+fn start() -> StartWords {
+    let word = |label| start_label(label).into();
+    StartWords {
+        title: word(StartLabel::Title),
+        about: word(StartLabel::About),
+        click: help_point(HelpPoint::Click).0.into(),
+        click_about: word(StartLabel::ClickAbout),
+        press_about: help_point(HelpPoint::Press).1.into(),
+        report: help_point(HelpPoint::Report).0.into(),
+        report_about: word(StartLabel::ReportAbout),
+        try_it: word(StartLabel::Try),
+        box_name: word(StartLabel::BoxName),
+        begin: word(StartLabel::Begin),
+        browse: word(StartLabel::Browse),
+        promise: word(StartLabel::Promise),
+        allowed: help_label(HelpLabel::Allowed).into(),
     }
 }
 

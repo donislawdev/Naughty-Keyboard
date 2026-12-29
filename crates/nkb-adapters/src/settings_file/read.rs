@@ -107,7 +107,7 @@ fn find_key(reading: &mut Reading, key: &str, item: &Item) -> bool {
     true
 }
 
-/// The table `[welcome]`: whether the first window was closed.
+/// The table `[welcome]`: whether the start page was left.
 fn welcome_key(reading: &mut Reading, key: &str, item: &Item) -> bool {
     match key {
         "done" => reading.settings.welcome_done = reading.true_or_false("welcome.done", item),
