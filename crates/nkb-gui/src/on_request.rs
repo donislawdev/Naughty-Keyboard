@@ -57,7 +57,9 @@
 //! keyboard, each the way its Esc does - handing the keyboard back to the field
 //! it came from - and the value goes there: [`make_way`]. Every hand-back reads
 //! the system until the field's window is in front, so the value does not
-//! overtake it. The welcome window is not among them: its box is where the
+//! overtake it. A window opened over another one of ours gives the keyboard back
+//! to that one, so the press sends nothing (`Keyboard::remembers_a_field`). The
+//! welcome window is not among them: its box is where the
 //! first value is meant to go. Nor is the shortcuts window: while it is open
 //! the palette holds no shortcut. And while the system's folder window stands,
 //! the tester is choosing there - nothing is closed under them, and the press
@@ -579,6 +581,16 @@ pub fn make_way(windows: &[&dyn InTheWay]) -> MadeWay {
 /// they are closed: the one that takes the keyboard from another before it.
 pub fn in_the_way_of_a_value(windows: Vec<Rc<dyn InTheWay>>) {
     IN_THE_WAY.with(|named| *named.borrow_mut() = windows);
+}
+
+/// Whether a window of ours holds the keyboard now, as far as it knows. Asked
+/// by a window about to take it: the keyboard goes back there afterwards, and
+/// no value is ever typed there.
+pub(crate) fn ours_hold() -> bool {
+    let windows = IN_THE_WAY.with(|named| named.borrow().clone());
+    windows
+        .iter()
+        .any(|window| window.at_a_send() == AtASend::Holds)
 }
 
 /// [`make_way`] over the windows named at start. On the main thread, where

@@ -3,6 +3,7 @@
 //! palette took, ends the wait.
 
 use std::cell::Cell;
+use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::Receiver;
 use std::time::{Duration, Instant};
@@ -149,11 +150,21 @@ fn on_the_main_thread<T: Send + 'static>(
     question: impl FnOnce() -> T + Send + 'static,
 ) -> Option<T> {
     let (answer, answered) = std::sync::mpsc::channel();
-    slint::invoke_from_event_loop(move || {
-        let _ = answer.send(question());
+    // Asked too late, the question is not worked on any more: it moves the
+    // keyboard, and the person has been told that nothing happened.
+    let too_late = Arc::new(AtomicBool::new(false));
+    slint::invoke_from_event_loop({
+        let too_late = Arc::clone(&too_late);
+        move || {
+            if !too_late.load(Ordering::SeqCst) {
+                let _ = answer.send(question());
+            }
+        }
     })
     .ok()?;
-    answered.recv_timeout(MAKE_WAY_WAIT).ok()
+    let said = answered.recv_timeout(MAKE_WAY_WAIT).ok();
+    too_late.store(said.is_none(), Ordering::SeqCst);
+    said
 }
 
 /// What the palette says for a press that may not go on.

@@ -20,8 +20,9 @@ impl Open {
     /// under test - unless it is this window, and then nothing is new.
     pub(super) fn come_back(self: &Rc<Self>) {
         if !self.has_keyboard() {
-            self.main.wiring.keyboard.remember();
-            self.field_known.set(true);
+            let keyboard = &self.main.wiring.keyboard;
+            keyboard.remember();
+            self.field_known.set(keyboard.remembers_a_field());
         }
         self.window.window().set_minimized(false);
         // One on the screen already is left as it is, and one that a person
@@ -53,6 +54,9 @@ impl Open {
             Ok(()) => self.holds.set(true),
             Err(reason) => {
                 self.holds.set(false);
+                // Nothing will say when a person leaves the field now, so by the
+                // time they come here themselves it may be another one.
+                self.field_known.set(false);
                 let line = i18n::environment(Environment::MainFocusNotTaken, &reason);
                 self.say(&line, SaidKind::Warn);
             }

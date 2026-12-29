@@ -7,7 +7,7 @@
 // take the keyboard - the buttons - let through what they do not want. So a
 // letter typed anywhere is searched for, and there is no field to click first.
 
-import { Tokens, Words, Icons, Said, SaidKind, PageGround, SideLine } from "../look.slint";
+import { Tokens, Words, Icons, Behind, Said, SaidKind, PageGround, SideLine } from "../look.slint";
 import { Page, Rail } from "main/rail.slint";
 import { SidePanel } from "main/side.slint";
 import { Head } from "main/header.slint";
@@ -46,7 +46,7 @@ export component MainWindow inherits Window {
     out property <bool> one-column: root.width < Tokens.one-column;
     // The keyboard is with the window itself and no button or line of a page has
     // it, so letters search and the arrows are for the list.
-    out property <bool> keys-free: keys.has-focus;
+    out property <bool> keys-free: search.has-focus;
     // How large it opens, and how narrow it may get to stand clear of the small
     // window: with the list and the page side by side still.
     out property <length> wanted-width: Tokens.main-width;
@@ -71,7 +71,7 @@ export component MainWindow inherits Window {
     // A property and not a call, because the lists are built on demand.
     in property <Sight> sight: { line: -1, value: -1 };
     public function focus-keys() {
-        keys.focus();
+        search.focus();
     }
 
     title: root.window-title;
@@ -83,9 +83,33 @@ export component MainWindow inherits Window {
     min-width: Tokens.main-min-width;
     min-height: Tokens.main-min-height;
 
-    keys := FocusScope {
+    // Hears every key that nothing inside took.
+    FocusScope {
+        focus-on-click: false;
+        focus-on-tab-navigation: false;
         key-pressed(event) => {
             return root.pressed(event.text, event.modifiers.control, event.modifiers.alt, event.modifiers.shift, event.modifiers.meta) ? accept : reject;
+        }
+
+        // A click beside everything brings the keyboard back to the search.
+        Behind {
+            clicked => {
+                search.focus();
+            }
+        }
+
+        // Where the keyboard is while a person searches and walks the list, and
+        // what a screen reader is told of it. It stands apart from the line that
+        // shows the query, because a narrow window has no such line beside a page.
+        search := FocusScope {
+            x: Tokens.rail + Tokens.space-3;
+            y: Tokens.space-3;
+            width: Tokens.list-column - 2 * Tokens.space-3;
+            height: Tokens.control;
+            focus-on-click: false;
+            accessible-role: text-input;
+            accessible-label: root.page == Page.generators ? Words.generators.search : Words.values.search;
+            accessible-value: root.query;
         }
 
         // Placed, not asked for its size: the pages are measured from the window.
@@ -113,11 +137,11 @@ export component MainWindow inherits Window {
                     width: root.one-column ? root.room : Tokens.list-column;
                     hint: root.page == Page.generators ? Words.generators.search : Words.values.search;
                     query: root.query;
-                    searching: keys.has-focus;
+                    searching: search.has-focus;
                     lines: root.lines;
                     chosen: root.chosen;
                     group: root.group;
-                    active: root.page == Page.generators ? keys.has-focus : !ValuesData.in-values;
+                    active: root.page == Page.generators ? search.has-focus : !ValuesData.in-values;
                     found: root.found;
                     nothing: root.nothing;
                     more: root.page == Page.values ? Words.values.own-packs : "";
@@ -136,17 +160,17 @@ export component MainWindow inherits Window {
                     pick(id) => {
                         root.at-list = false;
                         root.pick(id);
-                        keys.focus();
+                        search.focus();
                     }
                     fold(id) => {
                         root.fold(id);
                     }
                     wiped => {
                         root.wiped();
-                        keys.focus();
+                        search.focus();
                     }
                     search => {
-                        keys.focus();
+                        search.focus();
                     }
                     add-more => {
                         root.add-own();
@@ -159,11 +183,11 @@ export component MainWindow inherits Window {
                     head: root.head;
                     to-list => {
                         root.at-list = true;
-                        keys.focus();
+                        search.focus();
                     }
                     search => {
                         root.at-list = true;
-                        keys.focus();
+                        search.focus();
                     }
                 }
                 if root.page-shown && root.page != Page.generators: ValuesPage {
@@ -188,7 +212,7 @@ export component MainWindow inherits Window {
                     }
                     search => {
                         root.at-list = true;
-                        keys.focus();
+                        search.focus();
                     }
                 }
             }

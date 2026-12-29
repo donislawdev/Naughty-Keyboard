@@ -522,7 +522,7 @@ impl on_request::InTheWay for SettingsView {
     }
     fn stand_aside(&self) -> bool {
         Self::close(self);
-        true
+        self.keyboard.remembers_a_field()
     }
 }
 

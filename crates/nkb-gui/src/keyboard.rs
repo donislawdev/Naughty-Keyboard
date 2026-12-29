@@ -35,6 +35,8 @@ use std::cell::Cell;
 use nkb_adapters::LentFocus;
 use nkb_adapters::i18n;
 
+use crate::on_request;
+
 /// Moving the keyboard to a window and back.
 ///
 /// A trait so what the window does with the answers is tested without a
@@ -44,6 +46,10 @@ pub trait Keyboard {
     /// Remembers who holds the keyboard - before the window shows, because
     /// afterwards the answer is the window itself.
     fn remember(&self);
+    /// Whether the one remembered is a window of another program - a field a
+    /// value may go to. A window of ours that had the keyboard is a place to go
+    /// back to, never one to type a value in.
+    fn remembers_a_field(&self) -> bool;
     /// Takes the keyboard for `window`, its raw handle.
     ///
     /// # Errors
@@ -62,11 +68,18 @@ pub trait Keyboard {
 #[derive(Debug, Default)]
 pub struct SystemKeyboard {
     lent: Cell<Option<LentFocus>>,
+    /// A window of ours had the keyboard when it was remembered.
+    from_ours: Cell<bool>,
 }
 
 impl Keyboard for SystemKeyboard {
     fn remember(&self) {
+        self.from_ours.set(on_request::ours_hold());
         self.lent.set(Some(LentFocus::remember()));
+    }
+
+    fn remembers_a_field(&self) -> bool {
+        !self.from_ours.get()
     }
 
     fn take(&self, window: Option<u64>) -> Result<(), String> {

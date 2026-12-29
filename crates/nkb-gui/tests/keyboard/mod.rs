@@ -20,6 +20,8 @@ pub struct Recorded {
     /// order writes it here too.
     pub calls: RefCell<Vec<&'static str>>,
     pub take_fails: RefCell<bool>,
+    /// A window of ours has the keyboard when it is remembered.
+    pub from_ours: RefCell<bool>,
     pub give_back_fails: RefCell<bool>,
     /// Whether the window was still shown at each give-back. The order is
     /// measured (`slint.md` 2.30): once hidden, the system has already given
@@ -47,6 +49,10 @@ pub struct StandIn(pub Rc<Recorded>);
 impl Keyboard for StandIn {
     fn remember(&self) {
         self.0.note("remember");
+    }
+
+    fn remembers_a_field(&self) -> bool {
+        !*self.0.from_ours.borrow()
     }
 
     fn take(&self, _window: Option<u64>) -> Result<(), String> {

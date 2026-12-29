@@ -3,7 +3,8 @@
 // It is not a text field: the toolkit's own text input copies and pastes by
 // itself, and the program promises to touch the clipboard in named places only
 // (untouchable rule 17, `D85`). The window hears the keys and Rust keeps the
-// query, so there is nothing here to copy from or paste into.
+// query, so there is nothing here to copy from or paste into. A screen reader is
+// told of the search by the window, where the keyboard is.
 
 import { Tokens, Theme } from "../tokens.slint";
 import { Icons } from "../icons.slint";
@@ -22,6 +23,9 @@ export component Caret inherits VerticalLayout {
     }
 }
 
+// Under everything in a window: it hears the clicks that nothing above it took.
+export component Behind inherits TouchArea { }
+
 export component SearchLine inherits Rectangle {
     in property <string> query;
     in property <string> hint;
@@ -30,9 +34,6 @@ export component SearchLine inherits Rectangle {
     callback wiped();
     // A click on the line brings the keyboard back to the search.
     callback clicked <=> area.clicked;
-    accessible-role: text-input;
-    accessible-label: root.hint;
-    accessible-value: root.query;
     height: Tokens.control;
     border-radius: Tokens.radius;
     background: Tokens.c.field;

@@ -76,6 +76,10 @@ use values::Values;
 /// lets go of the last of it a few turns of the event loop later.
 const SETTLED: Duration = Duration::from_millis(200);
 
+/// How often at the least an open window looks whether its packs have been
+/// read.
+const SELDOM: Duration = Duration::from_millis(250);
+
 /// What a person asks for in this window that is somewhere else.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Elsewhere {
@@ -264,8 +268,8 @@ pub struct Open {
     closed: Cell<bool>,
     /// The keyboard is here, as far as the toolkit has said.
     holds: Cell<bool>,
-    /// The keyboard can go back to the field it came from: nobody has been
-    /// anywhere else since.
+    /// The keyboard can go back to the field it came from: it came from another
+    /// program, and nobody has been anywhere else since.
     field_known: Cell<bool>,
 }
 
@@ -293,7 +297,7 @@ impl Open {
             placed: Cell::new(None),
             closed: Cell::new(false),
             holds: Cell::new(false),
-            field_known: Cell::new(true),
+            field_known: Cell::new(main.wiring.keyboard.remembers_a_field()),
         });
         wire::wire(&open);
         if late {
@@ -328,19 +332,21 @@ impl Open {
         let waits = self.reading.replace(Some(reworded)).is_some();
         // The look that is due already finds what comes, whichever read it is.
         if !waits {
-            self.look_for_packs();
+            self.look_for_packs(POLL);
         }
     }
 
-    fn look_for_packs(self: &Rc<Self>) {
+    /// Looks for the packs in `wait`, and then less and less often: a folder on
+    /// a share that stopped answering must not keep the processor awake.
+    fn look_for_packs(self: &Rc<Self>, wait: Duration) {
         slint::Timer::single_shot(
-            POLL,
-            on(self, |open| {
+            wait,
+            on(self, move |open| {
                 if !open.is_open() {
                     return;
                 }
                 let Some(library) = open.main.reader.arrived() else {
-                    open.look_for_packs();
+                    open.look_for_packs((wait * 2).min(SELDOM));
                     return;
                 };
                 let reworded = open.reading.take().unwrap_or(false);

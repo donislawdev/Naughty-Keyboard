@@ -277,6 +277,42 @@ fn the_keyboard_goes_back_for_a_value_only_while_the_field_is_known() {
     assert!(!kit.main.stand_aside());
 }
 
+/// Opened over another window of ours, the keyboard goes back there - and a
+/// value typed then would go into a box of the program itself.
+#[test]
+fn a_value_never_goes_back_to_another_window_of_ours() {
+    let _surface = offscreen::start(1240, 760);
+    let kit = kit();
+    *kit.keyboard.from_ours.borrow_mut() = true;
+    let open = kit.opened();
+    assert_eq!(kit.main.at_a_send(), AtASend::Holds);
+    assert!(!kit.main.stand_aside());
+    assert_eq!(kit.keyboard.taken(), [""; 0], "nothing was moved");
+
+    // Asked for again from a field, it knows that field.
+    open.left();
+    *kit.keyboard.from_ours.borrow_mut() = false;
+    kit.main.open();
+    open.take_with(None);
+    assert!(kit.main.stand_aside());
+}
+
+/// The system kept the keyboard in the field at the opening, so nothing said
+/// when the person left that field. By the time they click this window they may
+/// have worked in another one.
+#[test]
+fn a_window_that_never_got_the_keyboard_does_not_know_the_field() {
+    let _surface = offscreen::start(1240, 760);
+    let kit = kit();
+    *kit.keyboard.take_fails.borrow_mut() = true;
+    let open = kit.opened();
+    assert_eq!(kit.main.at_a_send(), AtASend::Away);
+    open.entered();
+    assert_eq!(kit.main.at_a_send(), AtASend::Holds);
+    assert!(!kit.main.stand_aside());
+    assert_eq!(kit.keyboard.taken(), [""; 0], "nothing was moved");
+}
+
 #[test]
 fn asked_for_again_it_stays_as_it_is_and_remembers_only_what_is_new() {
     let _surface = offscreen::start(1240, 760);

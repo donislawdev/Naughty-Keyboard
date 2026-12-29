@@ -626,7 +626,7 @@ impl on_request::InTheWay for Folders {
     }
     fn stand_aside(&self) -> bool {
         Self::close(self);
-        true
+        self.keyboard.remembers_a_field()
     }
 }
 
