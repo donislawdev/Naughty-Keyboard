@@ -31,6 +31,7 @@
 //! which field they mean, and a value typed into a guess would be worse than
 //! none. The press then types nothing and says to click the field.
 
+mod acting;
 mod early;
 pub mod generators;
 mod holding;
@@ -48,11 +49,10 @@ use std::time::Duration;
 
 use nkb_adapters::SystemClock;
 use nkb_adapters::generators_page::GeneratorsPage;
-use nkb_adapters::i18n::{self, Startup};
+use nkb_adapters::i18n::{self, Environment, Startup};
 use nkb_adapters::page::Changed;
-use nkb_adapters::query::KeyPress;
 use nkb_adapters::values_page::{Library, ValuesPage};
-use nkb_app::{Clock as _, Ended};
+use nkb_app::Clock as _;
 use nkb_core::screens::Point;
 use slint::ComponentHandle;
 
@@ -63,12 +63,10 @@ use crate::keyboard::Keyboard;
 use crate::live::{Command, InUse, MainNews, in_use_now};
 use crate::look::{MainWindow, Page, SaidKind};
 use crate::main_words;
-use crate::on_request::{AtASend, InTheWay};
 use crate::pack_folders::SharedFolders;
 use early::Early;
 use generators::Generators;
-use keys::{Asks, asked};
-use pages::{Came, Shown, Side};
+use pages::{Shown, Side};
 pub use reading::LIST_WAIT;
 use reading::Reader;
 use standing::Left;
@@ -188,13 +186,21 @@ impl Main {
             }
             Err(error) => {
                 if meanwhile.is_some() {
-                    let _ = self.wiring.keyboard.give_back(meanwhile);
+                    self.back_from(meanwhile);
                 }
                 (self.wiring.say)(i18n::startup_failure(
                     Startup::WindowFailed,
                     &error.to_string(),
                 ));
             }
+        }
+    }
+
+    /// The keyboard back to the field from the small window, which had it for a
+    /// main window that did not come.
+    fn back_from(&self, small: Option<u64>) {
+        if let Err(reason) = self.wiring.keyboard.give_back(small) {
+            (self.wiring.say)(i18n::environment(Environment::FocusNotReturned, &reason));
         }
     }
 
@@ -280,6 +286,8 @@ pub struct Open {
     holds: Cell<bool>,
     /// The small window has the keyboard until this one is there.
     early: RefCell<Option<Early>>,
+    /// The window was asked for and has not taken the keyboard yet.
+    coming: Cell<bool>,
     /// The keyboard can go back to the field it came from: it came from another
     /// program, and nobody has been anywhere else since.
     field_known: Cell<bool>,
@@ -310,6 +318,7 @@ impl Open {
             closed: Cell::new(false),
             holds: Cell::new(early.is_some()),
             early: RefCell::new(early),
+            coming: Cell::new(false),
             field_known: Cell::new(main.wiring.keyboard.remembers_a_field()),
         });
         wire::wire(&open);
@@ -452,140 +461,5 @@ impl Open {
             self.window.set_at_list(page.in_list(&self.window));
         }
         page.look_there(&self.window);
-    }
-
-    /// One key press anywhere in the window. The answer says whether it was
-    /// used.
-    fn press(&self, press: KeyPress<'_>) -> bool {
-        match asked(press) {
-            Asks::Escape => self.escape(),
-            Asks::Enter => self.enter(),
-            Asks::Search => self.to_search(),
-            Asks::Turn(page) => self.turn_to(page),
-            Asks::Step(step) => {
-                let changed = self.shown().step(&self.window, step);
-                self.moved(changed);
-            }
-            Asks::Other => {
-                // A letter a line of the page did not want is not a search.
-                if !self.window.get_keys_free() && self.window.get_page() != Page::Values {
-                    return false;
-                }
-                let (used, changed) = self.shown().press(press);
-                if changed.anything() {
-                    self.moved(changed);
-                }
-                return used;
-            }
-        }
-        true
-    }
-
-    /// Escape goes back one step at a time: out of the search first, then out
-    /// of the window.
-    fn escape(&self) {
-        if self.shown().wipe() {
-            self.moved(Changed::ALL);
-        } else {
-            self.close();
-        }
-    }
-
-    /// What is shown is what the shortcut types next, and the keyboard is back
-    /// in the field for it.
-    fn enter(&self) {
-        let came = self.shown().enter(&self.window);
-        match came {
-            Came::Stayed(changed) => self.moved(changed),
-            Came::Use(command) => {
-                // The window goes, so the small one says what stopped it.
-                if let Err(line) = self.ask(command) {
-                    (self.main.wiring.say)(line);
-                }
-                self.close();
-            }
-        }
-    }
-
-    /// A click on a button of the page, which Enter may be the key of. The
-    /// window stays: a person with a hand on the mouse is reading, and the page
-    /// says what to press now. Nothing happens where the page has nothing to
-    /// use, and it says that too.
-    fn ask_here(&self, command: Option<Command>) {
-        if let Some(command) = command
-            && let Err(line) = self.ask(command)
-        {
-            self.say(&line, SaidKind::Bad);
-        }
-    }
-
-    /// Asks the worker. It is gone only when the shortcuts died, which the
-    /// small window said then - said again, so that a click is not lost without
-    /// a word.
-    fn ask(&self, command: Command) -> Result<(), String> {
-        self.main
-            .wiring
-            .commands
-            .send(command)
-            .map_err(|_| i18n::ended(Ended::ShortcutsGone).unwrap_or_default())
-    }
-
-    fn to_search(&self) {
-        self.window.set_at_list(true);
-        self.window.invoke_focus_keys();
-        self.draw(self.shown().to_list());
-    }
-
-    fn pick(&self, row: i32) {
-        if let Ok(row) = usize::try_from(row) {
-            let changed = self.shown().pick(&self.window, row);
-            self.draw(changed);
-        }
-    }
-
-    fn wipe(&self) {
-        if self.shown().wipe() {
-            self.draw(Changed::ALL);
-            self.shown().look_there(&self.window);
-        }
-    }
-
-    /// One of the pages at the left edge. Those that are windows of their own
-    /// still open there.
-    fn turn_to(&self, page: Page) {
-        match page {
-            Page::Values | Page::Generators => self.show_page(page),
-            Page::Tools => self.go(Elsewhere::Tools),
-            Page::Settings => self.go(Elsewhere::Settings),
-            Page::Help => self.go(Elsewhere::Help),
-        }
-    }
-
-    fn go(&self, to: Elsewhere) {
-        if let Some(line) = (self.main.wiring.go)(to) {
-            self.say(&line, SaidKind::Bad);
-        }
-    }
-
-    /// The small window is all the person wants to see now.
-    fn to_small(&self) {
-        self.close();
-        self.go(Elsewhere::SmallWindow);
-    }
-}
-
-impl InTheWay for Main {
-    fn at_a_send(&self) -> AtASend {
-        match self.window() {
-            None => AtASend::Closed,
-            Some(open) if open.has_keyboard() => AtASend::Holds,
-            Some(_) => AtASend::Away,
-        }
-    }
-
-    /// The keyboard goes back and the window stays (the module header).
-    fn stand_aside(&self) -> bool {
-        self.window()
-            .is_none_or(|open| open.field_known.get() && open.give_back().is_ok())
     }
 }

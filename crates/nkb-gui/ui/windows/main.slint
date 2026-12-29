@@ -145,18 +145,8 @@ export component MainWindow inherits Window {
                     found: root.found;
                     nothing: root.nothing;
                     more: root.page == Page.values ? Words.values.own-packs : "";
-                    property <int> turn: root.sight.turn;
-                    init => {
-                        self.look();
-                    }
-                    changed turn => {
-                        self.look();
-                    }
-                    function look() {
-                        if root.sight.line >= 0 {
-                            self.show-row(root.sight.line);
-                        }
-                    }
+                    in-sight: root.sight.line;
+                    turn: root.sight.turn;
                     pick(id) => {
                         root.at-list = false;
                         root.pick(id);
@@ -195,18 +185,8 @@ export component MainWindow inherits Window {
                     alone: root.one-column;
                     room: root.room;
                     head: root.head;
-                    property <int> turn: root.sight.turn;
-                    init => {
-                        self.look();
-                    }
-                    changed turn => {
-                        self.look();
-                    }
-                    function look() {
-                        if root.sight.value >= 0 {
-                            self.show-row(root.sight.value);
-                        }
-                    }
+                    in-sight: root.sight.value;
+                    turn: root.sight.turn;
                     to-list => {
                         root.at-list = true;
                     }

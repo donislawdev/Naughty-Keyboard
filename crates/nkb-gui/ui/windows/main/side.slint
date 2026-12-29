@@ -34,13 +34,25 @@ export component SidePanel inherits SideGround {
     in property <string> nothing;
     // One thing to do that belongs to the whole list, under it.
     in property <string> more;
+    // The row to bring into sight, and the turn that changes with every request
+    // (`Sight`). Looked at when the list is built too.
+    in property <int> in-sight: -1;
+    in property <int> turn;
     callback pick(int);
     callback fold(int);
     callback wiped();
     callback search();
     callback add-more();
-    public function show-row(row: int) {
-        list.show-row(row);
+    init => {
+        root.look();
+    }
+    changed turn => {
+        root.look();
+    }
+    function look() {
+        if root.in-sight >= 0 {
+            list.show-row(root.in-sight);
+        }
     }
     VerticalLayout {
         padding-top: Tokens.space-3;

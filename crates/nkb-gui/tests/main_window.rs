@@ -313,6 +313,39 @@ fn a_window_that_never_got_the_keyboard_does_not_know_the_field() {
     assert_eq!(kit.keyboard.taken(), [""; 0], "nothing was moved");
 }
 
+/// The system has no window to give the keyboard to for a moment after the
+/// shortcut. A value asked for in that moment wins: the window would take the
+/// keyboard back in the middle of it.
+#[test]
+fn a_value_asked_for_while_the_window_is_being_made_gives_the_window_up() {
+    let _surface = offscreen::start(1240, 760);
+    let kit = kit();
+    kit.main.open();
+    let open = kit.main.window().expect("the window is open");
+    assert_eq!(kit.main.at_a_send(), AtASend::Holds);
+    assert!(kit.main.stand_aside());
+    assert!(!open.is_open());
+    assert!(kit.main.window().is_none());
+    assert_eq!(kit.keyboard.taken(), ["remember"], "never asked for it");
+}
+
+/// The shortcut pressed twice in a row is one opening, and what the system says
+/// of the keyboard is acted on once.
+#[test]
+fn the_keyboard_is_taken_once_for_an_opening() {
+    let _surface = offscreen::start(1240, 760);
+    let kit = kit();
+    kit.main.open();
+    kit.main.open();
+    let open = kit.main.window().expect("the window is open");
+    assert_eq!(kit.keyboard.taken(), ["remember"]);
+    open.take_with(None);
+    assert_eq!(kit.keyboard.taken(), ["take"]);
+    assert!(kit.main.stand_aside());
+    open.take_with(None);
+    assert_eq!(kit.keyboard.taken(), ["give back"], "not taken back");
+}
+
 #[test]
 fn asked_for_again_it_stays_as_it_is_and_remembers_only_what_is_new() {
     let _surface = offscreen::start(1240, 760);

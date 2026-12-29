@@ -39,10 +39,22 @@ export component ValuesPage inherits PageGround {
     // How wide the page is, from the window: the one number its columns are
     // measured from.
     in property <length> room;
+    // The row to bring into sight, and the turn that changes with every request
+    // (`Sight`). Looked at when the page is built too.
+    in property <int> in-sight: -1;
+    in property <int> turn;
     callback to-list();
     callback search();
-    public function show-row(row: int) {
-        rows.ensure-row-visible(row, ScrollBehavior.instant);
+    init => {
+        root.look();
+    }
+    changed turn => {
+        root.look();
+    }
+    function look() {
+        if root.in-sight >= 0 {
+            rows.ensure-row-visible(root.in-sight, ScrollBehavior.instant);
+        }
     }
     property <length> list: clamp(root.room * Tokens.values-share, Tokens.values-min, Tokens.values-max);
     // Placed, not sized from its content: the widths come from the window.

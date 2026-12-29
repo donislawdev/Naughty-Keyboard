@@ -19,6 +19,9 @@ Changes wait under Unreleased until a release, which then gets a dated section o
   switch for AI assistants, and the way to your shortcuts and pack folders.
 - The windows speak Polish as well as English. They follow the language of your system until you choose
   one in Settings. The text you copy for a bug report stays in English.
+- **Themes**: seven looks for the main window, light and high contrast among them, and separate sizes for
+  the text and for everything. For now you choose them in `settings.toml`, as `theme`, `text-size`
+  and `window-size` under `[interface]`.
 - Browser extension: **Check the form** in the side panel types one test value into every field of the
   form you are in and lists what each one kept, what the browser's own check says and what the page said.
   The values fit each field's kind and limits. Submitting the form is blocked meanwhile, **Put back** types
@@ -27,6 +30,10 @@ Changes wait under Unreleased until a release, which then gets a dated section o
 
 ### Changed
 
+- One **main window** replaces **Find a value** and the window that made values for a limit. The packs you
+  used last come first, one search goes over every pack, and the chosen value stands beside the list with
+  what it can break. It stays open when you go to another window, and closes with Escape or after Enter.
+- The windows no longer need a graphics driver, start faster and take far less memory.
 - The links of the palette stand on a line of their own under the name of the pack, so a long name has
   room.
 - Many sentences in the windows, in the extension and in `nkb send` are shorter and say what you can do.
@@ -34,6 +41,11 @@ Changes wait under Unreleased until a release, which then gets a dated section o
 
 ### Fixed
 
+- A shortcut that types a value never types it into a window of Naughty Keyboard. The keyboard goes back
+  to your field first. When the program cannot tell which field you mean, it types nothing and asks you
+  to click the field.
+- On Windows, letters you type right after the shortcut that opens the main window go to its search. They
+  used to go to the field you were testing.
 - `nkb lint` and `nkb fmt` stay fast on a pack with thousands of unknown keys in one table. 24,000 of
   them took ten seconds and now take a fifth of one.
 - Browser extension: when a page hangs on the value you typed into it, shows a message of its own or

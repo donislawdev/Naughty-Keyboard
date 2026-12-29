@@ -10,17 +10,20 @@ use nkb_adapters::query::KeyPress;
 use slint::ComponentHandle as _;
 
 use super::early::Early;
-use super::{Open, standing};
+use super::{Main, Open, standing};
 use crate::focus::{window_handle, with_handle};
 use crate::keyboard::forget_held_modifiers;
 use crate::look::{Page, SaidKind};
-use crate::on_request;
+use crate::on_request::{self, AtASend, InTheWay};
 
 impl Open {
     /// Asked for again while it stands open: to the front, from the taskbar
     /// too, on the page of the values. Who holds the keyboard now is the field
     /// under test - unless it is this window, and then nothing is new.
     pub(super) fn come_back(self: &Rc<Self>) {
+        if self.coming.get() {
+            return;
+        }
         if !self.has_keyboard() {
             let keyboard = &self.main.wiring.keyboard;
             keyboard.remember();
@@ -36,6 +39,7 @@ impl Open {
 
     /// Asks for the keyboard, once the system has a window to give it to.
     pub(super) fn take_keyboard(self: &Rc<Self>) {
+        self.coming.set(true);
         on_request::take_the_front(self.window.window());
         self.window.invoke_focus_keys();
         with_handle(
@@ -51,17 +55,19 @@ impl Open {
     /// test, so silence here would be the worst answer. Public so a test with
     /// no window handle to wait for reaches the same code.
     pub fn take_with(&self, handle: Option<u64>) {
+        if !self.coming.take() {
+            return;
+        }
         standing::again(self.window.window(), self.placed.take());
-        let keyboard = &self.main.wiring.keyboard;
-        let early = self.early.take();
-        match keyboard.take(handle) {
+        let main = &self.main;
+        match main.wiring.keyboard.take(handle) {
             Ok(()) => {
                 self.holds.set(true);
-                self.catch_up(early.map_or_else(Vec::new, |early| early.typed()));
+                self.catch_up();
             }
             Err(reason) => {
-                if let Some(early) = early {
-                    let _ = keyboard.give_back(early.handle());
+                if let Some(early) = self.early.take() {
+                    main.back_from(early.handle());
                 }
                 self.holds.set(false);
                 // Nothing will say when a person leaves the field now, so by the
@@ -73,9 +79,11 @@ impl Open {
         }
     }
 
-    /// The keys that came before the window did, as if they came now.
-    fn catch_up(&self, typed: Vec<String>) {
-        for text in typed {
+    /// The keys that came before the window did, as if they came now - once, and
+    /// before any key that comes to the window itself.
+    fn catch_up(&self) {
+        let typed = self.early.take().map(|early| early.typed());
+        for text in typed.unwrap_or_default() {
             if !self.is_open() {
                 return;
             }
@@ -106,6 +114,8 @@ impl Open {
         {
             (main.wiring.say)(i18n::environment(Environment::FocusNotReturned, &reason));
         }
+        // Now and not with the window: another opening may be here before that.
+        self.early.take();
         let _ = self.window.hide();
         main.let_go();
     }
@@ -117,12 +127,14 @@ impl Open {
     }
 
     /// The window of ours that has the keyboard for this one: itself, once it is
-    /// there.
+    /// there. Showing it brings the keyboard a moment before the toolkit says
+    /// so, and the system is asked for that moment.
     fn handle_with_keys(&self) -> Option<u64> {
-        let early = self.early.borrow();
-        early
-            .as_ref()
-            .map_or_else(|| window_handle(self.window.window()), Early::handle)
+        let own = window_handle(self.window.window());
+        let small = self.early.borrow().as_ref().and_then(Early::handle);
+        small
+            .filter(|_| nkb_adapters::is_in_front(own) != Some(true))
+            .or(own)
     }
 
     /// Hands the keyboard back to the field it was taken from. After this the
@@ -137,11 +149,29 @@ impl Open {
         given
     }
 
-    /// The toolkit says that the keyboard came. Public, like [`Self::left`],
-    /// for a test, which has no system to say it.
+    /// The toolkit says that the keyboard came. On Windows showing the window
+    /// brings it, a moment before [`Self::take_with`] asks for it. Public, like
+    /// [`Self::left`], for a test, which has no system to say it.
     pub fn entered(&self) {
         self.holds.set(true);
         forget_held_modifiers(self.window.window());
+        self.catch_up();
+    }
+
+    /// Whether the window is still being made: it was asked for, and the system
+    /// has not been asked for the keyboard yet.
+    pub(super) fn is_coming(&self) -> bool {
+        self.coming.get()
+    }
+
+    /// Makes way for a value. A window still being made is given up: it would
+    /// take the keyboard back in the middle of the value.
+    pub(super) fn step_back(&self) -> bool {
+        let away = !self.has_keyboard() || (self.field_known.get() && self.give_back().is_ok());
+        if away && self.is_coming() {
+            self.close();
+        }
+        away
     }
 
     /// The toolkit says that the keyboard went. The window stays (the module
@@ -151,5 +181,20 @@ impl Open {
             self.holds.set(false);
             self.field_known.set(false);
         }
+    }
+}
+
+impl InTheWay for Main {
+    fn at_a_send(&self) -> AtASend {
+        match self.window() {
+            None => AtASend::Closed,
+            Some(open) if open.is_coming() || open.has_keyboard() => AtASend::Holds,
+            Some(_) => AtASend::Away,
+        }
+    }
+
+    /// The keyboard goes back and the window stays (the module header).
+    fn stand_aside(&self) -> bool {
+        self.window().is_none_or(|open| open.step_back())
     }
 }
