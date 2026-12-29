@@ -123,8 +123,8 @@ pub use help::{
     help_opens_settings, help_point, help_press, help_report, help_topic_words,
 };
 pub use main_window::{
-    MainLabel, ValuesLabel, found_count, how_next, how_then, left_out, main_label, next_now,
-    pack_not_loaded, page_keys, search_keys, values_count, values_label,
+    MainLabel, ValuesLabel, collapse_keys, found_count, how_next, how_then, left_out, main_label,
+    next_now, pack_not_loaded, page_keys, search_keys, values_count, values_label,
 };
 pub use messages::message;
 pub use packs::{

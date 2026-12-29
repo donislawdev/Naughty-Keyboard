@@ -45,6 +45,7 @@ import {
     RailItem,
     RailLink,
     RailButton,
+    RailFold,
     RailGround,
     PageGround,
     Body,
@@ -489,6 +490,7 @@ component Rails inherits Shelf {
     HorizontalLayout {
         alignment: start;
         RailGround {
+            narrow: root.bare;
             VerticalLayout {
                 padding: Tokens.space-2;
                 spacing: Tokens.space-1;
@@ -517,6 +519,10 @@ component Rails inherits Shelf {
                     tint: Tokens.c.heart;
                     low: root.low;
                     bare: root.bare;
+                }
+                RailFold {
+                    text: "Show only the icons";
+                    folded: root.bare;
                 }
             }
         }

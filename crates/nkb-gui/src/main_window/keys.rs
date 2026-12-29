@@ -21,6 +21,8 @@ pub(super) enum Asks {
     Turn(Page),
     /// The help on the page that is shown.
     Help,
+    /// The bar at the left edge with icons alone, or with their names again.
+    Collapse,
     /// Nothing of the window's own - a letter for the search, or a key the
     /// toolkit uses.
     Other,
@@ -44,6 +46,7 @@ pub(super) fn asked(press: KeyPress<'_>) -> Asks {
         // The pages by the order they stand in at the left edge.
         return match key {
             'f' | 'F' => Asks::Search,
+            'b' | 'B' => Asks::Collapse,
             '1' => Asks::Turn(Page::Values),
             '2' => Asks::Turn(Page::Generators),
             '3' => Asks::Turn(Page::Tools),

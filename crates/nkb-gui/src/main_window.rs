@@ -369,6 +369,7 @@ impl Open {
     ) -> Result<Rc<Self>, slint::PlatformError> {
         let window = MainWindow::new()?;
         dress(&window, main.look());
+        window.set_collapsed(main.chosen.borrow().sidebar_collapsed);
         main_words::say_in(&window);
         let now = values::now_of(&in_use_now(&main.wiring.in_use));
         let read = main.reader.first();

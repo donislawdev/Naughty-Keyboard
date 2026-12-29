@@ -24,6 +24,9 @@ pub enum MainLabel {
     GitHubAction,
     Donate,
     DonateAction,
+    /// The bar at the left edge, with icons alone and with their names.
+    Collapse,
+    Expand,
     /// On the row that the shortcuts work with, and on the value they type next.
     InUse,
     Next,
@@ -127,6 +130,8 @@ fn pattern_main_label(label: MainLabel) -> &'static str {
         MainLabel::GitHubAction => "Open the project's page on GitHub in your browser",
         MainLabel::Donate => "Donate",
         MainLabel::DonateAction => "Open the page to support the project in your browser",
+        MainLabel::Collapse => "Show only the icons",
+        MainLabel::Expand => "Show the names beside the icons",
         MainLabel::InUse => "In use",
         MainLabel::Next => "Next",
         MainLabel::Copy => "Copy",
@@ -247,6 +252,17 @@ pub const fn page_keys() -> &'static str {
         "\u{2318}"
     } else {
         "Ctrl+"
+    }
+}
+
+/// The keys that hide the names at the left edge and bring them back, as this
+/// system writes them.
+#[must_use]
+pub const fn collapse_keys() -> &'static str {
+    if cfg!(target_os = "macos") {
+        "\u{2318}B"
+    } else {
+        "Ctrl+B"
     }
 }
 

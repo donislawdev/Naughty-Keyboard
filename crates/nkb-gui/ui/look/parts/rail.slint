@@ -3,10 +3,13 @@
 import { Tokens } from "../tokens.slint";
 import { TipBox } from "text.slint";
 import { Icon, Edge } from "marks.slint";
+import { Icons } from "../icons.slint";
 
 // What the strip stands on.
 export component RailGround inherits Rectangle {
-    width: Tokens.rail;
+    // The icons without their names.
+    in property <bool> narrow;
+    width: root.narrow ? Tokens.rail-narrow : Tokens.rail;
     background: Tokens.c.ground;
     @children
     Edge { }
@@ -74,6 +77,19 @@ export component RailLink inherits RailFace {
     tip: root.action;
     accessible-role: button;
     accessible-label: root.action;
+    accessible-action-default => {
+        root.clicked();
+    }
+}
+
+// Hides the names of the icons, and brings them back.
+export component RailFold inherits RailFace {
+    in property <bool> folded;
+    height: Tokens.control;
+    bare: true;
+    icon: root.folded ? Icons.bar-out : Icons.bar-in;
+    accessible-role: button;
+    accessible-label: root.text;
     accessible-action-default => {
         root.clicked();
     }

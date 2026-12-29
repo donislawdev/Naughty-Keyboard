@@ -336,6 +336,7 @@ fn all_shortcuts(shortcuts: &ShortcutsNamed) -> Vec<Block> {
         heading(HelpLabel::InThisWindow),
         key(HelpLabel::GoSearch, i18n::search_keys()),
         key(HelpLabel::GoToPage, &format!("{pages}1 ... {pages}5")),
+        key(HelpLabel::CollapseBar, i18n::collapse_keys()),
         key(
             HelpLabel::UseChosen,
             i18n::values_label(ValuesLabel::TypeNextKeys),

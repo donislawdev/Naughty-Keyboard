@@ -22,6 +22,7 @@ impl Open {
             Asks::Search => self.to_search(),
             Asks::Turn(page) => self.show_page(page),
             Asks::Help => self.ask_for_help(),
+            Asks::Collapse => self.collapse(),
             Asks::Step(step) => {
                 let changed = self.shown().step(&self.window, step);
                 self.moved(changed);

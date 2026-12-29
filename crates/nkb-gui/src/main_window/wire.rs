@@ -25,6 +25,7 @@ pub(super) fn wire(open: &Rc<Open>) {
     window.on_turn_to(on_value(open, |open, page| open.show_page(page)));
     window.on_small_window(on(open, |open| open.to_small()));
     let go = |to: Elsewhere| on(open, move |open| open.go(to));
+    window.on_collapse(on(open, |open| open.collapse()));
     window.on_github(go(Elsewhere::Web(Online::Source)));
     window.on_donate(go(Elsewhere::Web(Online::Support)));
     window.on_add_own(on(open, |open| open.show_topic(Topic::Packs)));

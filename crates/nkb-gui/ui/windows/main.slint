@@ -42,6 +42,9 @@ export component MainWindow inherits Window {
     in property <string> said;
     in property <SaidKind> said-kind;
 
+    // The bar at the left edge shows only its icons.
+    in property <bool> collapsed;
+
     out property <bool> one-column: root.width < Tokens.one-column;
     // The keyboard is with the window itself and no button or line of a page has
     // it, so letters search and the arrows are for the list.
@@ -51,7 +54,8 @@ export component MainWindow inherits Window {
     out property <length> wanted-width: Tokens.main-width;
     out property <length> wanted-height: Tokens.main-height;
     out property <length> least-beside: Tokens.one-column;
-    property <length> room: root.width - Tokens.rail - (root.one-column ? 0px : Tokens.list-column);
+    property <length> rail: root.collapsed ? Tokens.rail-narrow : Tokens.rail;
+    property <length> room: root.width - root.rail - (root.one-column ? 0px : Tokens.list-column);
     property <bool> list-shown: !root.one-column || root.at-list;
     property <bool> page-shown: !root.one-column || !root.at-list;
     // What the search looks for, by the page.
@@ -63,6 +67,7 @@ export component MainWindow inherits Window {
     callback small-window();
     callback github();
     callback donate();
+    callback collapse();
     callback pick(int);
     callback fold(int);
     callback wiped();
@@ -103,7 +108,7 @@ export component MainWindow inherits Window {
         // what a screen reader is told of it. It stands apart from the line that
         // shows the query, because a narrow window has no such line beside a page.
         search := FocusScope {
-            x: Tokens.rail + Tokens.space-3;
+            x: root.rail + Tokens.space-3;
             y: Tokens.space-3;
             width: Tokens.list-column - 2 * Tokens.space-3;
             height: Tokens.control;
@@ -121,6 +126,7 @@ export component MainWindow inherits Window {
                 Rail {
                     page: root.page;
                     tall: root.height;
+                    narrow: root.collapsed;
                     turn-to(page) => {
                         root.turn-to(page);
                     }
@@ -132,6 +138,9 @@ export component MainWindow inherits Window {
                     }
                     donate => {
                         root.donate();
+                    }
+                    collapse => {
+                        root.collapse();
                     }
                 }
                 if root.list-shown: SidePanel {

@@ -83,6 +83,8 @@ pub struct Chosen {
     /// In per cent of the usual one.
     pub text_size: Option<u16>,
     pub window_size: Option<u16>,
+    /// The bar at the left edge shows only its icons. Chosen on the bar itself.
+    pub sidebar_collapsed: bool,
 }
 
 impl Chosen {
@@ -93,6 +95,7 @@ impl Chosen {
             theme: settings.theme.clone(),
             text_size: settings.text_size,
             window_size: settings.window_size,
+            sidebar_collapsed: settings.sidebar_collapsed.unwrap_or_default(),
         }
     }
 
@@ -102,6 +105,7 @@ impl Chosen {
             SettingChange::Theme(id) => self.theme = Some(id.clone()),
             SettingChange::TextSize(size) => self.text_size = Some(*size),
             SettingChange::WindowSize(size) => self.window_size = Some(*size),
+            SettingChange::SidebarCollapsed(collapsed) => self.sidebar_collapsed = *collapsed,
             _ => {}
         }
     }

@@ -184,6 +184,10 @@ fn interface_key(reading: &mut Reading, key: &str, item: &Item) -> bool {
             reading.settings.window_size =
                 reading.one_of("interface.window-size", item, &WINDOW_SIZES);
         }
+        "sidebar-collapsed" => {
+            reading.settings.sidebar_collapsed =
+                reading.true_or_false("interface.sidebar-collapsed", item);
+        }
         _ => return false,
     }
     true
@@ -449,6 +453,27 @@ mod tests {
             assert_eq!(settings.window_size, window, "{line}");
             let used = theme.is_some() || text.is_some() || window.is_some();
             assert_eq!(notes.is_empty(), used, "{line}: {notes:?}");
+            assert_eq!(scratch.text(), written, "reading changed the file");
+        }
+    }
+
+    /// The bar at the left edge: `true` and `false`, and anything else is named and
+    /// leaves it as it usually is.
+    #[test]
+    fn the_bar_at_the_left_is_collapsed_by_true_and_by_nothing_else() {
+        let scratch = Scratch::new("sidebar");
+        for (value, collapsed) in [
+            ("true", Some(true)),
+            ("false", Some(false)),
+            ("\"true\"", None),
+            ("1", None),
+            ("[]", None),
+        ] {
+            let written = format!("schema = 1\n[interface]\nsidebar-collapsed = {value}\n");
+            scratch.write(&written);
+            let (settings, notes) = read(&scratch.store());
+            assert_eq!(settings.sidebar_collapsed, collapsed, "{value}");
+            assert_eq!(notes.is_empty(), collapsed.is_some(), "{value}: {notes:?}");
             assert_eq!(scratch.text(), written, "reading changed the file");
         }
     }

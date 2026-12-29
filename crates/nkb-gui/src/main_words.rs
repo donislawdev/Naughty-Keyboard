@@ -4,9 +4,9 @@
 
 use nkb_adapters::i18n::{
     AboutLabel, FoldersLabel, GeneratorsLabel, HelpLabel, MainLabel, SettingsLabel, ShortcutsLabel,
-    ToolsLabel, ValuesLabel, about_label, box_placeholder, connect_command, folders_label,
-    generators_label, help_key, help_label, main_label, page_keys, search_keys, settings_label,
-    shortcuts_label, tools_label, topic_words, values_label,
+    ToolsLabel, ValuesLabel, about_label, box_placeholder, collapse_keys, connect_command,
+    folders_label, generators_label, help_key, help_label, main_label, page_keys, search_keys,
+    settings_label, shortcuts_label, tools_label, topic_words, values_label,
 };
 use nkb_adapters::settings_page::Topic;
 use slint::{ComponentHandle, Global};
@@ -68,6 +68,9 @@ fn rail() -> RailWords {
         github_action: word(MainLabel::GitHubAction),
         donate: word(MainLabel::Donate),
         donate_action: word(MainLabel::DonateAction),
+        collapse: word(MainLabel::Collapse),
+        expand: word(MainLabel::Expand),
+        collapse_keys: collapse_keys().into(),
         help: word(MainLabel::Help),
         settings: word(MainLabel::Settings),
         page_keys: page_keys().into(),

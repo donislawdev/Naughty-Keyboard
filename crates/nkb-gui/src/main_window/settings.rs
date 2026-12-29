@@ -33,6 +33,7 @@ use nkb_adapters::settings_page::{
 use nkb_adapters::shortcuts_page::ChangedIn;
 use nkb_adapters::theme::THEMES;
 use nkb_adapters::thing_list::ThingList;
+use nkb_app::ports::SettingChange;
 use nkb_app::ports::SettingsStore as _;
 use slint::{ComponentHandle as _, ModelRc, SharedString, VecModel};
 
@@ -254,6 +255,16 @@ impl Open {
             self.settings().mark_chosen(&self.window);
             self.ask_here(Some(Command::Look(change)));
         }
+    }
+
+    /// The bar at the left edge with icons alone, or with their names again. It is
+    /// chosen on the bar, on every page.
+    pub(super) fn collapse(&self) {
+        let collapsed = !self.window.get_collapsed();
+        self.window.set_collapsed(collapsed);
+        let change = SettingChange::SidebarCollapsed(collapsed);
+        self.main.chosen.borrow_mut().take(&change);
+        self.ask_here(Some(Command::Look(change)));
     }
 
     /// What a choice came to, when it did not do all it promised. One that did

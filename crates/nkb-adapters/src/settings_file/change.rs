@@ -195,9 +195,9 @@ fn compared(change: &SettingChange, current: Option<&Item>) -> Option<(bool, Opt
         SettingChange::TeamFolder(None) | SettingChange::Language(None) => {
             (current.is_none(), None)
         }
-        SettingChange::Assistants(allowed) => (
-            current.and_then(Item::as_bool) == Some(*allowed),
-            Some(Value::from(*allowed)),
+        SettingChange::Assistants(yes) | SettingChange::SidebarCollapsed(yes) => (
+            current.and_then(Item::as_bool) == Some(*yes),
+            Some(Value::from(*yes)),
         ),
         // Not one key - `set` takes them before this, and `place_of` has already
         // answered `None` for them.
@@ -254,6 +254,7 @@ fn place_of(change: &SettingChange) -> Option<(&'static str, &'static str)> {
         SettingChange::Theme(_) => Some(("interface", "theme")),
         SettingChange::TextSize(_) => Some(("interface", "text-size")),
         SettingChange::WindowSize(_) => Some(("interface", "window-size")),
+        SettingChange::SidebarCollapsed(_) => Some(("interface", "sidebar-collapsed")),
         SettingChange::Assistants(_) => Some(("assistants", "allowed")),
         SettingChange::Position { .. } | SettingChange::DefaultShortcuts => None,
     }
@@ -676,6 +677,7 @@ mod tests {
             SettingChange::Theme(String::from("plum")),
             SettingChange::TextSize(130),
             SettingChange::WindowSize(80),
+            SettingChange::SidebarCollapsed(true),
         ] {
             assert_eq!(store.save(&change), Ok(()));
             let written = scratch.text();
@@ -686,6 +688,7 @@ mod tests {
         assert_eq!(settings.theme.as_deref(), Some("plum"));
         assert_eq!(settings.text_size, Some(130));
         assert_eq!(settings.window_size, Some(80));
+        assert_eq!(settings.sidebar_collapsed, Some(true));
         assert!(notes.is_empty(), "{notes:?}");
         assert!(scratch.text().contains("theme = \"plum\" # mine"));
     }

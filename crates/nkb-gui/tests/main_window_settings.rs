@@ -105,6 +105,37 @@ fn no_room() -> ChangeSaved {
     ChangeSaved::NotSaved(Some(SaveError::Unwritable))
 }
 
+/// The bar at the left edge: the button on it and the keys hide the names of its
+/// icons, each choice is asked for once, and the next window opens the same way.
+#[test]
+fn the_bar_at_the_left_is_collapsed_and_stays_so() {
+    let surface = offscreen::start(1240, 760);
+    let scratch = Scratch::new("sidebar");
+    let kit = scratch.kit(Chosen::default());
+    let open = kit.opened();
+    settle(&surface);
+    assert!(!open.view().get_collapsed(), "nobody has chosen");
+    open.view().invoke_collapse();
+    assert!(open.view().get_collapsed());
+    tap_with_control(open.view(), "b");
+    assert!(!open.view().get_collapsed());
+    type_text(open.view(), "b");
+    assert!(!open.view().get_collapsed(), "a letter is for the search");
+    tap_with_control(open.view(), "B");
+    let asked = [true, false, true].map(|to| Command::Look(SettingChange::SidebarCollapsed(to)));
+    assert_eq!(kit.asked(), asked);
+
+    open.close();
+    slint::platform::update_timers_and_animations();
+    assert!(kit.opened().view().get_collapsed(), "forgotten");
+
+    let kit = scratch.kit(Chosen {
+        sidebar_collapsed: true,
+        ..Chosen::default()
+    });
+    assert!(kit.opened().view().get_collapsed(), "chosen in another run");
+}
+
 #[test]
 fn a_first_opening_shows_what_a_person_never_chose() {
     let surface = offscreen::start(1240, 760);

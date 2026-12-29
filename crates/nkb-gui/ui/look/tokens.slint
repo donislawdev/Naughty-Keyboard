@@ -169,14 +169,18 @@ export global Tokens {
     out property <length> one-column: 940px * s;
     out property <length> main-min-height: 440px * s;
     out property <length> rail: 68px * t + 22px * s;
+    // With the icons alone.
+    out property <length> rail-narrow: root.rail-item-bare + 2 * root.space-2;
     out property <length> rail-item: 16px * t + 44px * s;
     out property <length> rail-item-low: 16px * t + 30px * s;
     out property <length> rail-item-bare: 42px * s;
     out property <length> rail-button: 32px * t + 44px * s;
     out property <length> rail-button-low: 32px * t + 30px * s;
+    // The button that hides the words, with the gap above it.
+    out property <length> rail-fold: root.control + root.space-1;
     // A window lower than the first keeps the words of the pages and drops those
     // under them, and lower than the second it shows only the icons.
-    out property <length> rail-full: 7 * root.rail-item + root.rail-button + 2 * root.space-6;
+    out property <length> rail-full: 7 * root.rail-item + root.rail-button + 2 * root.space-6 + root.rail-fold;
     out property <length> rail-low: root.rail-button-low + 3 * root.rail-item-low + 4 * root.rail-item-bare + 17 * root.space-1;
     out property <length> list-column: 296px * s;
     // The list of values takes a share of the page, between two bounds.

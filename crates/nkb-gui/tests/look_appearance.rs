@@ -545,6 +545,21 @@ fn help_in_every_width(screen: &Screen) {
     (large.text_size, large.window_size) = (150, 150);
     dress(&window, large);
     screen.at((1240, 760), "help-largest");
+
+    // The bar at the left edge with its icons alone.
+    window.set_collapsed(true);
+    screen.at((1240, 760), "collapsed-largest");
+    for name in ["dark", "light", "contrast"] {
+        dress(&window, Look::usual(theme(name)));
+        screen.at((1240, 760), &format!("collapsed-{name}"));
+    }
+    dress(&window, Look::usual(theme("dark")));
+    for size in [(640, 440), (640, 480), (1000, 640)] {
+        screen.at(size, &format!("collapsed-{}x{}", size.0, size.1));
+        window.set_collapsed(false);
+        screen.at(size, &format!("expanded-{}x{}", size.0, size.1));
+        window.set_collapsed(true);
+    }
 }
 
 /// Sentences are longer in most languages than in English, so the pages are

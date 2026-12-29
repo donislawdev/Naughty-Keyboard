@@ -74,6 +74,9 @@ pub struct Settings {
     /// the settings page offers arrives here.
     pub text_size: Option<u16>,
     pub window_size: Option<u16>,
+    /// Whether the bar at the left edge of the main window shows only its icons
+    /// (`[interface] sidebar-collapsed`).
+    pub sidebar_collapsed: Option<bool>,
     /// Whether assistants may read the catalogue through `nkb mcp`
     /// (`[assistants] allowed`, `D226`). Anything but `Some(true)` is a no.
     pub assistants: Option<bool>,
@@ -129,6 +132,9 @@ pub enum SettingChange {
     TextSize(u16),
     /// The size of everything in the windows, in percent (`D228`).
     WindowSize(u16),
+    /// The bar at the left edge of the main window with icons alone, or with their
+    /// names.
+    SidebarCollapsed(bool),
     /// Whether assistants may read the catalogue (`D226`). A no is written
     /// too, so that the file says it rather than leaving it to be guessed.
     Assistants(bool),
