@@ -8,6 +8,8 @@
 
 use std::collections::BTreeSet;
 
+use crate::page::Changed;
+
 /// A picture beside a line, by what it means.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum Icon {
@@ -180,6 +182,36 @@ impl Shelves {
         places
     }
 
+    /// Those lines as the rows of a page, which lists more than places.
+    #[must_use]
+    pub fn rows<R: From<Place>>(&self) -> Vec<R> {
+        self.places().into_iter().map(R::from).collect()
+    }
+
+    /// Opens or closes a group of the list `rows`, with the arrows at `at`. They
+    /// stay where they are, or come to the group when what they stood on is
+    /// closed away in it.
+    pub fn fold<R: Copy + PartialEq + From<Place>>(
+        &mut self,
+        rows: &mut Vec<R>,
+        at: &mut Option<usize>,
+        shelf: usize,
+        open: bool,
+    ) -> Changed {
+        if !self.set_open(shelf, open) {
+            return Changed::NOTHING;
+        }
+        let kept = at.map(|at| rows[at]);
+        *rows = self.rows();
+        *at = kept
+            .and_then(|kept| rows.iter().position(|row| *row == kept))
+            .or_else(|| row_of_shelf(rows, shelf));
+        Changed {
+            list: true,
+            ..Changed::VALUE
+        }
+    }
+
     /// Where `thing` is shown to somebody who did not ask for a group: in an open
     /// one, or else in the last one that has it - the first is what was used
     /// lately.
@@ -199,6 +231,13 @@ impl Shelves {
             .get(shelf)
             .is_some_and(|shelf| shelf.things.contains(&thing))
     }
+}
+
+/// The line of a group in the list `rows`.
+#[must_use]
+pub fn row_of_shelf<R: PartialEq + From<Place>>(rows: &[R], shelf: usize) -> Option<usize> {
+    let wanted = R::from(Place::Shelf(shelf));
+    rows.iter().position(|row| *row == wanted)
 }
 
 #[cfg(test)]

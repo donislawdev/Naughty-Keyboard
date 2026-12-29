@@ -28,6 +28,8 @@
 
 use nkb_core::graphemes::last_cluster_start;
 
+use crate::page::Changed;
+
 /// What the window reports about one key press.
 ///
 /// The toolkit's own names for the modifiers, not the physical keys: on macOS
@@ -56,6 +58,19 @@ pub enum Pressed {
     NotOurs,
 }
 
+impl Pressed {
+    /// The answer of a page whose list this search filters: whether the press was
+    /// used, and what it changed.
+    #[must_use]
+    pub fn of_a_page(self) -> (bool, Changed) {
+        match self {
+            Self::NotOurs => (false, Changed::NOTHING),
+            Self::Unchanged => (true, Changed::NOTHING),
+            Self::Changed => (true, Changed::ALL),
+        }
+    }
+}
+
 /// The Backspace key, as the toolkit reports it.
 pub const BACKSPACE: &str = "\u{8}";
 
@@ -79,6 +94,11 @@ impl Query {
         Self {
             text: text.to_owned(),
         }
+    }
+
+    /// Clears the line. The answer says whether anything stood in it.
+    pub fn wipe(&mut self) -> bool {
+        !std::mem::take(&mut self.text).is_empty()
     }
 
     /// Applies one key press.

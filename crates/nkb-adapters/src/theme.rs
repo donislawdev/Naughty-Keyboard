@@ -8,7 +8,8 @@
 //! of the program reads it: the windows today, and the terminal interface that
 //! is planned next. No toolkit is named here, so either can take it.
 //!
-//! A new theme is one entry of [`THEMES`] and its name in the settings page.
+//! A new theme is one column of the table, one entry of [`THEMES`] and its name in
+//! the settings page.
 //! The test below holds every pair of colours that meets on the screen to the
 //! contrast WCAG 2.2 asks for, in every theme, so a colour picked by eye cannot
 //! make a sentence hard to read.
@@ -72,236 +73,79 @@ pub struct Theme {
 pub const HIGH_CONTRAST: &str = "contrast";
 pub const DEFAULT: &str = "dark";
 
-/// Every theme, in the order the settings page shows them.
+/// The colours, one line for each role and one column for each theme, so that one
+/// job is compared across the themes at a glance. A new theme is one more column.
+macro_rules! colours {
+    ($($role:ident: $($colour:literal),*;)*) => {
+        /// The roles of the theme in this column of the table.
+        const fn roles_in(column: usize) -> Roles {
+            Roles { $($role: [$($colour),*][column]),* }
+        }
+    };
+}
+
+colours! {
+    //            dark       light      green      plum       sand       terminal   contrast
+    ground:       0x0f_1116, 0xe6_eaf0, 0x10_1214, 0x15_0f1c, 0xea_dfcc, 0x05_0805, 0x00_0000;
+    side:         0x14_171d, 0xf1_f4f8, 0x16_191c, 0x1b_1424, 0xf2_e9d9, 0x07_0b07, 0x00_0000;
+    page:         0x1a_1d24, 0xff_ffff, 0x1b_1f23, 0x22_1a2d, 0xfb_f6ec, 0x0a_0f0a, 0x00_0000;
+    card:         0x22_2630, 0xf3_f5f9, 0x23_282d, 0x2c_223a, 0xf3_ead9, 0x10_1810, 0x00_0000;
+    field:        0x0d_0f13, 0xff_ffff, 0x0d_0f11, 0x12_0c18, 0xff_fcf5, 0x03_0503, 0x00_0000;
+    sample:       0x0d_0f13, 0xed_f1f6, 0x0d_0f11, 0x12_0c18, 0xf0_e6d3, 0x03_0503, 0x00_0000;
+    hover:        0x2a_2f3b, 0xe4_e9f1, 0x2a_3036, 0x35_2946, 0xe9_dec9, 0x16_2416, 0x1f_1f1f;
+    selected:     0x27_3350, 0xdb_e6ff, 0x2c_3726, 0x47_2a4c, 0xf5_d9bd, 0x12_3a1c, 0x00_3a5c;
+    line:         0x2c_323e, 0xd9_dfe8, 0x2d_3339, 0x39_2d4a, 0xdf_d2ba, 0x1f_4a28, 0x8a_8a8a;
+    outline:      0x6b_7690, 0x7c_879a, 0x6c_7681, 0x81_7096, 0x8c_7c62, 0x3f_8a50, 0xff_ffff;
+    text:         0xec_eff5, 0x13_1822, 0xee_f1f4, 0xf4_eef8, 0x2a_2117, 0xb6_ffc4, 0xff_ffff;
+    text_second:  0xb6_bfce, 0x40_4b5e, 0xb8_c0ca, 0xc9_bcd6, 0x55_4734, 0x7d_e391, 0xff_ffff;
+    text_third:   0x95_a0b3, 0x56_6176, 0x97_a1ad, 0xa9_9aba, 0x67_5742, 0x5c_b870, 0xe0_e0e0;
+    accent:       0x7a_a2f7, 0x2a_5bd0, 0xa5_d65a, 0xf2_94c4, 0xa8_451c, 0x4d_f07a, 0xff_ff00;
+    accent_hover: 0x98_b8ff, 0x1f_4bb4, 0xb7_e36f, 0xff_b0d6, 0x8f_3712, 0x8d_ffab, 0xff_ffff;
+    accent_text:  0x9d_bbff, 0x24_52be, 0xb4_e06c, 0xff_abd3, 0x93_3a13, 0x6b_ff92, 0xff_ff00;
+    on_accent:    0x0b_1530, 0xff_ffff, 0x14_200a, 0x33_0b20, 0xff_ffff, 0x02_1a08, 0x00_0000;
+    good:         0x8f_d694, 0x0c_6e3c, 0x6f_d3a8, 0x8a_d8a8, 0x2c_6530, 0x4d_f07a, 0x3f_f23f;
+    warn:         0xe8_b768, 0x84_4d00, 0xf0_b45c, 0xf0_bd6e, 0x7c_4a00, 0xff_c94d, 0xff_ff00;
+    warn_ground:  0x33_2a1a, 0xfd_f0d9, 0x33_291a, 0x3a_2a1e, 0xfa_e6bf, 0x2a_2208, 0x00_0000;
+    bad:          0xff_9790, 0xb0_231c, 0xff_8f85, 0xff_9a94, 0xa3_241c, 0xff_8278, 0xff_9a9a;
+    bad_ground:   0x3a_2224, 0xfc_e8e6, 0x3a_2220, 0x42_1f2c, 0xfa_ddd3, 0x32_1210, 0x00_0000;
+    unseen:       0xc6_a8ff, 0x65_3abd, 0xc9_a7ff, 0x9c_c6ff, 0x66_3f9e, 0x7c_e0ff, 0xe6_b3ff;
+    heart:        0xff_6b8a, 0xd1_2a55, 0xff_6b8a, 0xff_5f7e, 0xc2_2a4a, 0xff_7d92, 0xff_7d9b;
+}
+
+/// A theme as most of them are: letters of the system, round corners, and
+/// surfaces parted by their colour. `column` is its place in the table above.
+const fn usual(id: &'static str, column: usize) -> Theme {
+    Theme {
+        id,
+        roles: roles_in(column),
+        mono: false,
+        round: 1.0,
+        lined: false,
+    }
+}
+
+/// Every theme, in the order the settings page shows them and the table above
+/// has them.
 pub const THEMES: [Theme; 7] = [
     // The one a first run opens in.
-    Theme {
-        id: "dark",
-        roles: Roles {
-            ground: 0x0f_1116,
-            side: 0x14_171d,
-            page: 0x1a_1d24,
-            card: 0x22_2630,
-            field: 0x0d_0f13,
-            sample: 0x0d_0f13,
-            hover: 0x2a_2f3b,
-            selected: 0x27_3350,
-            line: 0x2c_323e,
-            outline: 0x6b_7690,
-            text: 0xec_eff5,
-            text_second: 0xb6_bfce,
-            text_third: 0x95_a0b3,
-            accent: 0x7a_a2f7,
-            accent_hover: 0x98_b8ff,
-            accent_text: 0x9d_bbff,
-            on_accent: 0x0b_1530,
-            good: 0x8f_d694,
-            warn: 0xe8_b768,
-            warn_ground: 0x33_2a1a,
-            bad: 0xff_9790,
-            bad_ground: 0x3a_2224,
-            unseen: 0xc6_a8ff,
-            heart: 0xff_6b8a,
-        },
-        mono: false,
-        round: 1.0,
-        lined: false,
-    },
-    Theme {
-        id: "light",
-        roles: Roles {
-            ground: 0xe6_eaf0,
-            side: 0xf1_f4f8,
-            page: 0xff_ffff,
-            card: 0xf3_f5f9,
-            field: 0xff_ffff,
-            sample: 0xed_f1f6,
-            hover: 0xe4_e9f1,
-            selected: 0xdb_e6ff,
-            line: 0xd9_dfe8,
-            outline: 0x7c_879a,
-            text: 0x13_1822,
-            text_second: 0x40_4b5e,
-            text_third: 0x56_6176,
-            accent: 0x2a_5bd0,
-            accent_hover: 0x1f_4bb4,
-            accent_text: 0x24_52be,
-            on_accent: 0xff_ffff,
-            good: 0x0c_6e3c,
-            warn: 0x84_4d00,
-            warn_ground: 0xfd_f0d9,
-            bad: 0xb0_231c,
-            bad_ground: 0xfc_e8e6,
-            unseen: 0x65_3abd,
-            heart: 0xd1_2a55,
-        },
-        mono: false,
-        round: 1.0,
-        lined: false,
-    },
-    Theme {
-        id: "green",
-        roles: Roles {
-            ground: 0x10_1214,
-            side: 0x16_191c,
-            page: 0x1b_1f23,
-            card: 0x23_282d,
-            field: 0x0d_0f11,
-            sample: 0x0d_0f11,
-            hover: 0x2a_3036,
-            selected: 0x2c_3726,
-            line: 0x2d_3339,
-            outline: 0x6c_7681,
-            text: 0xee_f1f4,
-            text_second: 0xb8_c0ca,
-            text_third: 0x97_a1ad,
-            accent: 0xa5_d65a,
-            accent_hover: 0xb7_e36f,
-            accent_text: 0xb4_e06c,
-            on_accent: 0x14_200a,
-            good: 0x6f_d3a8,
-            warn: 0xf0_b45c,
-            warn_ground: 0x33_291a,
-            bad: 0xff_8f85,
-            bad_ground: 0x3a_2220,
-            unseen: 0xc9_a7ff,
-            heart: 0xff_6b8a,
-        },
-        mono: false,
-        round: 1.0,
-        lined: false,
-    },
-    Theme {
-        id: "plum",
-        roles: Roles {
-            ground: 0x15_0f1c,
-            side: 0x1b_1424,
-            page: 0x22_1a2d,
-            card: 0x2c_223a,
-            field: 0x12_0c18,
-            sample: 0x12_0c18,
-            hover: 0x35_2946,
-            selected: 0x47_2a4c,
-            line: 0x39_2d4a,
-            outline: 0x81_7096,
-            text: 0xf4_eef8,
-            text_second: 0xc9_bcd6,
-            text_third: 0xa9_9aba,
-            accent: 0xf2_94c4,
-            accent_hover: 0xff_b0d6,
-            accent_text: 0xff_abd3,
-            on_accent: 0x33_0b20,
-            good: 0x8a_d8a8,
-            warn: 0xf0_bd6e,
-            warn_ground: 0x3a_2a1e,
-            bad: 0xff_9a94,
-            bad_ground: 0x42_1f2c,
-            unseen: 0x9c_c6ff,
-            heart: 0xff_5f7e,
-        },
-        mono: false,
-        round: 1.0,
-        lined: false,
-    },
-    Theme {
-        id: "sand",
-        roles: Roles {
-            ground: 0xea_dfcc,
-            side: 0xf2_e9d9,
-            page: 0xfb_f6ec,
-            card: 0xf3_ead9,
-            field: 0xff_fcf5,
-            sample: 0xf0_e6d3,
-            hover: 0xe9_dec9,
-            selected: 0xf5_d9bd,
-            line: 0xdf_d2ba,
-            outline: 0x8c_7c62,
-            text: 0x2a_2117,
-            text_second: 0x55_4734,
-            text_third: 0x67_5742,
-            accent: 0xa8_451c,
-            accent_hover: 0x8f_3712,
-            accent_text: 0x93_3a13,
-            on_accent: 0xff_ffff,
-            good: 0x2c_6530,
-            warn: 0x7c_4a00,
-            warn_ground: 0xfa_e6bf,
-            bad: 0xa3_241c,
-            bad_ground: 0xfa_ddd3,
-            unseen: 0x66_3f9e,
-            heart: 0xc2_2a4a,
-        },
-        mono: false,
-        round: 1.0,
-        lined: false,
-    },
+    usual("dark", 0),
+    usual("light", 1),
+    usual("green", 2),
+    usual("plum", 3),
+    usual("sand", 4),
     // Every text in the typeface of values, sharp corners, and lines where the
     // others part two surfaces by their colour alone.
     Theme {
-        id: "terminal",
-        roles: Roles {
-            ground: 0x05_0805,
-            side: 0x07_0b07,
-            page: 0x0a_0f0a,
-            card: 0x10_1810,
-            field: 0x03_0503,
-            sample: 0x03_0503,
-            hover: 0x16_2416,
-            selected: 0x12_3a1c,
-            line: 0x1f_4a28,
-            outline: 0x3f_8a50,
-            text: 0xb6_ffc4,
-            text_second: 0x7d_e391,
-            text_third: 0x5c_b870,
-            accent: 0x4d_f07a,
-            accent_hover: 0x8d_ffab,
-            accent_text: 0x6b_ff92,
-            on_accent: 0x02_1a08,
-            good: 0x4d_f07a,
-            warn: 0xff_c94d,
-            warn_ground: 0x2a_2208,
-            bad: 0xff_8278,
-            bad_ground: 0x32_1210,
-            unseen: 0x7c_e0ff,
-            heart: 0xff_7d92,
-        },
         mono: true,
         round: 0.0,
         lined: true,
+        ..usual("terminal", 5)
     },
     // Turns on by itself when the system uses high contrast, and on Windows takes
     // the colours the person chose there ([`Roles::of_system`]).
     Theme {
-        id: "contrast",
-        roles: Roles {
-            ground: 0x00_0000,
-            side: 0x00_0000,
-            page: 0x00_0000,
-            card: 0x00_0000,
-            field: 0x00_0000,
-            sample: 0x00_0000,
-            hover: 0x1f_1f1f,
-            selected: 0x00_3a5c,
-            line: 0x8a_8a8a,
-            outline: 0xff_ffff,
-            text: 0xff_ffff,
-            text_second: 0xff_ffff,
-            text_third: 0xe0_e0e0,
-            accent: 0xff_ff00,
-            accent_hover: 0xff_ffff,
-            accent_text: 0xff_ff00,
-            on_accent: 0x00_0000,
-            good: 0x3f_f23f,
-            warn: 0xff_ff00,
-            warn_ground: 0x00_0000,
-            bad: 0xff_9a9a,
-            bad_ground: 0x00_0000,
-            unseen: 0xe6_b3ff,
-            heart: 0xff_7d9b,
-        },
-        mono: false,
-        round: 1.0,
         lined: true,
+        ..usual("contrast", 6)
     },
 ];
 

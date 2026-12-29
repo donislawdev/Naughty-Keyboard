@@ -2,7 +2,7 @@
 
 use super::{Row, Shown, ValuesPage};
 use crate::page::{Changed, Step};
-use crate::side_list::Place;
+use crate::side_list::{Place, row_of_shelf};
 
 impl ValuesPage {
     /// Moves, and shows what it came to.
@@ -108,9 +108,9 @@ impl ValuesPage {
         }
         match self.at.map(|at| self.rows[at]) {
             Some(Row::Place(Place::Shelf(shelf))) => self.fold(shelf, false),
-            Some(Row::Place(Place::Thing { shelf, .. })) => self
-                .shelf_row(shelf)
-                .map_or(Changed::NOTHING, |row| self.go_to(row)),
+            Some(Row::Place(Place::Thing { shelf, .. })) => {
+                row_of_shelf(&self.rows, shelf).map_or(Changed::NOTHING, |row| self.go_to(row))
+            }
             _ => Changed::NOTHING,
         }
     }

@@ -458,10 +458,6 @@ const MACOS_WINDOW: &[Entry] = &[
         "the display link that paces frames",
     ),
     (
-        "/System/Library/Frameworks/OpenGL.framework/Versions/A/OpenGL",
-        "the OpenGL renderer",
-    ),
-    (
         "/System/Library/Frameworks/CoreText.framework/Versions/A/CoreText",
         "the system's text and font lookup",
     ),

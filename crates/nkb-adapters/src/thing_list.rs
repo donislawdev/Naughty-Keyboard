@@ -11,7 +11,7 @@ use crate::i18n;
 use crate::page::{Changed, Step};
 use crate::picker::haystack::{Haystack, words_of};
 use crate::query::{KeyPress, Pressed, Query};
-use crate::side_list::{Icon, Line, LineKind, Place, Shelf, Shelves};
+use crate::side_list::{Icon, Line, LineKind, Place, Shelf, Shelves, row_of_shelf};
 
 /// Up to this many things the groups all stand open: they fit on one screen, and
 /// a closed group would hide what there is room to show.
@@ -38,6 +38,12 @@ pub struct Group {
 enum Row {
     Place(Place),
     Found(usize),
+}
+
+impl From<Place> for Row {
+    fn from(place: Place) -> Self {
+        Self::Place(place)
+    }
 }
 
 /// The list. A thing is known by its number, counted through the groups in the
@@ -89,7 +95,7 @@ impl ThingList {
         if let Some(shelf) = self.shelves.home_of(self.chosen) {
             self.shelves.set_open(shelf, true);
         }
-        self.rows = self.shelves.places().into_iter().map(Row::Place).collect();
+        self.rows = self.shelves.rows();
         self.at = self.row_of_chosen();
     }
 
@@ -122,24 +128,20 @@ impl ThingList {
     /// A key press for the search. The answer says whether it was one, and what
     /// changed.
     pub fn press(&mut self, press: KeyPress<'_>) -> (bool, Changed) {
-        match self.query.press(press) {
-            Pressed::NotOurs => (false, Changed::NOTHING),
-            Pressed::Unchanged => (true, Changed::NOTHING),
-            Pressed::Changed => {
-                self.query_changed();
-                (true, Changed::ALL)
-            }
+        let pressed = self.query.press(press);
+        if pressed == Pressed::Changed {
+            self.query_changed();
         }
+        pressed.of_a_page()
     }
 
     /// Clears the search. The answer says whether there was one.
     pub fn wipe(&mut self) -> bool {
-        if self.query.as_str().is_empty() {
-            return false;
+        let wiped = self.query.wipe();
+        if wiped {
+            self.query_changed();
         }
-        self.query = Query::default();
-        self.query_changed();
-        true
+        wiped
     }
 
     /// A click on a line: a group opens or closes, a thing is shown.
@@ -176,9 +178,9 @@ impl ThingList {
             }
             (Step::In, Some(Row::Place(Place::Shelf(_)))) => self.step(Step::Down),
             (Step::Out, Some(Row::Place(Place::Shelf(shelf)))) => self.fold(shelf, false),
-            (Step::Out, Some(Row::Place(Place::Thing { shelf, .. }))) => self
-                .shelf_row(shelf)
-                .map_or(Changed::NOTHING, |row| self.go_to(row)),
+            (Step::Out, Some(Row::Place(Place::Thing { shelf, .. }))) => {
+                row_of_shelf(&self.rows, shelf).map_or(Changed::NOTHING, |row| self.go_to(row))
+            }
             (Step::In | Step::Out, _) => Changed::NOTHING,
             _ => {
                 let Some(last) = self.rows.len().checked_sub(1) else {
@@ -208,26 +210,8 @@ impl ThingList {
         }
     }
 
-    /// Opens or closes a group. The arrows stay where they are, or come to the
-    /// group when what they stood on is closed away in it.
     fn fold(&mut self, shelf: usize, open: bool) -> Changed {
-        if !self.shelves.set_open(shelf, open) {
-            return Changed::NOTHING;
-        }
-        let kept = self.at.map(|at| self.rows[at]);
-        self.rows = self.shelves.places().into_iter().map(Row::Place).collect();
-        self.at = kept
-            .and_then(|kept| self.rows.iter().position(|row| *row == kept))
-            .or_else(|| self.shelf_row(shelf));
-        Changed {
-            list: true,
-            ..Changed::VALUE
-        }
-    }
-
-    fn shelf_row(&self, shelf: usize) -> Option<usize> {
-        let wanted = Row::Place(Place::Shelf(shelf));
-        self.rows.iter().position(|row| *row == wanted)
+        self.shelves.fold(&mut self.rows, &mut self.at, shelf, open)
     }
 
     /// The thing on the page, by its number.

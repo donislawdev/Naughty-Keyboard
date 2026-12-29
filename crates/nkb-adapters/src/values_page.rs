@@ -86,6 +86,12 @@ enum Row {
     },
 }
 
+impl From<Place> for Row {
+    fn from(place: Place) -> Self {
+        Self::Place(place)
+    }
+}
+
 /// The pack on the right and the value of it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 struct Shown {
@@ -184,7 +190,7 @@ impl ValuesPage {
         {
             self.shelves.set_open(shelf, true);
         }
-        self.rows = self.shelves.places().into_iter().map(Row::Place).collect();
+        self.rows = self.shelves.rows();
         self.at = None;
         self.at = self.shown_row();
     }
@@ -206,24 +212,20 @@ impl ValuesPage {
     /// A key press for the search. The answer says whether it was one, and what
     /// changed.
     pub fn press(&mut self, press: KeyPress<'_>) -> (bool, Changed) {
-        match self.query.press(press) {
-            Pressed::NotOurs => (false, Changed::NOTHING),
-            Pressed::Unchanged => (true, Changed::NOTHING),
-            Pressed::Changed => {
-                self.query_changed();
-                (true, Changed::ALL)
-            }
+        let pressed = self.query.press(press);
+        if pressed == Pressed::Changed {
+            self.query_changed();
         }
+        pressed.of_a_page()
     }
 
     /// Clears the search. The answer says whether there was one.
     pub fn wipe(&mut self) -> bool {
-        if self.query.as_str().is_empty() {
-            return false;
+        let wiped = self.query.wipe();
+        if wiped {
+            self.query_changed();
         }
-        self.query = Query::default();
-        self.query_changed();
-        true
+        wiped
     }
 
     fn query_changed(&mut self) {
@@ -250,27 +252,8 @@ impl ValuesPage {
         }
     }
 
-    /// Opens or closes a group. The arrows stay where they are, or come to the
-    /// group when what they stood on is closed away in it.
     fn fold(&mut self, shelf: usize, open: bool) -> Changed {
-        if !self.shelves.set_open(shelf, open) {
-            return Changed::NOTHING;
-        }
-        let kept = self.at.map(|at| self.rows[at]);
-        self.rows = self.shelves.places().into_iter().map(Row::Place).collect();
-        self.at = kept
-            .and_then(|kept| self.rows.iter().position(|row| *row == kept))
-            .or_else(|| self.shelf_row(shelf));
-        Changed {
-            list: true,
-            page: false,
-            value: true,
-        }
-    }
-
-    fn shelf_row(&self, shelf: usize) -> Option<usize> {
-        let wanted = Row::Place(Place::Shelf(shelf));
-        self.rows.iter().position(|row| *row == wanted)
+        self.shelves.fold(&mut self.rows, &mut self.at, shelf, open)
     }
 
     /// A click on a value of the pack that is shown.
