@@ -26,10 +26,11 @@ pub const MEMORY: [&str; 4] = ["docs", "tools", "CLAUDE.md", "CHANGELOG-DEV.md"]
 /// bytes, and `.github/release/licence-texts/index.toml` pins their digests.
 /// The conversations of `nkb mcp` are messages of a protocol as they were sent, and
 /// each sentence in them is read where it is written, in the program or a pack.
-pub const VERBATIM_DIRS: [&str; 5] = [
+pub const VERBATIM_DIRS: [&str; 6] = [
     "crates/nkb-cli/tests/mcp",
     "crates/nkb-core/unicode",
     "crates/nkb-gui/ui/fonts",
+    "crates/nkb-gui/ui/look/icons",
     "crates/nkb-web/firefox",
     ".github/release/licence-texts",
 ];
@@ -981,7 +982,7 @@ pub fn syntax_of(path: &Path) -> Option<Syntax> {
         "slint" => Some(Syntax::Slint),
         "toml" => Some(Syntax::Toml),
         "md" => Some(Syntax::Markdown),
-        "svg" | "wxs" | "nuspec" => Some(Syntax::Xml),
+        "svg" | "wxs" | "nuspec" | "manifest" => Some(Syntax::Xml),
         "yml" | "yaml" => Some(Syntax::Yaml),
         "py" => Some(Syntax::Python),
         "sh" => Some(Syntax::Shell),

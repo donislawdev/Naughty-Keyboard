@@ -76,6 +76,9 @@ too_many_arguments = "warn"
 # `screens.rs` (UX7: the palette remembers its place per layout of screens):
 # `EnumDisplayMonitors`, and the question whether this thread sees physical
 # pixels. Same crate, no new dependency.
+# `Win32_System_Memory` and `Win32_System_SystemServices` were added 2026-12-29
+# for `memory.rs` (D229: what the main window leaves behind goes back to the
+# system). Same crate, no new dependency.
 # macOS has NO dependency on purpose (`D138`). The frameworks are declared by hand in
 # `src/macos/ffi.rs`: about twenty C functions from CoreFoundation, ApplicationServices
 # and Carbon. The crates that wrap them (`core-graphics`, `core-foundation`, `objc2`)
@@ -142,8 +145,10 @@ windows-sys = { workspace = true, features = [
     "Win32_Security",
     "Win32_System_Com",
     "Win32_System_Console",
+    "Win32_System_Memory",
     "Win32_System_Ole",
     "Win32_System_SystemInformation",
+    "Win32_System_SystemServices",
     "Win32_System_Threading",
     "Win32_System_Variant",
     "Win32_UI_Accessibility",

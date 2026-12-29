@@ -9,7 +9,7 @@ use super::{AdvanceSequence, UpcomingValue, ValueKey};
 
 impl AdvanceSequence {
     /// Makes value `id` of the pack in use the one the next press sends - the
-    /// value window (`UX-GUI-001`). Nothing is sent.
+    /// main window (`UX-GUI-001`). Nothing is sent.
     ///
     /// By identifier rather than by number: the window lists the catalogue as
     /// it read it, and the pack held here is the one every press sends from

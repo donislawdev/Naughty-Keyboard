@@ -40,8 +40,8 @@ use nkb_core::screens::Point;
 use slint::{CloseRequestResponse, ComponentHandle, PlatformError};
 
 use crate::focus::{self, Standing};
+use crate::keyboard::SystemKeyboard;
 use crate::live::{self, Command, InUse, PackAtStart, SettingsAtStart, Start, WorkerEnd};
-use crate::packs::SystemKeyboard;
 use crate::welcome::Welcome;
 use crate::{Palette, WelcomeWindow, own_frame, place, shortcuts, spoken};
 
@@ -129,10 +129,10 @@ pub fn run(
     // closing goes through `stop`, never through this: a channel whose sender
     // is gone answers "nothing waiting", which must not read as "stop".
     let (asks, commands) = channel::<Command>();
-    // The pack in use, published by the worker, read by the pack window.
+    // The pack in use, published by the worker, read by the main window.
     let in_use = live::in_use();
 
-    let windows = Windows::wired(&palette, &asks, &in_use, &store, &settings)?;
+    let windows = Windows::wired(&palette, &asks, &in_use, &store, &settings);
     clicks::wire(&palette, &asks);
     let failed: FailedToShow = Rc::default();
     let appear = appearing(&palette, kept, &standing, place.remembered, &failed);

@@ -239,7 +239,7 @@ pub fn message(message: &Message, bindings: &Bindings) -> String {
                 ("shortcut", &chord_text(bindings, HotkeyAction::RestartPack)),
             ],
         ),
-        // `UX-GUI-014`: the value window, by its shortcut in effect, where a
+        // `UX-GUI-014`: the main window, by its shortcut in effect, where a
         // pack is chosen since K3 - not a restart with a name the tester at
         // the desktop has no command line to type.
         Message::NoPack => fill(

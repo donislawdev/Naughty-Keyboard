@@ -111,6 +111,80 @@ files = [
 own = true
 
 [[components]]
+name = "Naughty Keyboard window icons"
+licence = "GPL-3.0-only"
+source = "https://github.com/donislawdev/Naughty-Keyboard/tree/main/crates/nkb-gui/ui/look/icons"
+programs = ["nkb-gui"]
+# Named one by one and not as a directory: the mark of the next entry stands
+# among them and is not ours.
+files = [
+    { path = "crates/nkb-gui/ui/look/icons/alert.svg" },
+    { path = "crates/nkb-gui/ui/look/icons/appearance.svg" },
+    { path = "crates/nkb-gui/ui/look/icons/assistant.svg" },
+    { path = "crates/nkb-gui/ui/look/icons/back.svg" },
+    { path = "crates/nkb-gui/ui/look/icons/calendar.svg" },
+    { path = "crates/nkb-gui/ui/look/icons/check.svg" },
+    { path = "crates/nkb-gui/ui/look/icons/choice.svg" },
+    { path = "crates/nkb-gui/ui/look/icons/clipboard.svg" },
+    { path = "crates/nkb-gui/ui/look/icons/close.svg" },
+    { path = "crates/nkb-gui/ui/look/icons/code.svg" },
+    { path = "crates/nkb-gui/ui/look/icons/collapse.svg" },
+    { path = "crates/nkb-gui/ui/look/icons/compare.svg" },
+    { path = "crates/nkb-gui/ui/look/icons/copy.svg" },
+    { path = "crates/nkb-gui/ui/look/icons/cursor.svg" },
+    { path = "crates/nkb-gui/ui/look/icons/down.svg" },
+    { path = "crates/nkb-gui/ui/look/icons/expand.svg" },
+    { path = "crates/nkb-gui/ui/look/icons/file.svg" },
+    { path = "crates/nkb-gui/ui/look/icons/folder.svg" },
+    { path = "crates/nkb-gui/ui/look/icons/forward.svg" },
+    { path = "crates/nkb-gui/ui/look/icons/generators.svg" },
+    { path = "crates/nkb-gui/ui/look/icons/globe.svg" },
+    { path = "crates/nkb-gui/ui/look/icons/heart.svg" },
+    { path = "crates/nkb-gui/ui/look/icons/help.svg" },
+    { path = "crates/nkb-gui/ui/look/icons/info.svg" },
+    { path = "crates/nkb-gui/ui/look/icons/inspect.svg" },
+    { path = "crates/nkb-gui/ui/look/icons/keyboard.svg" },
+    { path = "crates/nkb-gui/ui/look/icons/language.svg" },
+    { path = "crates/nkb-gui/ui/look/icons/link.svg" },
+    { path = "crates/nkb-gui/ui/look/icons/number.svg" },
+    { path = "crates/nkb-gui/ui/look/icons/person.svg" },
+    { path = "crates/nkb-gui/ui/look/icons/plus.svg" },
+    { path = "crates/nkb-gui/ui/look/icons/recent.svg" },
+    { path = "crates/nkb-gui/ui/look/icons/repeat.svg" },
+    { path = "crates/nkb-gui/ui/look/icons/report.svg" },
+    { path = "crates/nkb-gui/ui/look/icons/right.svg" },
+    { path = "crates/nkb-gui/ui/look/icons/ruler.svg" },
+    { path = "crates/nkb-gui/ui/look/icons/search.svg" },
+    { path = "crates/nkb-gui/ui/look/icons/settings.svg" },
+    { path = "crates/nkb-gui/ui/look/icons/shield.svg" },
+    { path = "crates/nkb-gui/ui/look/icons/text.svg" },
+    { path = "crates/nkb-gui/ui/look/icons/tools.svg" },
+    { path = "crates/nkb-gui/ui/look/icons/values.svg" },
+    { path = "crates/nkb-gui/ui/look/icons/window.svg" },
+]
+own = true
+
+[[components]]
+name = "Octicons, the GitHub mark"
+version = "17.0.0"
+licence = "MIT"
+licence-text = "crates/nkb-gui/ui/look/icons/LICENSE-Octicons.txt"
+source = "https://github.com/primer/octicons"
+programs = ["nkb-gui"]
+# The outline is theirs. The frame around it is ours, so that the mark is as
+# large as the icons it stands beside, and there is no digest to pin.
+files = [{ path = "crates/nkb-gui/ui/look/icons/github.svg" }]
+
+[[components]]
+name = "Naughty Keyboard program manifest"
+licence = "GPL-3.0-only"
+source = "https://github.com/donislawdev/Naughty-Keyboard/tree/main/crates/nkb-gui/assets"
+programs = ["nkb-gui"]
+systems = ["windows"]
+files = [{ path = "crates/nkb-gui/assets/nkb-gui.manifest" }]
+own = true
+
+[[components]]
 name = "Naughty Keyboard application icon, in the command line tool"
 licence = "GPL-3.0-only"
 source = "https://github.com/donislawdev/Naughty-Keyboard/tree/main/crates/nkb-gui/assets"

@@ -1,0 +1,83 @@
+//! Which part of the program each callback of the window goes to.
+
+use std::rc::Rc;
+
+use slint::ComponentHandle as _;
+use slint::winit_030::winit::event::WindowEvent;
+use slint::winit_030::{EventResult, WinitWindowAccessor as _};
+
+use super::{Elsewhere, Open};
+use crate::callbacks::{on, on_frame_close, on_line_press, on_press, on_value};
+use crate::look::{GeneratorsData, ValuesData};
+
+/// The callbacks of the window.
+pub(super) fn wire(open: &Rc<Open>) {
+    let window = &open.window;
+    window.on_pressed(on_press(open, |open, press| open.press(press)));
+    window.on_pick(on_value(open, |open, row| open.pick(row)));
+    window.on_fold(on_value(open, |open, row| open.pick(row)));
+    window.on_wiped(on(open, |open| open.wipe()));
+    window.on_said_read(on(open, |open| open.said_read()));
+    window.on_turn_to(on_value(open, |open, page| open.turn_to(page)));
+    window.on_small_window(on(open, |open| open.to_small()));
+    let go = |to: Elsewhere| on(open, move |open| open.go(to));
+    window.on_github(go(Elsewhere::GitHub));
+    window.on_donate(go(Elsewhere::Donate));
+    window.on_add_own(go(Elsewhere::Folders));
+    wire_values(open);
+    wire_generators(open);
+    let window = window.window();
+    window.on_close_requested(on_frame_close(open, |open| open.close()));
+    // From the backend and not from the view, whose parts are told only while
+    // they have the keyboard themselves (`slint.md`).
+    let keyboard_is = on_value(open, |open, here| {
+        if here {
+            open.entered();
+        } else {
+            open.left();
+        }
+    });
+    window.on_winit_window_event(move |_, event| {
+        if let WindowEvent::Focused(here) = event {
+            keyboard_is(*here);
+        }
+        EventResult::Propagate
+    });
+}
+
+/// The callbacks of the page of a pack.
+fn wire_values(open: &Rc<Open>) {
+    let data = open.window.global::<ValuesData<'_>>();
+    data.on_pick(on_value(open, |open, row| {
+        if let Ok(row) = usize::try_from(row) {
+            open.draw(open.values.pick_value(row));
+            open.window.invoke_focus_keys();
+        }
+    }));
+    data.on_copy(on(open, |open| open.ask_here(open.values.copy())));
+    data.on_type_next(on(open, |open| open.ask_here(open.values.type_next())));
+}
+
+/// The callbacks of the page of the generators.
+fn wire_generators(open: &Rc<Open>) {
+    let data = open.window.global::<GeneratorsData<'_>>();
+    data.on_typed(on_line_press(open, |open, line, press| {
+        let (used, changed) = open.generators().typed(line, press);
+        open.draw(changed);
+        used
+    }));
+    let choose = on_value(open, |open, (field, option): (i32, i32)| {
+        if let (Ok(field), Ok(option)) = (usize::try_from(field), usize::try_from(option)) {
+            open.draw(open.generators().choose(field, option));
+        }
+    });
+    data.on_choose(move |field, option| choose((field, option)));
+    data.on_pick(on_value(open, |open, row| {
+        if let Ok(row) = usize::try_from(row) {
+            open.draw(open.generators().start_at(row));
+        }
+    }));
+    data.on_use(on(open, |open| {
+        open.ask_here(open.generators().type_these());
+    }));
+}

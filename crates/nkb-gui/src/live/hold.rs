@@ -434,7 +434,7 @@ mod tests {
     use nkb_core::hotkeys::{HotkeyAction, HotkeyChord};
 
     use super::{Answer, Hold};
-    use crate::live::test_kit::{Registrar, a_store, paused_line, with_worker};
+    use crate::live::test_kit::{Registrar, a_store, choosing, paused_line, with_worker};
     use crate::live::{
         Command, DesktopNow, Next, ShortcutLink, ShortcutsNow, Told, legend, next_command, wired,
     };
@@ -608,7 +608,7 @@ mod tests {
             );
 
             let chosen = worker
-                .carry_out(Command::Choose(String::from("unicode-text")))
+                .carry_out(choosing("unicode-text"))
                 .view
                 .expect("a pack is still chosen");
             assert_eq!(chosen.pack, "Unicode and text");
@@ -677,11 +677,7 @@ mod tests {
             let opening = worker.view(lines, crate::live::ValueBand::Keep, None);
             assert_eq!(all_taken_in(&opening.messages), 1, "{:?}", opening.messages);
 
-            for command in [
-                Command::Choose(String::from("unicode-text")),
-                Command::Skip,
-                Command::Back,
-            ] {
+            for command in [choosing("unicode-text"), Command::Skip, Command::Back] {
                 let view = worker
                     .carry_out(command)
                     .view
@@ -712,7 +708,7 @@ mod tests {
             assert!(said.comes_back, "a minimized palette kept it to itself");
             assert!(worker.hold.live().is_none());
             let view = worker
-                .carry_out(Command::Choose(String::from("unicode-text")))
+                .carry_out(choosing("unicode-text"))
                 .view
                 .expect("another pack is drawn");
             assert_eq!(view.messages.first(), Some(&gone), "{:?}", view.messages);
@@ -746,7 +742,7 @@ mod tests {
             assert!(worker.hold.live().is_none(), "nothing is held yet");
             assert_eq!(worker.hold.held_back(), vec![waiting_line()]);
             let chosen = worker
-                .carry_out(Command::Choose(String::from("unicode-text")))
+                .carry_out(choosing("unicode-text"))
                 .view
                 .expect("a pack is chosen while the desktop is waited on");
             assert_eq!(chosen.pack, "Unicode and text");
@@ -935,7 +931,7 @@ mod tests {
                 "the links go to the palette with the legend"
             );
             let chosen = worker
-                .carry_out(Command::Choose(String::from("unicode-text")))
+                .carry_out(choosing("unicode-text"))
                 .view
                 .expect("a pack is chosen while the offer stands");
             assert_eq!(chosen.messages.first(), Some(&the_offer()));
@@ -1324,7 +1320,7 @@ mod tests {
     }
 
     /// The pause is said in every view while it lasts - a pack chosen in the
-    /// pack window meanwhile must not take the sentence away - and not after.
+    /// main window meanwhile must not take the sentence away - and not after.
     #[test]
     fn while_paused_every_view_says_so_and_after_a_resume_none_does() {
         let store = a_store(false);
@@ -1333,7 +1329,7 @@ mod tests {
             worker.carry_out(Command::Pause);
 
             let chosen = worker
-                .carry_out(Command::Choose(String::from("unicode-text")))
+                .carry_out(choosing("unicode-text"))
                 .view
                 .expect("another pack is drawn");
             assert_eq!(chosen.messages.first(), Some(&paused_line()));
@@ -1594,7 +1590,7 @@ mod tests {
             );
 
             // `OBS-225`: what the desktop left out or gave in other words is no key a
-            // sentence may name, and the restart row of the value window follows it.
+            // sentence may name, and the restart row of the main window follows it.
             assert_eq!(now.named(HotkeyAction::RestartPack), None, "left out");
             assert_eq!(now.named(HotkeyAction::PreviousValue), None, "worded");
             assert_eq!(now.named(HotkeyAction::NextValue), Some(chosen));

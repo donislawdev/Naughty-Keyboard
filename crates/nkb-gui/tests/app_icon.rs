@@ -370,21 +370,25 @@ fn the_executable_embeds_the_icon_that_ships() {
         .filter(|line| !line.is_empty() && !line.starts_with("//"))
         .collect();
     // The version block the build writes (`file_details.rs`, read back from the
-    // built file by tests/file_details.rs) and the icon - nothing else. The code
-    // page comes first, because an included script cannot set its own.
+    // built file by tests/file_details.rs), the icon, and the manifest that asks
+    // Windows for the heap that gives memory back - nothing else. The code page
+    // comes first, because an included script cannot set its own.
     assert_eq!(
         statements,
         [
             "#pragma code_page(65001)",
             "#include \"details.rc\"",
-            "1 ICON \"edamame.ico\""
+            "1 ICON \"edamame.ico\"",
+            "1 24 \"nkb-gui.manifest\""
         ],
-        "the resource script adds the file's details and the icon, and nothing else"
+        "the resource script adds the file's details, the icon and the manifest, and nothing else"
     );
-    assert!(
-        crate_dir().join("assets/edamame.ico").is_file(),
-        "assets/edamame.ico is what the resource script names, and it is not there"
-    );
+    for named in ["edamame.ico", "nkb-gui.manifest"] {
+        assert!(
+            crate_dir().join("assets").join(named).is_file(),
+            "assets/{named} is what the resource script names, and it is not there"
+        );
+    }
 }
 
 /// The values of every ` name="..."` attribute in a drawing, in file order.

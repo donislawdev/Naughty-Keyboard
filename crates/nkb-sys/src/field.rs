@@ -307,6 +307,22 @@ pub fn focused_input(window: WindowRef) -> FocusedInput {
     }
 }
 
+/// Waits, once a window of this program gave the keyboard back, until the system says what
+/// has it now - for at most [`SECOND_LOOK_MS`], and then the press goes on as it is.
+///
+/// On Linux the answer comes from the bus of accessibility, which every application tells
+/// of its own focus. Measured 2026-12-29 on GNOME: the first look after our window was
+/// hidden still found the focus in it, the next one 0.2 s later in the field under test. A
+/// value typed on the first answer was added to what the field held, because an unknown
+/// control is not cleared.
+///
+/// Elsewhere there is nothing to wait for: the hand-back itself reads the system until the
+/// field's window is in front.
+pub fn await_focus() {
+    #[cfg(target_os = "linux")]
+    crate::linux::await_focus();
+}
+
 /// The question asked through the facts of one element, as Windows reads them.
 #[cfg(not(target_os = "macos"))]
 fn focused_input_by_facts(window: WindowRef) -> FocusedInput {

@@ -1,0 +1,114 @@
+// Every icon of the program, by what it stands for, and the names a list of
+// data asks for one by, so the data knows no picture.
+
+export enum IconName { none, person, text, number, file, search, shield, globe, recent, folder, ruler, cursor, appearance, language, keyboard, assistant, info, code, calendar, check }
+
+export global Icons {
+    property <image> nothing;
+    // The program itself, for the title bar and the taskbar.
+    out property <image> app: @image-url("../../assets/edamame.svg");
+    out property <image> values: @image-url("icons/values.svg");
+    out property <image> generators: @image-url("icons/generators.svg");
+    out property <image> tools: @image-url("icons/tools.svg");
+    out property <image> settings: @image-url("icons/settings.svg");
+    out property <image> help: @image-url("icons/help.svg");
+    out property <image> heart: @image-url("icons/heart.svg");
+    out property <image> github: @image-url("icons/github.svg");
+    out property <image> search: @image-url("icons/search.svg");
+    out property <image> copy: @image-url("icons/copy.svg");
+    out property <image> report: @image-url("icons/report.svg");
+    out property <image> repeat: @image-url("icons/repeat.svg");
+    out property <image> back: @image-url("icons/back.svg");
+    out property <image> forward: @image-url("icons/forward.svg");
+    out property <image> down: @image-url("icons/down.svg");
+    out property <image> right: @image-url("icons/right.svg");
+    out property <image> check: @image-url("icons/check.svg");
+    out property <image> alert: @image-url("icons/alert.svg");
+    out property <image> info: @image-url("icons/info.svg");
+    out property <image> close: @image-url("icons/close.svg");
+    out property <image> plus: @image-url("icons/plus.svg");
+    out property <image> collapse: @image-url("icons/collapse.svg");
+    out property <image> expand: @image-url("icons/expand.svg");
+    out property <image> window: @image-url("icons/window.svg");
+    out property <image> link: @image-url("icons/link.svg");
+    out property <image> keyboard: @image-url("icons/keyboard.svg");
+    out property <image> clipboard: @image-url("icons/clipboard.svg");
+    out property <image> folder: @image-url("icons/folder.svg");
+    out property <image> shield: @image-url("icons/shield.svg");
+    out property <image> text: @image-url("icons/text.svg");
+    out property <image> person: @image-url("icons/person.svg");
+    out property <image> number: @image-url("icons/number.svg");
+    out property <image> calendar: @image-url("icons/calendar.svg");
+    out property <image> file: @image-url("icons/file.svg");
+    out property <image> globe: @image-url("icons/globe.svg");
+    out property <image> ruler: @image-url("icons/ruler.svg");
+    out property <image> choice: @image-url("icons/choice.svg");
+    out property <image> compare: @image-url("icons/compare.svg");
+    out property <image> inspect: @image-url("icons/inspect.svg");
+    out property <image> appearance: @image-url("icons/appearance.svg");
+    out property <image> assistant: @image-url("icons/assistant.svg");
+    out property <image> language: @image-url("icons/language.svg");
+    out property <image> cursor: @image-url("icons/cursor.svg");
+    out property <image> recent: @image-url("icons/recent.svg");
+    out property <image> code: @image-url("icons/code.svg");
+    public pure function of(name: IconName) -> image {
+        if name == IconName.person {
+            return root.person;
+        }
+        if name == IconName.text {
+            return root.text;
+        }
+        if name == IconName.number {
+            return root.number;
+        }
+        if name == IconName.file {
+            return root.file;
+        }
+        if name == IconName.search {
+            return root.search;
+        }
+        if name == IconName.shield {
+            return root.shield;
+        }
+        if name == IconName.globe {
+            return root.globe;
+        }
+        if name == IconName.recent {
+            return root.recent;
+        }
+        if name == IconName.folder {
+            return root.folder;
+        }
+        if name == IconName.ruler {
+            return root.ruler;
+        }
+        if name == IconName.cursor {
+            return root.cursor;
+        }
+        if name == IconName.appearance {
+            return root.appearance;
+        }
+        if name == IconName.language {
+            return root.language;
+        }
+        if name == IconName.keyboard {
+            return root.keyboard;
+        }
+        if name == IconName.assistant {
+            return root.assistant;
+        }
+        if name == IconName.info {
+            return root.info;
+        }
+        if name == IconName.code {
+            return root.code;
+        }
+        if name == IconName.calendar {
+            return root.calendar;
+        }
+        if name == IconName.check {
+            return root.check;
+        }
+        root.nothing
+    }
+}

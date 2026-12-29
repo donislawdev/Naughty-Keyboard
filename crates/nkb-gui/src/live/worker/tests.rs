@@ -83,7 +83,7 @@ fn a_pack_that_cannot_be_opened_changes_nothing_and_says_which() {
 }
 
 /// The pack in use, asked for again, is left where it is - its place in
-/// it included. The pack window never asks, but it works from a snapshot.
+/// it included. The main window never asks, but it works from a snapshot.
 #[test]
 fn choosing_the_pack_in_use_changes_nothing_and_draws_nothing() {
     let store = a_store(false);
@@ -341,7 +341,7 @@ fn clipboard_mode_asked_for_with_no_shortcuts_waits_for_them() {
     });
 }
 
-/// UX2: a value chosen in the value window becomes the next one - in the
+/// UX2: a value chosen in the main window becomes the next one - in the
 /// pack in use as it is, in another pack after that pack opens and is
 /// remembered - and an identifier the pack does not hold changes nothing
 /// and is said rather than dropped.

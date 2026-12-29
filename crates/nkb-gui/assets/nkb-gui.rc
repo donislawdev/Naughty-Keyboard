@@ -1,7 +1,7 @@
 // The resources of nkb-gui.exe, as a script for `build.rs` to compile: the
-// program's icon, and the file's details - version, author, licence. Nothing
-// else goes in, no manifest - the point of the crate that compiles this is that
-// it adds exactly what this file says.
+// program's icon, the file's details - version, author, licence - and the
+// manifest. Nothing else goes in: the point of the crate that compiles this is
+// that it adds exactly what this file says.
 //
 // The details are written at build time from the package manifest, by
 // crates/nkb-cli/file_details.rs, into the build's output directory, which the
@@ -19,3 +19,10 @@
 // The path is relative to this file. Resource 1 is the first icon group, and
 // the first one is the icon Windows shows for the file.
 1 ICON "edamame.ico"
+
+// The manifest, resource 1 of type 24, says one thing: which heap the system
+// gives the program. The newer one of Windows keeps less of what was freed -
+// measured 2026-12-29, 4.2 to 4.5 MB instead of 4.8 to 6.1 MB after four
+// hundred clicks in the main window and its closing. A Windows older than
+// version 2004 does not know the line and gives the usual heap.
+1 24 "nkb-gui.manifest"

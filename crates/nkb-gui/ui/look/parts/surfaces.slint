@@ -1,0 +1,121 @@
+// What things stand on: a card, the box of a value, and what scrolls.
+
+import { Tokens, Theme, Preview } from "../tokens.slint";
+import { OneLine } from "text.slint";
+
+// The ground of a page, and the ground of the list beside it.
+export component PageGround inherits Rectangle {
+    background: Tokens.c.page;
+}
+
+export component SideGround inherits Rectangle {
+    background: Tokens.c.side;
+}
+
+export component Card inherits Rectangle {
+    in property <length> inset: Tokens.space-4;
+    background: Tokens.c.card;
+    border-radius: Tokens.radius-large;
+    border-width: Tokens.hairline;
+    border-color: Tokens.c.line;
+    VerticalLayout {
+        padding: root.inset;
+        spacing: Tokens.space-3;
+        @children
+    }
+}
+
+// The box a value is shown in, with a typeface that keeps every sign apart.
+export component ValueBox inherits Rectangle {
+    in property <string> value;
+    // One line that says when it is cut, or as many as the value needs.
+    in property <bool> one-line;
+    in property <length> size: Tokens.type-value;
+    // Room kept free on the right, for a button that stands over the box.
+    in property <length> aside;
+    background: Tokens.c.sample;
+    border-radius: Tokens.radius;
+    border-width: Tokens.hairline;
+    border-color: Tokens.c.line;
+    clip: true;
+    VerticalLayout {
+        padding: Tokens.space-3;
+        padding-left: Tokens.space-4;
+        padding-right: Tokens.space-4 + root.aside;
+        if root.one-line: OneLine {
+            text: root.value;
+            size: root.size;
+        }
+        if !root.one-line: StyledText {
+            text: Preview.of(root.value, Tokens.c.unseen);
+            default-color: Tokens.c.text;
+            default-font-family: Tokens.font-mono;
+            default-font-size: root.size;
+        }
+    }
+}
+
+// Where in a long content a person is, and how much of it there is.
+export component Thumb inherits Rectangle {
+    in property <length> content;
+    in property <length> seen;
+    in property <length> at;
+    if root.content > root.seen: Rectangle {
+        x: parent.width - self.width - Tokens.space-half;
+        width: Tokens.scroll-thumb;
+        height: max(Tokens.control, root.seen * (root.seen / root.content));
+        y: (root.seen - self.height) * (-root.at / (root.content - root.seen));
+        border-radius: self.width / 2 * Theme.round;
+        background: Tokens.c.outline.with-alpha(0.55);
+    }
+}
+
+export component Scroll inherits Rectangle {
+    in property <length> inset;
+    // Content lower than the page stands in the middle of it.
+    in property <bool> middle;
+    clip: true;
+    flick := Flickable {
+        content-width: self.width;
+        content-height: max(self.height, inside.preferred-height);
+        inside := VerticalLayout {
+            width: flick.width;
+            alignment: root.middle ? center : start;
+            padding: root.inset;
+            @children
+        }
+    }
+    Thumb {
+        content: flick.content-height;
+        seen: flick.height;
+        at: flick.content-y;
+    }
+}
+
+// A list that builds only the rows a person can see, however long it is. The
+// compiler knows it by its name, so the name stays.
+export component ListView inherits Rectangle {
+    out property <length> visible-width <=> flick.width;
+    out property <length> visible-height <=> flick.height;
+    in-out property <length> content-width <=> flick.content-width;
+    in-out property <length> content-height <=> flick.content-height;
+    in-out property <length> content-x <=> flick.content-x;
+    in-out property <length> content-y <=> flick.content-y;
+    public function ensure-row-visible(row: int, behavior: ScrollBehavior) { }
+    vertical-stretch: 1;
+    horizontal-stretch: 1;
+    min-height: Tokens.row;
+    preferred-height: 100%;
+    preferred-width: 100%;
+    clip: true;
+    flick := Flickable {
+        width: parent.width;
+        height: parent.height;
+        @children
+    }
+    Thumb {
+        content: flick.content-height;
+        seen: flick.height;
+        at: flick.content-y;
+    }
+}

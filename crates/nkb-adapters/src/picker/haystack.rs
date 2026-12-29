@@ -1,4 +1,4 @@
-//! What a query of the value window is matched in, and the query as words.
+//! What a query is matched in, and the query as words.
 //!
 //! Words, all of which must appear, case not minded. A pack matches in its
 //! name, description, id or tags. A value matches in its OWN name, id, tags and
@@ -24,7 +24,7 @@ use crate::i18n::MatchPlace;
 /// the two cannot drift: a row is listed exactly when every word is in some
 /// part, and it names a place exactly for a word no shown part holds.
 #[derive(Debug, Clone, Default)]
-pub(super) struct Haystack {
+pub(crate) struct Haystack {
     /// The shown parts, one per line - a word never spans two, because a word
     /// holds no line break.
     shown: String,
@@ -34,7 +34,7 @@ pub(super) struct Haystack {
 }
 
 impl Haystack {
-    pub(super) fn new<'a>(
+    pub(crate) fn new<'a>(
         shown: &[&str],
         hidden: impl IntoIterator<Item = (MatchPlace, &'a str)>,
     ) -> Self {
@@ -50,12 +50,19 @@ impl Haystack {
         }
     }
 
+    /// The same with one more part the row shows.
+    pub(crate) fn also_shown(mut self, part: &str) -> Self {
+        self.shown.push('\n');
+        self.shown.push_str(&part.to_lowercase());
+        self
+    }
+
     fn holds(&self, word: &str) -> bool {
         self.shown.contains(word) || self.hidden.iter().any(|(_, part)| part.contains(word))
     }
 
     /// Whether every word is somewhere in it.
-    pub(super) fn matches(&self, words: &[String]) -> bool {
+    pub(crate) fn matches(&self, words: &[String]) -> bool {
         words.iter().all(|word| self.holds(word))
     }
 
@@ -63,7 +70,7 @@ impl Haystack {
     /// hidden part that does. Empty when the row shows every word. One per
     /// such word, in the query's order - the words of `i18n` name each place
     /// once and in one order, so that is done in one place.
-    pub(super) fn places(&self, words: &[String]) -> Vec<MatchPlace> {
+    pub(crate) fn places(&self, words: &[String]) -> Vec<MatchPlace> {
         words
             .iter()
             .filter(|word| !self.shown.contains(word.as_str()))
@@ -78,7 +85,7 @@ impl Haystack {
 }
 
 /// The query as words, lower-cased - all of which must match.
-pub(super) fn words_of(query: &str) -> Vec<String> {
+pub(crate) fn words_of(query: &str) -> Vec<String> {
     query
         .to_lowercase()
         .split_whitespace()

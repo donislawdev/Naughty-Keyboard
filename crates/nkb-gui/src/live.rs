@@ -31,7 +31,7 @@
 //!
 //! # Choosing another pack while the palette runs
 //!
-//! The pack window runs on the main thread and the sequence lives here, so a
+//! The main window runs on the main thread and the sequence lives here, so a
 //! choice crosses as a [`Command`] on a channel. It is carried out BETWEEN
 //! presses: the loop's `keep_going` answers no when a command waits,
 //! `drive_sequence` returns, the pack is chosen and the loop is entered again
@@ -76,7 +76,7 @@
 //! shortcuts. That is also where it goes when the shortcuts could not be
 //! registered or their thread ended: a pack can still be chosen, and the next
 //! `Resume` tries again. Until K5.3 the worker simply ended there, and a choice
-//! made in the pack window afterwards went nowhere, in silence.
+//! made in the main window afterwards went nowhere, in silence.
 //!
 //! # Where the rest is
 //!
@@ -134,7 +134,7 @@ mod view;
 mod worker;
 
 use aside::Question;
-pub use command::{Command, DesktopNow, ShortcutsNow, Tell, Told, wired};
+pub use command::{Command, DesktopNow, MainNews, ShortcutsNow, Tell, Told, wired};
 use copy::show_copied;
 pub use copy::{CopyButton, copy_command, label_copies};
 pub use fault::{WorkerEnd, guarded};
@@ -248,7 +248,7 @@ pub fn drive(
         last_sent: None,
     };
     // With nothing registered the palette says why and stays up, and the
-    // worker keeps serving the pack window. Untouchable rule 1: a run that did
+    // worker keeps serving the main window. Untouchable rule 1: a run that did
     // less than it promised says so, rather than looking alive.
     opening.extend(worker.take(bindings));
     // No legend: the main thread drew it from the same table before the
@@ -289,7 +289,7 @@ impl MainThread<'_> {
             Next::Stop => return false,
             Next::Answered(lines) => {
                 show(self.palette, worker.answered(lines));
-                // The pack window names the shortcut the desktop gave.
+                // The main window names the shortcut the desktop gave.
                 self.publish(worker);
                 self.tell_given(worker);
             }
@@ -339,9 +339,9 @@ impl MainThread<'_> {
         let last_sent = &mut worker.last_sent;
         let mut keep_going = || between_presses(self.stop, self.commands, &pending);
         let mut present = |outcome: Outcome| {
-            // The value window opens on the next value (UX2), and a press moves
-            // it.
+            // The main window marks the next value (UX2), and a press moves it.
             after_press(self.in_use, &outcome);
+            (self.tell)(Told::Main(MainNews::InUse));
             show(
                 self.palette,
                 view_of(&outcome, &pack_shown, standing, &bindings),
@@ -386,9 +386,10 @@ impl MainThread<'_> {
         self.publish(worker);
     }
 
-    /// The slot the value window reads, as the worker stands now.
+    /// The slot the main window reads, as the worker stands now.
     fn publish(&self, worker: &Worker<'_>) {
         publish(self.in_use, &worker.sequence, &worker.memory.bindings.get());
+        (self.tell)(Told::Main(MainNews::InUse));
     }
 
     /// Tells an open shortcuts window what the desktop holds now, where a
@@ -452,14 +453,14 @@ fn say_later(palette: &Weak<Palette>, line: String) {
 }
 
 /// Adds one line to the message band, on the main thread - what `say_later`
-/// hands over, and what the pack window says about the keyboard focus.
+/// hands over, and what the main window says about the keyboard focus.
 pub fn say_now(palette: &Palette, line: String) {
     let mut lines: Vec<SharedString> = slint::Model::iter(&palette.get_messages()).collect();
     lines.push(line.into());
     palette.set_messages(ModelRc::new(VecModel::from(lines)));
 }
 
-/// Asks the main thread to open the pack window.
+/// Asks the main thread to open the main window.
 ///
 /// Through the palette's own callback, the one a click on the pack's name will
 /// use as well, so both ways in reach the same code on the main thread. Dropped

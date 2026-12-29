@@ -7,11 +7,11 @@
 //! are decisions, and a view holds layout and bindings only (GUI rules 11 and
 //! 15). Here they are tested without a window.
 //!
-//! Here, beside the words its rows are made of (`i18n`), because two windows
-//! draw what it decides: the palette's value window and the side panel of the
-//! browser extension (`D209`). Neither can hold it for the other - the palette
-//! is built on Slint, the panel's module for WebAssembly - and two pickers
-//! would drift apart. Not in `app`: the command line lists packs (`nkb packs`)
+//! Here, beside the words its rows are made of (`i18n`): the side panel of the
+//! browser extension draws it (`D209`), and its module for WebAssembly holds no
+//! rule of its own. The program's main window has a list of another shape
+//! (`thing_list.rs`), and what a query finds is the same in both: `haystack.rs`.
+//! Not in `app`: the command line lists packs (`nkb packs`)
 //! but never searches them, and a row is worded, which `app` never is.
 //!
 //! # Where the parts stand
@@ -33,11 +33,11 @@ use nkb_core::identity::ValueKey;
 
 use crate::query::{KeyPress, Pressed, Query};
 
-mod choices;
+pub(crate) mod choices;
 mod choosing;
 mod folds;
 mod generators;
-mod haystack;
+pub(crate) mod haystack;
 mod listed;
 mod own_packs;
 mod rows;
@@ -79,7 +79,7 @@ pub struct PackPicker {
     recent_open: bool,
     /// The packs whose values stand under them, by index.
     open: BTreeSet<usize>,
-    /// The rows above the packs that open the generator window.
+    /// The rows above the packs that open a generator.
     generators: GeneratorRows,
 }
 

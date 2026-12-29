@@ -1,0 +1,103 @@
+// The list on the left of a page: groups that open and close, and what is in
+// them. The same for packs, generators, tools and settings.
+
+import { Tokens } from "../tokens.slint";
+import { Icons, IconName } from "../icons.slint";
+import { Words } from "../words.slint";
+import { ListView } from "surfaces.slint";
+import { GroupName, GroupRow } from "groups.slint";
+import { ListRow } from "rows.slint";
+
+// One line of the list on the left. The list comes ready from outside: which
+// groups are open and what a search found is not decided here.
+export struct SideLine {
+    id: int,
+    group: bool,
+    folds: bool,
+    open: bool,
+    inside: bool,
+    name: string,
+    below: string,
+    // Both again with what a search found marked in them.
+    name-marked: string,
+    below-marked: string,
+    count: string,
+    icon: IconName,
+    in-use: bool,
+    // The line below is a value, so it stands in the typeface of values.
+    sample: bool,
+}
+
+component SideRow inherits Rectangle {
+    in property <SideLine> line;
+    in property <bool> selected;
+    in property <bool> active;
+    callback clicked();
+    height: root.line.group || root.line.below == "" ? Tokens.row : Tokens.row-two;
+    HorizontalLayout {
+        padding-left: Tokens.space-2;
+        padding-right: Tokens.space-3;
+        if root.line.group && root.line.folds: GroupRow {
+            text: root.line.name;
+            count: root.line.count;
+            icon: Icons.of(root.line.icon);
+            open: root.line.open;
+            in-use: root.line.in-use;
+            active: root.active;
+            clicked => {
+                root.clicked();
+            }
+        }
+        if root.line.group && !root.line.folds: GroupName {
+            text: root.line.name;
+        }
+        if !root.line.group: ListRow {
+            text: root.line.name;
+            below: root.line.below;
+            below-mono: root.line.sample;
+            marked: root.line.name-marked;
+            below-marked: root.line.below-marked;
+            mark: Tokens.c.accent-text;
+            trailing: root.line.count;
+            icon: Icons.of(root.line.icon);
+            inside: root.line.inside;
+            tag: root.line.in-use ? Words.common.in-use : "";
+            selected: root.selected;
+            active: root.active;
+            clicked => {
+                root.clicked();
+            }
+        }
+    }
+}
+
+export component SideList inherits Rectangle {
+    in property <[SideLine]> lines;
+    in property <int> chosen;
+    // The group the arrow keys stand on, when they do.
+    in property <int> group: -1;
+    // The arrow keys move here.
+    in property <bool> active;
+    callback pick(int);
+    callback fold(int);
+    vertical-stretch: 1;
+    public function show-row(row: int) {
+        rows.ensure-row-visible(row, ScrollBehavior.instant);
+    }
+    rows := ListView {
+        width: parent.width;
+        height: parent.height;
+        for line in root.lines: SideRow {
+            line: line;
+            selected: !line.group && line.id == root.chosen;
+            active: root.active && (line.group ? line.id == root.group : root.group < 0);
+            clicked => {
+                if line.group {
+                    root.fold(line.id);
+                } else {
+                    root.pick(line.id);
+                }
+            }
+        }
+    }
+}

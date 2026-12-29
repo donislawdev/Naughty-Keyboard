@@ -1,4 +1,4 @@
-//! The rows of the value window that open the generator window (`D178`,
+//! The rows of the list that open the generators (`D178`,
 //! `D217`): when each stands in the list, what it says, and the rule it hands
 //! on.
 //!

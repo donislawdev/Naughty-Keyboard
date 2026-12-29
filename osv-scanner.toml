@@ -28,11 +28,11 @@ reason = "bincode is unmaintained, and no vulnerability is reported against it. 
 
 [[IgnoredVulns]]
 id = "RUSTSEC-2026-0370"
-reason = "zvariant is unmaintained, and no vulnerability is reported against it. It is reached only on Linux, through zbus 5, which Slint and crates under it (accessibility, the tray icon) use to talk over the session bus. It moved into zbus 6, released on 2026-10-16, and nothing in Slint's tree uses zbus 6 yet. The twin entry in deny.toml says the same."
+reason = "zvariant is unmaintained, and no vulnerability is reported against it. It is reached only on Linux, through zbus 5, which Slint and crates under it (accessibility) use to talk over the session bus. It moved into zbus 6, released on 2026-10-16, and nothing in Slint's tree uses zbus 6 yet. The twin entry in deny.toml says the same."
 
 [[IgnoredVulns]]
 id = "RUSTSEC-2026-0371"
-reason = "zbus_names is unmaintained, and no vulnerability is reported against it. It is reached only on Linux, through zbus 5, which Slint and crates under it (accessibility, the tray icon) use to talk over the session bus. It moved into zbus 6, released on 2026-10-16, and nothing in Slint's tree uses zbus 6 yet. The twin entry in deny.toml says the same."
+reason = "zbus_names is unmaintained, and no vulnerability is reported against it. It is reached only on Linux, through zbus 5, which Slint and crates under it (accessibility) use to talk over the session bus. It moved into zbus 6, released on 2026-10-16, and nothing in Slint's tree uses zbus 6 yet. The twin entry in deny.toml says the same."
 
 [[IgnoredVulns]]
 id = "RUSTSEC-2026-0372"

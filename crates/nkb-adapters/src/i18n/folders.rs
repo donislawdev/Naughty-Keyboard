@@ -59,10 +59,7 @@ pub enum FoldersLabel {
     CreateAndOpen,
     Close,
     CloseAction,
-    /// The button in the value window's header that opens this window.
-    Link,
-    LinkAction,
-    /// The row of the value window that opens it, over the packs: named by what
+    /// The row of the main window that opens it, over the packs: named by what
     /// it is for, not by the window. In the extension as well, where the window
     /// imports a folder - so the words fit both.
     Row,
@@ -97,8 +94,6 @@ fn pattern_folders_label(label: FoldersLabel) -> &'static str {
         FoldersLabel::CreateAndOpen => "Create and open",
         FoldersLabel::Close => "Close",
         FoldersLabel::CloseAction => "Close the pack folders window",
-        FoldersLabel::Link => "Pack folders",
-        FoldersLabel::LinkAction => "Open the pack folders window",
         FoldersLabel::Row => "Add your own packs",
         FoldersLabel::RowDetail => "Use packs from a folder, yours or your team's.",
         FoldersLabel::OnlyFirstDropped => {
@@ -232,7 +227,7 @@ enum FolderNews {
 fn pattern_folder_news(news: FolderNews) -> &'static str {
     said!(match news {
         FolderNews::TeamSaved => {
-            "The team folder is saved. The palette and the value window offer its packs now."
+            "The team folder is saved. Its packs are in the list now."
         }
         FolderNews::TeamStopped => {
             "The team folder is no longer used. Its packs are not offered any more."

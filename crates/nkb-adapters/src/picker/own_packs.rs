@@ -1,4 +1,4 @@
-//! The row of the value window that opens the window the tester's own packs
+//! The row of the list that opens the window the tester's own packs
 //! are added in - a folder of theirs or their team's.
 //!
 //! # Why a row, beside the button in the window's header

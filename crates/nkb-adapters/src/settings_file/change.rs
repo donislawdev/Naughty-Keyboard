@@ -171,6 +171,14 @@ fn compared(change: &SettingChange, current: Option<&Item>) -> Option<(bool, Opt
             current.and_then(Item::as_str) == Some(code.as_str()),
             Some(Value::from(code.as_str())),
         ),
+        SettingChange::Theme(theme) => (
+            current.and_then(Item::as_str) == Some(theme.as_str()),
+            Some(Value::from(theme.as_str())),
+        ),
+        SettingChange::TextSize(size) | SettingChange::WindowSize(size) => (
+            current.and_then(Item::as_integer) == Some(i64::from(*size)),
+            Some(Value::from(i64::from(*size))),
+        ),
         SettingChange::TeamFolder(None) | SettingChange::Language(None) => {
             (current.is_none(), None)
         }
@@ -229,6 +237,9 @@ fn place_of(change: &SettingChange) -> Option<(&'static str, &'static str)> {
         SettingChange::Recent(_) => Some(("find", "recent")),
         SettingChange::TeamFolder(_) => Some(("packs", "team-folder")),
         SettingChange::Language(_) => Some(("interface", "language")),
+        SettingChange::Theme(_) => Some(("interface", "theme")),
+        SettingChange::TextSize(_) => Some(("interface", "text-size")),
+        SettingChange::WindowSize(_) => Some(("interface", "window-size")),
         SettingChange::Assistants(_) => Some(("assistants", "allowed")),
         SettingChange::Position { .. } => None,
     }
@@ -639,6 +650,31 @@ mod tests {
         scratch.write("schema = 1\n[interface]\nlanguage = 5\n");
         assert_eq!(store.save(&language(None)), Ok(()));
         assert!(!scratch.text().contains("language"), "{}", scratch.text());
+    }
+
+    /// `D228`: the look of the windows is written as the settings page offers
+    /// it, and a value nobody could read is replaced by the next choice.
+    #[test]
+    fn the_theme_and_the_sizes_are_written_and_read_back() {
+        let scratch = Scratch::new("look-written");
+        scratch.write("schema = 1\n[interface]\ntheme = \"no-such-theme\" # mine\n");
+        let store = scratch.store();
+        for change in [
+            SettingChange::Theme(String::from("plum")),
+            SettingChange::TextSize(130),
+            SettingChange::WindowSize(80),
+        ] {
+            assert_eq!(store.save(&change), Ok(()));
+            let written = scratch.text();
+            assert_eq!(store.save(&change), Ok(()));
+            assert_eq!(scratch.text(), written, "written twice: {change:?}");
+        }
+        let (settings, notes) = read(&store);
+        assert_eq!(settings.theme.as_deref(), Some("plum"));
+        assert_eq!(settings.text_size, Some(130));
+        assert_eq!(settings.window_size, Some(80));
+        assert!(notes.is_empty(), "{notes:?}");
+        assert!(scratch.text().contains("theme = \"plum\" # mine"));
     }
 
     #[test]

@@ -1,0 +1,102 @@
+//! The words of the main window, put on it when it is made and again when the
+//! language changes. The sentences are `nkb-adapters`'s, and a view writes none
+//! of its own.
+
+use nkb_adapters::i18n::{
+    GeneratorsLabel, MainLabel, ValuesLabel, generators_label, main_label, page_keys, search_keys,
+    values_label,
+};
+use slint::{ComponentHandle, Global};
+
+use crate::look::{CommonWords, GeneratorsWords, MainWindow, RailWords, ValuesWords, Words};
+
+/// Puts the words on the main window, with the title the system shows in the
+/// taskbar and the task switcher.
+pub fn say_in(window: &MainWindow) {
+    window.set_window_title(main_label(MainLabel::Title).into());
+    say(window);
+}
+
+/// Puts every word of the language in use on `window`.
+pub fn say<W>(window: &W)
+where
+    W: ComponentHandle,
+    for<'a> Words<'a>: Global<'a, W>,
+{
+    let words = window.global::<Words<'_>>();
+    words.set_common(common());
+    words.set_rail(rail());
+    words.set_values(values());
+    words.set_generators(generators());
+}
+
+fn common() -> CommonWords {
+    let word = |label| main_label(label).into();
+    CommonWords {
+        in_use: word(MainLabel::InUse),
+        next: word(MainLabel::Next),
+        copy: word(MainLabel::Copy),
+        search: word(MainLabel::Search),
+        clear_search: word(MainLabel::ClearSearch),
+        close_message: word(MainLabel::CloseMessage),
+        nothing_found: word(MainLabel::NothingFound),
+        nothing_found_about: word(MainLabel::NothingFoundAbout),
+        search_keys: search_keys().into(),
+    }
+}
+
+fn rail() -> RailWords {
+    let word = |label| main_label(label).into();
+    RailWords {
+        small_window: word(MainLabel::SmallWindow),
+        small_window_action: word(MainLabel::SmallWindowAction),
+        values: word(MainLabel::Values),
+        generators: word(MainLabel::Generators),
+        tools: word(MainLabel::Tools),
+        github: word(MainLabel::GitHub),
+        github_action: word(MainLabel::GitHubAction),
+        donate: word(MainLabel::Donate),
+        donate_action: word(MainLabel::DonateAction),
+        help: word(MainLabel::Help),
+        settings: word(MainLabel::Settings),
+        page_keys: page_keys().into(),
+    }
+}
+
+fn values() -> ValuesWords {
+    let word = |label| values_label(label).into();
+    ValuesWords {
+        search: word(ValuesLabel::Search),
+        all_packs: word(ValuesLabel::AllPacks),
+        own_packs: word(ValuesLabel::OwnPacks),
+        attack_text: word(ValuesLabel::AttackText),
+        breaks: word(ValuesLabel::Breaks),
+        expects: word(ValuesLabel::Expects),
+        characters: word(ValuesLabel::Characters),
+        code_points: word(ValuesLabel::CodePoints),
+        bytes: word(ValuesLabel::Bytes),
+        unseen_about: word(ValuesLabel::UnseenAbout),
+        looks: word(ValuesLabel::Looks),
+        type_next: word(ValuesLabel::TypeNext),
+        type_next_keys: word(ValuesLabel::TypeNextKeys),
+        is_next: word(ValuesLabel::IsNext),
+        signs: word(ValuesLabel::Signs),
+        sign: word(ValuesLabel::Sign),
+        sign_code: word(ValuesLabel::SignCode),
+        sign_name: word(ValuesLabel::SignName),
+        invisible: word(ValuesLabel::Invisible),
+    }
+}
+
+fn generators() -> GeneratorsWords {
+    let word = |label| generators_label(label).into();
+    GeneratorsWords {
+        search: word(GeneratorsLabel::Search),
+        all_generators: word(GeneratorsLabel::AllGenerators),
+        type_these: word(GeneratorsLabel::TypeThese),
+        type_these_keys: values_label(ValuesLabel::TypeNextKeys).into(),
+        in_use_now: word(GeneratorsLabel::InUse),
+        value: word(GeneratorsLabel::Value),
+        rule_says: word(GeneratorsLabel::RuleSays),
+    }
+}

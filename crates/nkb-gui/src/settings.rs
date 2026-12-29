@@ -41,10 +41,10 @@ use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
 use crate::callbacks::{on, on_frame_close, on_press, on_value};
 use crate::focus::{window_handle, with_handle};
+use crate::keyboard::{Keyboard, SystemKeyboard, build_before_the_loop, forget_held_modifiers};
 use crate::live::{Command, SettingsNews};
 use crate::on_request::{self, Later, Ready, Requested};
 use crate::pack_folders::{FolderSystem, SystemFolders};
-use crate::packs::{Keyboard, SystemKeyboard, build_before_the_loop, forget_held_modifiers};
 use crate::shortcut_list::{Key, key_of};
 use crate::spoken::system_language;
 use crate::{PickRow, SettingsWindow, rows};
@@ -207,7 +207,7 @@ impl SettingsView {
     }
 
     /// Hands the keyboard back - only when it is still here - and hides the
-    /// window, in that order, for the reason `Packs::close` gives.
+    /// window, in that order, for the reason `main_window` gives.
     pub fn close(&self) {
         if self.open.replace(false)
             && !self.away.get()
@@ -520,8 +520,9 @@ impl on_request::InTheWay for SettingsView {
             on_request::AtASend::Holds
         }
     }
-    fn close(&self) {
+    fn stand_aside(&self) -> bool {
         Self::close(self);
+        self.keyboard.remembers_a_field()
     }
 }
 

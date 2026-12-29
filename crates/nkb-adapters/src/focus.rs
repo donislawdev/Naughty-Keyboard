@@ -159,8 +159,8 @@ impl KeptFocus {
     }
 }
 
-/// The keyboard focus lent to the one window of ours that must take it - the
-/// pack window - and the window it goes back to.
+/// The keyboard focus lent to a window of ours that must take it - the main
+/// window - and the window it goes back to.
 ///
 /// The palette's [`KeptFocus`] turned inside out: that window never takes the
 /// focus, this one takes it on opening and gives it back on closing
@@ -183,6 +183,23 @@ impl LentFocus {
         Self {
             previous: nkb_sys::foreground_window(),
         }
+    }
+
+    /// Whether somebody has the keyboard after us: the window remembered, or
+    /// whichever one the desktop picks where it is the one to pick
+    /// ([`Self::goes_back_by_hiding`]).
+    #[must_use]
+    pub fn has_somewhere_to_go(self) -> bool {
+        self.previous.is_some() || Self::goes_back_by_hiding()
+    }
+
+    /// Whether the keyboard leaves a window of ours only when that window is
+    /// hidden. So it is on `XWayland`: a program there can neither name the
+    /// application that had the keyboard nor give it to it, and the desktop does
+    /// it once the window is gone (`OBS-221`).
+    #[must_use]
+    pub fn goes_back_by_hiding() -> bool {
+        KeptFocus::on_xwayland()
     }
 
     /// Brings `window` - the raw handle of our own window, `None` while the
@@ -210,6 +227,13 @@ impl LentFocus {
     }
 }
 
+/// Waits until the system says what has the keyboard, once a window of ours gave it back,
+/// so that the field is asked about and not that window (`nkb_sys::field::await_focus`).
+/// For a thread that may wait half a second, never the one of the windows.
+pub fn await_the_field() {
+    nkb_sys::field::await_focus();
+}
+
 /// Keeps the menu of `window` - the raw handle of our own window, `None`
 /// while the library has none to give - from opening from the keyboard, so
 /// `Alt+Space` recorded in the shortcuts window takes nothing after it
@@ -230,6 +254,19 @@ pub fn no_keyboard_menu(window: Option<u64>) -> Result<(), KeyMenuError> {
 #[must_use]
 pub fn holds_keyboard(window: Option<u64>) -> Option<bool> {
     holds_foreground(WindowRef(window?))
+}
+
+/// Whether `window` - the raw handle of our own window - is where the keys go
+/// now. Asked before a value is typed, so that it does not go into a window of
+/// ours. `None` where the system cannot say it of one window - macOS answers
+/// for a whole program - and without a handle.
+#[must_use]
+pub fn is_in_front(window: Option<u64>) -> Option<bool> {
+    let window = window?;
+    if cfg!(windows) {
+        return Some(nkb_sys::foreground_window() == Some(WindowRef(window)));
+    }
+    holds_keyboard(Some(window))
 }
 
 /// What the palette's window stood as before it stepped aside, and how it can fail

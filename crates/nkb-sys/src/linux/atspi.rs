@@ -34,7 +34,7 @@
 //! the system did not identify the focus in time, and the person is told so (`OBS-258`).
 
 use std::sync::Mutex;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use zbus::blocking::Connection;
 use zbus::blocking::connection::Builder;
@@ -42,11 +42,12 @@ use zbus::zvariant::{ObjectPath, OwnedObjectPath, Value};
 use zbus::{Error, Message};
 
 use super::bus::{self, Handle};
-use crate::field::FocusedInput;
+use crate::field::{FocusedInput, LOOK_STEP_MS, SECOND_LOOK_MS};
 use crate::linux_at_once::{at_most, block_on};
 use crate::linux_atspi_rules::{
     ACCESSIBLE_INTERFACE, AT_ONCE, CALL_WAIT, LAUNCHER_NAME, LAUNCHER_PATH, LOOK_WAIT,
     REGISTRY_NAME, REGISTRY_ROOT, Recent, Reply, STATUS_INTERFACE, Tree, failed, find, settle,
+    until_known,
 };
 use crate::linux_ibus_rules::socket_in_address;
 use crate::linux_portal_rules::session_bus_socket;
@@ -63,6 +64,20 @@ pub(crate) fn focused_input() -> FocusedInput {
     let kind = look().unwrap_or(FocusedInput::Unknown);
     recent().keep(Instant::now(), kind);
     kind
+}
+
+/// Waits until the bus says what has the keyboard, for at most [`SECOND_LOOK_MS`], and
+/// keeps the answer for the press that waits. What was kept before is not asked: it is the
+/// answer from when a window of ours had the keyboard.
+pub(crate) fn await_focus() {
+    let until = Instant::now() + Duration::from_millis(SECOND_LOOK_MS);
+    let goes_on = || {
+        std::thread::sleep(Duration::from_millis(LOOK_STEP_MS));
+        Instant::now() < until
+    };
+    if let Some(kind) = until_known(look, goes_on) {
+        recent().keep(Instant::now(), kind);
+    }
 }
 
 fn recent() -> std::sync::MutexGuard<'static, Recent> {

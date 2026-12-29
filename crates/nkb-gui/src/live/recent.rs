@@ -1,4 +1,4 @@
-//! The recent values of the value window (`D106`): what a press leaves them
+//! The recent values of the main window (`D106`): what a press leaves them
 //! (nothing), what a choice in the window notes, how they come back as the
 //! palette starts, and their save as it closes.
 
@@ -12,16 +12,15 @@ use super::worker::{Carried, Worker};
 
 /// What a press changes in the slot: the next value moves. The value that
 /// went out does not become recent - the list holds what the tester chose
-/// in the value window (`D106`), and a list that turned over at every
+/// in the main window (`D106`), and a list that turned over at every
 /// press would be gone before the tester came back to it.
 pub(super) fn after_press(in_use: &InUse, outcome: &Outcome) {
     publish_next(in_use, outcome.upcoming.as_ref());
 }
 
-/// Carries out `command`, and notes a value chosen in the value window as
+/// Carries out `command`, and notes a value chosen in the main window as
 /// recent once it IS the next one - a pack that would not open, or a value
 /// it no longer holds, left the sequence where it was and was not chosen.
-/// The restart row is no choice of a value, so it is not noted.
 pub(super) fn carry_out_noting(
     worker: &mut Worker<'_>,
     in_use: &InUse,
@@ -110,8 +109,7 @@ mod tests {
     }
 
     /// A value chosen in the window is recent once it is the next one, and a
-    /// choice that did not happen is not - nor the restart row, which puts
-    /// the first value next without the tester choosing it.
+    /// choice that did not happen is not.
     #[test]
     fn a_value_chosen_in_the_window_is_recent_only_when_it_became_the_next() {
         let store = a_store(false);
@@ -135,19 +133,6 @@ mod tests {
             choose(worker, "whitespace", "leading-space");
             choose(worker, "locale-pl", "pesel-valid");
             let _ = carry_out_noting(worker, &slot, Command::ToggleCompact);
-            let _ = carry_out_noting(
-                worker,
-                &slot,
-                Command::Restart {
-                    pack: String::from("whitespace"),
-                    value: String::from("trailing-space"),
-                },
-            );
-            assert_eq!(
-                next_id(worker.sequence.upcoming().as_ref()).as_deref(),
-                Some("trailing-space"),
-                "the restart row put the first value next"
-            );
             assert_eq!(
                 in_use_now(&slot).recent,
                 vec![

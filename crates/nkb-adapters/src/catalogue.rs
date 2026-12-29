@@ -27,7 +27,7 @@
 //!
 //! [`PackFolders::catalogue`] lists both folders once, and everything the
 //! snapshot answers - the list, a pack, where it comes from - agrees with that
-//! listing. A new snapshot is taken for each opening of the value window and
+//! listing. A new snapshot is taken for each opening of the main window and
 //! each choice of a pack, so a pack file fixed on disk is seen at the next
 //! look, without a restart.
 

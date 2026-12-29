@@ -1,4 +1,4 @@
-//! What the value window finds for a query, without the window: for a caller that
+//! What the list finds for a query, without the list: for a caller that
 //! has packs and words and draws no list (`nkb mcp`).
 
 use nkb_core::pack::{Pack, PackValue};
@@ -15,7 +15,7 @@ pub struct Search<'a> {
     pub values: Vec<(&'a Pack, &'a PackValue)>,
 }
 
-/// Looks for `query` in `packs` by the rules of the value window (`haystack.rs`).
+/// Looks for `query` in `packs` by the rules of every search (`haystack.rs`).
 /// A query with no word in it finds nothing.
 #[must_use]
 pub fn search<'a>(packs: &'a [Pack], query: &str) -> Search<'a> {

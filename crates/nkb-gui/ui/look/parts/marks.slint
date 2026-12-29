@@ -1,0 +1,81 @@
+// Small marks: an icon, a key, a word in a frame, the lines and gaps between
+// things.
+
+import { Tokens, Theme } from "../tokens.slint";
+
+export component Icon inherits Image {
+    in property <length> size: Tokens.icon-small;
+    in property <brush> tint: Tokens.c.text-second;
+    width: root.size;
+    height: root.size;
+    colorize: root.tint;
+}
+
+export component KeyCap inherits Rectangle {
+    in property <string> keys;
+    in property <bool> on-accent;
+    height: Tokens.cap;
+    border-radius: Tokens.radius-small;
+    border-width: Tokens.hairline;
+    border-color: root.on-accent ? Tokens.c.on-accent.with-alpha(0.35) : Tokens.c.line;
+    background: root.on-accent ? transparent : Tokens.c.card;
+    HorizontalLayout {
+        padding-left: Tokens.space-1 + Tokens.space-half;
+        padding-right: Tokens.space-1 + Tokens.space-half;
+        Text {
+            text: root.keys;
+            color: root.on-accent ? Tokens.c.on-accent : Tokens.c.text-second;
+            font-size: Tokens.type-small;
+            font-weight: Tokens.medium;
+            vertical-alignment: center;
+        }
+    }
+}
+
+export enum PillKind { quiet, accent, warn, unseen }
+
+export component Pill inherits Rectangle {
+    in property <string> text;
+    in property <PillKind> kind;
+    property <color> ink: root.kind == PillKind.accent ? Tokens.c.accent-text : root.kind == PillKind.warn ? Tokens.c.warn : root.kind == PillKind.unseen ? Tokens.c.unseen : Tokens.c.text-second;
+    height: Tokens.cap;
+    border-radius: self.height / 2 * Theme.round;
+    border-width: Tokens.hairline;
+    border-color: root.ink.with-alpha(0.45);
+    HorizontalLayout {
+        padding-left: Tokens.space-2;
+        padding-right: Tokens.space-2;
+        Text {
+            text: root.text;
+            color: root.ink;
+            font-size: Tokens.type-small;
+            vertical-alignment: center;
+        }
+    }
+}
+
+export component Divider inherits Rectangle {
+    height: Tokens.hairline;
+    background: Tokens.c.line;
+}
+
+// The same line standing up, between two columns.
+export component Upright inherits Rectangle {
+    width: Tokens.hairline;
+    background: Tokens.c.line;
+}
+
+// The line at the right edge of a surface that shares its colour with its
+// neighbour. It stands over the surface, so it moves nothing.
+export component Edge inherits Rectangle {
+    visible: Theme.lined;
+    Upright {
+        x: parent.width - self.width;
+    }
+}
+
+// Takes the room nothing else wants.
+export component Gap inherits Rectangle {
+    horizontal-stretch: 1;
+    vertical-stretch: 1;
+}

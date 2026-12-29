@@ -1,0 +1,111 @@
+// What a generator makes: its values in a list, and the one thing to do with
+// them.
+
+import {
+    Tokens,
+    Words,
+    ListView,
+    ListRow,
+    TableNames,
+    TableRow,
+    Action,
+    Prose,
+    Gap,
+} from "../../look.slint";
+import { GeneratorsData, MadeLine } from "generators_data.slint";
+
+// A value of the set, built as it scrolls into view.
+component MadeRow inherits VerticalLayout {
+    in property <MadeLine> line;
+    in property <int> number;
+    // With a column for what it is and one for what the rule says.
+    in property <bool> table;
+    in property <bool> selected;
+    callback clicked();
+    padding-left: Tokens.space-2;
+    padding-right: Tokens.space-3;
+    padding-bottom: Tokens.space-half;
+    if root.table: TableRow {
+        number: root.number;
+        text: root.line.name;
+        second: root.line.what;
+        third: root.line.side;
+        third-ink: root.line.refused ? Tokens.c.warn : Tokens.c.text-second;
+        tag: root.line.next ? Words.common.next : "";
+        selected: root.selected;
+        active: true;
+        clicked => {
+            root.clicked();
+        }
+    }
+    if !root.table: ListRow {
+        number: root.number;
+        text: root.line.name;
+        below: root.line.both;
+        below-ink: root.line.refused ? Tokens.c.warn : Tokens.c.text-third;
+        tag: root.line.next ? Words.common.next : "";
+        tag-below: true;
+        selected: root.selected;
+        active: true;
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+// What the generator makes, with the one thing to do with it above the list.
+export component Results inherits VerticalLayout {
+    // How wide the place for it is, from the window.
+    in property <length> across;
+    // Each value in one line, with a column for what it is.
+    in property <bool> table;
+    property <bool> some: GeneratorsData.made.length > 0;
+    VerticalLayout {
+        padding: Tokens.space-5;
+        padding-top: Tokens.space-4;
+        padding-bottom: Tokens.space-3;
+        spacing: Tokens.space-2;
+        Action {
+            across: root.across - 2 * Tokens.space-5;
+            text: Words.generators.type-these;
+            keys: Words.generators.type-these-keys;
+            enabled: root.some;
+            done: GeneratorsData.ready;
+            done-name: Words.generators.in-use-now;
+            about: GeneratorsData.said;
+            clicked => {
+                GeneratorsData.use();
+            }
+        }
+        if GeneratorsData.aside != "": Prose {
+            text: GeneratorsData.aside;
+            font-size: Tokens.type-small;
+            color: Tokens.c.text-third;
+        }
+    }
+    if root.table && root.some: HorizontalLayout {
+        padding-left: Tokens.space-2;
+        padding-right: Tokens.space-3;
+        TableNames {
+            first: Words.generators.value;
+            second: GeneratorsData.what;
+            third: Words.generators.rule-says;
+        }
+    }
+    if !root.some: Gap { }
+    if root.some: list := ListView {
+        property <int> start: GeneratorsData.start;
+        changed start => {
+            self.ensure-row-visible(self.start, ScrollBehavior.instant);
+        }
+        for line[index] in GeneratorsData.made: MadeRow {
+            line: line;
+            number: index + 1;
+            table: root.table;
+            selected: index == GeneratorsData.start;
+            clicked => {
+                GeneratorsData.pick(index);
+            }
+        }
+    }
+}

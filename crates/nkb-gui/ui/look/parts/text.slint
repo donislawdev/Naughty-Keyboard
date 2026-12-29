@@ -1,0 +1,142 @@
+// Every text of the windows, one component per role. A text cut short shows
+// its whole on hover, so no page has to remember it.
+
+import { Tokens, Preview } from "../tokens.slint";
+
+// What a tip says stands in a box of ours, or the frame of the toolkit would be
+// light in every theme.
+export component TipBox inherits Rectangle {
+    in property <string> text;
+    background: Tokens.c.card;
+    border-width: Tokens.hairline;
+    border-color: Tokens.c.outline;
+    max-width: Tokens.tip-most;
+    HorizontalLayout {
+        padding: Tokens.space-1;
+        padding-left: Tokens.space-2;
+        padding-right: Tokens.space-2;
+        Text {
+            text: root.text;
+            color: Tokens.c.text;
+            font-size: Tokens.type-small;
+            wrap: word-wrap;
+        }
+    }
+}
+
+// The base of every role below: a text cut short shows its whole on hover, so
+// no page has to remember it.
+export component CutText inherits Text {
+    property <bool> cut: self.overflow == TextOverflow.elide && (self.wrap == TextWrap.no-wrap ? self.preferred-width > self.width + Tokens.hairline : self.preferred-height > self.height + Tokens.hairline);
+    vertical-alignment: center;
+    overflow: elide;
+    if root.cut: Tooltip {
+        HorizontalLayout {
+            TipBox {
+                text: root.text;
+            }
+        }
+    }
+}
+
+export component Body inherits CutText {
+    color: Tokens.c.text;
+    font-size: Tokens.type-body;
+    font-weight: Tokens.regular;
+}
+
+export component Second inherits Body {
+    color: Tokens.c.text-second;
+}
+
+export component Prose inherits Text {
+    color: Tokens.c.text-second;
+    font-size: Tokens.type-body;
+    wrap: word-wrap;
+    vertical-alignment: top;
+}
+
+export component Small inherits CutText {
+    color: Tokens.c.text-third;
+    font-size: Tokens.type-small;
+}
+
+export component Strong inherits CutText {
+    color: Tokens.c.text;
+    font-size: Tokens.type-strong;
+    font-weight: Tokens.bold;
+}
+
+export component Heading inherits CutText {
+    color: Tokens.c.text;
+    font-size: Tokens.type-body;
+    font-weight: Tokens.bold;
+}
+
+export component Title inherits CutText {
+    color: Tokens.c.text;
+    font-size: Tokens.type-title;
+    font-weight: Tokens.bold;
+}
+
+export component Mono inherits CutText {
+    color: Tokens.c.text;
+    font-size: Tokens.type-body;
+    font-family: Tokens.font-mono;
+}
+
+// Mono next to other text in one row: moved down, so both stand on one line.
+export component Code inherits VerticalLayout {
+    in property <string> text;
+    in property <color> ink: Tokens.c.text;
+    padding-top: Tokens.mono-drop;
+    Mono {
+        text: root.text;
+        color: root.ink;
+    }
+}
+
+// One line of styled text that says when it is cut. Styled text always wraps,
+// so it is as wide as it needs and stands behind an edge.
+export component OneLine inherits Rectangle {
+    in property <string> text;
+    in property <color> ink: Tokens.c.text;
+    in property <color> mark: Tokens.c.unseen;
+    in property <length> size: Tokens.type-body;
+    in property <string> family: Tokens.font-mono;
+    property <bool> cut: shown.preferred-width > root.width + Tokens.hairline;
+    min-width: 0px;
+    preferred-width: shown.preferred-width;
+    preferred-height: line.preferred-height;
+    line := Text {
+        visible: false;
+        text: "0";
+        font-family: root.family;
+        font-size: root.size;
+    }
+    Rectangle {
+        x: 0;
+        width: root.width - (root.cut ? more.preferred-width : 0px);
+        height: line.preferred-height;
+        clip: true;
+        shown := StyledText {
+            x: 0;
+            y: 0;
+            width: max(parent.width, self.preferred-width);
+            max-lines: 1;
+            text: Preview.of(root.text, root.mark);
+            default-color: root.ink;
+            default-font-family: root.family;
+            default-font-size: root.size;
+        }
+    }
+    more := Text {
+        visible: root.cut;
+        x: root.width - self.preferred-width;
+        height: line.preferred-height;
+        text: "…";
+        color: root.ink;
+        font-family: root.family;
+        font-size: root.size;
+    }
+}

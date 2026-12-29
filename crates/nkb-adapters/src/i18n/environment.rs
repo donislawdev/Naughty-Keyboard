@@ -15,13 +15,12 @@ use crate::language::said;
 pub enum Environment {
     /// The palette could not be made to refuse the keyboard focus.
     FocusNotRefused,
-    /// The pack window opened, and the system kept the keyboard somewhere
-    /// else - the letters of the search would go to the application under
-    /// test (`ux-spec.md` 5.2, measured by `tools/sonda-okno-paczek`).
-    PacksFocusNotTaken,
-    /// The pack window closed, and the keyboard could not be handed back to
+    /// The main window closed, and the keyboard could not be handed back to
     /// the window it was taken from (`ux-spec.md` 5.2).
     FocusNotReturned,
+    /// The main window opened, and the system kept the keyboard somewhere else
+    /// - said in that window, which is in sight.
+    MainFocusNotTaken,
     /// The shortcuts window opened, and the system kept the keyboard somewhere
     /// else - a combination pressed to record it would go to the application
     /// under test, whose keys the palette does not hold meanwhile (`D90`).
@@ -39,10 +38,6 @@ pub enum Environment {
     /// The pack folders window opened, and the system kept the keyboard
     /// somewhere else - Esc would go to the application under test (`D175`).
     FoldersFocusNotTaken,
-    /// The generator window opened, and the system kept the keyboard
-    /// somewhere else - the digits of the rule would go to the application
-    /// under test (`D178`).
-    GeneratorFocusNotTaken,
     /// The Tools window opened, and the system kept the keyboard somewhere
     /// else - the letters of a text would go to the application under test
     /// (`D207`).
@@ -73,11 +68,11 @@ fn pattern_environment(limit: Environment) -> &'static str {
         Environment::FocusNotRefused => {
             "The palette may have taken the keyboard from the window you were in: {reason}. Click into the field you are testing before pressing a shortcut."
         }
-        Environment::PacksFocusNotTaken => {
-            "The pack window could not take the keyboard focus: {reason}. Click the pack window before typing, or the letters go to the application you are testing."
-        }
         Environment::FocusNotReturned => {
             "The keyboard focus could not be returned to the window you were in: {reason}. Click into the field you are testing before pressing a shortcut."
+        }
+        Environment::MainFocusNotTaken => {
+            "This window could not take the keyboard: {reason}. Click it before you type, or the letters go to the app you are testing."
         }
         Environment::ShortcutsFocusNotTaken => {
             "The shortcuts window could not take the keyboard focus: {reason}. Click the shortcuts window before pressing a combination, or it goes to the application you are testing."
@@ -93,9 +88,6 @@ fn pattern_environment(limit: Environment) -> &'static str {
         }
         Environment::FoldersFocusNotTaken => {
             "The pack folders window could not take the keyboard focus: {reason}. Close it with its Close button."
-        }
-        Environment::GeneratorFocusNotTaken => {
-            "The generator window could not take the keyboard focus: {reason}. Click it before typing, or the digits go to the application you are testing."
         }
         Environment::ToolsFocusNotTaken => {
             "The Tools window could not take the keyboard focus: {reason}. Click a box of the Tools window before typing, or the letters go to the application you are testing."
@@ -134,6 +126,9 @@ pub enum OwnWindow {
     ChoosingFolder,
     /// A window of the tool's had the keyboard and did not close in time.
     DidNotClose,
+    /// The main window has the keyboard, and the tester came to it by a click,
+    /// so nobody knows which field is meant (`D231`).
+    FieldNotKnown,
 }
 
 /// What the palette says when a press that types a value sent nothing,
@@ -149,6 +144,9 @@ fn pattern_own_window(why: OwnWindow) -> &'static str {
     said!(match why {
         OwnWindow::ChoosingFolder => {
             "The window for choosing a pack folder has the keyboard, so nothing was sent. Choose a folder or cancel, then press the shortcut again."
+        }
+        OwnWindow::FieldNotKnown => {
+            "Naughty Keyboard has the keyboard now, so nothing was typed. Click the field you are testing, then press the shortcut again."
         }
         OwnWindow::DidNotClose => {
             "A Naughty Keyboard window has the keyboard and did not close in time, so nothing was sent. Close it and press the shortcut again."

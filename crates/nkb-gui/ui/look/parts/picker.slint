@@ -1,0 +1,118 @@
+// A choice from a list, as an answer of a form.
+
+import { Tokens } from "../tokens.slint";
+import { Icons } from "../icons.slint";
+import { ListView } from "surfaces.slint";
+import { ListRow } from "rows.slint";
+import { Icon } from "marks.slint";
+import { Answer } from "form.slint";
+
+// A choice from a list that opens under it. The arrows left and right change it
+// without opening the list, and up and down stay with the page.
+export component Picker inherits Answer {
+    in property <string> name;
+    in property <[string]> options;
+    in property <int> chosen;
+    callback picked(int);
+    property <bool> open;
+    property <int> rows: min(root.options.length, Tokens.picker-rows);
+    function pick(to: int) {
+        if to >= 0 && to < root.options.length && to != root.chosen {
+            root.picked(to);
+        }
+    }
+    accessible-role: combobox;
+    accessible-label: root.name;
+    accessible-value: root.options[root.chosen];
+    accessible-expandable: true;
+    accessible-expanded: root.open;
+    accessible-action-expand => {
+        list.show();
+    }
+    here: scope.has-focus || root.open;
+    background: area.has-hover ? Tokens.c.hover : Tokens.c.card;
+    scope := FocusScope {
+        key-pressed(event) => {
+            if event.text == Key.LeftArrow {
+                root.pick(root.chosen - 1);
+                return accept;
+            }
+            if event.text == Key.RightArrow {
+                root.pick(root.chosen + 1);
+                return accept;
+            }
+            if event.text == Key.Space {
+                list.show();
+                return accept;
+            }
+            reject
+        }
+    }
+    HorizontalLayout {
+        padding-left: Tokens.space-3;
+        padding-right: Tokens.space-2;
+        spacing: Tokens.space-2;
+        Text {
+            horizontal-stretch: 1;
+            text: root.options[root.chosen];
+            color: Tokens.c.text;
+            font-size: Tokens.type-body;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        VerticalLayout {
+            alignment: center;
+            Icon {
+                source: Icons.down;
+            }
+        }
+    }
+    area := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            scope.focus();
+            list.show();
+        }
+    }
+    list := PopupWindow {
+        y: root.height + Tokens.space-1;
+        width: root.width;
+        height: root.rows * Tokens.row + 2 * Tokens.space-1;
+        close-policy: close-on-click-outside;
+        forward-focus: keys;
+        keys := FocusScope {
+            focus-changed-event => {
+                root.open = self.has-focus;
+            }
+            key-pressed(event) => {
+                if event.text == Key.UpArrow {
+                    root.pick(root.chosen - 1);
+                } else if event.text == Key.DownArrow {
+                    root.pick(root.chosen + 1);
+                } else if event.text == Key.Return || event.text == Key.Space {
+                    list.close();
+                }
+                accept
+            }
+            Rectangle {
+                background: Tokens.c.card;
+                border-radius: Tokens.radius;
+                border-width: Tokens.hairline;
+                border-color: Tokens.c.outline;
+                VerticalLayout {
+                    padding: Tokens.space-1;
+                    ListView {
+                        for option[index] in root.options: ListRow {
+                            text: option;
+                            selected: index == root.chosen;
+                            clicked => {
+                                root.pick(index);
+                                list.close();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

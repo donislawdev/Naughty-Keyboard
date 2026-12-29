@@ -1,5 +1,6 @@
-//! How a window opened on request stands on the screen - the pack window, the
-//! shortcuts window and About alike - and how it goes away.
+//! How a small window opened on request stands on the screen - the shortcuts
+//! window, Settings, Tools and About alike - and how it goes away. The main
+//! window shares what fits it and says in its own module what does not.
 //!
 //! # Not minimized, ever
 //!
@@ -34,28 +35,31 @@
 //! window went inactive is not always the keyboard moving away. On X11 a
 //! global shortcut is a grab of the keyboard, and its start and end reach the
 //! window holding the focus as a focus out and a focus in, which winit passes
-//! on without saying they came from a grab. The value window can open while
+//! on without saying they came from a grab. The main window can open while
 //! its shortcut is still held - some 65 ms after the key went down - and then
-//! the tester letting go of the shortcut was the window "left": it closed as
-//! the keys came up, every time, with the focus of the server never leaving
+//! the tester letting go of the shortcut was the window "left": the one there
+//! was before it closed as the keys came up, every time, with the focus of the server never leaving
 //! it. So a window asks the system, at the report, whether the tester really
 //! went elsewhere: `has_left`. Where the system is not asked, they did.
 //!
 //! # Made at the first opening
 //!
 //! About and the shortcuts window are made the first time the tester opens
-//! them, not at start: [`Later`] says why, and why the pack window is not.
+//! them, not at start: [`Later`] says why. The main window is made at every opening and gone
+//! when it closes (`D228`).
 //!
 //! # Out of the way of a value
 //!
 //! A press that types a value is meant for the field the tester works in. With
 //! a window of ours holding the keyboard it went into that window instead: on
-//! X11 the value window's search took it, and the palette counted it as sent
+//! X11 the search of the main window took it, and the palette counted it as sent
 //! (`OBS-269`). So such a press first closes the windows that hold the
 //! keyboard, each the way its Esc does - handing the keyboard back to the field
 //! it came from - and the value goes there: [`make_way`]. Every hand-back reads
 //! the system until the field's window is in front, so the value does not
-//! overtake it. The welcome window is not among them: its box is where the
+//! overtake it. A window opened over another one of ours gives the keyboard back
+//! to that one, so the press sends nothing (`Keyboard::remembers_a_field`). The
+//! welcome window is not among them: its box is where the
 //! first value is meant to go. Nor is the shortcuts window: while it is open
 //! the palette holds no shortcut. And while the system's folder window stands,
 //! the tester is choosing there - nothing is closed under them, and the press
@@ -84,7 +88,7 @@ use slint::winit_030::winit::window::WindowButtons;
 /// The room between the palette and a window opened beside it, in logical
 /// pixels - the space between two sections of a window (`Tokens.space-2`), so
 /// the two read as two windows and not as one.
-const GAP: f32 = 8.0;
+pub(crate) const GAP: f32 = 8.0;
 
 thread_local! {
     /// The palette the windows opened on request stand beside, on the main
@@ -101,23 +105,16 @@ pub fn open_beside(palette: &crate::Palette) {
     PALETTE.with(|named| *named.borrow_mut() = Some(palette.as_weak()));
 }
 
-/// Where `window` goes beside the palette, as tall as winit reports it now.
-///
-/// In physical pixels, the unit the toolkit reports the palette and its screen
-/// in, and the screen is the one winit says the palette stands on - on every
-/// system, which `nkb_sys::screens` is not yet (Linux answers it with `None`).
-/// Without a palette, a screen or a native window - the tests' windows have
-/// none - the window opens where the system puts it, as it did before.
-///
-/// The OUTER frames, title bar and borders included: a window is placed by the
-/// corner of its frame, and its inner size alone would let a window pushed to
-/// the bottom of the screen hang off it by its title bar.
-fn beside_palette(window: &slint::Window) -> Option<slint::PhysicalPosition> {
-    let palette = PALETTE.with(|named| named.borrow().as_ref().and_then(slint::Weak::upgrade))?;
-    let anchor = palette.window();
-    // The part of the screen windows may use, where the system says it, so a
-    // window pushed down stays above the taskbar (`D190`) - else the screen.
-    let screen = crate::room::work_area_of(anchor).or_else(|| {
+/// The palette, for the main window to stand beside.
+pub(crate) fn small_window() -> Option<crate::Palette> {
+    PALETTE.with(|named| named.borrow().as_ref().and_then(slint::Weak::upgrade))
+}
+
+/// The part of the screen `anchor` stands on that windows may use, where the
+/// system says it, so that a window pushed down stays above the taskbar
+/// (`D190`) - else the whole of the screen.
+pub(crate) fn screen_of(anchor: &slint::Window) -> Option<Rect> {
+    crate::room::work_area_of(anchor).or_else(|| {
         anchor
             .with_winit_window(|window| window.current_monitor())
             .flatten()
@@ -130,7 +127,24 @@ fn beside_palette(window: &slint::Window) -> Option<slint::PhysicalPosition> {
                     height: extent.height,
                 }
             })
-    })?;
+    })
+}
+
+/// Where `window` goes beside the palette, as tall as winit reports it now.
+///
+/// In physical pixels, the unit the toolkit reports the palette and its screen
+/// in, and the screen is the one winit says the palette stands on - on every
+/// system, which `nkb_sys::screens` is not yet (Linux answers it with `None`).
+/// Without a palette, a screen or a native window - the tests' windows have
+/// none - the window opens where the system puts it, as it did before.
+///
+/// The OUTER frames, title bar and borders included: a window is placed by the
+/// corner of its frame, and its inner size alone would let a window pushed to
+/// the bottom of the screen hang off it by its title bar.
+fn beside_palette(window: &slint::Window) -> Option<slint::PhysicalPosition> {
+    let palette = small_window()?;
+    let anchor = palette.window();
+    let screen = screen_of(anchor)?;
     let (at, size) = (anchor.position(), outer_size(anchor));
     let gap = (GAP * anchor.scale_factor()).round();
     let place = beside(
@@ -157,8 +171,7 @@ fn beside_palette(window: &slint::Window) -> Option<slint::PhysicalPosition> {
 /// window's logical pixels. Zero - "not known" to the view - without a palette,
 /// or where the system does not say.
 pub(crate) fn room_beside(window: &slint::Window) -> f32 {
-    PALETTE
-        .with(|named| named.borrow().as_ref().and_then(slint::Weak::upgrade))
+    small_window()
         .and_then(|palette| crate::room::beside(palette.window(), window))
         .unwrap_or(0.0)
 }
@@ -238,7 +251,7 @@ pub(crate) fn bring_up(window: &slint::Window) -> Result<(), slint::PlatformErro
     //
     // And on Linux always: a window manager places a window it maps by its own
     // rule and keeps only a move of a window already mapped. Measured
-    // 2026-11-16 under openbox (`tools/sondy/linux/dymek-x11.py`): the value
+    // 2026-11-16 under openbox (`tools/sondy/linux/dymek-x11.py`): the main
     // window stood in the middle of the free part of the screen, the place
     // given before `show()` ignored. The window may show at the manager's
     // place for a moment before it moves. Its size is asked for here while the
@@ -311,10 +324,6 @@ fn keep_only_close(window: &slint::Window) {
 /// 17 MB a window, on macOS under 2 MB. Made at its first opening, a window the
 /// tester never opens costs nothing, and that opening waits for the context
 /// instead: 114-165 ms on the same Windows machine.
-///
-/// The pack window is not made this way. Its shortcut is pressed by a tester
-/// about to type, and until it has the keyboard the letters reach the field
-/// under test (`OBS-148`).
 ///
 /// 🔴 The first opening waits until the window is ready (`when_backed`).
 /// Opened at once, the window made while the loop runs has no native window
@@ -525,30 +534,37 @@ pub enum AtASend {
 pub trait InTheWay {
     /// Where the keyboard is, as this window knows it now.
     fn at_a_send(&self) -> AtASend;
-    /// Closes the window the way its Esc does: the keyboard goes back to the
-    /// field it came from, then the window hides.
-    fn close(&self);
+    /// Lets the keyboard go back to the field it came from - most windows by
+    /// closing, the way their Esc does. Whether it went there: a window that
+    /// does not know the field any more keeps the keyboard and says no.
+    fn stand_aside(&self) -> bool;
 }
 
 /// What making way for a press that types a value came to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MadeWay {
-    /// No window of ours holds the keyboard now: the press goes on.
+    /// No window of ours held the keyboard: the press goes on.
     Clear,
+    /// A window of ours held the keyboard and gave it back just now: the press goes
+    /// on, once the system says what has the keyboard instead.
+    GaveBack,
     /// The system's folder window stands. Nothing was closed, and the press
     /// sends nothing.
     Choosing,
+    /// The keyboard is in a window of ours that a person came to by themselves,
+    /// so nobody knows which field they mean. The press sends nothing
+    /// (`D231`).
+    FieldNotKnown,
     /// The main thread did not answer in time. The press sends nothing, so a
     /// value cannot go into a window of ours that is still there.
     NoAnswer,
 }
 
-/// Closes, in the order given, every window that holds the keyboard - unless
-/// the tester is choosing a folder, when nothing is closed.
+/// Has every window that holds the keyboard stand aside, in the order given -
+/// unless the tester is choosing a folder, when nothing moves.
 ///
-/// Each window is asked when its turn comes, not all of them first: closing
-/// the generator window hides the value window that gave way to it, and
-/// that one then has nothing left to close.
+/// Each window is asked when its turn comes, not all of them first: the folders
+/// window opened from the main one gives the keyboard back to that one.
 pub fn make_way(windows: &[&dyn InTheWay]) -> MadeWay {
     if windows
         .iter()
@@ -556,18 +572,32 @@ pub fn make_way(windows: &[&dyn InTheWay]) -> MadeWay {
     {
         return MadeWay::Choosing;
     }
+    let mut way = MadeWay::Clear;
     for window in windows {
         if window.at_a_send() == AtASend::Holds {
-            window.close();
+            if !window.stand_aside() {
+                return MadeWay::FieldNotKnown;
+            }
+            way = MadeWay::GaveBack;
         }
     }
-    MadeWay::Clear
+    way
 }
 
 /// Names the windows a press that types a value closes first, in the order
 /// they are closed: the one that takes the keyboard from another before it.
 pub fn in_the_way_of_a_value(windows: Vec<Rc<dyn InTheWay>>) {
     IN_THE_WAY.with(|named| *named.borrow_mut() = windows);
+}
+
+/// Whether a window of ours holds the keyboard now, as far as it knows. Asked
+/// by a window about to take it: the keyboard goes back there afterwards, and
+/// no value is ever typed there.
+pub(crate) fn ours_hold() -> bool {
+    let windows = IN_THE_WAY.with(|named| named.borrow().clone());
+    windows
+        .iter()
+        .any(|window| window.at_a_send() == AtASend::Holds)
 }
 
 /// [`make_way`] over the windows named at start. On the main thread, where
@@ -588,8 +618,9 @@ impl<T: Requested + InTheWay + 'static> InTheWay for Later<T> {
             .map_or(AtASend::Closed, |window| window.at_a_send())
     }
 
-    fn close(&self) {
-        Later::close(self);
+    fn stand_aside(&self) -> bool {
+        self.waiting.set(false);
+        self.made.get().is_none_or(|window| window.stand_aside())
     }
 }
 
@@ -761,12 +792,13 @@ mod tests {
     }
 
     /// A window as a press that types a value finds it, with a count of its
-    /// closings - and what closing it does to another, as the generator
-    /// window's does to the value window behind it.
+    /// closings - and the one that the keyboard goes to from it, as it goes
+    /// from the folders window to the main one that opened it.
     struct Standing {
         at: Cell<AtASend>,
         closed: Cell<u32>,
-        closes_too: Option<Rc<Standing>>,
+        behind: Option<Rc<Standing>>,
+        knows_the_field: bool,
     }
 
     impl Standing {
@@ -774,7 +806,8 @@ mod tests {
             Rc::new(Self {
                 at: Cell::new(at),
                 closed: Cell::new(0),
-                closes_too: None,
+                behind: None,
+                knows_the_field: true,
             })
         }
     }
@@ -783,12 +816,16 @@ mod tests {
         fn at_a_send(&self) -> AtASend {
             self.at.get()
         }
-        fn close(&self) {
+        fn stand_aside(&self) -> bool {
+            if !self.knows_the_field {
+                return false;
+            }
             self.closed.set(self.closed.get() + 1);
             self.at.set(AtASend::Closed);
-            if let Some(other) = &self.closes_too {
-                other.at.set(AtASend::Closed);
+            if let Some(behind) = &self.behind {
+                behind.at.set(AtASend::Holds);
             }
+            true
         }
     }
 
@@ -801,7 +838,7 @@ mod tests {
         let shut = Standing::new(AtASend::Closed);
         let also = Standing::new(AtASend::Holds);
         let windows: [&dyn InTheWay; 4] = [&*holds, &*away, &*shut, &*also];
-        assert_eq!(make_way(&windows), MadeWay::Clear);
+        assert_eq!(make_way(&windows), MadeWay::GaveBack);
         assert_eq!(
             [
                 holds.closed.get(),
@@ -816,6 +853,8 @@ mod tests {
             AtASend::Away,
             "the folders window stays for a drop"
         );
+        // With none of ours in the way there is no field to wait for.
+        assert_eq!(make_way(&windows), MadeWay::Clear);
     }
 
     /// While the system's folder window stands, the tester is choosing: no
@@ -829,19 +868,32 @@ mod tests {
         assert_eq!(holds.closed.get(), 0);
     }
 
-    /// A window is asked when its turn comes: the value window that gave way
-    /// to the generator window is hidden with it, and is not closed again -
-    /// a second close would hand the keyboard back a second time.
+    /// A window is asked when its turn comes: the main window behind the folders
+    /// one has the keyboard once that one closed, and stands aside after it. One
+    /// that does not know the field keeps it, and nothing is typed.
     #[test]
-    fn a_window_closed_by_the_one_before_it_is_not_closed_again() {
-        let value_window = Standing::new(AtASend::Holds);
-        let limit = Rc::new(Standing {
-            at: Cell::new(AtASend::Holds),
-            closed: Cell::new(0),
-            closes_too: Some(Rc::clone(&value_window)),
-        });
-        let windows: [&dyn InTheWay; 2] = [&*limit, &*value_window];
-        assert_eq!(make_way(&windows), MadeWay::Clear);
-        assert_eq!((limit.closed.get(), value_window.closed.get()), (1, 0));
+    fn the_window_behind_the_first_is_asked_after_it_and_may_refuse() {
+        for knows_the_field in [true, false] {
+            let main = Rc::new(Standing {
+                at: Cell::new(AtASend::Away),
+                closed: Cell::new(0),
+                behind: None,
+                knows_the_field,
+            });
+            let folders = Rc::new(Standing {
+                at: Cell::new(AtASend::Holds),
+                closed: Cell::new(0),
+                behind: Some(Rc::clone(&main)),
+                knows_the_field: true,
+            });
+            let windows: [&dyn InTheWay; 2] = [&*folders, &*main];
+            let (made, stood) = if knows_the_field {
+                (MadeWay::GaveBack, 1)
+            } else {
+                (MadeWay::FieldNotKnown, 0)
+            };
+            assert_eq!(make_way(&windows), made);
+            assert_eq!((folders.closed.get(), main.closed.get()), (1, stood));
+        }
     }
 }

@@ -1,0 +1,120 @@
+// The list on the left of a page, with a search over it. One panel for every
+// page: what is in the list comes from outside.
+
+import {
+    Tokens,
+    Words,
+    Icons,
+    SearchLine,
+    SideGround,
+    SideList,
+    SideLine,
+    Divider,
+    Edge,
+    ListRow,
+    Small,
+    Heading,
+    Prose,
+} from "../../look.slint";
+
+export component SidePanel inherits SideGround {
+    in property <string> hint;
+    in property <string> query;
+    // The keyboard searches: no button of the page holds it.
+    in property <bool> searching;
+    in property <[SideLine]> lines;
+    in property <int> chosen;
+    // The group the arrow keys stand on, when they do.
+    in property <int> group: -1;
+    // The arrow keys move in this list, not in the page beside it.
+    in property <bool> active;
+    // How much a search found.
+    in property <string> found;
+    // Why there is nothing to list, when that is not the search.
+    in property <string> nothing;
+    // One thing to do that belongs to the whole list, under it.
+    in property <string> more;
+    // The row to bring into sight, and the turn that changes with every request
+    // (`Sight`). Looked at when the list is built too.
+    in property <int> in-sight: -1;
+    in property <int> turn;
+    callback pick(int);
+    callback fold(int);
+    callback wiped();
+    callback search();
+    callback add-more();
+    init => {
+        root.look();
+    }
+    changed turn => {
+        root.look();
+    }
+    function look() {
+        if root.in-sight >= 0 {
+            list.show-row(root.in-sight);
+        }
+    }
+    VerticalLayout {
+        padding-top: Tokens.space-3;
+        VerticalLayout {
+            padding-left: Tokens.space-3;
+            padding-right: Tokens.space-3;
+            padding-bottom: Tokens.space-2;
+            SearchLine {
+                hint: root.hint;
+                query: root.query;
+                active: root.searching;
+                wiped => {
+                    root.wiped();
+                }
+                clicked => {
+                    root.search();
+                }
+            }
+        }
+        if root.found != "" && root.lines.length > 0: VerticalLayout {
+            // In line with the names under it.
+            padding-left: Tokens.space-2 + Tokens.space-3;
+            padding-bottom: Tokens.space-1;
+            Small {
+                text: root.found;
+            }
+        }
+        if root.lines.length == 0: VerticalLayout {
+            padding: Tokens.space-5;
+            spacing: Tokens.space-2;
+            if root.nothing == "": Heading {
+                text: Words.common.nothing-found;
+            }
+            Prose {
+                text: root.nothing == "" ? Words.common.nothing-found-about : root.nothing;
+            }
+        }
+        list := SideList {
+            lines: root.lines;
+            chosen: root.chosen;
+            group: root.group;
+            active: root.active;
+            pick(id) => {
+                root.pick(id);
+            }
+            fold(id) => {
+                root.fold(id);
+            }
+        }
+        if root.more != "": VerticalLayout {
+            Divider { }
+            VerticalLayout {
+                padding: Tokens.space-2;
+                ListRow {
+                    text: root.more;
+                    icon: Icons.plus;
+                    clicked => {
+                        root.add-more();
+                    }
+                }
+            }
+        }
+    }
+    Edge { }
+}

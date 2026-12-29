@@ -147,7 +147,7 @@ pub fn hand_back_foreground(
 
 /// Brings `window` - one of ours - to the foreground, with the keyboard.
 ///
-/// The opposite of everything above, and needed by exactly one window: the pack
+/// The opposite of everything above, and needed by exactly one window: the main
 /// window, the one moment the tool holds the keyboard (`ux-spec.md` 5.2). It
 /// opens on a global shortcut while the application under test is in front.
 ///
@@ -194,7 +194,7 @@ pub fn show_quietly(window: WindowRef) -> Result<(), FocusError> {
 /// or ends - a global shortcut pressed or let go - reaches the window with
 /// the focus as a focus out and a focus in, and winit 0.30.13 passes both on
 /// without their mode. Measured 2026-11-18 on Xorg with openbox
-/// (`OBS-268`): the value window, opened while its shortcut was still held,
+/// (`OBS-268`): the main window, opened while its shortcut was still held,
 /// got a focus out and a focus in in the mode of an ended grab as the
 /// shortcut was let go, and took the first for the tester leaving it. The
 /// focus of the server never left it.
@@ -617,7 +617,7 @@ mod tests {
     #[test]
     fn taking_the_foreground_for_no_window_fails_rather_than_reporting_success() {
         // Zero is never a window, so the read-back cannot show it in front. A
-        // version that trusted the call instead of the read would say the pack
+        // version that trusted the call instead of the read would say the main
         // window holds the keyboard while the letters go elsewhere.
         let outcome = take_foreground(WindowRef(0));
         if can_refuse_focus() {

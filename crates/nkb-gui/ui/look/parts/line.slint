@@ -1,0 +1,88 @@
+// A line to search with, drawn from a query kept in Rust.
+//
+// It is not a text field: the toolkit's own text input copies and pastes by
+// itself, and the program promises to touch the clipboard in named places only
+// (untouchable rule 17, `D85`). The window hears the keys and Rust keeps the
+// query, so there is nothing here to copy from or paste into. A screen reader is
+// told of the search by the window, where the keyboard is.
+
+import { Tokens, Theme } from "../tokens.slint";
+import { Icons } from "../icons.slint";
+import { Words } from "../words.slint";
+import { CutText } from "text.slint";
+import { Icon, KeyCap } from "marks.slint";
+import { IconButton } from "buttons.slint";
+
+// Where the next letter goes. It does not blink: nothing here moves by itself.
+export component Caret inherits VerticalLayout {
+    alignment: center;
+    Rectangle {
+        width: Tokens.ring;
+        height: Tokens.cap;
+        background: Tokens.c.accent-text;
+    }
+}
+
+// Under everything in a window: it hears the clicks that nothing above it took.
+export component Behind inherits TouchArea { }
+
+export component SearchLine inherits Rectangle {
+    in property <string> query;
+    in property <string> hint;
+    // The keyboard is here, so a letter typed now is searched for.
+    in property <bool> active;
+    callback wiped();
+    // A click on the line brings the keyboard back to the search.
+    callback clicked <=> area.clicked;
+    height: Tokens.control;
+    border-radius: Tokens.radius;
+    background: Tokens.c.field;
+    border-width: root.active ? Tokens.ring : Tokens.hairline;
+    border-color: root.active ? Tokens.c.accent-text : Tokens.c.outline.with-alpha(0.6);
+    area := TouchArea {
+        mouse-cursor: text;
+    }
+    HorizontalLayout {
+        padding-left: Tokens.space-3 - Tokens.space-half;
+        padding-right: Tokens.space-2;
+        spacing: Tokens.space-2;
+        VerticalLayout {
+            alignment: center;
+            Icon {
+                source: Icons.search;
+                tint: Tokens.c.text-third;
+            }
+        }
+        HorizontalLayout {
+            horizontal-stretch: 1;
+            if root.query == "" && root.active: Caret { }
+            CutText {
+                horizontal-stretch: root.query == "" ? 1 : 0;
+                text: root.query == "" ? root.hint : root.query;
+                color: root.query == "" ? Tokens.c.text-third : Tokens.c.text;
+                font-size: Tokens.type-body;
+            }
+            if root.query != "" && root.active: Caret { }
+            if root.query != "": Rectangle {
+                horizontal-stretch: 1;
+            }
+        }
+        if root.query == "" && !root.active: VerticalLayout {
+            alignment: center;
+            KeyCap {
+                keys: Words.common.search-keys;
+            }
+        }
+        if root.query != "": VerticalLayout {
+            alignment: center;
+            IconButton {
+                height: Tokens.icon + Tokens.space-1;
+                icon: Icons.close;
+                action: Words.common.clear-search;
+                clicked => {
+                    root.wiped();
+                }
+            }
+        }
+    }
+}

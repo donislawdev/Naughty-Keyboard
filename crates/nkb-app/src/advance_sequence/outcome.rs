@@ -51,7 +51,7 @@ pub enum UpcomingValue {
     Value {
         index: usize,
         total: usize,
-        /// The value by identifiers - its own is what the value window marks,
+        /// The value by identifiers - its own is what the main window marks,
         /// and both are what the Copy button beside it copies (`D98`).
         key: ValueKey,
         name: String,

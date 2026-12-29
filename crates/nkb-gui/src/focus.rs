@@ -206,7 +206,7 @@ thread_local! {
 /// [`HANDLE_WAIT`] it runs with none, for `then` to say so. A window closed
 /// meanwhile ends the wait, and nothing runs.
 ///
-/// The handle comes a moment after `show()` - 15 to 17 ms for the pack window
+/// The handle comes a moment after `show()` - 15 to 17 ms for a window
 /// in the probe, 258 to 489 ms for the palette at start.
 pub(crate) fn with_handle<T: 'static>(
     view: &Rc<T>,
@@ -240,7 +240,7 @@ fn look_for_handle<T: 'static>(
 }
 
 /// A window's own handle, if the window manager has made one - the palette's
-/// here, the pack window's in `packs`.
+/// here, the main window's in `main_window`.
 ///
 /// A number rather than a type: it is what the adapter takes, and it is all this
 /// layer knows. On Windows it is the `HWND`. On macOS it is the process, because
@@ -272,6 +272,15 @@ fn xlib_id(window: core::ffi::c_ulong) -> u64 {
     window as u64
 }
 
+/// The windowing backend with the renderer the product ships (`D229`). Named on
+/// every system, so what is selected does not depend on the environment the
+/// program was started in.
+fn drawn_by_the_processor() -> slint::BackendSelector {
+    slint::BackendSelector::new()
+        .backend_name("winit".into())
+        .renderer_name("software".into())
+}
+
 /// Selects the windowing backend with the three settings that keep the palette
 /// from taking the front at start - the accessory activation policy, no
 /// `activateIgnoringOtherApps` from winit, and windows created not active.
@@ -295,8 +304,7 @@ pub fn select_backend() -> Result<(), slint::PlatformError> {
     builder
         .with_activation_policy(ActivationPolicy::Accessory)
         .with_activate_ignoring_other_apps(false);
-    slint::BackendSelector::new()
-        .backend_name("winit".into())
+    drawn_by_the_processor()
         .with_winit_event_loop_builder(builder)
         .with_winit_window_attributes_hook(|attributes| {
             attributes
@@ -318,16 +326,15 @@ pub fn select_backend() -> Result<(), slint::PlatformError> {
 /// The toolkit's own, when no backend can be selected.
 #[cfg(windows)]
 pub fn select_backend() -> Result<(), slint::PlatformError> {
-    slint::BackendSelector::new()
-        .backend_name("winit".into())
+    drawn_by_the_processor()
         .with_winit_window_attributes_hook(|attributes| {
             attributes.with_theme(crate::title_bar::theme())
         })
         .select()
 }
 
-/// Selects the windowing backend on a Wayland session, so that the palette can be kept
-/// from taking the keyboard, and answers whether it did - which is also whether the
+/// Selects the windowing backend, on a Wayland session so that the palette can be kept
+/// from taking the keyboard, and answers whether it did that - which is also whether the
 /// palette has to draw a frame of its own (`own_frame`, `D145` point 38).
 ///
 /// On GNOME a click on a window of Wayland always gives it the keyboard, and the field
@@ -341,8 +348,8 @@ pub fn select_backend() -> Result<(), slint::PlatformError> {
 /// the keyboard on purpose and stay normal windows with a frame of the system's. Before
 /// the first window of the process.
 ///
-/// Where the windows do not stand on XWayland nothing is selected and the answer is
-/// `false`.
+/// Where the windows do not stand on XWayland the backend gets no setting of its own
+/// and the answer is `false`.
 ///
 /// # Errors
 ///
@@ -354,13 +361,13 @@ pub fn select_backend() -> Result<bool, slint::PlatformError> {
         EventLoopBuilderExtX11, WindowAttributesExtX11, WindowType,
     };
     if !KeptFocus::on_xwayland() {
+        drawn_by_the_processor().select()?;
         return Ok(false);
     }
     let mut builder: EventLoopBuilder =
         slint::winit_030::winit::event_loop::EventLoop::with_user_event();
     builder.with_x11();
-    slint::BackendSelector::new()
-        .backend_name("winit".into())
+    drawn_by_the_processor()
         .with_winit_event_loop_builder(builder)
         .with_winit_window_attributes_hook(|attributes| {
             if NEXT_IS_PALETTE.replace(false) {

@@ -154,6 +154,70 @@ pub fn top_right(window: (u32, u32), area: Rect, aside: u32, down: u32) -> Point
     }
 }
 
+/// Where the main window opens, and how large, with its frame: on the side of
+/// the palette that has more room, level with it. The palette stays on top of
+/// every window, so what it stood over could not be read.
+///
+/// The window gives up width for that, down to `least` - where a list and a
+/// page still stand side by side. Where not even that fits, it keeps the width
+/// it wants and stands at the far edge of the screen, so that the palette is
+/// over as little of it as can be. Never larger than the screen.
+#[must_use]
+pub fn clear_of(palette: Rect, wanted: (u32, u32), least: u32, screen: Rect, gap: u32) -> Rect {
+    let (left, top) = (i64::from(screen.x), i64::from(screen.y));
+    let right = left + i64::from(screen.width);
+    let bottom = top + i64::from(screen.height);
+    let gap = i64::from(gap);
+    let before = i64::from(palette.x) - gap;
+    let after = i64::from(palette.x) + i64::from(palette.width) + gap;
+    let on_the_right = right - after >= before - left;
+    let room = if on_the_right {
+        right - after
+    } else {
+        before - left
+    };
+    // A side of the screen is never wider than the screen, unless the palette
+    // stands off it.
+    let room = room.clamp(0, i64::from(screen.width));
+    let beside = room >= i64::from(least);
+    let width = if beside {
+        i64::from(wanted.0).min(room)
+    } else {
+        i64::from(wanted.0.min(screen.width))
+    };
+    let x = match (beside, on_the_right) {
+        (true, true) => after,
+        (true, false) => before - width,
+        (false, true) => right - width,
+        (false, false) => left,
+    };
+    let height = wanted.1.min(screen.height);
+    let y = i64::from(palette.y)
+        .min(bottom - i64::from(height))
+        .max(top);
+    Rect {
+        x: saturate(x.min(right - width).max(left)),
+        y: saturate(y),
+        width: u32::try_from(width).unwrap_or(wanted.0),
+        height,
+    }
+}
+
+/// Where a window stands in the middle of `area`: the main window while the
+/// palette is minimized. One larger than the area keeps its top left corner on
+/// it, as [`beside`] keeps one.
+#[must_use]
+pub fn middle(window: (u32, u32), area: Rect) -> Point {
+    let along = |start: i32, room: u32, wanted: u32| {
+        let spare = i64::from(room.saturating_sub(wanted));
+        saturate(i64::from(start) + spare / 2)
+    };
+    Point {
+        x: along(area.x, area.width, window.0),
+        y: along(area.y, area.height, window.1),
+    }
+}
+
 /// How tall a window may be on a screen too short for its content: from the top
 /// of its content down to the bottom of `area`, the part of the screen windows
 /// may use - the screen less the taskbar, the Dock, the menu bar or a panel.
@@ -323,6 +387,90 @@ impl Layout {
 )]
 mod tests {
     use super::*;
+
+    const FULL_HD: Rect = Rect {
+        x: 0,
+        y: 0,
+        width: 1920,
+        height: 1040,
+    };
+
+    fn palette_at(x: i32, y: i32) -> Rect {
+        Rect {
+            x,
+            y,
+            width: 540,
+            height: 600,
+        }
+    }
+
+    #[test]
+    fn the_main_window_opens_clear_of_the_palette_that_stays_on_top() {
+        let open = |palette| clear_of(palette, (1256, 799), 956, FULL_HD, 8);
+        assert_eq!(
+            open(palette_at(1364, 48)),
+            Rect {
+                x: 100,
+                y: 48,
+                width: 1256,
+                height: 799
+            },
+            "the palette in its corner: beside it, whole"
+        );
+        assert_eq!(open(palette_at(16, 700)).x, 564, "on the other side");
+        assert_eq!(
+            open(palette_at(16, 700)).y,
+            241,
+            "moved up to stay on the screen"
+        );
+        let narrowed = open(palette_at(1100, 48));
+        assert_eq!((narrowed.x, narrowed.width), (0, 1092), "it gives up width");
+        let over = open(palette_at(690, 48));
+        assert_eq!(
+            (over.x, over.width),
+            (664, 1256),
+            "no side has room: at the far edge, whole"
+        );
+    }
+
+    proptest::proptest! {
+        /// Wherever the palette is and whatever is asked for: on the screen,
+        /// never larger than it, and clear of the palette where a side has room.
+        #[test]
+        fn the_main_window_is_on_the_screen_and_clear_where_it_can_be(
+            x in -600i32..2600,
+            y in -400i32..1600,
+            wanted in (1u32..3000, 1u32..2000),
+            least in 1u32..1200,
+        ) {
+            let palette = palette_at(x, y);
+            let at = clear_of(palette, wanted, least, FULL_HD, 8);
+            let (right, bottom) = (at.x + at.width as i32, at.y + at.height as i32);
+            proptest::prop_assert!(at.x >= 0 && at.y >= 0 && right <= 1920 && bottom <= 1040, "{at:?}");
+            proptest::prop_assert!(at.width <= wanted.0 && at.height <= wanted.1);
+            let room = (x - 8).max(1920 - (x + 540 + 8)).min(1920);
+            if room >= least as i32 {
+                proptest::prop_assert!(right <= x - 8 || at.x >= x + 540 + 8, "{at:?} under {palette:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn the_middle_leaves_the_same_room_on_both_sides_and_the_corner_on_the_screen() {
+        let area = Rect {
+            x: -1920,
+            y: 40,
+            width: 1920,
+            height: 1000,
+        };
+        assert_eq!(middle((1240, 760), area), Point { x: -1580, y: 160 });
+        assert_eq!(
+            middle((4000, 3000), area),
+            Point { x: -1920, y: 40 },
+            "larger than the area: its title bar is still on it"
+        );
+        assert_eq!(middle((1920, 1000), area), Point { x: -1920, y: 40 });
+    }
 
     #[test]
     fn the_first_place_is_the_top_right_corner_of_the_area() {

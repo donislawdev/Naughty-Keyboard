@@ -27,16 +27,13 @@ use nkb_adapters::PackFolders;
 use nkb_adapters::system_folders::{PickAnswer, PickRequest, Picked, ShowAnswer};
 use nkb_app::SourceSkipped;
 use nkb_gui::live::{Command, TeamFolderNews};
-use nkb_gui::pack_folders::{FolderLink, FolderSystem, Folders, Wiring};
-use nkb_gui::value_window::ValueWindow;
+use nkb_gui::pack_folders::{FolderSystem, Folders, SharedFolders, Wiring};
 use nkb_gui::{FolderPlace, FoldersWindow};
 use slint::Model;
 
 #[derive(Default)]
 struct Recorded {
     keyboard: Rc<keyboard::Recorded>,
-    /// What the value window was asked, in order.
-    value_window: RefCell<Vec<&'static str>>,
     picks: RefCell<Vec<PickRequest>>,
     shown: RefCell<Vec<PathBuf>>,
 }
@@ -76,34 +73,23 @@ struct Opened {
     folders: Rc<Folders>,
     recorded: Rc<Recorded>,
     commands: Receiver<Command>,
-    link: FolderLink,
+    shared: SharedFolders,
 }
 
 fn opened(own: &Path) -> Opened {
     let recorded = Rc::new(Recorded::default());
     let (sent, commands) = mpsc::channel();
-    let link = FolderLink::new(PackFolders::new(
+    let shared: SharedFolders = Rc::new(RefCell::new(PackFolders::new(
         Err(SourceSkipped::NotSet),
         Ok(own.to_path_buf()),
-    ));
+    )));
     let folders = Folders::new(
         FoldersWindow::new().expect("the pack folders window must build"),
         Box::new(StandIn(Rc::clone(&recorded.keyboard))),
         Box::new(System(Rc::clone(&recorded))),
         Wiring {
             commands: sent,
-            folders: Rc::clone(&link.folders),
-            value_window: ValueWindow::new(
-                Rc::clone(&link.handed_over),
-                Box::new({
-                    let recorded = Rc::clone(&recorded);
-                    move || recorded.value_window.borrow_mut().push("hand over")
-                }),
-                Box::new({
-                    let recorded = Rc::clone(&recorded);
-                    move || recorded.value_window.borrow_mut().push("give way")
-                }),
-            ),
+            folders: Rc::clone(&shared),
             settings_file: Some(PathBuf::from("settings.toml")),
         },
         Box::new(|line| panic!("the window said {line:?} in the palette")),
@@ -113,7 +99,7 @@ fn opened(own: &Path) -> Opened {
         folders,
         recorded,
         commands,
-        link,
+        shared,
     }
 }
 
@@ -235,7 +221,7 @@ fn a_chosen_folder_goes_to_the_worker_and_its_answer_is_shown() {
         team: Some(team.clone()),
         said: String::from("The team folder is saved."),
     });
-    assert_eq!(run.link.folders.borrow().team(), Ok(team.as_path()));
+    assert_eq!(run.shared.borrow().team(), Ok(team.as_path()));
     let shown = window.get_team();
     assert_eq!(shown.path, team.display().to_string());
     assert_eq!(shown.state, "packs: 0");
@@ -311,39 +297,6 @@ fn the_first_thing_of_a_drop_is_taken_and_the_rest_are_named_once() {
         said: String::from("refused"),
     });
     assert_eq!(notes(window), ["refused"]);
-}
-
-/// The value window, which opens this one, stays up through the opening and
-/// gives way once - after the keyboard is here, and also when this window is
-/// closed before it got the keyboard, so it is never left behind.
-#[test]
-fn the_value_window_gives_way_once_this_one_has_the_keyboard() {
-    let _surface = offscreen::start(480, 900);
-    let scratch = Scratch::new("way");
-    let run = opened(&scratch.0.join("own"));
-    let asked = || std::mem::take(&mut *run.recorded.value_window.borrow_mut());
-    assert_eq!(
-        asked(),
-        ["hand over"],
-        "it stays until the keyboard is here"
-    );
-    run.folders.take_with(None);
-    assert_eq!(asked(), ["give way"]);
-    run.folders.take_with(None);
-    run.folders.close();
-    assert!(asked().is_empty(), "it gave way a second time");
-
-    run.folders.open();
-    run.folders.close();
-    assert_eq!(asked(), ["hand over", "give way"]);
-
-    // Asked for again while it stands open: the value window that asked gives
-    // way as well.
-    run.folders.open();
-    run.folders.take_with(None);
-    run.folders.open();
-    run.folders.take_with(None);
-    assert_eq!(asked(), ["hand over", "give way", "hand over", "give way"]);
 }
 
 #[test]

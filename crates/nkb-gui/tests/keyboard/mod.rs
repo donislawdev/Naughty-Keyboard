@@ -8,8 +8,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use nkb_adapters::LentFocus;
-use nkb_gui::packs::Keyboard;
+use nkb_gui::keyboard::Keyboard;
 use slint::platform::{Key, WindowEvent};
 use slint::{ComponentHandle, SharedString};
 
@@ -21,7 +20,11 @@ pub struct Recorded {
     /// order writes it here too.
     pub calls: RefCell<Vec<&'static str>>,
     pub take_fails: RefCell<bool>,
+    /// A window of ours has the keyboard when it is remembered.
+    pub from_ours: RefCell<bool>,
     pub give_back_fails: RefCell<bool>,
+    /// The keyboard goes back only with the window, as on `XWayland`.
+    pub by_hiding: RefCell<bool>,
     /// Whether the window was still shown at each give-back. The order is
     /// measured (`slint.md` 2.30): once hidden, the system has already given
     /// the foreground to somebody, and ours is no longer ours to give.
@@ -50,17 +53,16 @@ impl Keyboard for StandIn {
         self.0.note("remember");
     }
 
+    fn remembers_a_field(&self) -> bool {
+        !*self.0.from_ours.borrow()
+    }
+
     fn take(&self, _window: Option<u64>) -> Result<(), String> {
         self.0.note("take");
         if *self.0.take_fails.borrow() {
             return Err(String::from("kept elsewhere"));
         }
         Ok(())
-    }
-
-    fn pass_on(&self) -> Option<LentFocus> {
-        self.0.note("pass on");
-        None
     }
 
     fn give_back(&self, _window: Option<u64>) -> Result<(), String> {
@@ -73,6 +75,10 @@ impl Keyboard for StandIn {
         }
         Ok(())
     }
+
+    fn goes_back_by_hiding(&self) -> bool {
+        *self.0.by_hiding.borrow()
+    }
 }
 
 /// Presses the key that types `text` and lets it go.
@@ -84,6 +90,23 @@ pub fn tap<W: ComponentHandle>(window: &W, text: &str) {
     window
         .window()
         .dispatch_event(WindowEvent::KeyReleased { text });
+}
+
+/// The same with Control held.
+pub fn tap_with_control<W: ComponentHandle>(window: &W, text: &str) {
+    tap_with(window, Key::Control, text);
+}
+
+/// The same with `held` down.
+pub fn tap_with<W: ComponentHandle>(window: &W, held: Key, text: &str) {
+    let held = SharedString::from(held);
+    window
+        .window()
+        .dispatch_event(WindowEvent::KeyPressed { text: held.clone() });
+    tap(window, text);
+    window
+        .window()
+        .dispatch_event(WindowEvent::KeyReleased { text: held });
 }
 
 /// The same for a key that types nothing.

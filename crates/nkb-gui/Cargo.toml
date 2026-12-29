@@ -21,15 +21,15 @@ nkb-core.workspace = true
 nkb-app.workspace = true
 nkb-adapters.workspace = true
 
-# `renderer-software` is not decoration. It is what lets tests/appearance.rs
-# render a screen WITHOUT A SCREEN, which is the only mechanism this project has
-# for judging its own looks - ADR-4, criterion 4, and document 13 section 4.
+# `renderer-software` and no other: the processor draws the windows (D229). A
+# window that draws with the graphics card loads its driver into the program -
+# measured 2026-12-29, some 55 MB of private memory with one driver on Windows,
+# for windows that change only when somebody presses a key. It also needs no
+# graphics context, which a remote desktop or a virtual machine may not have,
+# and the pictures of the tests come out of the renderer that ships.
 #
-# Cargo unifies features across dev and normal dependencies, so this renderer
-# ships inside nkb-gui whether or not a test asked for it. That is accepted
-# rather than worked around: a QA tool gets run over remote desktops and inside
-# virtual machines, where a software fallback is the difference between a window
-# and no window.
+# `accessibility` is what a screen reader reads. `compat-1-2` is Slint's own
+# promise that code written for its earlier 1.x still builds.
 # `raw-window-handle-06` is what makes `Window::window_handle()` exist at all.
 # Without it the palette cannot name its own window to the system, and C5b - the
 # window refusing the keyboard focus - has nothing to put the style on.
@@ -38,7 +38,11 @@ nkb-adapters.workspace = true
 # crate is added - winit is the backend already - and "unstable" means the name
 # follows winit's version: a Slint that moves to a later winit renames it.
 slint = { workspace = true, features = [
+    "std",
+    "backend-winit",
     "renderer-software",
+    "accessibility",
+    "compat-1-2",
     "raw-window-handle-06",
     "unstable-winit-030",
 ] }
@@ -84,6 +88,7 @@ embed-resource.workspace = true
 # dragged in an AV1 encoder, a fuzzing runtime and an unmaintained macro crate
 # that nothing here ever calls, and made the first build in CI the slowest.
 [dev-dependencies]
+proptest.workspace = true
 image = { version = "0.25.10", default-features = false, features = ["png"] }
 
 # The oracle for the typeface guarantee (D66): what the toolkit's own text layout

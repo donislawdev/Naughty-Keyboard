@@ -66,7 +66,7 @@ pub fn key_of(text: &str) -> Key {
         Key::Escape
     } else if is(Named::Delete) || is(Named::Backspace) {
         Key::Restore
-    } else if crate::packs::MODIFIERS.iter().any(|key| is(*key)) {
+    } else if crate::keyboard::MODIFIERS.iter().any(|key| is(*key)) {
         Key::Modifier
     } else {
         Key::Other

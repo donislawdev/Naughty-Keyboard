@@ -3,6 +3,7 @@
 //! palette took, ends the wait.
 
 use std::cell::Cell;
+use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::Receiver;
 use std::time::{Duration, Instant};
@@ -66,7 +67,7 @@ pub(super) struct PaletteShortcuts<'a> {
     /// What a `ToggleVisibility` press does. A closure rather than the window
     /// handle, so the interception can be tested without a window.
     pub(super) on_toggle: &'a dyn Fn(),
-    /// What an `OpenPacks` press does - asks the main thread to open the pack
+    /// What an `OpenPacks` press does - asks the main thread to open the main
     /// window. A press during a send is answered after it, like a toggle: the
     /// window opens once the value is in, and no value is replayed.
     pub(super) on_open: &'a dyn Fn(),
@@ -106,7 +107,7 @@ impl LiveShortcuts for PaletteShortcuts<'_> {
                     (self.later)(Command::Pack(Direction::Previous));
                 }
                 Wait::Pressed(action) if action.types_a_value() => match (self.make_way)() {
-                    MadeWay::Clear => return Wait::Pressed(action),
+                    MadeWay::Clear | MadeWay::GaveBack => return Wait::Pressed(action),
                     refused => (self.later)(Command::NotSent(refusal(refused))),
                 },
                 other => return other,
@@ -125,8 +126,15 @@ pub(super) const MAKE_WAY_WAIT: Duration = Duration::from_secs(2);
 /// keyboard (`on_request::make_way_now`) and waits for its answer. No answer
 /// in [`MAKE_WAY_WAIT`] - the event loop gone, or held up - sends nothing:
 /// a window of ours may still have the keyboard.
+///
+/// After a window gave it back, the field is waited for here, on the worker: asked
+/// about too early, the system answers with the window that has just gone.
 pub(super) fn make_way_for_a_value() -> MadeWay {
-    on_the_main_thread(crate::on_request::make_way_now).unwrap_or(MadeWay::NoAnswer)
+    let way = on_the_main_thread(crate::on_request::make_way_now).unwrap_or(MadeWay::NoAnswer);
+    if way == MadeWay::GaveBack {
+        nkb_adapters::await_the_field();
+    }
+    way
 }
 
 /// The shortcut that collapses the palette, pressed while the palette is
@@ -149,18 +157,29 @@ fn on_the_main_thread<T: Send + 'static>(
     question: impl FnOnce() -> T + Send + 'static,
 ) -> Option<T> {
     let (answer, answered) = std::sync::mpsc::channel();
-    slint::invoke_from_event_loop(move || {
-        let _ = answer.send(question());
+    // Asked too late, the question is not worked on any more: it moves the
+    // keyboard, and the person has been told that nothing happened.
+    let too_late = Arc::new(AtomicBool::new(false));
+    slint::invoke_from_event_loop({
+        let too_late = Arc::clone(&too_late);
+        move || {
+            if !too_late.load(Ordering::SeqCst) {
+                let _ = answer.send(question());
+            }
+        }
     })
     .ok()?;
-    answered.recv_timeout(MAKE_WAY_WAIT).ok()
+    let said = answered.recv_timeout(MAKE_WAY_WAIT).ok();
+    too_late.store(said.is_none(), Ordering::SeqCst);
+    said
 }
 
 /// What the palette says for a press that may not go on.
 const fn refusal(why: MadeWay) -> OwnWindow {
     match why {
         MadeWay::Choosing => OwnWindow::ChoosingFolder,
-        MadeWay::Clear | MadeWay::NoAnswer => OwnWindow::DidNotClose,
+        MadeWay::FieldNotKnown => OwnWindow::FieldNotKnown,
+        MadeWay::Clear | MadeWay::GaveBack | MadeWay::NoAnswer => OwnWindow::DidNotClose,
     }
 }
 
@@ -196,17 +215,23 @@ mod tests {
         let pending = Cell::new(None);
         assert!(between_presses(&stop, &commands, &pending), "nothing waits");
 
-        send.send(Command::Choose(String::from("x")))
+        send.send(Command::Language(Some(String::from("x"))))
             .expect("the receiver is alive");
         assert!(!between_presses(&stop, &commands, &pending));
-        assert_eq!(pending.take(), Some(Command::Choose(String::from("x"))));
+        assert_eq!(
+            pending.take(),
+            Some(Command::Language(Some(String::from("x"))))
+        );
 
-        send.send(Command::Choose(String::from("y")))
+        send.send(Command::Language(Some(String::from("y"))))
             .expect("the receiver is alive");
         stop.store(true, Ordering::Relaxed);
         assert!(!between_presses(&stop, &commands, &pending));
-        assert_eq!(pending.take(), None, "a closing palette chose a pack");
-        assert_eq!(commands.try_recv(), Ok(Command::Choose(String::from("y"))));
+        assert_eq!(pending.take(), None, "a closing palette took a command");
+        assert_eq!(
+            commands.try_recv(),
+            Ok(Command::Language(Some(String::from("y"))))
+        );
 
         stop.store(false, Ordering::Relaxed);
         drop(send);
@@ -365,7 +390,7 @@ mod tests {
             2,
             "both toggles were answered, none was dropped"
         );
-        assert_eq!(opens.get(), 1, "the pack window was asked for, once");
+        assert_eq!(opens.get(), 1, "the main window was asked for, once");
         assert_eq!(
             *packs.borrow(),
             vec![
@@ -380,7 +405,7 @@ mod tests {
     /// when it is clear (`OBS-269`). One that could not be cleared sends
     /// nothing, says why, and the presses behind it are still answered. A
     /// press that types nothing never asks: walking the pack must not close
-    /// the value window the tester walks it with.
+    /// the main window the tester walks it with.
     #[test]
     fn a_press_that_types_goes_on_only_once_no_window_of_ours_holds_the_keyboard() {
         let queued = Queued(std::cell::RefCell::new(
@@ -394,7 +419,7 @@ mod tests {
             .into(),
         ));
         let answers = std::cell::RefCell::new(std::collections::VecDeque::from([
-            MadeWay::Clear,
+            MadeWay::GaveBack,
             MadeWay::Choosing,
             MadeWay::NoAnswer,
         ]));

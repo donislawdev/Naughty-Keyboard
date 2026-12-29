@@ -31,7 +31,9 @@ use nkb_core::sequence::{Delivery, Position, Sequence};
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
 use slint::platform::{Platform, PlatformError, WindowAdapter};
 
+use super::command::Command;
 use super::folders::Folders;
+use super::in_use::next_id;
 use super::memory::Memory;
 pub(super) use super::tests::with_worker;
 use crate::Palette;
@@ -174,6 +176,15 @@ pub(super) fn on(pack: &str) -> AdvanceSequence {
         .choose_pack(&BuiltInCatalogue::new(), &TomlPackFormat, pack)
         .expect("a shipped pack opens");
     sequence
+}
+
+/// What the main window asks for as a person chooses the first value of `pack`.
+pub(super) fn choosing(pack: &str) -> Command {
+    let first = next_id(on(pack).upcoming().as_ref());
+    Command::ChooseValue {
+        pack: pack.to_owned(),
+        value: first.expect("a pack opens on its first value"),
+    }
 }
 
 /// A settings store that keeps every save and fails when told to.

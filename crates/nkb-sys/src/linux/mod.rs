@@ -81,6 +81,11 @@ pub(crate) fn focused_input() -> crate::field::FocusedInput {
     atspi::focused_input()
 }
 
+/// Waits until the bus says what has the keyboard (`crate::field::await_focus`).
+pub(crate) fn await_focus() {
+    atspi::await_focus();
+}
+
 /// Whether this program may type here right now.
 pub(crate) fn send_allowed() -> bool {
     typing_refusal().is_none()

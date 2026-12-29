@@ -36,7 +36,7 @@
 //!
 //! - **A library loaded by name while the program runs.** Both programs import
 //!   `LoadLibrary` and `GetProcAddress` on Windows (the standard library's
-//!   shims, the OpenGL loader), and on Linux `nkb-gui` imports `dlopen`,
+//!   shims), and on Linux `nkb-gui` imports `dlopen`,
 //!   because Slint finds X11, Wayland and xkbcommon that way. A name handed to
 //!   them is a string, and `nothing_reaches_the_network.rs` is what reads
 //!   strings.
@@ -241,9 +241,8 @@ const WINDOWS_BOTH: &[Entry] = &[
 const WINDOWS_WINDOW: &[Entry] = &[
     (
         "gdi32.dll",
-        "device contexts, bitmaps and the pixel format of the OpenGL surface",
+        "device contexts and bitmaps, which the windows are drawn into",
     ),
-    ("opengl32.dll", "the OpenGL renderer Slint can draw with"),
     (
         "dwmapi.dll",
         "the desktop compositor: window attributes and the accent colour",
@@ -319,7 +318,7 @@ const LINUX_WINDOW: &[Entry] = &[
 const LINUX_WINDOW_GRANTED: &[Entry] = &[
     (
         "socket",
-        "Slint reaches the X server named by DISPLAY and the session bus (accessibility, the tray). \
+        "Slint reaches the X server named by DISPLAY and the session bus (accessibility). \
          Both are sockets, and both go where the desktop points, never to an address of ours",
     ),
     (
@@ -457,10 +456,6 @@ const MACOS_WINDOW: &[Entry] = &[
     (
         "/System/Library/Frameworks/CoreVideo.framework/Versions/A/CoreVideo",
         "the display link that paces frames",
-    ),
-    (
-        "/System/Library/Frameworks/OpenGL.framework/Versions/A/OpenGL",
-        "the OpenGL renderer",
     ),
     (
         "/System/Library/Frameworks/CoreText.framework/Versions/A/CoreText",

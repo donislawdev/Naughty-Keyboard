@@ -303,6 +303,48 @@ pub fn count(text: &str) -> usize {
     ClusterStarts::new(text).count()
 }
 
+/// How many grapheme clusters a text of repeated units holds, each unit with how
+/// often it stands in a row, without building the text.
+///
+/// Where one repetition ends and the next begins two characters may join, so a
+/// unit's own count times its repetitions is not the answer: a thousand
+/// combining accents are one cluster. But what a repetition adds settles after
+/// the first few and from then on changes at most between an odd and an even
+/// one: the one rule that counts, for flags, counts in pairs. So a few
+/// repetitions are read, and the rest is the difference two more of them make.
+#[must_use]
+pub fn count_runs(runs: &[(&str, u32)]) -> usize {
+    /// More than the longest look back of any rule within one unit of one
+    /// character, and even, so that a pair of flags stays a pair.
+    const READ: u32 = 4;
+    let short = |times: u32| {
+        if times > READ {
+            READ + times % 2
+        } else {
+            times
+        }
+    };
+    let with_more = |at: Option<usize>| {
+        let mut text = String::new();
+        for (index, (unit, times)) in runs.iter().enumerate() {
+            let more = if at == Some(index) { 2 } else { 0 };
+            for _ in 0..short(*times) + more {
+                text.push_str(unit);
+            }
+        }
+        count(&text)
+    };
+    let read = with_more(None);
+    let left = |times: u32| ((times - short(times)) / 2) as usize;
+    runs.iter()
+        .enumerate()
+        .filter(|(_, (_, times))| left(*times) > 0)
+        .fold(read, |sum, (index, (_, times))| {
+            let pair = with_more(Some(index)).saturating_sub(read);
+            sum.saturating_add(pair.saturating_mul(left(*times)))
+        })
+}
+
 /// The byte offset at which the last cluster of `text` begins - where a
 /// Backspace that erases one character a person can see has to cut.
 ///

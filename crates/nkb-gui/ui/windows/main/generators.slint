@@ -1,0 +1,72 @@
+// The page of a generator: what the field under test accepts, asked in a few
+// lines, and the values that test it.
+
+import { Tokens, Words, PageGround, Scroll, Divider, Upright } from "../../look.slint";
+import { Head, PageHeader } from "header.slint";
+import { Form } from "generators_form.slint";
+import { Results } from "generators_made.slint";
+
+export component GeneratorsPage inherits PageGround {
+    in property <Head> head;
+    in property <bool> alone;
+    // How wide the page is, from the window.
+    in property <length> room;
+    callback to-list();
+    callback search();
+    property <length> form: clamp(root.room * Tokens.form-share, Tokens.form-min, Tokens.form-max);
+    // A wide page has the questions over the values, in two columns.
+    property <bool> above: root.room - 2 * Tokens.space-5 >= 2 * Tokens.form-cell + Tokens.space-6;
+    VerticalLayout {
+        x: 0;
+        PageHeader {
+            head: root.head;
+            alone: root.alone;
+            back: Words.generators.all-generators;
+            to-list => {
+                root.to-list();
+            }
+            search => {
+                root.search();
+            }
+        }
+        Divider { }
+        if root.above: VerticalLayout {
+            vertical-stretch: 1;
+            VerticalLayout {
+                padding: Tokens.space-5;
+                padding-bottom: Tokens.space-4;
+                Form {
+                    across: root.room - 2 * Tokens.space-5;
+                }
+            }
+            Divider { }
+            HorizontalLayout {
+                vertical-stretch: 1;
+                alignment: start;
+                results := Results {
+                    width: min(root.room, Tokens.detail-most);
+                    across: results.width;
+                    table: true;
+                }
+            }
+        }
+        if !root.above: HorizontalLayout {
+            vertical-stretch: 1;
+            Scroll {
+                width: root.form;
+                HorizontalLayout {
+                    padding: Tokens.space-5;
+                    padding-right: Tokens.space-4;
+                    Form {
+                        across: root.form - Tokens.space-5 - Tokens.space-4;
+                    }
+                }
+            }
+            Upright { }
+            Results {
+                horizontal-stretch: 1;
+                across: root.room - root.form;
+            }
+        }
+    }
+}

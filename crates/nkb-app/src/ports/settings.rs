@@ -53,7 +53,7 @@ pub struct Settings {
     pub positions: Vec<(Layout, Point)>,
     /// Whether the tester closed the welcome window (`ux-spec.md` 5.1).
     pub welcome_done: Option<bool>,
-    /// The values the tester last sent or chose in the value window, the most
+    /// The values the tester last sent or chose in the main window, the most
     /// recent first, at most [`RECENT_KEPT`] and each once (`UX-GUI-016`).
     /// Only a list whose every entry reads as a value (`ValueKey::parse`)
     /// arrives here - by identifiers, never the value itself.
@@ -66,6 +66,14 @@ pub struct Settings {
     /// `D224`), by its code. Only a language this version has arrives here.
     /// `None` is the language of the system.
     pub language: Option<String>,
+    /// The colours of the windows (`[interface] theme`, `D228`), by the name of
+    /// the theme. Only a theme this version has arrives here.
+    pub theme: Option<String>,
+    /// The size of the text of the windows, and of everything in them, in
+    /// percent (`[interface] text-size` and `window-size`, `D228`). Only a size
+    /// the settings page offers arrives here.
+    pub text_size: Option<u16>,
+    pub window_size: Option<u16>,
     /// Whether assistants may read the catalogue through `nkb mcp`
     /// (`[assistants] allowed`, `D226`). Anything but `Some(true)` is a no.
     pub assistants: Option<bool>,
@@ -111,12 +119,18 @@ pub enum SettingChange {
     /// follows the system again - by REMOVING the key, for the reason a
     /// restored shortcut removes its own.
     Language(Option<String>),
+    /// The colours of the windows, by the name of the theme (`D228`).
+    Theme(String),
+    /// The size of the text of the windows, in percent (`D228`).
+    TextSize(u16),
+    /// The size of everything in the windows, in percent (`D228`).
+    WindowSize(u16),
     /// Whether assistants may read the catalogue (`D226`). A no is written
     /// too, so that the file says it rather than leaving it to be guessed.
     Assistants(bool),
 }
 
-/// How many values the value window remembers as recent (`UX-GUI-016`, the
+/// How many values the main window remembers as recent (`UX-GUI-016`, the
 /// owner's choice). A list a tester reads at a glance above the pack in use,
 /// not a history - the session (`session-format.md`) is the history.
 pub const RECENT_KEPT: usize = 8;
@@ -204,6 +218,12 @@ pub enum SettingsNote {
     /// something else, which a newer version may know. The language of the
     /// system is used.
     NotALanguage { key: String },
+    /// A key that must name a theme of the program holds something else, which
+    /// a newer version may know. The usual theme is used.
+    NotATheme { key: String },
+    /// A key that must hold one of the sizes the settings page offers holds
+    /// something else. The usual size is used.
+    NotASize { key: String },
 }
 
 /// Why a shortcut in the settings file did not read.

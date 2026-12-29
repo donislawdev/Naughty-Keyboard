@@ -1,5 +1,6 @@
-//! The palette's Copy buttons (`D98`): a value on the clipboard for the tester
-//! to paste by hand.
+//! The Copy buttons (`D98`): a value on the clipboard for the tester to paste
+//! by hand. The small window copies a value of the pack in use, and the main
+//! window the value it shows, whatever its pack ([`ShownValue`]).
 //!
 //! # Which day a copied date is of (`D133` 5)
 //!
@@ -11,11 +12,12 @@
 //!
 //! Identifiers alone cannot tell the two apart: one value is the next one and
 //! the last one sent at once in a pack of one value, or once it is chosen again
-//! in the value window. So the button says which band it stands beside.
+//! in the main window. So the button says which band it stands beside.
 
 use std::sync::atomic::AtomicBool;
 
 use nkb_core::calendar::Day;
+use nkb_core::identity::ValueKey;
 use nkb_core::value::Definition;
 
 use super::{AdvanceSequence, Message, Ports, ValueSource};
@@ -29,6 +31,34 @@ pub enum CopyFrom {
     Upcoming,
     /// The value sent last: what went out, on the day it went out.
     LastSent,
+}
+
+/// A value a window shows, handed over whole: its pack need not be the one in
+/// use, so there is nothing to look it up in.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ShownValue {
+    pub key: ValueKey,
+    pub name: String,
+    pub definition: Definition,
+    /// The day a value of type `next-date` was shown for.
+    pub on: Day,
+}
+
+impl ShownValue {
+    /// Puts the value on the clipboard, as [`AdvanceSequence::copy_value`]
+    /// does with one of the pack in use, through the same route.
+    #[must_use]
+    pub fn copy(&self, ports: &Ports<'_>) -> Message {
+        put_there(
+            Copied {
+                name: &self.name,
+                definition: &self.definition,
+                on: self.on,
+                source: ValueSource::Pack(self.key.pack.clone()),
+            },
+            ports,
+        )
+    }
 }
 
 impl AdvanceSequence {
@@ -66,42 +96,8 @@ impl AdvanceSequence {
             CopyFrom::LastSent => self.last_copied(pack, value),
             CopyFrom::Upcoming => None,
         };
-        let Some(held) = last.or_else(|| self.held_copied(pack, value)) else {
-            return Message::CopyGone;
-        };
-        let name = held.name.to_owned();
-        // Measured from the recipe before anything is built, as a send measures
-        // it. Unreachable for a pack that loaded, and the send's own sentence if
-        // it ever is: the same recipe could not be sent either.
-        let body = held.definition.on(held.on);
-        let built = body.metrics().map(|_| body.materialise());
-        let Some(Ok(text)) = built else {
-            return Message::ValueTooLarge { name };
-        };
-        // Meant for no window: the clipboard takes the value whatever the
-        // target says, and the tester pastes it wherever they choose.
-        match ports.by_clipboard.deliver(
-            &text,
-            TargetRef::UNNAMED,
-            &AtomicBool::new(false),
-            &mut |_| {},
-        ) {
-            Ok(_) => Message::ValueCopied { name },
-            Err(DeliveryError::Busy) => Message::CopyBusy,
-            Err(DeliveryError::CannotCarry { character }) => {
-                Message::NotForClipboard { name, character }
-            }
-            Err(DeliveryError::Refused { detail }) => Message::CopyFailed {
-                detail,
-                source: held.source,
-            },
-            // The clipboard route answers none of the others. Said in its own
-            // words rather than swallowed, if it ever does.
-            Err(other) => Message::CopyFailed {
-                detail: other.to_string(),
-                source: held.source,
-            },
-        }
+        last.or_else(|| self.held_copied(pack, value))
+            .map_or(Message::CopyGone, |held| put_there(held, ports))
     }
 
     /// The value sent last, as it went out and on the day it did - also once
@@ -133,6 +129,43 @@ impl AdvanceSequence {
     }
 }
 
+/// Puts a value on the clipboard, and what is said about it.
+fn put_there(held: Copied<'_>, ports: &Ports<'_>) -> Message {
+    let name = held.name.to_owned();
+    // Measured from the recipe before anything is built, as a send measures
+    // it. Unreachable for a pack that loaded, and the send's own sentence if
+    // it ever is: the same recipe could not be sent either.
+    let body = held.definition.on(held.on);
+    let built = body.metrics().map(|_| body.materialise());
+    let Some(Ok(text)) = built else {
+        return Message::ValueTooLarge { name };
+    };
+    // Meant for no window: the clipboard takes the value whatever the
+    // target says, and the tester pastes it wherever they choose.
+    match ports.by_clipboard.deliver(
+        &text,
+        TargetRef::UNNAMED,
+        &AtomicBool::new(false),
+        &mut |_| {},
+    ) {
+        Ok(_) => Message::ValueCopied { name },
+        Err(DeliveryError::Busy) => Message::CopyBusy,
+        Err(DeliveryError::CannotCarry { character }) => {
+            Message::NotForClipboard { name, character }
+        }
+        Err(DeliveryError::Refused { detail }) => Message::CopyFailed {
+            detail,
+            source: held.source,
+        },
+        // The clipboard route answers none of the others. Said in its own
+        // words rather than swallowed, if it ever does.
+        Err(other) => Message::CopyFailed {
+            detail: other.to_string(),
+            source: held.source,
+        },
+    }
+}
+
 /// A value a Copy button asks for, found: what it is, and of which day.
 struct Copied<'a> {
     name: &'a str,
@@ -152,6 +185,8 @@ mod tests {
     use crate::test_support::*;
     use nkb_core::hotkeys::HotkeyAction;
     use nkb_core::pack::Risk;
+    use nkb_core::text::LiteralText;
+    use nkb_core::value::ValueBody;
 
     #[test]
     fn a_copy_takes_the_clipboard_route_with_the_value_named_and_moves_nothing() {
@@ -200,6 +235,30 @@ mod tests {
             }],
             "the report block is still about the value that went out"
         );
+    }
+
+    /// The value the main window shows is copied whatever pack it is of, by
+    /// the same route as every other copy.
+    #[test]
+    fn a_shown_value_is_copied_from_a_pack_that_is_not_in_use() {
+        let kit = Kit::ready();
+        let shown = ShownValue {
+            key: ValueKey {
+                pack: "another".to_owned(),
+                value: "one".to_owned(),
+            },
+            name: "From another pack".to_owned(),
+            definition: ValueBody::Literal(LiteralText::new("omega".to_owned())).into(),
+            on: WRITTEN_ON,
+        };
+        assert_eq!(
+            shown.copy(&kit.ports()),
+            Message::ValueCopied {
+                name: "From another pack".to_owned()
+            }
+        );
+        assert_eq!(*kit.by_clipboard.handed.borrow(), vec!["omega"]);
+        assert!(kit.direct.handed.borrow().is_empty(), "nothing was typed");
     }
 
     #[test]

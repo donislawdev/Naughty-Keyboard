@@ -22,11 +22,11 @@
 //!
 //! # The keyboard
 //!
-//! The pack window's way (`packs`): asked for on this thread once the window
+//! The main window's way: asked for on this thread once the window
 //! has a handle, and handed back BEFORE hiding, because once hidden the system
 //! has already given the foreground to somebody. A tester who clicks another
-//! window keeps the welcome open - unlike the pack window, it is not in the
-//! way, and the box is still there to try.
+//! window keeps the welcome open: it is not in the way, and the box is still
+//! there to try.
 //!
 //! # The value that arrived is named
 //!
@@ -55,8 +55,8 @@ use slint::{ComponentHandle, ModelRc, VecModel};
 
 use crate::callbacks::{on, on_frame_close};
 use crate::focus::{HANDLE_WAIT, POLL, window_handle, with_handle};
+use crate::keyboard::{Keyboard, build_before_the_loop, forget_held_modifiers};
 use crate::live::{Command, InUse, in_use_now};
-use crate::packs::{Keyboard, build_before_the_loop, forget_held_modifiers};
 use crate::trial::{Trial, TrialKey};
 use crate::{HintRow, WelcomeWindow};
 use nkb_adapters::query::Pressed;
@@ -90,7 +90,7 @@ pub struct Welcome {
     arrived: RefCell<Option<Arrived>>,
     keyboard: Box<dyn Keyboard>,
     commands: Sender<Command>,
-    /// The shortcut that opens the value window, for the third step.
+    /// The shortcut that opens the main window, for the third step.
     open_packs: nkb_core::hotkeys::HotkeyChord,
     open: Cell<bool>,
     /// Puts a line in the palette's message band.
@@ -114,8 +114,8 @@ impl Welcome {
         appear: Box<dyn FnOnce()>,
     ) -> Rc<Self> {
         label(&window, bindings);
-        // After the words, which are part of what the layout measures - the
-        // pack window's reason (`OBS-154`).
+        // After the words, which are part of what the layout measures
+        // (`OBS-154`).
         build_before_the_loop(window.window());
         let welcome = Rc::new(Self {
             window,
@@ -234,7 +234,7 @@ impl Welcome {
 
     /// Hands the keyboard back, shows the palette, hides the window and asks
     /// the worker to remember it closed and start the pack over. In THAT
-    /// order: the keyboard for the pack window's reason, the palette before
+    /// order: the keyboard for the main window's reason, the palette before
     /// the hiding for the event loop's (the module header).
     pub fn close(&self) {
         if !self.open.replace(false) {

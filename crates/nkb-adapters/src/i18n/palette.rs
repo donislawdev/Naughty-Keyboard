@@ -119,7 +119,7 @@ pub enum PaletteLabel {
     /// no key, as `NoValueYetUnnamed` does.
     CounterKeptUnnamed,
     /// `Message::NoPack` when the palette cannot name the shortcut that opens the
-    /// value window.
+    /// main window.
     NoPackUnnamed,
     /// `Message::ReportBusy` when the palette cannot name the shortcut that copies
     /// the report block.

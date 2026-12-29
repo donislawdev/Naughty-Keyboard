@@ -1,4 +1,5 @@
-//! The words of the value window, where the tester finds a pack or a value
+//! The words of the list of the extension's panel, where the tester finds a
+//! pack or a value, and those the main window shares with it
 //! (`ux-spec.md` 5.2 and 6 K).
 
 use nkb_core::pack::PairHalf;
@@ -7,16 +8,13 @@ use super::fill;
 use super::palette::pair_half;
 use crate::language::said;
 
-/// The words of the pack window (`ux-spec.md` 5.2 and 6 K).
+/// The words of the list (`ux-spec.md` 5.2 and 6 K).
 ///
-/// Its own enum rather than more `PaletteLabel` variants: the pack window is a
-/// second window with its own words, and a label is found by the window it
-/// stands in. Like `PaletteLabel`, it lives here and not in `app`, because only
+/// Its own enum rather than more `PaletteLabel` variants: a label is found by
+/// the place it stands in. Like `PaletteLabel`, it lives here and not in `app`, because only
 /// a window needs to know that a pack is listed on two lines.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PacksLabel {
-    /// The window's title, which the system shows in the task switcher.
-    Title,
     /// The heading above the list.
     Heading,
     /// How many values and packs the list shows, with nothing typed.
@@ -85,10 +83,6 @@ pub enum PacksLabel {
     NoPacks,
     /// The catalogue itself could not be read.
     ListUnavailable,
-    /// The packs are still being read: the window shows before its list when
-    /// that takes longer than a moment - a pack folder on a share that answers
-    /// slowly (the urgent report's point 9).
-    Reading,
     /// The footer: each key, and what it does here.
     KeyEnter,
     UseSelected,
@@ -103,7 +97,6 @@ pub enum PacksLabel {
 
 pub(super) fn pattern_packs_label(label: PacksLabel) -> &'static str {
     said!(match label {
-        PacksLabel::Title => "Naughty Keyboard - find a value",
         PacksLabel::Heading => "Find a value",
         PacksLabel::Summary => "values: {values}, packs: {packs}",
         PacksLabel::SummaryFiltered => {
@@ -140,9 +133,6 @@ pub(super) fn pattern_packs_label(label: PacksLabel) -> &'static str {
         PacksLabel::ListUnavailable => {
             "The pack list could not be read, so there is nothing to choose from. Close this window and start the palette with a pack name."
         }
-        PacksLabel::Reading => {
-            "Reading the packs. A pack folder on a network share can take a few seconds."
-        }
         PacksLabel::KeyEnter => "Enter",
         PacksLabel::UseSelected => "Use the selected value or pack",
         PacksLabel::KeyEscape => "Esc",
@@ -154,7 +144,7 @@ pub(super) fn pattern_packs_label(label: PacksLabel) -> &'static str {
     })
 }
 
-/// A pack window label that carries nothing, ready to show.
+/// A label of the list that carries nothing, ready to show.
 ///
 /// The same division as [`label`](super::label): a pattern with a placeholder
 /// has a typed function below, and the test at the bottom refuses one reached
@@ -358,11 +348,10 @@ pub(super) mod tests {
             no_match("zzz"),
             packs_label(PacksLabel::NoPacks).to_owned(),
             packs_label(PacksLabel::ListUnavailable).to_owned(),
-            packs_label(PacksLabel::Reading).to_owned(),
         ]
     }
 
-    /// The pack window's labels divide the same way as the palette's.
+    /// The labels of the list divide the same way as the palette's.
     ///
     /// Exhaustive on the takes-a-value side, so a new variant must be placed
     /// before this compiles. The array can still miss one, and the contract
@@ -370,7 +359,6 @@ pub(super) mod tests {
     #[test]
     fn a_pack_window_label_carrying_a_value_has_a_typed_function() {
         for label in [
-            PacksLabel::Title,
             PacksLabel::Heading,
             PacksLabel::Summary,
             PacksLabel::SummaryFiltered,
@@ -399,7 +387,6 @@ pub(super) mod tests {
             PacksLabel::NoMatch,
             PacksLabel::NoPacks,
             PacksLabel::ListUnavailable,
-            PacksLabel::Reading,
             PacksLabel::KeyEnter,
             PacksLabel::UseSelected,
             PacksLabel::KeyEscape,
@@ -424,8 +411,7 @@ pub(super) mod tests {
                 | PacksLabel::Problems
                 | PacksLabel::Unreadable
                 | PacksLabel::NoMatch => true,
-                PacksLabel::Title
-                | PacksLabel::Heading
+                PacksLabel::Heading
                 | PacksLabel::Search
                 | PacksLabel::InUse
                 | PacksLabel::Next
@@ -439,7 +425,6 @@ pub(super) mod tests {
                 | PacksLabel::Offensive
                 | PacksLabel::NoPacks
                 | PacksLabel::ListUnavailable
-                | PacksLabel::Reading
                 | PacksLabel::KeyEnter
                 | PacksLabel::UseSelected
                 | PacksLabel::KeyEscape

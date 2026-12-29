@@ -1,0 +1,59 @@
+// What the page of a pack is told, and what it asks for.
+
+export struct ValueLine {
+    name: string,
+    preview: string,
+    // The preview with the codes of invisible characters marked, if it has any.
+    marked: string,
+}
+
+export struct Detail {
+    name: string,
+    // Which half of a pair it is, when it is one.
+    half: string,
+    // One line of it with invisible characters as codes, and each code marked.
+    preview: string,
+    // The part of a long value the preview leaves out, in words.
+    left-out: string,
+    // That a character may have no picture in this window, in words.
+    not-drawn: string,
+    characters: string,
+    code-points: string,
+    bytes: string,
+    has-unseen: bool,
+    // The value as people will see it, where its preview looks different.
+    looks: string,
+    breaks: string,
+    expects: string,
+    // The shortcut types this one next.
+    next: bool,
+    // What to do to have it typed, and which value the shortcut types now, when
+    // it is not this one.
+    how: string,
+    next-now: string,
+    // Characters a keyboard does not have, over the few that are listed.
+    others: string,
+}
+
+// One character of a value.
+export struct SignLine {
+    shown: string,
+    code: string,
+    name: string,
+    unseen: bool,
+}
+
+export global ValuesData {
+    in property <[ValueLine]> values;
+    // Which of them is shown, and which the shortcut types next - none when it
+    // is in another pack.
+    in property <int> value;
+    in property <int> next-value: -1;
+    in property <Detail> detail;
+    in property <[SignLine]> signs;
+    // The arrow keys move in the values, not in the list of packs.
+    in property <bool> in-values;
+    callback pick(int);
+    callback copy();
+    callback type-next();
+}

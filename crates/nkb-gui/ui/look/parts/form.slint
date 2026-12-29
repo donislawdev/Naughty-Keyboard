@@ -1,0 +1,106 @@
+// What a form is made of: a line to type into, and the row that puts a question
+// beside its answer. A choice from a list is in `picker.slint`.
+
+import { Tokens } from "../tokens.slint";
+import { Caret } from "line.slint";
+
+// What an answer stands in, whether it is typed or chosen.
+export component Answer inherits Rectangle {
+    in property <bool> here;
+    in property <bool> at-fault;
+    height: Tokens.control;
+    border-radius: Tokens.radius;
+    border-width: root.here || root.at-fault ? Tokens.ring : Tokens.hairline;
+    border-color: root.at-fault ? Tokens.c.bad : root.here ? Tokens.c.accent-text : Tokens.c.outline.with-alpha(0.6);
+}
+
+// One line to type into. What is typed lives in Rust, for the reason the search
+// gives (`line.slint`).
+export component TypedLine inherits Answer {
+    in property <string> name;
+    in property <string> text;
+    // Shown while nothing is typed: what an empty line means.
+    in property <string> hint;
+    // One key press. The answer says whether the line took it.
+    callback typed(text: string, control: bool, alt: bool, shift: bool, meta: bool) -> bool;
+    public function take-focus() {
+        scope.focus();
+    }
+    accessible-role: text-input;
+    accessible-label: root.name;
+    accessible-value: root.text;
+    here: scope.has-focus;
+    background: Tokens.c.field;
+    scope := FocusScope {
+        key-pressed(event) => {
+            return root.typed(event.text, event.modifiers.control, event.modifiers.alt, event.modifiers.shift, event.modifiers.meta) ? accept : reject;
+        }
+    }
+    HorizontalLayout {
+        padding-left: Tokens.space-3;
+        padding-right: Tokens.space-3;
+        // Even an empty text that may be cut keeps room for the sign of it.
+        if root.text != "": Text {
+            text: root.text;
+            color: Tokens.c.text;
+            font-size: Tokens.type-body;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        if scope.has-focus: Caret { }
+        Text {
+            horizontal-stretch: 1;
+            text: root.text == "" ? root.hint : "";
+            color: Tokens.c.text-third;
+            font-size: Tokens.type-body;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+    TouchArea {
+        mouse-cursor: MouseCursor.text;
+        clicked => {
+            scope.focus();
+        }
+    }
+}
+
+// It wraps and never cuts: a form is laid out in rows as wide as they fit, where
+// a text that measures its own cut would ask for its width in a circle.
+component Question inherits Text {
+    color: Tokens.c.text-second;
+    font-size: Tokens.type-body;
+    wrap: word-wrap;
+}
+
+// A question and its answer: side by side, or the question over the answer where
+// the column is too narrow for both in a line.
+export component FormLine inherits HorizontalLayout {
+    in property <string> name;
+    in property <string> note;
+    in property <bool> stacked;
+    spacing: Tokens.space-4;
+    if !root.stacked: VerticalLayout {
+        width: Tokens.label-column;
+        alignment: start;
+        padding-top: (Tokens.control - Tokens.cap) / 2;
+        Question {
+            text: root.name;
+        }
+    }
+    VerticalLayout {
+        horizontal-stretch: 1;
+        alignment: start;
+        spacing: Tokens.space-1;
+        if root.stacked: Question {
+            text: root.name;
+        }
+        @children
+        if root.note != "": Text {
+            text: root.note;
+            color: Tokens.c.text-third;
+            font-size: Tokens.type-small;
+            wrap: word-wrap;
+        }
+    }
+}

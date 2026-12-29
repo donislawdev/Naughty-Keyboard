@@ -1,0 +1,153 @@
+// The rows of a list.
+
+import { Tokens } from "../tokens.slint";
+import { Body, Small, Mono, OneLine } from "text.slint";
+import { Icon } from "marks.slint";
+
+export component Tag inherits Small {
+    color: Tokens.c.accent-text;
+    font-weight: Tokens.medium;
+}
+
+export component RowNumber inherits VerticalLayout {
+    in property <string> text;
+    in property <bool> selected;
+    alignment: center;
+    Small {
+        width: Tokens.number-column;
+        text: root.text;
+        horizontal-alignment: right;
+        color: root.selected ? Tokens.c.accent-text : Tokens.c.text-third;
+    }
+}
+
+// What every row stands on: chosen, under the pointer, with the keyboard.
+export component RowGround inherits Rectangle {
+    in property <string> text;
+    in property <bool> selected;
+    // The arrow keys move from this row.
+    in property <bool> active;
+    // Only to be read, so it does not answer to the pointer.
+    in property <bool> still;
+    callback clicked <=> area.clicked;
+
+    accessible-role: list-item;
+    accessible-label: root.text;
+    accessible-item-selected: root.selected;
+    accessible-item-selectable: !root.still;
+
+    border-radius: Tokens.radius;
+    background: root.selected ? Tokens.c.selected : area.has-hover && !root.still ? Tokens.c.hover : transparent;
+    border-width: root.selected && root.active ? Tokens.hairline : 0px;
+    border-color: Tokens.c.accent-text;
+
+    // Under the texts: over them it would keep the tip of a cut name from showing.
+    area := TouchArea {
+        mouse-cursor: root.still ? default : pointer;
+    }
+    @children
+}
+
+// The smaller line under the name of a row, with the tag at its end.
+component Below inherits HorizontalLayout {
+    in property <string> text;
+    in property <string> marked;
+    in property <color> mark;
+    in property <color> ink;
+    in property <bool> mono;
+    in property <string> tag;
+    spacing: Tokens.space-3;
+    if root.marked == "" && !root.mono: Small {
+        horizontal-stretch: 1;
+        preferred-width: 0px;
+        text: root.text;
+        color: root.ink;
+    }
+    if root.marked != "": OneLine {
+        horizontal-stretch: 1;
+        preferred-width: 0px;
+        text: root.marked;
+        mark: root.mark;
+        family: root.mono ? Tokens.font-mono : Tokens.font;
+        size: Tokens.type-small;
+        ink: Tokens.c.text-third;
+    }
+    if root.marked == "" && root.mono: Mono {
+        horizontal-stretch: 1;
+        preferred-width: 0px;
+        text: root.text;
+        font-size: Tokens.type-small;
+        color: Tokens.c.text-third;
+    }
+    if root.tag != "": Tag {
+        text: root.tag;
+    }
+}
+
+export component ListRow inherits RowGround {
+    in property <string> below;
+    in property <string> trailing;
+    in property <image> icon;
+    // A word that sets this row apart from the others: in use, next. On the
+    // second line where the name needs the first.
+    in property <string> tag;
+    in property <bool> tag-below;
+    in property <bool> below-mono;
+    in property <color> below-ink: Tokens.c.text-third;
+    in property <string> number;
+    // Stands under the name of its group, not under the icon of it.
+    in property <bool> inside;
+    // The same texts with a part of them marked: what a search found, or the
+    // codes of invisible characters. Empty where nothing is marked.
+    in property <string> marked;
+    in property <string> below-marked;
+    in property <color> mark: Tokens.c.unseen;
+
+    height: root.below == "" ? Tokens.row : Tokens.row-two;
+    HorizontalLayout {
+        padding-left: Tokens.space-3 + (root.inside ? Tokens.icon-small + Tokens.space-3 : 0px);
+        padding-right: Tokens.space-3;
+        spacing: Tokens.space-3;
+        if root.number != "": RowNumber {
+            text: root.number;
+            selected: root.selected;
+        }
+        if root.icon.width > 0: VerticalLayout {
+            alignment: center;
+            Icon {
+                source: root.icon;
+                size: root.below == "" ? Tokens.icon-small : Tokens.icon;
+                tint: root.selected ? Tokens.c.accent-text : Tokens.c.text-second;
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            preferred-width: 0px;
+            alignment: center;
+            spacing: Tokens.space-half;
+            if root.marked == "": Body {
+                text: root.text;
+                font-weight: root.selected ? Tokens.medium : Tokens.regular;
+            }
+            if root.marked != "": OneLine {
+                text: root.marked;
+                mark: root.mark;
+                family: Tokens.font;
+            }
+            if root.below != "": Below {
+                text: root.below;
+                marked: root.below-marked;
+                mark: root.mark;
+                ink: root.below-ink;
+                mono: root.below-mono;
+                tag: root.tag-below ? root.tag : "";
+            }
+        }
+        if root.tag != "" && !root.tag-below: Tag {
+            text: root.tag;
+        }
+        if root.trailing != "": Small {
+            text: root.trailing;
+        }
+    }
+}

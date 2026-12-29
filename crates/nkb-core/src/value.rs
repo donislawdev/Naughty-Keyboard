@@ -187,6 +187,31 @@ impl ValueBody {
         }
     }
 
+    /// How many characters a person counts in this value, from the recipe.
+    ///
+    /// The one count [`Self::metrics`] leaves out, because it is not a sum: two
+    /// repetitions of a unit may join into one character.
+    #[must_use]
+    pub fn graphemes(&self) -> usize {
+        match self {
+            Self::Literal(text) => crate::graphemes::count(text.as_str()),
+            Self::Repeat { unit, count } => {
+                crate::graphemes::count_runs(&[(unit.as_str(), *count)])
+            }
+            Self::Padded {
+                padding,
+                padding_count,
+                unit,
+                count,
+            } => crate::graphemes::count_runs(&[
+                (padding.as_str(), *padding_count),
+                (unit.as_str(), *count),
+            ]),
+            // Digits and stars, one after another.
+            Self::Counterstring { length } => *length as usize,
+        }
+    }
+
     /// Builds the text this recipe describes.
     ///
     /// # The separate, explicit operation

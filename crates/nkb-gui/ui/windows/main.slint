@@ -1,0 +1,210 @@
+// The main window: one window for everything that is not the small one. Each
+// page has the same three parts - the rail, a list with a search, and what was
+// chosen in it - so a new tool or generator is a row and a page here, never a
+// window of its own (`D228`).
+//
+// The window hears every key itself and hands it to Rust, and the parts that
+// take the keyboard - the buttons - let through what they do not want. So a
+// letter typed anywhere is searched for, and there is no field to click first.
+
+import { Tokens, Words, Icons, Behind, Said, SaidKind, PageGround, SideLine } from "../look.slint";
+import { Page, Rail } from "main/rail.slint";
+import { SidePanel } from "main/side.slint";
+import { Head } from "main/header.slint";
+import { ValuesData } from "main/values_data.slint";
+import { ValuesPage } from "main/values.slint";
+import { GeneratorsPage } from "main/generators.slint";
+
+// Which row of each list to bring into sight, none for a list that stays where it
+// is. The turn changes with every request, so the same row can be asked for
+// again after a person scrolled away from it.
+export struct Sight {
+    line: int,
+    value: int,
+    turn: int,
+}
+
+export component MainWindow inherits Window {
+    in property <string> window-title;
+    in property <Page> page: Page.values;
+    // The list on the left and the top of the page, whatever the page is. What a
+    // page alone shows stands in a global of its own, `ValuesData` and the like.
+    in property <[SideLine]> lines;
+    in property <int> chosen;
+    // The group the arrow keys stand on, when they do.
+    in property <int> group: -1;
+    in property <string> query;
+    in property <string> found;
+    in property <string> nothing;
+    in property <Head> head;
+    // Whether the list is shown, where only the list or the page fits.
+    in-out property <bool> at-list;
+    // A sentence at the bottom, until it is read.
+    in property <string> said;
+    in property <SaidKind> said-kind;
+
+    out property <bool> one-column: root.width < Tokens.one-column;
+    // The keyboard is with the window itself and no button or line of a page has
+    // it, so letters search and the arrows are for the list.
+    out property <bool> keys-free: search.has-focus;
+    // How large it opens, and how narrow it may get to stand clear of the small
+    // window: with the list and the page side by side still.
+    out property <length> wanted-width: Tokens.main-width;
+    out property <length> wanted-height: Tokens.main-height;
+    out property <length> least-beside: Tokens.one-column;
+    property <length> room: root.width - Tokens.rail - (root.one-column ? 0px : Tokens.list-column);
+    property <bool> list-shown: !root.one-column || root.at-list;
+    property <bool> page-shown: !root.one-column || !root.at-list;
+    // What the search looks for, by the page.
+    property <string> look-for: root.page == Page.generators ? Words.generators.search : Words.values.search;
+
+    // One key press. The answer says whether it was used.
+    callback pressed(text: string, control: bool, alt: bool, shift: bool, meta: bool) -> bool;
+    callback turn-to(Page);
+    callback small-window();
+    callback github();
+    callback donate();
+    callback pick(int);
+    callback fold(int);
+    callback wiped();
+    callback add-own();
+    callback said-read();
+
+    // A property and not a call, because the lists are built on demand.
+    in property <Sight> sight: { line: -1, value: -1 };
+    public function focus-keys() {
+        search.focus();
+    }
+
+    title: root.window-title;
+    icon: Icons.app;
+    background: Tokens.c.page;
+    default-font-family: Tokens.font;
+    preferred-width: Tokens.main-width;
+    preferred-height: Tokens.main-height;
+    min-width: Tokens.main-min-width;
+    min-height: Tokens.main-min-height;
+
+    // Hears every key that nothing inside took.
+    FocusScope {
+        focus-on-click: false;
+        focus-on-tab-navigation: false;
+        key-pressed(event) => {
+            return root.pressed(event.text, event.modifiers.control, event.modifiers.alt, event.modifiers.shift, event.modifiers.meta) ? accept : reject;
+        }
+
+        // A click beside everything brings the keyboard back to the search.
+        Behind {
+            clicked => {
+                search.focus();
+            }
+        }
+
+        // Where the keyboard is while a person searches and walks the list, and
+        // what a screen reader is told of it. It stands apart from the line that
+        // shows the query, because a narrow window has no such line beside a page.
+        search := FocusScope {
+            x: Tokens.rail + Tokens.space-3;
+            y: Tokens.space-3;
+            width: Tokens.list-column - 2 * Tokens.space-3;
+            height: Tokens.control;
+            focus-on-click: false;
+            accessible-role: text-input;
+            accessible-label: root.look-for;
+            accessible-value: root.query;
+        }
+
+        // Placed, not asked for its size: the pages are measured from the window.
+        VerticalLayout {
+            x: 0;
+            HorizontalLayout {
+                vertical-stretch: 1;
+                Rail {
+                    page: root.page;
+                    tall: root.height;
+                    turn-to(page) => {
+                        root.turn-to(page);
+                    }
+                    small-window => {
+                        root.small-window();
+                    }
+                    github => {
+                        root.github();
+                    }
+                    donate => {
+                        root.donate();
+                    }
+                }
+                if root.list-shown: SidePanel {
+                    width: root.one-column ? root.room : Tokens.list-column;
+                    hint: root.look-for;
+                    query: root.query;
+                    searching: search.has-focus;
+                    lines: root.lines;
+                    chosen: root.chosen;
+                    group: root.group;
+                    active: root.page == Page.generators ? search.has-focus : !ValuesData.in-values;
+                    found: root.found;
+                    nothing: root.nothing;
+                    more: root.page == Page.values ? Words.values.own-packs : "";
+                    in-sight: root.sight.line;
+                    turn: root.sight.turn;
+                    pick(id) => {
+                        root.at-list = false;
+                        root.pick(id);
+                        search.focus();
+                    }
+                    fold(id) => {
+                        root.fold(id);
+                    }
+                    wiped => {
+                        root.wiped();
+                        search.focus();
+                    }
+                    search => {
+                        search.focus();
+                    }
+                    add-more => {
+                        root.add-own();
+                    }
+                }
+                if root.page-shown && root.page == Page.generators: GeneratorsPage {
+                    horizontal-stretch: 1;
+                    alone: root.one-column;
+                    room: root.room;
+                    head: root.head;
+                    to-list => {
+                        root.at-list = true;
+                        search.focus();
+                    }
+                    search => {
+                        root.at-list = true;
+                        search.focus();
+                    }
+                }
+                if root.page-shown && root.page == Page.values: ValuesPage {
+                    horizontal-stretch: 1;
+                    alone: root.one-column;
+                    room: root.room;
+                    head: root.head;
+                    in-sight: root.sight.value;
+                    turn: root.sight.turn;
+                    to-list => {
+                        root.at-list = true;
+                    }
+                    search => {
+                        root.at-list = true;
+                        search.focus();
+                    }
+                }
+            }
+            if root.said != "": Said {
+                text: root.said;
+                kind: root.said-kind;
+                done => {
+                    root.said-read();
+                }
+            }
+        }
+    }
+}

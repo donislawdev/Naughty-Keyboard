@@ -1,0 +1,79 @@
+// The names over the rows of a list.
+
+import { Tokens } from "../tokens.slint";
+import { Icons } from "../icons.slint";
+import { Words } from "../words.slint";
+import { Body, Small } from "text.slint";
+import { Icon } from "marks.slint";
+
+export component GroupName inherits Rectangle {
+    in property <string> text;
+    in property <length> inset: Tokens.space-3;
+    height: Tokens.row;
+    HorizontalLayout {
+        padding-left: root.inset;
+        padding-right: root.inset;
+        padding-top: Tokens.space-2;
+        Small {
+            text: root.text;
+            font-weight: Tokens.medium;
+        }
+    }
+}
+
+// The name of a group that opens and closes.
+export component GroupRow inherits Rectangle {
+    in property <string> text;
+    in property <string> count;
+    in property <image> icon;
+    in property <bool> open;
+    in property <bool> in-use;
+    // The arrow keys move from this row.
+    in property <bool> active;
+    callback clicked <=> area.clicked;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-expandable: true;
+    accessible-expanded: root.open;
+    accessible-action-default => {
+        area.clicked();
+    }
+    height: Tokens.row;
+    border-radius: Tokens.radius;
+    background: area.has-hover ? Tokens.c.hover : transparent;
+    border-width: root.active ? Tokens.hairline : 0px;
+    border-color: Tokens.c.accent-text;
+    HorizontalLayout {
+        padding-left: Tokens.space-3;
+        padding-right: Tokens.space-3;
+        spacing: Tokens.space-3;
+        VerticalLayout {
+            alignment: center;
+            Icon {
+                source: root.icon;
+                tint: root.open ? Tokens.c.accent-text : Tokens.c.text-second;
+            }
+        }
+        Body {
+            horizontal-stretch: 1;
+            text: root.text;
+            font-weight: Tokens.medium;
+        }
+        // The pack in use is inside, so its group says so while it is closed.
+        Small {
+            text: root.in-use ? Words.common.in-use : root.count;
+            color: root.in-use ? Tokens.c.accent-text : Tokens.c.text-third;
+            font-weight: root.in-use ? Tokens.medium : Tokens.regular;
+        }
+        VerticalLayout {
+            alignment: center;
+            Icon {
+                source: root.open ? Icons.down : Icons.right;
+                tint: Tokens.c.text-third;
+            }
+        }
+    }
+    area := TouchArea {
+        mouse-cursor: pointer;
+    }
+}

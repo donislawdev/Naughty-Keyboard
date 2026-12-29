@@ -16,5 +16,8 @@ nkb-app.workspace = true
 nkb-sys.workspace = true
 toml_edit.workspace = true
 
+[dev-dependencies]
+proptest.workspace = true
+
 [lints]
 workspace = true

@@ -1,0 +1,52 @@
+// The characters of a text, one in a row: what it looks like, its number and its
+// name.
+
+import { Tokens, Words, Small, Body, Code, Pill, PillKind } from "../../look.slint";
+import { SignLine } from "values_data.slint";
+
+export component SignNames inherits HorizontalLayout {
+    padding-bottom: Tokens.space-1;
+    spacing: Tokens.space-3;
+    Small {
+        width: Tokens.sign-column;
+        text: Words.values.sign;
+    }
+    Small {
+        width: Tokens.code-column;
+        text: Words.values.sign-code;
+    }
+    Small {
+        horizontal-stretch: 1;
+        text: Words.values.sign-name;
+    }
+}
+
+export component SignRow inherits HorizontalLayout {
+    in property <SignLine> sign;
+    min-height: Tokens.row;
+    spacing: Tokens.space-3;
+    // Nothing would stand here for a character nobody can see, so a word does.
+    VerticalLayout {
+        width: Tokens.sign-column;
+        alignment: center;
+        if root.sign.unseen: HorizontalLayout {
+            alignment: start;
+            Pill {
+                text: Words.values.invisible;
+                kind: PillKind.unseen;
+            }
+        }
+        if !root.sign.unseen: Code {
+            text: root.sign.shown;
+        }
+    }
+    Code {
+        width: Tokens.code-column;
+        text: root.sign.code;
+        ink: Tokens.c.text-second;
+    }
+    Body {
+        horizontal-stretch: 1;
+        text: root.sign.name;
+    }
+}
