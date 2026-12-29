@@ -39,14 +39,14 @@ use nkb_core::inspect::Item;
 use nkb_gui::about::About;
 use nkb_gui::dress::Look;
 use nkb_gui::live::{self, Command, ShortcutsNow, Told};
-use nkb_gui::look::Page;
+use nkb_gui::look::{Page, ToolsData};
 use nkb_gui::main_window::{self, Main};
 use nkb_gui::on_request::Requested;
 use nkb_gui::pack_folders::{self, FolderSystem, Folders};
 use nkb_gui::settings::{self, SettingsView};
 use nkb_gui::shortcuts::{Shortcuts, SystemKeys};
-use nkb_gui::tools::Tools;
-use nkb_gui::{AboutWindow, FoldersWindow, SettingsWindow, ShortcutsWindow, ToolsWindow};
+use nkb_gui::{AboutWindow, FoldersWindow, SettingsWindow, ShortcutsWindow};
+use slint::ComponentHandle as _;
 use slint::platform::software_renderer::MinimalSoftwareWindow;
 
 const HEIGHT: u32 = 900;
@@ -220,20 +220,6 @@ impl ClipboardReader for NoClipboard {
 /// an accent of its own.
 const INSPECTED: [&str; 3] = ["a", "\u{200b}", "\u{301}"];
 
-fn tools() -> Box<dyn Drawn> {
-    let view = Tools::new(
-        ToolsWindow::new().expect("the Tools window must build"),
-        Box::new(StandIn::default()),
-        Arc::new(NoClipboard),
-        quiet(),
-    );
-    for text in INSPECTED {
-        view.window()
-            .invoke_inspect_pressed(text.into(), false, false, false, false);
-    }
-    window(view, Tools::open)
-}
-
 /// The main window, standing on `page`.
 struct MainDrawn {
     main: Rc<Main>,
@@ -250,6 +236,7 @@ fn main_window(page: Page) -> Box<dyn Drawn> {
             commands,
             in_use,
             folders: Rc::new(RefCell::new(PackFolders::none())),
+            clipboard: Arc::new(NoClipboard),
             say: quiet(),
             go: Box::new(|to| panic!("nobody asked to go to {to:?}")),
         },
@@ -276,10 +263,15 @@ impl MainDrawn {
 
 impl Drawn for MainDrawn {
     fn open(&self) {
-        self.main.open();
+        self.main.open_at(self.page);
         self.wait();
-        let open = self.main.window().expect("the window is open");
-        open.view().invoke_turn_to(self.page);
+        if self.page == Page::Tools {
+            let open = self.main.window().expect("the window is open");
+            let data = open.view().global::<ToolsData<'_>>();
+            for text in INSPECTED {
+                assert!(data.invoke_typed(0, text.into(), false, false, false, false));
+            }
+        }
     }
     fn reword(&self) {
         self.main.reword();
@@ -335,9 +327,9 @@ fn a_window_told_of_another_language_looks_like_one_made_in_it() {
         ("folders", folders, 480, true),
         ("settings", settings, 480, true),
         ("shortcuts", shortcuts, 480, false),
-        ("tools", tools, 840, true),
         ("values", || main_window(Page::Values), 1240, true),
         ("generators", || main_window(Page::Generators), 1240, true),
+        ("tools", || main_window(Page::Tools), 1240, true),
     ];
     for (name, make, width, stays) in windows {
         let wanted = picture(make, width, Heard::Made, words);

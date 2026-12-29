@@ -3,12 +3,14 @@
 //! of its own.
 
 use nkb_adapters::i18n::{
-    GeneratorsLabel, MainLabel, ValuesLabel, generators_label, main_label, page_keys, search_keys,
-    values_label,
+    GeneratorsLabel, MainLabel, ToolsLabel, ValuesLabel, box_placeholder, generators_label,
+    main_label, page_keys, search_keys, tools_label, values_label,
 };
 use slint::{ComponentHandle, Global};
 
-use crate::look::{CommonWords, GeneratorsWords, MainWindow, RailWords, ValuesWords, Words};
+use crate::look::{
+    CommonWords, GeneratorsWords, MainWindow, RailWords, ToolsWords, ValuesWords, Words,
+};
 
 /// Puts the words on the main window, with the title the system shows in the
 /// taskbar and the task switcher.
@@ -28,6 +30,7 @@ where
     words.set_rail(rail());
     words.set_values(values());
     words.set_generators(generators());
+    words.set_tools(tools());
 }
 
 fn common() -> CommonWords {
@@ -98,5 +101,22 @@ fn generators() -> GeneratorsWords {
         in_use_now: word(GeneratorsLabel::InUse),
         value: word(GeneratorsLabel::Value),
         rule_says: word(GeneratorsLabel::RuleSays),
+    }
+}
+
+fn tools() -> ToolsWords {
+    let word = |label| tools_label(label).into();
+    ToolsWords {
+        search: word(ToolsLabel::Search),
+        all_tools: word(ToolsLabel::AllTools),
+        hint: box_placeholder().into(),
+        paste: word(ToolsLabel::Paste),
+        paste_keys: word(ToolsLabel::KeyPaste),
+        clear: word(ToolsLabel::Clear),
+        units: word(ToolsLabel::Utf16Units),
+        hard_to_see: word(ToolsLabel::HardToSee),
+        normalization: word(ToolsLabel::Normalization),
+        category: word(ToolsLabel::CategoryHead),
+        bytes: word(ToolsLabel::ColumnUtf8),
     }
 }

@@ -1,6 +1,6 @@
-//! The one place the tool reads the clipboard (`D207`, untouchable rule 17): a
-//! paste into a box of the Tools window, when the tester presses the paste key
-//! or clicks Paste. `clipboard_has_named_doors.rs` counts the call below and
+//! The one place the program reads the clipboard (`D207`, untouchable rule 17):
+//! a paste into a box of a tool, when the tester presses the paste key or clicks
+//! Paste. `clipboard_has_named_doors.rs` counts the call below and
 //! refuses one anywhere else.
 //!
 //! # On a helper thread
@@ -11,8 +11,8 @@
 //! that does not answer must not freeze the window, so the read happens on a
 //! thread of its own, and the window waits for it [`PASTE_WAIT`] at most - a
 //! paste that comes in time goes into the box at once, as a paste does
-//! anywhere, and a later one when it comes, the status line saying meanwhile
-//! that the clipboard is being read. One paste at a time.
+//! anywhere, and a later one when it comes, the bottom of the window saying
+//! meanwhile that the clipboard is being read. One paste at a time.
 
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
@@ -22,9 +22,9 @@ use nkb_app::ports::{ClipboardReader, PasteError};
 use nkb_core::inspect::Item;
 
 /// How long a paste waits for the clipboard before the window goes on without
-/// it - the wait of the pack list (`packs/reading.rs`), and for its reason:
-/// about where a delay starts to be noticed, an estimate.
-pub(super) const PASTE_WAIT: Duration = Duration::from_millis(100);
+/// it - the wait of the pack list (`main_window/reading.rs`), and for its
+/// reason: about where a delay starts to be noticed, an estimate.
+pub const PASTE_WAIT: Duration = Duration::from_millis(100);
 
 /// What a read of the clipboard brings.
 pub(super) type Read = Result<Vec<Item>, PasteError>;

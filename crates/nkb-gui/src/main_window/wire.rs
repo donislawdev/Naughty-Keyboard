@@ -8,7 +8,7 @@ use slint::winit_030::{EventResult, WinitWindowAccessor as _};
 
 use super::{Elsewhere, Open};
 use crate::callbacks::{on, on_frame_close, on_line_press, on_press, on_value};
-use crate::look::{GeneratorsData, ValuesData};
+use crate::look::{GeneratorsData, ToolsData, ValuesData};
 
 /// The callbacks of the window.
 pub(super) fn wire(open: &Rc<Open>) {
@@ -26,6 +26,7 @@ pub(super) fn wire(open: &Rc<Open>) {
     window.on_add_own(go(Elsewhere::Folders));
     wire_values(open);
     wire_generators(open);
+    wire_tools(open);
     let window = window.window();
     window.on_close_requested(on_frame_close(open, |open| open.close()));
     // From the backend and not from the view, whose parts are told only while
@@ -79,5 +80,23 @@ fn wire_generators(open: &Rc<Open>) {
     }));
     data.on_use(on(open, |open| {
         open.ask_here(open.generators().type_these());
+    }));
+}
+
+/// The callbacks of the page of the tools.
+fn wire_tools(open: &Rc<Open>) {
+    let data = open.window.global::<ToolsData<'_>>();
+    data.on_typed(on_line_press(open, |open, at, press| {
+        open.box_press(at, press)
+    }));
+    data.on_paste(on_value(open, |open, at| {
+        if let Ok(at) = usize::try_from(at) {
+            open.paste(at);
+        }
+    }));
+    data.on_clear(on_value(open, |open, at| {
+        if let Ok(at) = usize::try_from(at) {
+            open.clear_box(at);
+        }
     }));
 }

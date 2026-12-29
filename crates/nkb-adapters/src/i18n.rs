@@ -151,7 +151,7 @@ pub use system_reasons::{focus_reason, menu_reason, spaces_reason, stacking_reas
 pub use tools::{
     PasteNote, ToolsLabel, bad_byte_name, box_placeholder, box_placeholder_on, broken_items,
     change_heading, compare_waiting, evened_line_ends, inspect_empty, lone_surrogate_name,
-    name_column, normalization_line, paste_note, too_many_changes, tool_words, tools_label,
+    normalization_line, paste_note, too_many_changes, tool_about, tool_words, tools_label,
     verdict_pill, verdict_sentence,
 };
 pub use welcome::{WelcomeLabel, welcome_clears, welcome_label, welcome_ready, welcome_try_it};

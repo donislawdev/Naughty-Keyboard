@@ -67,9 +67,26 @@ export struct GeneratorsWords {
     rule-says: string,
 }
 
+export struct ToolsWords {
+    search: string,
+    all-tools: string,
+    // What an empty box says, and the button beside it.
+    hint: string,
+    paste: string,
+    paste-keys: string,
+    clear: string,
+    units: string,
+    hard-to-see: string,
+    normalization: string,
+    // The columns a character has where there is room for them.
+    category: string,
+    bytes: string,
+}
+
 export global Words {
     in property <CommonWords> common;
     in property <RailWords> rail;
     in property <ValuesWords> values;
     in property <GeneratorsWords> generators;
+    in property <ToolsWords> tools;
 }

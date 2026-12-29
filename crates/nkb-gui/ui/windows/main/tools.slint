@@ -1,0 +1,134 @@
+// The page of a tool: the texts it is given, and what it says of them.
+
+import {
+    Tokens,
+    Words,
+    Icons,
+    PageGround,
+    Scroll,
+    ListView,
+    Divider,
+    Gap,
+    Icon,
+    Prose,
+} from "../../look.slint";
+import { Head, PageHeader } from "header.slint";
+import { SignNames, SignOrHeading } from "signs.slint";
+import { BoxPane } from "tools_box.slint";
+import { ToolsData } from "tools_data.slint";
+
+// The answer of a comparison.
+component Verdict inherits HorizontalLayout {
+    spacing: Tokens.space-3;
+    VerticalLayout {
+        alignment: start;
+        Icon {
+            source: ToolsData.same ? Icons.check : Icons.compare;
+            tint: ToolsData.same ? Tokens.c.good : Tokens.c.warn;
+        }
+    }
+    Prose {
+        horizontal-stretch: 1;
+        text: ToolsData.verdict;
+        color: Tokens.c.text;
+        font-size: Tokens.type-strong;
+        font-weight: Tokens.bold;
+    }
+}
+
+export component ToolsPage inherits PageGround {
+    in property <Head> head;
+    in property <bool> alone;
+    // How wide the page is, and how tall the window.
+    in property <length> room;
+    in property <length> tall;
+    callback to-list();
+    callback search();
+    property <length> across: min(root.room, Tokens.detail-most) - 2 * Tokens.space-5;
+    // Two boxes stand side by side where each has room for its button.
+    property <bool> beside: ToolsData.boxes.length > 1 && root.across >= 2 * Tokens.form-cell;
+    property <length> cell: root.beside ? floor((root.across - Tokens.space-5) / 2 / 1px) * 1px - 1px : root.across - 1px;
+    property <bool> columns: root.room >= Tokens.wide;
+    property <length> lead: ToolsData.comparing ? Tokens.sign-column : Tokens.number-most;
+    VerticalLayout {
+        x: 0;
+        PageHeader {
+            head: root.head;
+            alone: root.alone;
+            back: Words.tools.all-tools;
+            to-list => {
+                root.to-list();
+            }
+            search => {
+                root.search();
+            }
+        }
+        given := Scroll {
+            height: min(self.whole, root.tall * Tokens.tool-share);
+            HorizontalLayout {
+                alignment: start;
+                padding-left: Tokens.space-5;
+                padding-right: Tokens.space-5;
+                padding-bottom: Tokens.space-4;
+                FlexboxLayout {
+                    width: root.across;
+                    spacing-horizontal: Tokens.space-5;
+                    spacing-vertical: Tokens.space-4;
+                    alignment: start;
+                    cross-axis-alignment: start;
+                    for one[at] in ToolsData.boxes: BoxPane {
+                        width: root.cell;
+                        one: one;
+                        at: at;
+                        written => {
+                            given.reveal(self.y, self.height);
+                        }
+                    }
+                }
+            }
+        }
+        Divider { }
+        if ToolsData.verdict != "": HorizontalLayout {
+            alignment: start;
+            padding-left: Tokens.space-5;
+            padding-right: Tokens.space-5;
+            padding-top: Tokens.space-4;
+            Verdict {
+                width: root.across;
+            }
+        }
+        if ToolsData.nothing != "": HorizontalLayout {
+            alignment: start;
+            padding: Tokens.space-5;
+            padding-top: Tokens.space-4;
+            Prose {
+                width: root.across;
+                text: ToolsData.nothing;
+            }
+        }
+        if ToolsData.signs.length > 0: HorizontalLayout {
+            alignment: start;
+            padding-left: Tokens.space-5;
+            padding-right: Tokens.space-5;
+            padding-top: Tokens.space-3;
+            SignNames {
+                width: root.across;
+                lead: root.lead;
+                columns: root.columns;
+            }
+        }
+        if ToolsData.signs.length > 0: ListView {
+            property <int> turn: ToolsData.scrolled.turn;
+            changed turn => {
+                self.content-y = clamp(self.content-y - ToolsData.scrolled.rows * Tokens.row - ToolsData.scrolled.screens * (self.visible-height - Tokens.row), min(0px, self.visible-height - self.content-height), 0px);
+            }
+            for sign in ToolsData.signs: SignOrHeading {
+                sign: sign;
+                across: root.across;
+                lead: root.lead;
+                columns: root.columns;
+            }
+        }
+        if ToolsData.signs.length == 0: Gap { }
+    }
+}

@@ -18,9 +18,9 @@ use crate::on_request::{self, AtASend, InTheWay};
 
 impl Open {
     /// Asked for again while it stands open: to the front, from the taskbar
-    /// too, on the page of the values. Who holds the keyboard now is the field
-    /// under test - unless it is this window, and then nothing is new.
-    pub(super) fn come_back(self: &Rc<Self>) {
+    /// too, on `page`. Who holds the keyboard now is the field under test -
+    /// unless it is this window, and then nothing is new.
+    pub(super) fn come_back(self: &Rc<Self>, page: Page) {
         if self.coming.get() {
             return;
         }
@@ -33,7 +33,7 @@ impl Open {
         // One on the screen already is left as it is, and one that a person
         // hid some other way comes back.
         let _ = self.window.show();
-        self.show_page(Page::Values);
+        self.show_page(page);
         self.take_keyboard();
     }
 
@@ -42,6 +42,7 @@ impl Open {
         self.coming.set(true);
         on_request::take_the_front(self.window.window());
         self.window.invoke_focus_keys();
+        self.shown().start(&self.window);
         with_handle(
             self,
             |open| open.window.window(),
@@ -117,6 +118,9 @@ impl Open {
         // Now and not with the window: another opening may be here before that.
         self.early.take();
         let _ = self.window.hide();
+        if let Some(tools) = self.tools.get() {
+            main.kept.replace(tools.keep());
+        }
         main.let_go();
     }
 

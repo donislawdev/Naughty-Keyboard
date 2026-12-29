@@ -52,7 +52,7 @@ band = 0.7
 # nkb-gui/src/live/view.rs.
 [files.rust-product]
 ceiling = 601
-near = 15
+near = 14
 
 # A whole Rust file, its tests included. The largest is
 # nkb-core/src/sequence.rs.

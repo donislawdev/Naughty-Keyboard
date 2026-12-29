@@ -14,6 +14,7 @@ import { Head } from "main/header.slint";
 import { ValuesData } from "main/values_data.slint";
 import { ValuesPage } from "main/values.slint";
 import { GeneratorsPage } from "main/generators.slint";
+import { ToolsPage } from "main/tools.slint";
 
 // Which row of each list to bring into sight, none for a list that stays where it
 // is. The turn changes with every request, so the same row can be asked for
@@ -56,7 +57,7 @@ export component MainWindow inherits Window {
     property <bool> list-shown: !root.one-column || root.at-list;
     property <bool> page-shown: !root.one-column || !root.at-list;
     // What the search looks for, by the page.
-    property <string> look-for: root.page == Page.generators ? Words.generators.search : Words.values.search;
+    property <string> look-for: root.page == Page.generators ? Words.generators.search : root.page == Page.tools ? Words.tools.search : Words.values.search;
 
     // One key press. The answer says whether it was used.
     callback pressed(text: string, control: bool, alt: bool, shift: bool, meta: bool) -> bool;
@@ -143,7 +144,7 @@ export component MainWindow inherits Window {
                     lines: root.lines;
                     chosen: root.chosen;
                     group: root.group;
-                    active: root.page == Page.generators ? search.has-focus : !ValuesData.in-values;
+                    active: root.page == Page.values ? !ValuesData.in-values : search.has-focus;
                     found: root.found;
                     nothing: root.nothing;
                     more: root.page == Page.values ? Words.values.own-packs : "";
@@ -172,6 +173,21 @@ export component MainWindow inherits Window {
                     horizontal-stretch: 1;
                     alone: root.one-column;
                     room: root.room;
+                    head: root.head;
+                    to-list => {
+                        root.at-list = true;
+                        search.focus();
+                    }
+                    search => {
+                        root.at-list = true;
+                        search.focus();
+                    }
+                }
+                if root.page-shown && root.page == Page.tools: ToolsPage {
+                    horizontal-stretch: 1;
+                    alone: root.one-column;
+                    room: root.room;
+                    tall: root.height;
                     head: root.head;
                     to-list => {
                         root.at-list = true;

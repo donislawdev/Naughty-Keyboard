@@ -68,8 +68,8 @@ const DOORS: &[(&str, usize)] = &[
 const THE_CALL: &str = ".put_text(";
 
 /// The door that reads, with the number of calls it may hold: a paste into a
-/// box of the Tools window, read on a helper thread from here alone (`D207`).
-const READ_DOORS: &[(&str, usize)] = &[("nkb-gui/src/tools/paste.rs", 1)];
+/// box of a tool, read on a helper thread from here alone (`D207`).
+const READ_DOORS: &[(&str, usize)] = &[("nkb-gui/src/main_window/tools/paste.rs", 1)];
 
 const THE_READ: &str = ".read_text(";
 

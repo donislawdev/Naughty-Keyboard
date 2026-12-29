@@ -185,6 +185,7 @@ fn sign(sign: values_page::Sign) -> SignLine {
         code: sign.code.into(),
         name: sign.name.into(),
         unseen: sign.unseen,
+        ..SignLine::default()
     }
 }
 

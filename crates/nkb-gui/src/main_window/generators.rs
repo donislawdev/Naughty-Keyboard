@@ -100,7 +100,7 @@ impl Generators {
 }
 
 /// Puts the keyboard in the first line of the form.
-pub(super) fn to_form(window: &MainWindow) {
+fn to_form(window: &MainWindow) {
     window.global::<GeneratorsData<'_>>().set_wanted(true);
 }
 
@@ -156,6 +156,11 @@ impl Shown for Generators {
     /// The window took the keyboard, and with it the arrows.
     fn to_list(&self) -> Changed {
         Changed::NOTHING
+    }
+
+    /// The next thing anybody does with a generator is to type the limit.
+    fn start(&self, window: &MainWindow) {
+        to_form(window);
     }
 
     fn has_lines(&self) -> bool {

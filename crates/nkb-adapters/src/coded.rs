@@ -70,7 +70,7 @@ pub fn coded(body: &ValueBody) -> Coded {
 }
 
 /// The two ends of a long value with a mark where the middle is left out.
-fn both_ends(shown: &str) -> String {
+pub(crate) fn both_ends(shown: &str) -> String {
     let at = shown
         .char_indices()
         .nth(KEPT_PER_END)

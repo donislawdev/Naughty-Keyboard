@@ -39,11 +39,13 @@ mod keys;
 pub mod pages;
 mod reading;
 mod standing;
+pub mod tools;
 pub mod values;
 mod wire;
 
 use std::cell::{Cell, OnceCell, RefCell};
 use std::rc::{Rc, Weak};
+use std::sync::Arc;
 use std::sync::mpsc::Sender;
 use std::time::Duration;
 
@@ -51,8 +53,10 @@ use nkb_adapters::SystemClock;
 use nkb_adapters::generators_page::GeneratorsPage;
 use nkb_adapters::i18n::{self, Environment, Startup};
 use nkb_adapters::page::Changed;
+use nkb_adapters::tools_page::Kept;
 use nkb_adapters::values_page::{Library, ValuesPage};
 use nkb_app::Clock as _;
+use nkb_app::ports::ClipboardReader;
 use nkb_core::screens::Point;
 use slint::ComponentHandle;
 
@@ -70,6 +74,7 @@ use pages::{Shown, Side};
 pub use reading::LIST_WAIT;
 use reading::Reader;
 use standing::Left;
+use tools::{PASTE_WAIT, Tools};
 use values::Values;
 
 /// How long after the window has gone its memory is given back: the toolkit
@@ -90,7 +95,6 @@ pub enum Elsewhere {
     Donate,
     /// The folders a person's own packs are in.
     Folders,
-    Tools,
     Settings,
     Help,
 }
@@ -101,6 +105,8 @@ pub struct Wiring {
     pub commands: Sender<Command>,
     pub in_use: InUse,
     pub folders: SharedFolders,
+    /// Read for a paste into a box of a tool, and for nothing else.
+    pub clipboard: Arc<dyn ClipboardReader>,
     /// Puts a line in the small window, where every sentence goes that this
     /// window is not there to show.
     pub say: Box<dyn Fn(String)>,
@@ -135,7 +141,10 @@ pub struct Main {
     wiring: Wiring,
     look: Cell<Look>,
     left: Cell<Left>,
+    /// The texts in the boxes of the tools (`tools_page`).
+    kept: RefCell<Kept>,
     reader: Reader,
+    paste_wait: Cell<Duration>,
     open: RefCell<Option<Rc<Open>>>,
 }
 
@@ -148,7 +157,9 @@ impl Main {
             wiring,
             look: Cell::new(look),
             left: Cell::default(),
+            kept: RefCell::default(),
             reader: Reader::default(),
+            paste_wait: Cell::new(PASTE_WAIT),
             open: RefCell::new(None),
         });
         MAIN.with(|slot| *slot.borrow_mut() = Rc::downgrade(&main));
@@ -168,8 +179,13 @@ impl Main {
     /// Opens the window on the pack in use with the keyboard in it - or, open
     /// already, brings it to the front as it is, search and all.
     pub fn open(self: &Rc<Self>) {
+        self.open_at(Page::Values);
+    }
+
+    /// [`Self::open`] on another page.
+    pub fn open_at(self: &Rc<Self>, page: Page) {
         if let Some(open) = self.window() {
-            open.come_back();
+            open.come_back(page);
             return;
         }
         // Before the window is there: afterwards the answer is the window.
@@ -179,7 +195,7 @@ impl Main {
         let meanwhile = early.as_ref().and_then(Early::handle);
         // Read while the window is being made.
         self.reader.begin(&self.wiring.folders.borrow());
-        match Open::on_screen(self, early) {
+        match Open::on_screen(self, early, page) {
             Ok(open) => {
                 *self.open.borrow_mut() = Some(Rc::clone(&open));
                 open.take_keyboard();
@@ -251,6 +267,12 @@ impl Main {
         self.reader.set_wait(wait);
     }
 
+    /// Makes a paste wait `wait` for the clipboard instead of [`PASTE_WAIT`] - for
+    /// a test, whose build may be slower than that.
+    pub fn set_paste_wait(&self, wait: Duration) {
+        self.paste_wait.set(wait);
+    }
+
     /// Drops the window once the event that closed it is over: it may be one of
     /// the window's own, which must not lose the window under it.
     fn let_go(self: &Rc<Self>) {
@@ -276,6 +298,7 @@ pub struct Open {
     values: Values,
     /// Made when somebody turns to it.
     generators: OnceCell<Generators>,
+    tools: OnceCell<Tools>,
     /// The packs are being read, and whether what comes says the same things
     /// in other words.
     reading: Cell<Option<bool>>,
@@ -297,7 +320,11 @@ pub struct Open {
 
 impl Open {
     /// The window made, filled, put in its place and shown.
-    fn on_screen(main: &Rc<Main>, early: Option<Early>) -> Result<Rc<Self>, slint::PlatformError> {
+    fn on_screen(
+        main: &Rc<Main>,
+        early: Option<Early>,
+        page: Page,
+    ) -> Result<Rc<Self>, slint::PlatformError> {
         let window = MainWindow::new()?;
         dress(&window, main.look.get());
         main_words::say_in(&window);
@@ -315,6 +342,7 @@ impl Open {
             side,
             values,
             generators: OnceCell::new(),
+            tools: OnceCell::new(),
             reading: Cell::new(None),
             placed: Cell::new(None),
             closed: Cell::new(false),
@@ -329,6 +357,7 @@ impl Open {
         if late {
             open.wait_for_packs(false);
         }
+        open.show_page(page);
         open.placed
             .set(standing::stand(&open.window, main.left.get()));
         open.window.show()?;
@@ -401,6 +430,12 @@ impl Open {
                 self.draw(changed);
             }
         }
+        if let Some(tools) = self.tools.get() {
+            let changed = tools.reword();
+            if self.window.get_page() == Page::Tools {
+                self.draw(changed);
+            }
+        }
     }
 
     /// The pack in use, the value typed next and the ones used lately, as the
@@ -412,18 +447,25 @@ impl Open {
         let generators = self.generators.get().map(|page| page.told(&now));
         let changed = match self.window.get_page() {
             Page::Generators => generators.unwrap_or_default(),
-            Page::Values | Page::Tools | Page::Help | Page::Settings => values,
+            Page::Tools => Changed::NOTHING,
+            Page::Values | Page::Help | Page::Settings => values,
         };
         self.draw(changed);
     }
 
-    /// The page that is shown. The last three are windows of their own still,
-    /// and [`Self::turn_to`] opens them there.
+    /// The page that is shown. The last two are windows of their own still, and
+    /// [`Self::turn_to`] opens them there.
     fn shown(&self) -> &dyn Shown {
         match self.window.get_page() {
             Page::Generators => self.generators(),
-            Page::Values | Page::Tools | Page::Help | Page::Settings => &self.values,
+            Page::Tools => self.tools(),
+            Page::Values | Page::Help | Page::Settings => &self.values,
         }
+    }
+
+    fn tools(&self) -> &Tools {
+        self.tools
+            .get_or_init(|| Tools::on(&self.window, self.main.kept.take()))
     }
 
     fn generators(&self) -> &Generators {
@@ -444,9 +486,7 @@ impl Open {
         self.window.set_at_list(false);
         self.draw(Changed::ALL);
         self.shown().look_there(&self.window);
-        if page == Page::Generators {
-            generators::to_form(&self.window);
-        }
+        self.shown().start(&self.window);
     }
 
     /// A sentence at the bottom of the window, in place of the one before. With

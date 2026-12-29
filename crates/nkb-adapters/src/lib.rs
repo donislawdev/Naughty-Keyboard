@@ -54,6 +54,7 @@ pub mod thing_list;
 pub mod toml_pack;
 pub mod tool_text;
 pub mod tool_view;
+pub mod tools_page;
 // What the shipped typeface draws by itself (`D52`, `D66`). Here rather than in
 // the core because it is a fact about a file the palette and the extension
 // carry, and the core must not learn where its tables come from.

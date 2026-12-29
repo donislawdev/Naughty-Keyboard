@@ -74,6 +74,14 @@ export component Scroll inherits Rectangle {
     in property <length> inset;
     // Content lower than the page stands in the middle of it.
     in property <bool> middle;
+    // How tall all of the content is, for a place that is no taller than that.
+    out property <length> whole: inside.preferred-height;
+    // Scrolls no further than it takes to see what stands `from` the top of the
+    // content and is this `tall` - its beginning, where it is taller than there is
+    // room for.
+    public function reveal(from: length, tall: length) {
+        flick.content-y = clamp(max(min(flick.content-y, flick.height - from - tall), -from), flick.height - flick.content-height, 0px);
+    }
     clip: true;
     flick := Flickable {
         content-width: self.width;

@@ -16,105 +16,24 @@
 #[allow(dead_code)]
 mod keyboard;
 #[allow(dead_code)]
+mod main_kit;
+#[allow(dead_code)]
 mod offscreen;
 
-use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
-use keyboard::{Recorded, StandIn, tap, tap_key, tap_with, tap_with_control, type_text};
+use keyboard::{tap, tap_key, tap_with, tap_with_control, type_text};
+use main_kit::{kit, kit_with, settle, wait_until};
 use nkb_adapters::PackFolders;
-use nkb_adapters::theme::theme_named;
 use nkb_app::ports::SourceSkipped;
-use nkb_gui::dress::Look;
-use nkb_gui::live::{self, Command, InUseNow, MainNews};
+use nkb_gui::live::{Command, MainNews};
 use nkb_gui::look::{GeneratorsData, MainWindow, Page, SaidKind, ValuesData};
-use nkb_gui::main_window::{Elsewhere, Main, Open, Wiring};
+use nkb_gui::main_window::Elsewhere;
 use nkb_gui::on_request::{AtASend, InTheWay};
-use slint::platform::software_renderer::MinimalSoftwareWindow;
 use slint::platform::{Key, WindowEvent};
 use slint::{ComponentHandle, LogicalSize, Model, SharedString};
-
-/// The main window with a keyboard that records, a worker that is a channel and
-/// the packs the program carries, on the pack `whitespace`.
-struct Kit {
-    main: Rc<Main>,
-    keyboard: Rc<Recorded>,
-    commands: mpsc::Receiver<Command>,
-    in_use: live::InUse,
-    /// What the small window was asked to say.
-    said: Rc<RefCell<Vec<String>>>,
-    went: Rc<RefCell<Vec<Elsewhere>>>,
-    /// What the next way elsewhere answers with.
-    refusal: Rc<RefCell<Option<String>>>,
-}
-
-fn kit() -> Kit {
-    kit_with(PackFolders::none())
-}
-
-fn kit_with(folders: PackFolders) -> Kit {
-    let keyboard = Rc::new(Recorded::default());
-    let (asks, commands) = mpsc::channel();
-    let in_use = live::in_use();
-    *in_use.lock().expect("a fresh lock") = InUseNow {
-        pack: Some(String::from("whitespace")),
-        pack_name: Some(String::from("Whitespace")),
-        next: Some(String::from("leading-space")),
-        ..InUseNow::default()
-    };
-    let said: Rc<RefCell<Vec<String>>> = Rc::default();
-    let went: Rc<RefCell<Vec<Elsewhere>>> = Rc::default();
-    let refusal: Rc<RefCell<Option<String>>> = Rc::default();
-    let main = Main::new(
-        Wiring {
-            keyboard: Box::new(StandIn(Rc::clone(&keyboard))),
-            commands: asks,
-            in_use: std::sync::Arc::clone(&in_use),
-            folders: Rc::new(RefCell::new(folders)),
-            say: Box::new({
-                let said = Rc::clone(&said);
-                move |line| said.borrow_mut().push(line)
-            }),
-            go: Box::new({
-                let went = Rc::clone(&went);
-                let refusal = Rc::clone(&refusal);
-                move |to| {
-                    went.borrow_mut().push(to);
-                    refusal.borrow_mut().take()
-                }
-            }),
-        },
-        Look::usual(*theme_named("dark").expect("a theme of the table")),
-    );
-    // The list with the window, however slow the build that reads it.
-    main.set_list_wait(Duration::from_secs(60));
-    Kit {
-        main,
-        keyboard,
-        commands,
-        in_use,
-        said,
-        went,
-        refusal,
-    }
-}
-
-impl Kit {
-    /// The window opened, as it is once the system gave it the keyboard.
-    fn opened(&self) -> Rc<Open> {
-        self.main.open();
-        let open = self.main.window().expect("the window is open");
-        open.take_with(None);
-        let _ = self.keyboard.taken();
-        open
-    }
-
-    fn asked(&self) -> Vec<Command> {
-        self.commands.try_iter().collect()
-    }
-}
 
 /// A folder of packs that could not be read is said, or a pack is missing from
 /// the list and nobody knows why. Another sentence takes its place for a while,
@@ -165,16 +84,6 @@ fn chosen(pack: &str, value: &str) -> Command {
     Command::ChooseValue {
         pack: pack.to_owned(),
         value: value.to_owned(),
-    }
-}
-
-/// What the event loop does for a person who waits until `done`.
-fn wait_until(done: impl Fn() -> bool) {
-    let started = Instant::now();
-    while !done() {
-        assert!(started.elapsed() < Duration::from_secs(30), "it never came");
-        std::thread::sleep(Duration::from_millis(5));
-        slint::platform::update_timers_and_animations();
     }
 }
 
@@ -512,7 +421,6 @@ fn the_buttons_at_the_edge_go_where_they_say() {
     let _surface = offscreen::start(1240, 760);
     let kit = kit();
     let open = kit.opened();
-    open.view().invoke_turn_to(Page::Tools);
     open.view().invoke_turn_to(Page::Settings);
     open.view().invoke_turn_to(Page::Help);
     open.view().invoke_donate();
@@ -525,7 +433,6 @@ fn the_buttons_at_the_edge_go_where_they_say() {
     assert_eq!(
         *kit.went.borrow(),
         [
-            Elsewhere::Tools,
             Elsewhere::Settings,
             Elsewhere::Help,
             Elsewhere::Donate,
@@ -615,13 +522,6 @@ fn form(window: &MainWindow) -> GeneratorsData<'_> {
 fn field(window: &MainWindow, at: usize) -> String {
     let row = form(window).get_fields().row_data(at);
     row.expect("the form has this line").text.to_string()
-}
-
-/// Lets the toolkit run what follows a change - the keyboard put in a line.
-fn settle(surface: &Rc<MinimalSoftwareWindow>) {
-    slint::platform::update_timers_and_animations();
-    let _ = offscreen::draw(surface, 1240, 760);
-    slint::platform::update_timers_and_animations();
 }
 
 #[test]

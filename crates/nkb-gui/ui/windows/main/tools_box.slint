@@ -1,0 +1,139 @@
+// A text given to a tool: the box it goes into, and what there is to say of it.
+
+import {
+    Tokens,
+    Words,
+    Icons,
+    Button,
+    ButtonKind,
+    TypedBox,
+    Count,
+    Heading,
+    Small,
+    Prose,
+} from "../../look.slint";
+import { ToolBox, ToolsData } from "tools_data.slint";
+
+// What there is to say of a text in words, with the name of it in front.
+component Fact inherits HorizontalLayout {
+    in property <string> name;
+    in property <string> text;
+    spacing: Tokens.space-3;
+    VerticalLayout {
+        width: Tokens.label-column;
+        alignment: start;
+        Small {
+            text: root.name;
+        }
+    }
+    Prose {
+        horizontal-stretch: 1;
+        text: root.text;
+        font-size: Tokens.type-small;
+    }
+}
+
+// How long the text is, each count with its name.
+component Counts inherits FlexboxLayout {
+    in property <ToolBox> one;
+    spacing-horizontal: Tokens.space-4;
+    spacing-vertical: Tokens.space-half;
+    alignment: start;
+    Count {
+        name: Words.values.characters;
+        value: root.one.characters;
+    }
+    Count {
+        name: Words.values.code-points;
+        value: root.one.code-points;
+    }
+    Count {
+        name: Words.values.bytes;
+        value: root.one.bytes;
+    }
+    Count {
+        name: Words.tools.units;
+        value: root.one.units;
+    }
+}
+
+// The box, with the button that pastes into it and what there is to say of its
+// text.
+export component BoxPane inherits VerticalLayout {
+    in property <ToolBox> one;
+    in property <int> at;
+    // The keyboard is in the box: it came, or the box grew under it.
+    callback written();
+    changed height => {
+        if box.here {
+            root.written();
+        }
+    }
+    alignment: start;
+    spacing: Tokens.space-2;
+    if ToolsData.comparing: Heading {
+        text: root.one.name;
+    }
+    HorizontalLayout {
+        spacing: Tokens.space-2;
+        box := TypedBox {
+            horizontal-stretch: 1;
+            name: root.one.name;
+            marked: root.one.marked;
+            plain: root.one.plain;
+            hint: Words.tools.hint;
+            clear: Words.tools.clear;
+            property <bool> wanted: ToolsData.wanted == root.at;
+            init => {
+                self.come();
+            }
+            changed wanted => {
+                if self.wanted {
+                    root.written();
+                }
+                self.come();
+            }
+            function come() {
+                if self.wanted {
+                    self.take-focus();
+                    ToolsData.wanted = -1;
+                }
+            }
+            typed(text, control, alt, shift, meta) => {
+                return ToolsData.typed(root.at, text, control, alt, shift, meta);
+            }
+            cleared => {
+                ToolsData.clear(root.at);
+            }
+        }
+        VerticalLayout {
+            alignment: start;
+            Button {
+                big: true;
+                kind: root.one.next ? ButtonKind.main : ButtonKind.plain;
+                text: Words.tools.paste;
+                icon: Icons.clipboard;
+                keys: Words.tools.paste-keys;
+                clicked => {
+                    ToolsData.paste(root.at);
+                }
+            }
+        }
+    }
+    if root.one.left-out != "": Prose {
+        text: root.one.left-out;
+        font-size: Tokens.type-small;
+        color: Tokens.c.text-third;
+    }
+    if root.one.marked != "": Counts {
+        one: root.one;
+    }
+    if root.one.marked != "" && !ToolsData.comparing: Fact {
+        name: Words.tools.hard-to-see;
+        text: root.one.hard-to-see;
+    }
+    if root.one.marked != "" && !ToolsData.comparing: Fact {
+        name: Words.tools.normalization;
+        text: root.one.normalization;
+    }
+}

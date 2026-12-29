@@ -38,10 +38,6 @@ pub enum Environment {
     /// The pack folders window opened, and the system kept the keyboard
     /// somewhere else - Esc would go to the application under test (`D175`).
     FoldersFocusNotTaken,
-    /// The Tools window opened, and the system kept the keyboard somewhere
-    /// else - the letters of a text would go to the application under test
-    /// (`D207`).
-    ToolsFocusNotTaken,
     /// The Settings window opened, and the system kept the keyboard somewhere
     /// else - the arrows would go to the application under test (`D225`).
     SettingsFocusNotTaken,
@@ -88,9 +84,6 @@ fn pattern_environment(limit: Environment) -> &'static str {
         }
         Environment::FoldersFocusNotTaken => {
             "The pack folders window could not take the keyboard focus: {reason}. Close it with its Close button."
-        }
-        Environment::ToolsFocusNotTaken => {
-            "The Tools window could not take the keyboard focus: {reason}. Click a box of the Tools window before typing, or the letters go to the application you are testing."
         }
         Environment::SettingsFocusNotTaken => {
             "The Settings window could not take the keyboard focus: {reason}. Use the mouse in it, and close it with its Close button."

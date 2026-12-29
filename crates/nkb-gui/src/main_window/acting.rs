@@ -112,8 +112,7 @@ impl Open {
     /// still open there.
     pub(super) fn turn_to(&self, page: Page) {
         match page {
-            Page::Values | Page::Generators => self.show_page(page),
-            Page::Tools => self.go(Elsewhere::Tools),
+            Page::Values | Page::Generators | Page::Tools => self.show_page(page),
             Page::Settings => self.go(Elsewhere::Settings),
             Page::Help => self.go(Elsewhere::Help),
         }

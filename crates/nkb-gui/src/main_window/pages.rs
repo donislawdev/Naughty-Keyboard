@@ -40,6 +40,10 @@ pub trait Shown {
     /// The arrow keys are for the list again.
     fn to_list(&self) -> Changed;
 
+    /// Puts the keyboard where a person starts on this page, when that is not the
+    /// list. The window has just taken it for the list.
+    fn start(&self, _: &MainWindow) {}
+
     /// Whether the page has lines of its own to type in. A letter pressed
     /// there and not wanted there is not one for the search.
     fn has_lines(&self) -> bool;

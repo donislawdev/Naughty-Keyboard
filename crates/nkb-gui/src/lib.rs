@@ -106,12 +106,6 @@ pub mod about;
 // file manager (`D175`). It stays open when the tester goes elsewhere, so a
 // folder can be dropped on it - the module says why.
 pub mod pack_folders;
-// The Tools window (`D207`): a box with what a key press means in it, and
-// what the window shows of its boxes - both without a window, like the
-// generators' form - then the window itself, on the main thread, with the one
-// place that reads the clipboard, a paste (`tools/paste.rs`).
-pub mod tool_keys;
-pub mod tools;
 // The Settings window, on the main thread (`D225`): the language of the windows,
 // the consent for AI assistants, and the way to what is set elsewhere. What a
 // choice there does is the worker's (`live/settings.rs`).

@@ -168,6 +168,24 @@ impl ThingList {
         }
     }
 
+    /// Shows a thing nobody pointed at in the list: the tool after this one, or
+    /// the one a link leads to. A search that does not find it goes, or the page
+    /// would show something its own list denies.
+    pub fn show(&mut self, thing: usize) -> Changed {
+        if thing >= self.things.len() || thing == self.chosen {
+            return Changed::NOTHING;
+        }
+        self.chosen = thing;
+        match self.row_of_chosen() {
+            Some(row) => self.at = Some(row),
+            None => {
+                self.query.wipe();
+                self.list_again();
+            }
+        }
+        Changed::ALL
+    }
+
     /// Moves in the list, and shows what it came to. Right opens a group and left
     /// goes out of it.
     pub fn step(&mut self, step: Step) -> Changed {
@@ -371,6 +389,25 @@ mod tests {
             "only the group of what is shown is open"
         );
         assert_eq!(long.chosen_row(), Some(4));
+    }
+
+    #[test]
+    fn a_thing_shown_from_elsewhere_is_in_the_list_even_past_a_search() {
+        let mut list = ThingList::new(table(&[10, 10]), 0);
+        assert_eq!(list.show(14), Changed::ALL);
+        assert_eq!(list.chosen(), 14);
+        assert!(list.chosen_row().is_some(), "its group stands open");
+        assert_eq!(list.at(), list.chosen_row());
+
+        typed(&mut list, "even");
+        assert_eq!(list.show(3), Changed::ALL, "number 4 is even");
+        assert_eq!(list.query(), "even", "so the search may stay");
+        list.show(2);
+        assert_eq!((list.query(), list.chosen()), ("", 2));
+        assert!(list.chosen_row().is_some());
+
+        assert_eq!(list.show(2), Changed::NOTHING);
+        assert_eq!(list.show(20), Changed::NOTHING, "there is no such thing");
     }
 
     #[test]

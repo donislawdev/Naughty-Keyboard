@@ -19,6 +19,8 @@ use nkb_adapters::language::{ENGLISH, LANGUAGES, Words, speak};
 use nkb_adapters::page::{Changed, Step};
 use nkb_adapters::query::KeyPress;
 use nkb_adapters::theme::{THEMES, Theme, theme_named};
+use nkb_adapters::tool_text::BoxId;
+use nkb_adapters::tools_page::{Kept, ToolsPage};
 use nkb_adapters::values_page::{Library, Now, ValuesPage};
 use nkb_adapters::{BuiltInCatalogue, TomlPackFormat};
 use nkb_app::browse_packs::list_packs;
@@ -28,6 +30,7 @@ use nkb_gui::dress::{Look, dress};
 use nkb_gui::look::{MainWindow, Page, PartsGallery};
 use nkb_gui::main_window::generators::Generators;
 use nkb_gui::main_window::pages::{Shown, Side, side_lines};
+use nkb_gui::main_window::tools::Tools;
 use nkb_gui::main_window::values::Values;
 use nkb_gui::main_words::say;
 use offscreen::{Pixel, draw, save, start};
@@ -100,7 +103,8 @@ fn every_part_and_the_main_window_are_drawn_in_every_theme() {
     gallery_in_every_theme(&screen);
     main_window_in_every_theme_and_size(&screen);
     generators_in_every_width(&screen);
-    both_pages_in_every_language(&screen);
+    tools_in_every_width(&screen);
+    pages_in_every_language(&screen);
 }
 
 fn gallery_in_every_theme(screen: &Screen) {
@@ -233,9 +237,70 @@ fn generators_in_every_width(screen: &Screen) {
     }
 }
 
-/// Sentences are longer in most languages than in English, so both pages are
+/// A text with every kind of character a person cannot see or tell apart: an
+/// accent of its own, a space of no width, a letter from another script and a
+/// line end.
+const HARD: &str = "Cafe\u{301} \u{200B}p\u{430}ypal \u{202E}gnp.exe\n";
+
+/// The page of the character inspector, or of the comparison, with these texts
+/// in its boxes.
+fn tools_page(texts: &[&str], compare: bool) -> Kept {
+    let mut page = ToolsPage::new(Kept::default());
+    if compare {
+        page.next_tool();
+    }
+    let boxes = if compare {
+        [BoxId::First, BoxId::Second]
+    } else {
+        [BoxId::Inspect; 2]
+    };
+    for (of, text) in boxes.into_iter().zip(texts) {
+        page.typed(of, text).expect("it fits");
+    }
+    page.keep()
+}
+
+/// The page of the tools: empty, with a text and with two, and as wide and as
+/// narrow as the window gets.
+fn tools_in_every_width(screen: &Screen) {
+    let window = MainWindow::new().expect("the main window builds");
+    say(&window);
+    dress(&window, Look::usual(theme("dark")));
+    let side = Side::on(&window);
+    window.set_page(Page::Tools);
+    window.show().expect("the main window shows");
+    let long = "The quick brown fox jumps over the lazy dog. ".repeat(40);
+    let cases: [(&str, &[&str], bool); 6] = [
+        ("inspect-empty", &[], false),
+        ("inspect", &[HARD], false),
+        ("inspect-long", &[&long], false),
+        ("compare-empty", &[], true),
+        ("compare", &["Caf\u{E9} 100 zl", HARD], true),
+        ("compare-same", &["the same", "the same"], true),
+    ];
+    for (name, texts, compare) in cases {
+        let tools = Tools::on(&window, tools_page(texts, compare));
+        tools.draw(&window, &side, Changed::ALL);
+        for (size, how) in [
+            ((1240, 760), ""),
+            ((1000, 640), "-beside"),
+            ((640, 440), "-least"),
+            ((1920, 1040), "-full-screen"),
+        ] {
+            screen.at(size, &format!("tools-{name}{how}"));
+        }
+    }
+    let tools = Tools::on(&window, tools_page(&[HARD], false));
+    tools.draw(&window, &side, Changed::ALL);
+    for theme in THEMES {
+        dress(&window, Look::usual(theme));
+        screen.at((1240, 760), &format!("tools-inspect-{}", theme.id));
+    }
+}
+
+/// Sentences are longer in most languages than in English, so the pages are
 /// drawn in each where they have the least room for them.
-fn both_pages_in_every_language(screen: &Screen) {
+fn pages_in_every_language(screen: &Screen) {
     for language in LANGUAGES {
         if language == ENGLISH {
             continue;
@@ -273,6 +338,17 @@ fn both_pages_in_every_language(screen: &Screen) {
         generators.draw(&window, &side, Changed::ALL);
         screen.at((1240, 760), &format!("language-{code}-generators"));
         screen.at((640, 440), &format!("language-{code}-generators-least"));
+
+        window.set_page(Page::Tools);
+        for (name, texts, compare) in [
+            ("inspect", &[HARD][..], false),
+            ("compare", &["Caf\u{E9}", HARD][..], true),
+        ] {
+            let tools = Tools::on(&window, tools_page(texts, compare));
+            tools.draw(&window, &side, Changed::ALL);
+            screen.at((1240, 760), &format!("language-{code}-{name}"));
+            screen.at((640, 440), &format!("language-{code}-{name}-least"));
+        }
         window.hide().expect("the main window hides");
         speak(None);
     }

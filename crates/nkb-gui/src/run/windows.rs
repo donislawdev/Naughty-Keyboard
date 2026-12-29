@@ -10,15 +10,16 @@ use slint::{ComponentHandle, Weak};
 
 use super::palette::{self, say_in};
 use crate::about::About;
+use crate::clipboard::SystemClipboardReader;
 use crate::dress::Look;
 use crate::keyboard::SystemKeyboard;
 use crate::live::{self, Command, InUse, SettingsAtStart};
+use crate::look::Page;
 use crate::main_window::{self, Elsewhere, Main};
 use crate::on_request::{InTheWay, Later, in_the_way_of_a_value};
 use crate::pack_folders::{self, Folders, SharedFolders};
 use crate::settings::{self, SettingsView};
 use crate::shortcuts::Shortcuts;
-use crate::tools::Tools;
 use crate::{HeaderLinkKind, Palette, header_links, minimized};
 
 /// Every window the palette opens on request.
@@ -35,8 +36,6 @@ pub(super) struct Windows {
     shortcuts: Rc<Later<Shortcuts>>,
     /// The About window (the owner's point 4).
     about: Rc<Later<About>>,
-    /// The Tools window (`D207`).
-    tools: Rc<Later<Tools>>,
     /// The Settings window (`D225`).
     settings: Rc<Later<SettingsView>>,
 }
@@ -62,7 +61,6 @@ impl Windows {
         );
         let shortcuts = Shortcuts::later(asks.clone(), say_in(palette));
         let about = About::later(say_in(palette));
-        let tools = Tools::later(say_in(palette));
         // What the main window opens includes the settings window, and that one
         // says the words of the main window again: the first of the two is
         // finished once the second is there.
@@ -73,12 +71,12 @@ impl Windows {
                 commands: asks.clone(),
                 in_use: Arc::clone(in_use),
                 folders,
+                clipboard: Arc::new(SystemClipboardReader),
                 say: say_in(palette),
                 go: Box::new(goes(
                     palette.as_weak(),
                     [
                         (Elsewhere::Folders, opens(&pack_folders)),
-                        (Elsewhere::Tools, opens(&tools)),
                         (Elsewhere::Help, opens(&about)),
                     ],
                     Rc::clone(&opens_settings),
@@ -94,12 +92,7 @@ impl Windows {
                 reword: reword_all(
                     palette,
                     &main,
-                    vec![
-                        rewords(&pack_folders),
-                        rewords(&shortcuts),
-                        rewords(&about),
-                        rewords(&tools),
-                    ],
+                    vec![rewords(&pack_folders), rewords(&shortcuts), rewords(&about)],
                 ),
                 open_shortcuts: opens(&shortcuts),
                 open_folders: opens(&pack_folders),
@@ -112,7 +105,6 @@ impl Windows {
             pack_folders,
             shortcuts,
             about,
-            tools,
             settings,
         };
         windows.open_from(palette, asks);
@@ -125,15 +117,14 @@ impl Windows {
         self.main.close();
         self.shortcuts.close();
         self.about.close();
-        self.tools.close();
         self.pack_folders.close();
         self.settings.close();
     }
 
     /// What on the palette opens which window: the name of the pack, the link
     /// under the two switches, and the links in the header (the owner's points
-    /// of 2026-10-14) - two pages in the browser, and the Tools, About and
-    /// Settings windows.
+    /// of 2026-10-14) - two pages in the browser, the page of the tools, and the
+    /// About and Settings windows.
     fn open_from(&self, palette: &Palette, asks: &Sender<Command>) {
         palette.on_open_packs({
             let main = Rc::clone(&self.main);
@@ -149,13 +140,13 @@ impl Windows {
         );
         palette.on_open_link({
             let about = Rc::clone(&self.about);
-            let tools = Rc::clone(&self.tools);
+            let main = Rc::clone(&self.main);
             let settings = Rc::clone(&self.settings);
             let palette = palette.as_weak();
             move |link| match link {
                 HeaderLinkKind::Settings => settings.open(),
                 HeaderLinkKind::About => about.open(),
-                HeaderLinkKind::Tools => tools.open(),
+                HeaderLinkKind::Tools => main.open_at(Page::Tools),
                 HeaderLinkKind::SourceCode | HeaderLinkKind::Donate => {
                     if let Some(palette) = palette.upgrade() {
                         header_links::open_page(&palette, link);
@@ -173,7 +164,6 @@ impl Windows {
         in_the_way_of_a_value(vec![
             Rc::clone(&self.pack_folders) as Rc<dyn InTheWay>,
             Rc::clone(&self.about) as _,
-            Rc::clone(&self.tools) as _,
             Rc::clone(&self.settings) as _,
             Rc::clone(&self.main) as _,
         ]);
@@ -188,7 +178,7 @@ type OpensLater = Rc<RefCell<Option<Box<dyn Fn()>>>>;
 /// when it did not get there.
 fn goes(
     palette: Weak<Palette>,
-    windows: [(Elsewhere, Box<dyn Fn()>); 3],
+    windows: [(Elsewhere, Box<dyn Fn()>); 2],
     settings: OpensLater,
 ) -> impl Fn(Elsewhere) -> Option<String> {
     move |to| {
@@ -205,7 +195,7 @@ fn goes(
                     open();
                 }
             }
-            Elsewhere::Folders | Elsewhere::Tools | Elsewhere::Help => {
+            Elsewhere::Folders | Elsewhere::Help => {
                 if let Some((_, open)) = windows.iter().find(|(named, _)| *named == to) {
                     open();
                 }

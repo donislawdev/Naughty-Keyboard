@@ -3827,10 +3827,10 @@
     },
     {
       "id": "M1870",
-      "why": "the Tools window reads the clipboard a second time, outside the one door that reads it - another place of clipboard use comes in without a decision (rule 17, D207)",
-      "file": "crates/nkb-gui/src/tools.rs",
-      "find": "        let reading = paste::begin(Arc::clone(&self.reader), room);",
-      "replace": "        let _ = self.reader.read_text(room);\n        let reading = paste::begin(Arc::clone(&self.reader), room);",
+      "why": "the page of the tools reads the clipboard a second time, outside the one door that reads it - another place of clipboard use comes in without a decision (rule 17, D207)",
+      "file": "crates/nkb-gui/src/main_window/tools.rs",
+      "find": "        let reading = paste::begin(Arc::clone(&self.main.wiring.clipboard), room);",
+      "replace": "        let _ = self.main.wiring.clipboard.read_text(room);\n        let reading = paste::begin(Arc::clone(&self.main.wiring.clipboard), room);",
       "test": "the_clipboard_is_read_only_through_the_named_door",
       "runner": "rust:nkb-app:clipboard_has_named_doors"
     },
