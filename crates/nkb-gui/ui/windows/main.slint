@@ -55,6 +55,8 @@ export component MainWindow inherits Window {
     property <length> room: root.width - Tokens.rail - (root.one-column ? 0px : Tokens.list-column);
     property <bool> list-shown: !root.one-column || root.at-list;
     property <bool> page-shown: !root.one-column || !root.at-list;
+    // What the search looks for, by the page.
+    property <string> look-for: root.page == Page.generators ? Words.generators.search : Words.values.search;
 
     // One key press. The answer says whether it was used.
     callback pressed(text: string, control: bool, alt: bool, shift: bool, meta: bool) -> bool;
@@ -108,7 +110,7 @@ export component MainWindow inherits Window {
             height: Tokens.control;
             focus-on-click: false;
             accessible-role: text-input;
-            accessible-label: root.page == Page.generators ? Words.generators.search : Words.values.search;
+            accessible-label: root.look-for;
             accessible-value: root.query;
         }
 
@@ -135,7 +137,7 @@ export component MainWindow inherits Window {
                 }
                 if root.list-shown: SidePanel {
                     width: root.one-column ? root.room : Tokens.list-column;
-                    hint: root.page == Page.generators ? Words.generators.search : Words.values.search;
+                    hint: root.look-for;
                     query: root.query;
                     searching: search.has-focus;
                     lines: root.lines;
@@ -180,7 +182,7 @@ export component MainWindow inherits Window {
                         search.focus();
                     }
                 }
-                if root.page-shown && root.page != Page.generators: ValuesPage {
+                if root.page-shown && root.page == Page.values: ValuesPage {
                     horizontal-stretch: 1;
                     alone: root.one-column;
                     room: root.room;

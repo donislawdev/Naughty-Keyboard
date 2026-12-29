@@ -23,6 +23,8 @@ pub struct Recorded {
     /// A window of ours has the keyboard when it is remembered.
     pub from_ours: RefCell<bool>,
     pub give_back_fails: RefCell<bool>,
+    /// The keyboard goes back only with the window, as on `XWayland`.
+    pub by_hiding: RefCell<bool>,
     /// Whether the window was still shown at each give-back. The order is
     /// measured (`slint.md` 2.30): once hidden, the system has already given
     /// the foreground to somebody, and ours is no longer ours to give.
@@ -72,6 +74,10 @@ impl Keyboard for StandIn {
             return Err(String::from("stayed here"));
         }
         Ok(())
+    }
+
+    fn goes_back_by_hiding(&self) -> bool {
+        *self.0.by_hiding.borrow()
     }
 }
 

@@ -60,8 +60,13 @@ pub trait Keyboard {
     ///
     /// # Errors
     ///
-    /// Why it could not be given back.
+    /// Why it could not be given back. The one remembered is remembered still,
+    /// so that asking again is asking the system again.
     fn give_back(&self, window: Option<u64>) -> Result<(), String>;
+    /// Whether the keyboard goes back only with the window, once it is hidden: a
+    /// window that stays on the screen there keeps the keyboard, whatever
+    /// [`Self::give_back`] answered.
+    fn goes_back_by_hiding(&self) -> bool;
 }
 
 /// The system's keyboard, through [`LentFocus`].
@@ -79,7 +84,7 @@ impl Keyboard for SystemKeyboard {
     }
 
     fn remembers_a_field(&self) -> bool {
-        !self.from_ours.get()
+        !self.from_ours.get() && self.lent.get().is_some_and(LentFocus::has_somewhere_to_go)
     }
 
     fn take(&self, window: Option<u64>) -> Result<(), String> {
@@ -92,10 +97,19 @@ impl Keyboard for SystemKeyboard {
 
     fn give_back(&self, window: Option<u64>) -> Result<(), String> {
         // Nothing remembered means nothing was lent: the window never opened.
-        self.lent.take().map_or(Ok(()), |lent| {
-            lent.give_back(window)
-                .map_err(|error| i18n::focus_reason(&error))
-        })
+        let Some(lent) = self.lent.get() else {
+            return Ok(());
+        };
+        lent.give_back(window)
+            .map_err(|error| i18n::focus_reason(&error))?;
+        // Only now. Forgotten before the system did it, the next question would
+        // be answered with a yes and the keyboard would still be here.
+        self.lent.set(None);
+        Ok(())
+    }
+
+    fn goes_back_by_hiding(&self) -> bool {
+        LentFocus::goes_back_by_hiding()
     }
 }
 
@@ -152,4 +166,22 @@ pub fn forget_held_modifiers(window: &slint::Window) {
 /// a no-op.
 pub(crate) fn build_before_the_loop(window: &slint::Window) {
     window.dispatch_event(slint::platform::WindowEvent::PointerExited);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Keyboard as _, SystemKeyboard};
+
+    /// A hand-back that failed is not answered with a yes the second time: a
+    /// value would then be typed into the window the keyboard never left. A
+    /// window without a handle fails on every system, and moves nothing.
+    #[test]
+    fn a_hand_back_that_failed_fails_again_when_asked_again() {
+        let keyboard = SystemKeyboard::default();
+        assert_eq!(keyboard.give_back(None), Ok(()), "nothing was lent");
+        keyboard.remember();
+        let first = keyboard.give_back(None);
+        assert!(first.is_err());
+        assert_eq!(keyboard.give_back(None), first);
+    }
 }

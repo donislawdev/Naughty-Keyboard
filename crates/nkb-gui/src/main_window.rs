@@ -291,6 +291,8 @@ pub struct Open {
     /// The keyboard can go back to the field it came from: it came from another
     /// program, and nobody has been anywhere else since.
     field_known: Cell<bool>,
+    /// What could not be read of the packs, until a person closes the sentence.
+    left_out: RefCell<String>,
 }
 
 impl Open {
@@ -320,8 +322,10 @@ impl Open {
             early: RefCell::new(early),
             coming: Cell::new(false),
             field_known: Cell::new(main.wiring.keyboard.remembers_a_field()),
+            left_out: RefCell::default(),
         });
         wire::wire(&open);
+        open.say_left_out();
         if late {
             open.wait_for_packs(false);
         }
@@ -373,6 +377,7 @@ impl Open {
                 };
                 let reworded = open.reading.take().unwrap_or(false);
                 let changed = open.values.read_again(library, reworded);
+                open.say_left_out();
                 // Nobody sees them now, and turning to them draws them whole.
                 if open.window.get_page() != Page::Values {
                     return;
@@ -388,6 +393,7 @@ impl Open {
     fn reword(&self) {
         main_words::say_in(&self.window);
         // A sentence said in the language before is not translated.
+        self.left_out.take();
         self.say("", SaidKind::Info);
         if let Some(generators) = self.generators.get() {
             let changed = generators.reword();
@@ -406,16 +412,17 @@ impl Open {
         let generators = self.generators.get().map(|page| page.told(&now));
         let changed = match self.window.get_page() {
             Page::Generators => generators.unwrap_or_default(),
-            _ => values,
+            Page::Values | Page::Tools | Page::Help | Page::Settings => values,
         };
         self.draw(changed);
     }
 
-    /// The page that is shown.
+    /// The page that is shown. The last three are windows of their own still,
+    /// and [`Self::turn_to`] opens them there.
     fn shown(&self) -> &dyn Shown {
         match self.window.get_page() {
             Page::Generators => self.generators(),
-            _ => &self.values,
+            Page::Values | Page::Tools | Page::Help | Page::Settings => &self.values,
         }
     }
 
@@ -442,10 +449,35 @@ impl Open {
         }
     }
 
-    /// A sentence at the bottom of the window, in place of the one before.
+    /// A sentence at the bottom of the window, in place of the one before. With
+    /// none, what could not be read of the packs stands there again: a pack that
+    /// is missing from the list is missing until somebody mends it.
     fn say(&self, line: &str, kind: SaidKind) {
-        self.window.set_said(line.into());
+        let (line, kind) = if line.is_empty() {
+            (self.left_out.borrow().as_str().into(), SaidKind::Warn)
+        } else {
+            (line.into(), kind)
+        };
+        self.window.set_said(line);
         self.window.set_said_kind(kind);
+    }
+
+    /// Says what could not be read of the packs - now, or once the sentence that
+    /// stands there has been closed.
+    fn say_left_out(&self) {
+        let before = self.left_out.replace(self.values.left_out());
+        let said = self.window.get_said();
+        if said.is_empty() || said == before.as_str() {
+            self.say("", SaidKind::Info);
+        }
+    }
+
+    /// A person closed the sentence.
+    fn said_read(&self) {
+        if self.window.get_said() == self.left_out.borrow().as_str() {
+            self.left_out.take();
+        }
+        self.say("", SaidKind::Info);
     }
 
     fn draw(&self, changed: Changed) {

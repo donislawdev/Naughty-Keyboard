@@ -158,6 +158,10 @@ impl Shown for Generators {
         Changed::NOTHING
     }
 
+    fn has_lines(&self) -> bool {
+        true
+    }
+
     fn press(&self, press: KeyPress<'_>) -> (bool, Changed) {
         self.page.borrow_mut().press(press)
     }

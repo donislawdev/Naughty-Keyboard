@@ -3856,8 +3856,8 @@
       "id": "M1873",
       "why": "the main window hands the keyboard over for a value also after the tester has been elsewhere - the value goes into a field nobody chose (D231)",
       "file": "crates/nkb-gui/src/main_window/holding.rs",
-      "find": "self.field_known.get() && self.give_back().is_ok()",
-      "replace": "self.give_back().is_ok()",
+      "find": "            if !self.field_known.get() {",
+      "replace": "            if false {",
       "test": "the_keyboard_goes_back_for_a_value_only_while_the_field_is_known",
       "runner": "rust:nkb-gui:main_window"
     }

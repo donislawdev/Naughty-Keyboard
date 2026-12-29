@@ -44,6 +44,11 @@ impl Values {
         self.page.borrow_mut().read_again(library, reworded)
     }
 
+    /// What the catalogue could not read, in words, or nothing.
+    pub(super) fn left_out(&self) -> String {
+        self.page.borrow().notes().join(" ")
+    }
+
     /// A click on a value of the pack that is shown.
     pub(super) fn pick_value(&self, row: usize) -> Changed {
         self.page.borrow_mut().pick_value(row)
@@ -125,6 +130,10 @@ impl Shown for Values {
         } else {
             Changed::NOTHING
         }
+    }
+
+    fn has_lines(&self) -> bool {
+        false
     }
 
     fn press(&self, press: KeyPress<'_>) -> (bool, Changed) {

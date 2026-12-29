@@ -26,8 +26,7 @@ impl Open {
                 self.moved(changed);
             }
             Asks::Other => {
-                // A letter a line of the page did not want is not a search.
-                if !self.window.get_keys_free() && self.window.get_page() != Page::Values {
+                if !self.window.get_keys_free() && self.shown().has_lines() {
                     return false;
                 }
                 let (used, changed) = self.shown().press(press);

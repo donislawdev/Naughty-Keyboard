@@ -185,6 +185,23 @@ impl LentFocus {
         }
     }
 
+    /// Whether somebody has the keyboard after us: the window remembered, or
+    /// whichever one the desktop picks where it is the one to pick
+    /// ([`Self::goes_back_by_hiding`]).
+    #[must_use]
+    pub fn has_somewhere_to_go(self) -> bool {
+        self.previous.is_some() || Self::goes_back_by_hiding()
+    }
+
+    /// Whether the keyboard leaves a window of ours only when that window is
+    /// hidden. So it is on `XWayland`: a program there can neither name the
+    /// application that had the keyboard nor give it to it, and the desktop does
+    /// it once the window is gone (`OBS-221`).
+    #[must_use]
+    pub fn goes_back_by_hiding() -> bool {
+        KeptFocus::on_xwayland()
+    }
+
     /// Brings `window` - the raw handle of our own window, `None` while the
     /// library has none to give - to the foreground.
     ///

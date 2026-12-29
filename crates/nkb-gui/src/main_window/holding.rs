@@ -164,14 +164,28 @@ impl Open {
         self.coming.get()
     }
 
-    /// Makes way for a value. A window still being made is given up: it would
-    /// take the keyboard back in the middle of the value.
+    /// Makes way for a value, and answers whether the keyboard is out of the
+    /// window. Where it leaves only a window that is hidden, the window closes:
+    /// staying on the screen, it would have the value typed into itself.
+    ///
+    /// A window still being made is given up: it would take the keyboard back in
+    /// the middle of the value.
     pub(super) fn step_back(&self) -> bool {
-        let away = !self.has_keyboard() || (self.field_known.get() && self.give_back().is_ok());
-        if away && self.is_coming() {
+        let mut goes = self.is_coming();
+        if self.has_keyboard() {
+            if !self.field_known.get() {
+                return false;
+            }
+            if self.main.wiring.keyboard.goes_back_by_hiding() {
+                goes = true;
+            } else if self.give_back().is_err() || self.has_keyboard() {
+                return false;
+            }
+        }
+        if goes {
             self.close();
         }
-        away
+        true
     }
 
     /// The toolkit says that the keyboard went. The window stays (the module

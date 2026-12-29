@@ -8,7 +8,7 @@ use slint::winit_030::{EventResult, WinitWindowAccessor as _};
 
 use super::{Elsewhere, Open};
 use crate::callbacks::{on, on_frame_close, on_line_press, on_press, on_value};
-use crate::look::{GeneratorsData, SaidKind, ValuesData};
+use crate::look::{GeneratorsData, ValuesData};
 
 /// The callbacks of the window.
 pub(super) fn wire(open: &Rc<Open>) {
@@ -17,7 +17,7 @@ pub(super) fn wire(open: &Rc<Open>) {
     window.on_pick(on_value(open, |open, row| open.pick(row)));
     window.on_fold(on_value(open, |open, row| open.pick(row)));
     window.on_wiped(on(open, |open| open.wipe()));
-    window.on_said_read(on(open, |open| open.say("", SaidKind::Info)));
+    window.on_said_read(on(open, |open| open.said_read()));
     window.on_turn_to(on_value(open, |open, page| open.turn_to(page)));
     window.on_small_window(on(open, |open| open.to_small()));
     let go = |to: Elsewhere| on(open, move |open| open.go(to));

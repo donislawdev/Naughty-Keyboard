@@ -40,6 +40,10 @@ pub trait Shown {
     /// The arrow keys are for the list again.
     fn to_list(&self) -> Changed;
 
+    /// Whether the page has lines of its own to type in. A letter pressed
+    /// there and not wanted there is not one for the search.
+    fn has_lines(&self) -> bool;
+
     /// A key press for the search. The answer says whether it was one.
     fn press(&self, press: KeyPress<'_>) -> (bool, Changed);
 

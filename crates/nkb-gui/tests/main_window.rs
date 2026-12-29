@@ -26,6 +26,7 @@ use std::time::{Duration, Instant};
 use keyboard::{Recorded, StandIn, tap, tap_key, tap_with, tap_with_control, type_text};
 use nkb_adapters::PackFolders;
 use nkb_adapters::theme::theme_named;
+use nkb_app::ports::SourceSkipped;
 use nkb_gui::dress::Look;
 use nkb_gui::live::{self, Command, InUseNow, MainNews};
 use nkb_gui::look::{GeneratorsData, MainWindow, Page, SaidKind, ValuesData};
@@ -50,6 +51,10 @@ struct Kit {
 }
 
 fn kit() -> Kit {
+    kit_with(PackFolders::none())
+}
+
+fn kit_with(folders: PackFolders) -> Kit {
     let keyboard = Rc::new(Recorded::default());
     let (asks, commands) = mpsc::channel();
     let in_use = live::in_use();
@@ -67,7 +72,7 @@ fn kit() -> Kit {
             keyboard: Box::new(StandIn(Rc::clone(&keyboard))),
             commands: asks,
             in_use: std::sync::Arc::clone(&in_use),
-            folders: Rc::new(RefCell::new(PackFolders::none())),
+            folders: Rc::new(RefCell::new(folders)),
             say: Box::new({
                 let said = Rc::clone(&said);
                 move |line| said.borrow_mut().push(line)
@@ -109,6 +114,41 @@ impl Kit {
     fn asked(&self) -> Vec<Command> {
         self.commands.try_iter().collect()
     }
+}
+
+/// A folder of packs that could not be read is said, or a pack is missing from
+/// the list and nobody knows why. Another sentence takes its place for a while,
+/// and it is gone once a person closes it.
+#[test]
+fn a_folder_that_was_not_read_is_said_until_a_person_closes_it() {
+    let _surface = offscreen::start(1240, 760);
+    let gone = std::env::temp_dir().join("nkb-no-such-team-folder");
+    let folders = PackFolders::new(Ok(gone), Err(SourceSkipped::NotSet));
+    let kit = kit_with(folders);
+    let open = kit.opened();
+    let window = open.view();
+    let left_out = window.get_said();
+    assert!(left_out.contains("nkb-no-such-team-folder"), "{left_out}");
+    assert_eq!(window.get_said_kind(), SaidKind::Warn);
+
+    kit.main.heard(MainNews::Copied {
+        said: String::from("copied"),
+        done: true,
+    });
+    assert_eq!(window.get_said(), "copied");
+    window.invoke_said_read();
+    assert_eq!(window.get_said(), left_out);
+    assert_eq!(window.get_said_kind(), SaidKind::Warn);
+    window.invoke_said_read();
+    assert_eq!(window.get_said(), "");
+
+    // It is there again at the next opening, late as the packs may come.
+    open.close();
+    slint::platform::update_timers_and_animations();
+    kit.main.set_list_wait(Duration::ZERO);
+    let open = kit.opened();
+    wait_until(|| !open.is_reading());
+    assert_eq!(open.view().get_said(), left_out);
 }
 
 /// The names in the list, without its groups.
@@ -268,13 +308,47 @@ fn the_keyboard_goes_back_for_a_value_only_while_the_field_is_known() {
     open.take_with(None);
     assert!(kit.main.stand_aside());
 
-    // A hand-back that failed is a no, and the value goes nowhere.
+    // A hand-back that failed is a no, and the value goes nowhere - the second
+    // time too, for the keyboard is here still. The person has not left, so the
+    // field is the same one once the system lets it go.
     let open = kit.main.window().expect("open");
     open.left();
     kit.main.open();
     open.take_with(None);
     *kit.keyboard.give_back_fails.borrow_mut() = true;
     assert!(!kit.main.stand_aside());
+    assert_eq!(kit.main.at_a_send(), AtASend::Holds);
+    assert!(!kit.main.stand_aside());
+    *kit.keyboard.give_back_fails.borrow_mut() = false;
+    assert!(kit.main.stand_aside());
+    assert_eq!(kit.main.at_a_send(), AtASend::Away);
+}
+
+/// Where the desktop takes the keyboard only from a window that is hidden, a
+/// window that stayed would have the value typed into itself.
+#[test]
+fn the_window_closes_for_a_value_where_only_hiding_gives_the_keyboard_back() {
+    let _surface = offscreen::start(1240, 760);
+    let kit = kit();
+    *kit.keyboard.by_hiding.borrow_mut() = true;
+    let open = kit.opened();
+    assert!(kit.main.stand_aside());
+    assert_eq!(kit.keyboard.taken(), ["give back"]);
+    assert!(kit.main.window().is_none());
+    assert!(!open.view().window().is_visible());
+    slint::platform::update_timers_and_animations();
+
+    // Come to by themselves, nobody knows the field, and it stays.
+    let open = kit.opened();
+    open.left();
+    open.entered();
+    assert!(!kit.main.stand_aside());
+    assert!(kit.main.window().is_some());
+
+    // Left alone, it is in nobody's way.
+    open.left();
+    assert!(kit.main.stand_aside());
+    assert!(kit.main.window().is_some());
 }
 
 /// Opened over another window of ours, the keyboard goes back there - and a
