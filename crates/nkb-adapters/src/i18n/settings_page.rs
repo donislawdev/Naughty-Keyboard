@@ -102,6 +102,10 @@ fn pattern_topic(topic: Topic) -> (&'static str, &'static str) {
             "Appearance",
             "The theme of the program, and the size of the text and of everything else.",
         ),
+        Topic::Shortcuts => (
+            "Shortcuts",
+            "They work in every app while Naughty Keyboard runs.",
+        ),
         Topic::Language => (
             "Language",
             "The language of the program. The report you copy is always in English.",

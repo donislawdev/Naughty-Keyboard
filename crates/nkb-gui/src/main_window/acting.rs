@@ -40,9 +40,12 @@ impl Open {
         true
     }
 
-    /// Escape goes back one step at a time: out of the search first, then out
-    /// of the window.
+    /// Escape goes back one step at a time: out of a new shortcut and out of the
+    /// search first, then out of the window.
     fn escape(&self) {
+        if self.stop_waiting() {
+            return;
+        }
         if self.shown().wipe() {
             self.moved(Changed::ALL);
         } else {

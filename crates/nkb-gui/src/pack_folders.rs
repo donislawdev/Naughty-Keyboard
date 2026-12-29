@@ -42,7 +42,6 @@ use crate::focus::{HANDLE_WAIT, POLL, window_handle};
 use crate::keyboard::{Keyboard, SystemKeyboard, build_before_the_loop, forget_held_modifiers};
 use crate::live::{Command, TeamFolderNews};
 use crate::on_request::{self, Later, Ready, Requested};
-use crate::shortcut_list::{Key, key_of};
 use crate::{FolderAction, FolderPlace, FoldersWindow};
 
 /// The pack folders of this run, on the main thread: the main window reads
@@ -441,7 +440,7 @@ impl Folders {
 
     /// Esc closes, and every other key travels on.
     fn press(&self, text: &str) -> bool {
-        if key_of(text) != Key::Escape {
+        if text != slint::SharedString::from(slint::platform::Key::Escape).as_str() {
             return false;
         }
         self.close();

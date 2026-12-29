@@ -632,7 +632,7 @@
     },
     {
       "id": "M317",
-      "why": "a recorded chord that takes a key or a character is kept without a word - the shortcuts window warns of nothing (D189)",
+      "why": "a recorded chord that takes a key or a character is kept without a word - the page of the shortcuts warns of nothing (D189)",
       "file": "crates/nkb-app/src/keep_settings/shortcut.rs",
       "find": "                risk: defaults.risk(wanted, types),",
       "replace": "                risk: None,",
@@ -650,7 +650,7 @@
     },
     {
       "id": "M322",
-      "why": "Pause does not give the shortcuts back to the system - a press in the Shortcuts window would send a value to it",
+      "why": "Pause does not give the shortcuts back to the system - a press while a new shortcut is waited for would type a value",
       "file": "crates/nkb-gui/src/live/taking.rs",
       "find": "            self.hold.pause();",
       "replace": "            let _ = ();",

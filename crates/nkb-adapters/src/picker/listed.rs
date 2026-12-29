@@ -27,7 +27,7 @@
 //! packs that match: a flat list, where folds do not apply - a search that
 //! hid what it found inside a closed pack would be no search.
 //!
-//! The pack in use, opened, starts with `Restart pack`, under the action's own
+//! The pack in use, opened, starts with `Start the pack again`, under the action's own
 //! name and with its shortcut at the end (`UX-GUI-007`): it makes the first
 //! value the next one, as the shortcut does (`Sequence::restart` and
 //! `set_next(1)` reach one position).

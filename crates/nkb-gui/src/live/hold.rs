@@ -33,6 +33,7 @@ use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 
 use nkb_adapters::i18n::{self, PaletteLabel};
+use nkb_adapters::shortcuts_page::DesktopNow;
 use nkb_adapters::{PortalEntry, PortalShortcuts};
 use nkb_app::ports::{
     DesktopRefusal, EntryNews, HotkeyRegistrar, LiveShortcuts, ProgramEntry, ShortcutRegistration,
@@ -40,7 +41,7 @@ use nkb_app::ports::{
 };
 use nkb_core::hotkeys::{Bindings, HotkeyAction, HotkeyChord};
 
-use super::{Apart, DesktopNow, ShortcutLink};
+use super::{Apart, ShortcutLink};
 
 /// What a registrar answered.
 type Answer = Result<Box<dyn LiveShortcuts + Send>, ShortcutsUnavailable>;
@@ -62,16 +63,15 @@ enum Holding {
         /// The table asked for, for the sentences about the answer.
         bindings: Bindings,
     },
-    /// Given back to the system while the shortcuts window is open.
+    /// Given back to the system while a new one is waited for (`D235`).
     Paused,
-    /// Not held, and not because of the window: nothing could be registered,
+    /// Not held, and not because of that: nothing could be registered,
     /// none of the shortcuts took, or the thread behind them ended - with the
     /// sentences that say which. Empty before the first attempt, and while the
     /// offer to make the entry stands, which says why itself. A
     /// [`Command::Resume`](super::Command::Resume) tries again.
     ///
-    /// 🔴 Every view says them first ([`Hold::held_back`]), and the shortcuts
-    /// window shows them, for as long as the hold is lost - never once. The band
+    /// 🔴 Every view says them first ([`Hold::held_back`]) for as long as the hold is lost - never once. The band
     /// is rebuilt with each view, so a sentence said once went with the next pack
     /// chosen, and a second palette looked alive while every press went to the
     /// first one and typed that one's pack. In the state rather than beside it,
@@ -82,7 +82,7 @@ enum Holding {
 /// The palette's shortcuts as this thread holds them, and the registrar that
 /// takes them.
 pub(super) struct Hold<'a> {
-    /// The registrar of the shortcuts window's trial, and of every registration
+    /// The registrar of the trial of a new shortcut, and of every registration
     /// when no desktop holds the keys.
     pub(super) registrar: &'a dyn HotkeyRegistrar,
     /// The desktop to ask instead, when it holds the keys (see the module).
@@ -99,7 +99,7 @@ pub(super) struct Hold<'a> {
     after_answer: Vec<String>,
     holding: Holding,
     /// What the last registration said, chord by chord - see
-    /// [`ShortcutsNow`](super::ShortcutsNow).
+    /// [`ShortcutsNow`](nkb_adapters::shortcuts_page::ShortcutsNow).
     pub(super) registered: Vec<(HotkeyAction, HotkeyChord, ShortcutRegistration)>,
 }
 
@@ -162,7 +162,7 @@ impl<'a> Hold<'a> {
         self.desktop.is_some()
     }
 
-    /// What the desktop holds for the palette now, for the shortcuts window - and
+    /// What the desktop holds for the palette now, for the page of the shortcuts - and
     /// `None` where no desktop does.
     ///
     /// The sentence that stands is the first one every view says while the
@@ -205,12 +205,12 @@ impl<'a> Hold<'a> {
         }
     }
 
-    /// The links under the switches: the way into the shortcuts window always, the
+    /// The links under the switches: the way to the page of the shortcuts always, the
     /// entry the desktop wants while it does not know the program and none is
     /// there, and the way to take back an entry this program made - not while the
     /// person is choosing in the window of the system, which that would outlive.
     pub(super) fn links(&self) -> Vec<ShortcutLink> {
-        let mut links = vec![ShortcutLink::Window];
+        let mut links = vec![ShortcutLink::Page];
         if let Some(entry) = &self.entry {
             let ours = entry.ours();
             if self.needs_entry && !ours {
@@ -427,6 +427,7 @@ mod tests {
     use std::time::{Duration, Instant};
 
     use nkb_adapters::i18n::{self, PaletteLabel};
+    use nkb_adapters::shortcuts_page::{DesktopNow, ShortcutsNow};
     use nkb_app::ports::{
         DesktopRefusal, EntryNews, EntryRefusal, GivenShortcut, HotkeyRegistrar, LiveShortcuts,
         ProgramEntry, ShortcutRegistration, ShortcutsUnavailable, Wait,
@@ -436,7 +437,7 @@ mod tests {
     use super::{Answer, Hold};
     use crate::live::test_kit::{Registrar, a_store, choosing, paused_line, with_worker};
     use crate::live::{
-        Command, DesktopNow, Next, ShortcutLink, ShortcutsNow, Told, legend, next_command, wired,
+        Command, Next, ShortcutLink, ShortcutsNews, Told, legend, next_command, wired,
     };
 
     /// What a person at the window of the desktop decides.
@@ -725,8 +726,7 @@ mod tests {
     /// A desktop answers when a person has chosen, which may be minutes. The
     /// worker must not stand in that call: it returns at once, nothing is held,
     /// every view says what it waits for, and the commands of the tester are
-    /// carried out meanwhile. The answer then makes the hold what any
-    /// registration does.
+    /// carried out meanwhile.
     #[test]
     fn a_desktop_is_asked_without_waiting_and_every_view_says_it_is_waited_on() {
         let store = a_store(false);
@@ -748,7 +748,20 @@ mod tests {
             assert_eq!(chosen.pack, "Unicode and text");
             assert_eq!(chosen.messages.first(), Some(&waiting_line()));
             assert!(worker.hold.arrived().is_none(), "no one has chosen yet");
+            drop(decide);
+        });
+    }
 
+    /// The answer makes the hold what any registration does, and what was waited
+    /// for is not said any more.
+    #[test]
+    fn once_the_desktop_has_given_them_the_shortcuts_are_held_as_any_other() {
+        let store = a_store(false);
+        let registrar = Registrar::default();
+        let (person, decide) = a_person();
+        with_worker(&store, &registrar, false, |worker, memory| {
+            worker.hold.desktop = Some(person.clone());
+            worker.take(memory.bindings.get());
             decide
                 .send(Verdict::Give)
                 .expect("the desktop is listening");
@@ -906,11 +919,9 @@ mod tests {
     }
 
     /// A desktop that does not know the program is not a refusal said once: the offer
-    /// to make the entry stands in every view, with the link that makes it, and a click
-    /// makes the entry and asks the desktop again. Once it answers, the link is the one
-    /// that takes the entry away.
+    /// to make the entry stands in every view, with the link that makes it.
     #[test]
-    fn a_desktop_that_does_not_know_the_program_is_offered_the_entry_and_asked_again() {
+    fn over_a_desktop_that_does_not_know_the_program_the_entry_is_offered() {
         let store = a_store(false);
         let registrar = Registrar::default();
         let (person, decide) = a_person();
@@ -922,7 +933,7 @@ mod tests {
             assert_eq!(worker.hold.held_back(), vec![the_offer()]);
             assert_eq!(
                 worker.hold.links(),
-                vec![ShortcutLink::Window, ShortcutLink::EnableEntry]
+                vec![ShortcutLink::Page, ShortcutLink::EnableEntry]
             );
             let drawn = worker.answered(Vec::new()).legend;
             assert_eq!(
@@ -935,6 +946,19 @@ mod tests {
                 .view
                 .expect("a pack is chosen while the offer stands");
             assert_eq!(chosen.messages.first(), Some(&the_offer()));
+        });
+    }
+
+    /// A click on the offer makes the entry and asks the desktop again. Once it
+    /// answers, the link is the one that takes the entry away.
+    #[test]
+    fn a_click_makes_the_entry_and_asks_the_desktop_again() {
+        let store = a_store(false);
+        let registrar = Registrar::default();
+        let (person, decide) = a_person();
+        let desk = Arc::new(Desk::default());
+        with_worker(&store, &registrar, false, |worker, memory| {
+            asked_in_vain(worker, memory, &person, &decide, &desk);
 
             let view = worker
                 .carry_out(Command::EnableEntry)
@@ -947,7 +971,7 @@ mod tests {
             assert_eq!(view.messages, vec![waiting_line(), made_line()]);
             assert_eq!(
                 worker.hold.links(),
-                vec![ShortcutLink::Window],
+                vec![ShortcutLink::Page],
                 "nothing is taken away while the person is choosing in the window of the system"
             );
             assert!(worker.carry_out(Command::RemoveEntry).view.is_none());
@@ -966,7 +990,7 @@ mod tests {
             assert!(worker.hold.held_back().is_empty());
             assert_eq!(
                 worker.hold.links(),
-                vec![ShortcutLink::Window, ShortcutLink::RemoveEntry]
+                vec![ShortcutLink::Page, ShortcutLink::RemoveEntry]
             );
         });
     }
@@ -1023,7 +1047,7 @@ mod tests {
             );
             assert_eq!(
                 worker.hold.links(),
-                vec![ShortcutLink::Window, ShortcutLink::EnableEntry]
+                vec![ShortcutLink::Page, ShortcutLink::EnableEntry]
             );
         });
     }
@@ -1046,7 +1070,7 @@ mod tests {
             );
             assert_eq!(
                 worker.hold.links(),
-                vec![ShortcutLink::Window, ShortcutLink::RemoveEntry]
+                vec![ShortcutLink::Page, ShortcutLink::RemoveEntry]
             );
             assert!(worker.carry_out(Command::EnableEntry).view.is_none());
             assert_eq!(desk.made.load(Ordering::SeqCst), 0);
@@ -1081,14 +1105,14 @@ mod tests {
             assert_eq!(person.times_asked(), 1);
             assert_eq!(
                 worker.hold.links(),
-                vec![ShortcutLink::Window, ShortcutLink::EnableEntry]
+                vec![ShortcutLink::Page, ShortcutLink::EnableEntry]
             );
         });
     }
 
     /// Where no desktop chooses the chords there is no entry to offer: a refusal that
     /// says the desktop does not know the program is said in every view, as any refusal
-    /// is, and the only link is the way into the shortcuts window.
+    /// is, and the only link is the way to the page of the shortcuts.
     #[test]
     fn without_an_entry_to_make_the_refusal_stands_and_no_link_is_offered() {
         let store = a_store(false);
@@ -1107,7 +1131,7 @@ mod tests {
 
             assert!(lines.is_empty(), "{lines:?}");
             assert_eq!(worker.hold.held_back(), vec![the_offer()]);
-            assert_eq!(worker.hold.links(), vec![ShortcutLink::Window]);
+            assert_eq!(worker.hold.links(), vec![ShortcutLink::Page]);
             assert!(worker.carry_out(Command::EnableEntry).view.is_none());
         });
     }
@@ -1133,10 +1157,10 @@ mod tests {
         });
     }
 
-    /// 🔴 The shortcuts window opens while the person is still choosing in the
-    /// window of the system: nothing is given back and the question stands, so the
-    /// answer that comes later is held and told to the window, which waits for it.
-    /// Dropping the question would have asked the person again when the window closed.
+    /// 🔴 A pause asked for while the person is still choosing in the window of the
+    /// system: nothing is given back and the question stands, so the answer that comes
+    /// later is held and told to the page, which waits for it. Dropping the question
+    /// would ask the person again at the resume.
     #[test]
     fn a_pause_while_the_desktop_is_waited_on_leaves_the_question_standing() {
         let store = a_store(false);
@@ -1151,7 +1175,7 @@ mod tests {
             assert!(!worker.hold.paused());
             assert!(worker.hold.asking_now(), "the question was dropped");
             assert!(carried.view.is_none(), "nothing is paused to be said");
-            let Some(Told::Paused(now)) = carried.told else {
+            let Some(Told::Shortcuts(ShortcutsNews::GivenBack(now))) = carried.told else {
                 panic!("the window was not told: {:?}", carried.told);
             };
             assert_eq!(
@@ -1172,11 +1196,11 @@ mod tests {
             assert_eq!(person.alive(), 1);
             assert_eq!(
                 worker.given_news(),
-                Some(Told::Given(DesktopNow {
+                Some(Told::Shortcuts(ShortcutsNews::Desktop(DesktopNow {
                     given: Vec::new(),
                     waiting: false,
                     standing: None,
-                }))
+                })))
             );
         });
     }
@@ -1306,7 +1330,7 @@ mod tests {
             let defaults = nkb_adapters::default_bindings();
             assert_eq!(
                 carried.told,
-                Some(Told::Paused(ShortcutsNow {
+                Some(Told::Shortcuts(ShortcutsNews::GivenBack(ShortcutsNow {
                     bindings: defaults,
                     registered: defaults
                         .as_slice()
@@ -1314,7 +1338,7 @@ mod tests {
                         .map(|(action, chord)| (*action, *chord, ShortcutRegistration::Registered))
                         .collect(),
                     desktop: None,
-                }))
+                })))
             );
         });
     }
@@ -1409,7 +1433,7 @@ mod tests {
             assert!(!worker.hold.paused());
             assert!(worker.hold.live().is_some());
             assert!(carried.view.is_none(), "nothing is paused to be said");
-            let Some(Told::Paused(now)) = carried.told else {
+            let Some(Told::Shortcuts(ShortcutsNews::GivenBack(now))) = carried.told else {
                 panic!("the window was not told: {:?}", carried.told);
             };
             assert_eq!(
@@ -1510,11 +1534,11 @@ mod tests {
 
             assert_eq!(
                 carried.told,
-                Some(Told::Given(DesktopNow {
+                Some(Told::Shortcuts(ShortcutsNews::Desktop(DesktopNow {
                     given: Vec::new(),
                     waiting: true,
                     standing: Some(waiting_line()),
-                }))
+                })))
             );
             let late = worker.carry_out(Command::RemoveEntry);
             assert!(late.view.is_none() && late.told.is_none());

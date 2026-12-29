@@ -1,7 +1,7 @@
 [
   {
     "id": "next-value",
-    "name": "Type the value shown",
+    "name": "Type the next value",
     "chord": "Alt+Shift+N",
     "works": true
   },
@@ -13,19 +13,19 @@
   },
   {
     "id": "repeat-last",
-    "name": "Repeat last value",
+    "name": "Type the same value again",
     "chord": "Alt+Shift+R",
     "works": true
   },
   {
     "id": "restart-pack",
-    "name": "Restart pack",
+    "name": "Start the pack again",
     "chord": "Alt+Shift+0",
     "works": true
   },
   {
     "id": "copy-report",
-    "name": "Copy report block",
+    "name": "Copy a report of the last value",
     "chord": "Alt+Shift+B",
     "works": true
   },
@@ -55,19 +55,19 @@
   },
   {
     "id": "toggle-visibility",
-    "name": "Collapse or expand the palette",
+    "name": "Collapse or expand the small window",
     "chord": "Alt+Shift+H",
     "works": true
   },
   {
     "id": "skip-value",
-    "name": "Skip value",
+    "name": "Skip a value",
     "chord": "Alt+Shift+S",
     "works": true
   },
   {
     "id": "back-one-value",
-    "name": "Back one value",
+    "name": "Go back one value",
     "chord": "Alt+Shift+A",
     "works": true
   },

@@ -73,8 +73,8 @@ pub fn refresh_layouts() {
     nkb_sys::layout::refresh_layouts();
 }
 
-/// What is held down as a window of ours handles a key press - the chord the
-/// shortcuts window records (K5.4).
+/// What is held down as a window of ours handles a key press - the chord a
+/// person gives an action (K5.4).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ChordHeld {
     /// No key of the shortcut vocabulary is down - only modifiers, or a key

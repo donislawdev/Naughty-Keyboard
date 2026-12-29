@@ -74,7 +74,7 @@ struct Clicks {
     route: Vec<i32>,
     /// Clicks on the bar's Turn off.
     off: usize,
-    /// Anything else - the link to the shortcuts window.
+    /// Anything else - the link to the shortcuts.
     other: usize,
 }
 

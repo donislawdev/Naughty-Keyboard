@@ -16,7 +16,7 @@
 //!   `[palette]` is inserted as a table of its own.
 
 use nkb_app::{POSITIONS_KEPT, SettingChange};
-use nkb_core::hotkeys::HotkeyChord;
+use nkb_core::hotkeys::{HotkeyAction, HotkeyChord};
 use nkb_core::identity::ValueKey;
 use nkb_core::screens::Point;
 use toml_edit::{Array, DocumentMut, Item, Table, TableLike, Value};
@@ -28,6 +28,19 @@ use super::read::{clearing_named, clearing_word, position_of, recent_of};
 pub(super) fn set(document: &mut DocumentMut, change: &SettingChange) -> bool {
     match change {
         SettingChange::Position { layout, at } => set_position(document, &layout.text(), *at),
+        // Only the keys of actions this version knows: a shortcut a newer one
+        // wrote is not this one's to remove.
+        SettingChange::DefaultShortcuts => {
+            HotkeyAction::ALL
+                .into_iter()
+                .fold(false, |changed, action| {
+                    let gone = SettingChange::Shortcut {
+                        action,
+                        chord: None,
+                    };
+                    set_key(document, &gone) || changed
+                })
+        }
         _ => set_key(document, change),
     }
 }
@@ -186,9 +199,9 @@ fn compared(change: &SettingChange, current: Option<&Item>) -> Option<(bool, Opt
             current.and_then(Item::as_bool) == Some(*allowed),
             Some(Value::from(*allowed)),
         ),
-        // Not one key - `set` hands it to `set_position`, and `place_of` has
-        // already answered `None` for it.
-        SettingChange::Position { .. } => return None,
+        // Not one key - `set` takes them before this, and `place_of` has already
+        // answered `None` for them.
+        SettingChange::Position { .. } | SettingChange::DefaultShortcuts => return None,
     };
     Some(compared)
 }
@@ -225,7 +238,8 @@ fn put(document: &mut DocumentMut, table_key: &str, key: &str, new: Value) {
 }
 
 /// The table and the key a change is written to - `None` for a place, which
-/// is a key in a table inside `[palette]` (`set_position`).
+/// is a key in a table inside `[palette]` (`set_position`), and for a change
+/// of more keys than one (`set`).
 fn place_of(change: &SettingChange) -> Option<(&'static str, &'static str)> {
     match change {
         SettingChange::Pack(_) => Some(("palette", "pack")),
@@ -241,7 +255,7 @@ fn place_of(change: &SettingChange) -> Option<(&'static str, &'static str)> {
         SettingChange::TextSize(_) => Some(("interface", "text-size")),
         SettingChange::WindowSize(_) => Some(("interface", "window-size")),
         SettingChange::Assistants(_) => Some(("assistants", "allowed")),
-        SettingChange::Position { .. } => None,
+        SettingChange::Position { .. } | SettingChange::DefaultShortcuts => None,
     }
 }
 
@@ -360,8 +374,7 @@ mod tests {
         Clearing, POSITIONS_KEPT, SaveError, SettingChange, Settings, SettingsLoad, SettingsNote,
         SettingsStore,
     };
-    use nkb_core::hotkeys::HotkeyAction;
-    use nkb_core::hotkeys::HotkeyChord;
+    use nkb_core::hotkeys::{HotkeyAction, HotkeyChord};
     use nkb_core::screens::Point;
 
     #[test]
@@ -708,6 +721,37 @@ mod tests {
             .permissions();
         permissions.set_readonly(true);
         std::fs::set_permissions(scratch.file(), permissions).expect("read-only");
+    }
+
+    /// All of them at once, whatever a value of one of them was - and nothing a
+    /// newer version wrote, and not a word of the tester's.
+    #[test]
+    fn the_default_shortcuts_take_out_every_key_this_version_knows_and_no_other() {
+        let scratch = Scratch::new("shortcuts-default");
+        scratch.write(concat!(
+            "schema = 1\n\n[palette]\npack = \"emails\"\n\n[shortcuts]\n",
+            "next-value = \"Ctrl+Alt+Win+N\"\n",
+            "skip-value = 7\n",
+            "# from a newer version\n",
+            "of-tomorrow = \"Ctrl+Alt+Win+T\" # kept\n",
+            "restart-pack = \"nonsense\"\n",
+        ));
+        let store = scratch.store();
+        assert_eq!(store.save(&SettingChange::DefaultShortcuts), Ok(()));
+        let left = scratch.text();
+        assert_eq!(
+            left,
+            concat!(
+                "schema = 1\n\n[palette]\npack = \"emails\"\n\n[shortcuts]\n",
+                "# from a newer version\n",
+                "of-tomorrow = \"Ctrl+Alt+Win+T\" # kept\n",
+            )
+        );
+        assert!(read(&store).0.shortcuts.is_empty());
+        // With nothing left to take out the file is not touched.
+        make_read_only(&scratch);
+        assert_eq!(store.save(&SettingChange::DefaultShortcuts), Ok(()));
+        assert_eq!(scratch.text(), left);
     }
 
     #[test]

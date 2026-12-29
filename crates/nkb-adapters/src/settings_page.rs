@@ -30,6 +30,7 @@ pub enum Topic {
     /// The theme and the two sizes.
     #[default]
     Appearance,
+    Shortcuts,
     Language,
     /// The consent for AI assistants (`D226`).
     Assistants,
@@ -38,8 +39,9 @@ pub enum Topic {
 }
 
 impl Topic {
-    pub const ALL: [Self; 4] = [
+    pub const ALL: [Self; 5] = [
         Self::Appearance,
+        Self::Shortcuts,
         Self::Language,
         Self::Assistants,
         Self::About,
@@ -60,6 +62,7 @@ impl Topic {
     const fn icon(self) -> Icon {
         match self {
             Self::Appearance => Icon::Appearance,
+            Self::Shortcuts => Icon::Keyboard,
             Self::Language => Icon::Language,
             Self::Assistants => Icon::Assistant,
             Self::About => Icon::Info,

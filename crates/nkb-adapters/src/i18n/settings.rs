@@ -590,7 +590,7 @@ pub(super) mod tests {
         )
         .expect("said");
         assert!(
-            held.contains("\"Type the value shown\" the shortcut Shift+M"),
+            held.contains("\"Type the next value\" the shortcut Shift+M"),
             "{held}"
         );
         assert!(held.contains("\"Go back one value and type it\""), "{held}");

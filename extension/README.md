@@ -149,9 +149,9 @@ language of Firefox, so the extension does three things, all decided in
 `crates/nkb-web/src/firefox_keys.rs`:
 
 - The manifest asks for no letter that opens a menu in English. "Go back one
-  value and type it" is `Alt+Shift+Comma`, "Skip value" is `Alt+Shift+7` and
-  "Copy report block" is `Alt+Shift+9`. "Show or hide the panel" has none,
-  because `H` opens the Help menu.
+  value and type it" is `Alt+Shift+Comma`, "Skip a value" is `Alt+Shift+7` and
+  "Copy a report of the last value" is `Alt+Shift+9`. "Show or hide the panel"
+  has none, because `H` opens the Help menu.
 - When it is installed or updated, the extension looks at the language and
   gives a shortcut whose letter opens a menu another key, `Alt+Shift+Period`
   for `N` and so on. It changes only a shortcut that is still the manifest's

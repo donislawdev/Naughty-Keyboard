@@ -43,7 +43,7 @@ use crate::focus::{self, Standing};
 use crate::keyboard::SystemKeyboard;
 use crate::live::{self, Command, InUse, PackAtStart, SettingsAtStart, Start, WorkerEnd};
 use crate::welcome::Welcome;
-use crate::{Palette, WelcomeWindow, own_frame, place, shortcuts, spoken};
+use crate::{Palette, WelcomeWindow, own_frame, place, spoken};
 
 mod clicks;
 mod palette;
@@ -157,8 +157,7 @@ pub fn run(
         route,
         store: store.clone(),
         settings,
-        // To the shortcuts window, through the main thread's event loop.
-        tell: shortcuts::tell(),
+        tell: windows::tell(),
     };
     let worker = start_worker(&palette, &stop, commands, &in_use, &standing, start)?;
 

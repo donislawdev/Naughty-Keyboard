@@ -24,7 +24,7 @@ use nkb_gui::main_window::{Elsewhere, Main, Open, Wiring};
 use nkb_gui::pack_folders::FolderSystem;
 use slint::platform::software_renderer::MinimalSoftwareWindow;
 
-use crate::keyboard::{Recorded, StandIn};
+use crate::keyboard::{Held, HeldKeys, Recorded, StandIn};
 use crate::offscreen;
 
 /// What a read of the clipboard brings.
@@ -107,6 +107,7 @@ impl Default for Start {
 pub struct Kit {
     pub main: Rc<Main>,
     pub keyboard: Rc<Recorded>,
+    pub keys: Rc<Held>,
     pub commands: mpsc::Receiver<Command>,
     pub in_use: live::InUse,
     pub clipboard: Arc<Clipboard>,
@@ -134,6 +135,7 @@ pub fn kit_with(folders: PackFolders) -> Kit {
 
 pub fn kit_from(start: Start) -> Kit {
     let keyboard = Rc::new(Recorded::default());
+    let keys = Rc::<Held>::default();
     let (asks, commands) = mpsc::channel();
     let in_use = live::in_use();
     *in_use.lock().expect("a fresh lock") = InUseNow {
@@ -154,6 +156,7 @@ pub fn kit_from(start: Start) -> Kit {
             commands: asks,
             in_use: Arc::clone(&in_use),
             folders: Rc::new(RefCell::new(start.folders)),
+            keys: Box::new(HeldKeys(Rc::clone(&keys))),
             clipboard: Arc::clone(&clipboard) as Arc<dyn ClipboardReader>,
             store: start.store,
             system: Box::new(FileManager(Rc::clone(&folders))),
@@ -183,6 +186,7 @@ pub fn kit_from(start: Start) -> Kit {
     Kit {
         main,
         keyboard,
+        keys,
         commands,
         in_use,
         clipboard,

@@ -30,7 +30,7 @@ pub struct InUseNow {
     pub next: Option<String>,
     /// The shortcut of the table in effect that types the next value, which the
     /// main window names beside that value. Here because the table lives with
-    /// the worker and changes when the shortcuts window closes. `None` where the
+    /// the worker and changes when a person chooses another one. `None` where the
     /// table cannot name one: a desktop that chose the chords left it out or gave it
     /// in other words (`OBS-225`).
     pub type_next: Option<HotkeyChord>,

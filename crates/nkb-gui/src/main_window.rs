@@ -39,6 +39,7 @@ mod keys;
 pub mod pages;
 mod reading;
 pub mod settings;
+pub mod shortcuts;
 mod standing;
 pub mod tools;
 pub mod values;
@@ -70,6 +71,7 @@ use crate::live::{Command, InUse, MainNews, in_use_now};
 use crate::look::{MainWindow, Page, SaidKind};
 use crate::main_words;
 use crate::pack_folders::{FolderSystem, SharedFolders};
+use crate::window_keys::SystemKeys;
 use early::Early;
 use generators::Generators;
 use pages::{Shown, Side};
@@ -114,6 +116,8 @@ pub struct Wiring {
     pub commands: Sender<Command>,
     pub in_use: InUse,
     pub folders: SharedFolders,
+    /// Which keys are held, for a new shortcut.
+    pub keys: Box<dyn SystemKeys>,
     /// Read for a paste into a box of a tool, and for nothing else.
     pub clipboard: Arc<dyn ClipboardReader>,
     /// The settings file: where it is, and what it says of AI assistants.
@@ -569,6 +573,9 @@ impl Open {
 
     fn draw(&self, changed: Changed) {
         self.shown().draw(&self.window, &self.side, changed);
+        if changed.page {
+            self.turned();
+        }
     }
 
     /// Draws what a key did, with the line the arrows stand on in sight - and,

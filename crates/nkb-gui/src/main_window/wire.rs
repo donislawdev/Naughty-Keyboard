@@ -2,9 +2,9 @@
 
 use std::rc::Rc;
 
-use slint::ComponentHandle as _;
 use slint::winit_030::winit::event::WindowEvent;
 use slint::winit_030::{EventResult, WinitWindowAccessor as _};
+use slint::{ComponentHandle as _, SharedString};
 
 use super::{Elsewhere, Open};
 use crate::callbacks::{on, on_frame_close, on_line_press, on_press, on_value};
@@ -33,19 +33,25 @@ pub(super) fn wire(open: &Rc<Open>) {
     window.on_close_requested(on_frame_close(open, |open| open.close()));
     // From the backend and not from the view, whose parts are told only while
     // they have the keyboard themselves (`slint.md`).
-    let keyboard_is = on_value(open, |open, here| {
-        if here {
-            open.entered();
-        } else {
-            open.left();
-        }
-    });
+    let open = Rc::downgrade(open);
     window.on_winit_window_event(move |_, event| {
-        if let WindowEvent::Focused(here) = event {
-            keyboard_is(*here);
+        if let Some(open) = open.upgrade() {
+            open.saw(event);
         }
         EventResult::Propagate
     });
+}
+
+impl Open {
+    /// One event of the window, before the toolkit acts on it.
+    fn saw(&self, event: &WindowEvent) {
+        self.main.wiring.keys.saw(event);
+        match event {
+            WindowEvent::Focused(true) => self.entered(),
+            WindowEvent::Focused(false) => self.left(),
+            _ => {}
+        }
+    }
 }
 
 /// The callbacks of the page of a pack.
@@ -96,6 +102,15 @@ fn wire_settings(open: &Rc<Open>) {
         open.ask_here(Some(Command::Assistants(allowed)));
     }));
     data.on_open_file(on(open, |open| open.main.open_settings_file()));
+    data.on_change_shortcut(on_value(open, |open, row| open.change_shortcut(row)));
+    data.on_new_key(on_value(open, |open, text: SharedString| {
+        open.press_new(&text);
+    }));
+    data.on_stop_waiting(on(open, |open| {
+        open.stop_waiting();
+    }));
+    data.on_restore_shortcut(on_value(open, |open, row| open.restore_shortcut(row)));
+    data.on_restore_shortcuts(on(open, |open| open.restore_shortcuts()));
 }
 
 /// The callbacks of the page of the tools.

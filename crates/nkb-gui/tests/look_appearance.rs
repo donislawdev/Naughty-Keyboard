@@ -20,19 +20,24 @@ use nkb_adapters::language::{ENGLISH, LANGUAGES, Words, speak};
 use nkb_adapters::page::{Changed, Step};
 use nkb_adapters::query::KeyPress;
 use nkb_adapters::settings_page::{Chosen, Topic};
+use nkb_adapters::shortcuts_page::{ChangedIn, ShortcutsNow, ShortcutsPage};
 use nkb_adapters::theme::{THEMES, Theme, theme_named};
 use nkb_adapters::tool_text::BoxId;
 use nkb_adapters::tools_page::{Kept, ToolsPage};
 use nkb_adapters::values_page::{Library, Now, ValuesPage};
-use nkb_adapters::{BuiltInCatalogue, SettingsFile, TomlPackFormat};
+use nkb_adapters::{BuiltInCatalogue, SettingsFile, TomlPackFormat, default_bindings};
 use nkb_app::browse_packs::list_packs;
+use nkb_app::ports::ShortcutRegistration;
 use nkb_core::calendar::Day;
+use nkb_core::hotkeys::{HotkeyAction, HotkeyChord};
 use nkb_core::identity::ValueKey;
 use nkb_gui::dress::{Look, dress};
+use nkb_gui::live::wired;
 use nkb_gui::look::{MainWindow, Page, PartsGallery, SettingsData};
 use nkb_gui::main_window::generators::Generators;
 use nkb_gui::main_window::pages::{Shown, Side, side_lines};
 use nkb_gui::main_window::settings::Settings;
+use nkb_gui::main_window::shortcuts::Shortcuts;
 use nkb_gui::main_window::tools::Tools;
 use nkb_gui::main_window::values::Values;
 use nkb_gui::main_words::say;
@@ -108,6 +113,7 @@ fn every_part_and_the_main_window_are_drawn_in_every_theme() {
     generators_in_every_width(&screen);
     tools_in_every_width(&screen);
     settings_in_every_width(&screen);
+    shortcuts_in_every_theme(&screen);
     pages_in_every_language(&screen);
 }
 
@@ -311,7 +317,71 @@ fn settings_page(window: &MainWindow, chosen: Chosen) -> Settings {
         window,
         Rc::new(RefCell::new(chosen)),
         SettingsFile::at(nowhere),
+        ChangedIn::Page,
     )
+}
+
+/// The page of the shortcuts, once the worker has said how they stand: the first
+/// one waited for, one that another program holds, one that types a letter of a
+/// keyboard, and one with other keys than the default.
+fn shortcuts_page(window: &MainWindow) -> Shortcuts {
+    let chord = |text| HotkeyChord::parse(text).expect("a chord the test writes reads");
+    let defaults = default_bindings();
+    let bindings = defaults
+        .with(&[
+            (HotkeyAction::CopyReport, chord("Ctrl+Alt+E")),
+            (HotkeyAction::RestartPack, chord("F8")),
+        ])
+        .0;
+    let mut registered: Vec<_> = (bindings.as_slice().iter())
+        .map(|(action, held)| (*action, *held, ShortcutRegistration::Registered))
+        .collect();
+    for (action, _, outcome) in &mut registered {
+        if *action == HotkeyAction::SkipValue {
+            *outcome = ShortcutRegistration::Taken;
+        }
+    }
+    let now = ShortcutsNow {
+        bindings,
+        registered,
+        desktop: None,
+    };
+    let types = |held: HotkeyChord| held.alt.then_some('\u{119}');
+    let mut page = ShortcutsPage::new(defaults, ChangedIn::Page, wired, types);
+    page.stands(now.clone());
+    assert!(page.begin(0));
+    page.given_back(now);
+    Shortcuts::with(window, page)
+}
+
+/// The shortcuts in every theme and at the ends of every size.
+fn shortcuts_in_every_theme(screen: &Screen) {
+    let window = MainWindow::new().expect("the main window builds");
+    say(&window);
+    dress(&window, Look::usual(theme("dark")));
+    let side = Side::on(&window);
+    window.set_page(Page::Settings);
+    window.show().expect("the main window shows");
+    let settings = settings_page(&window, Chosen::default());
+    settings.draw(&window, &side, Changed::ALL);
+    let changed = settings.show(Topic::Shortcuts);
+    settings.draw(&window, &side, changed);
+    shortcuts_page(&window).draw(&window);
+    for (size, name) in [
+        ((1240, 1500), "whole"),
+        ((1240, 760), "usual"),
+        ((640, 440), "least"),
+    ] {
+        screen.at(size, &format!("shortcuts-{name}"));
+    }
+    for theme in THEMES {
+        dress(&window, Look::usual(theme));
+        screen.at((1240, 1100), &format!("shortcuts-{}", theme.id));
+    }
+    let mut large = Look::usual(theme("dark"));
+    (large.text_size, large.window_size) = (150, 150);
+    dress(&window, large);
+    screen.at((1240, 760), "shortcuts-largest");
 }
 
 /// Every topic of the settings, as wide and as narrow as the window gets, and
@@ -421,6 +491,10 @@ fn pages_in_every_language(screen: &Screen) {
             let changed = settings.show(topic);
             settings.draw(&window, &side, changed);
             let name = format!("{topic:?}").to_lowercase();
+            if topic == Topic::Shortcuts {
+                shortcuts_page(&window).draw(&window);
+                screen.at((1240, 1500), &format!("language-{code}-{name}-whole"));
+            }
             screen.at((1240, 760), &format!("language-{code}-{name}"));
             screen.at((640, 440), &format!("language-{code}-{name}-least"));
         }

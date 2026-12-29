@@ -1,0 +1,146 @@
+// The shortcuts of the program: what each does, its keys, and what is wrong with
+// it. A click on the keys waits for new ones in the same place.
+//
+// Every shortcut is a stop of the Tab key, and the up and down arrows go from one
+// to the next.
+
+import { Tokens } from "../tokens.slint";
+import { Icons } from "../icons.slint";
+import { Body, Prose } from "text.slint";
+import { KeyCap, Divider } from "marks.slint";
+import { GroupName } from "groups.slint";
+import { IconButton } from "buttons.slint";
+import { SaidKind } from "facts.slint";
+import { ShortcutKeys } from "shortcut_keys.slint";
+
+export struct ShortcutLine {
+    // The name of the part of the list that begins here, and what to know of it.
+    group: string,
+    group-about: string,
+    name: string,
+    keys: string,
+    // What a click on the keys does, for a screen reader.
+    change: string,
+    note: string,
+    kind: SaidKind,
+    // New keys are waited for.
+    waits: bool,
+    // What gives the default back, or empty where it is the default.
+    restore: string,
+}
+
+component Row inherits VerticalLayout {
+    in property <ShortcutLine> line;
+    in property <string> press;
+    // Its keys can be changed here.
+    in property <bool> open;
+    callback clicked <=> keys.clicked;
+    callback pressed <=> keys.pressed;
+    callback left <=> keys.left;
+    callback step <=> keys.step;
+    callback restored();
+    public function take-focus() {
+        keys.take-focus();
+    }
+    if root.line.group != "": GroupName {
+        text: root.line.group;
+        inset: 0px;
+    }
+    if root.line.group-about != "": VerticalLayout {
+        padding-bottom: Tokens.space-1;
+        Prose {
+            text: root.line.group-about;
+            color: Tokens.c.text-third;
+        }
+    }
+    if root.line.group == "": Divider { }
+    HorizontalLayout {
+        padding-top: Tokens.space-1;
+        padding-bottom: Tokens.space-1;
+        spacing: Tokens.space-2;
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            Body {
+                text: root.line.name;
+            }
+            if root.line.note != "": Prose {
+                text: root.line.note;
+                color: root.line.kind == SaidKind.bad ? Tokens.c.bad : root.line.kind == SaidKind.warn ? Tokens.c.warn : Tokens.c.text-third;
+            }
+        }
+        if root.line.restore != "": VerticalLayout {
+            alignment: center;
+            IconButton {
+                icon: Icons.repeat;
+                action: root.line.restore;
+                clicked => {
+                    // This button goes with what it restores.
+                    keys.take-focus();
+                    root.restored();
+                }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            keys := ShortcutKeys {
+                visible: root.open;
+                width: root.open ? Tokens.shortcut : 0px;
+                height: root.open ? Tokens.control : 0px;
+                name: root.line.change;
+                keys: root.line.keys;
+                press: root.press;
+                waits: root.line.waits;
+            }
+            if !root.open && root.line.keys != "": KeyCap {
+                keys: root.line.keys;
+            }
+        }
+    }
+}
+
+export component Shortcuts inherits VerticalLayout {
+    in property <[ShortcutLine]> lines;
+    // On the keys while new ones are waited for.
+    in property <string> press;
+    in property <bool> open;
+    // The row whose keys are to have the keyboard, or none below zero.
+    in-out property <int> wanted: -1;
+    callback clicked(int);
+    callback pressed(string);
+    callback left();
+    callback restored(int);
+    for line[index] in root.lines: Row {
+        line: line;
+        press: root.press;
+        open: root.open;
+        property <bool> mine: root.wanted == index;
+        init => {
+            self.come();
+        }
+        changed mine => {
+            self.come();
+        }
+        function come() {
+            if self.mine {
+                self.take-focus();
+                root.wanted = -1;
+            }
+        }
+        clicked => {
+            root.clicked(index);
+        }
+        pressed(text) => {
+            root.pressed(text);
+        }
+        left => {
+            root.left();
+        }
+        step(by) => {
+            root.wanted = clamp(index + by, 0, root.lines.length - 1);
+        }
+        restored => {
+            root.restored(index);
+        }
+    }
+}

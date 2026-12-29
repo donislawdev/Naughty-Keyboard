@@ -31,12 +31,14 @@ use nkb_adapters::query::KeyPress;
 use nkb_adapters::settings_page::{
     Chosen, FileView, LookChoice, SettingsPage, Topic, language_lines, language_on,
 };
+use nkb_adapters::shortcuts_page::ChangedIn;
 use nkb_adapters::system_folders::ShowError;
 use nkb_adapters::theme::THEMES;
 use nkb_app::ports::SettingsStore as _;
 use slint::{ComponentHandle as _, ModelRc, SharedString, VecModel};
 
 use super::pages::{Came, Listed, Shown, Side, head, look_at, mark, row};
+use super::shortcuts::Shortcuts;
 use super::{MAIN, Main, Open};
 use crate::about;
 use crate::dress::colours;
@@ -56,6 +58,7 @@ pub struct Settings {
     /// Kept by [`Main`], which outlives the window.
     chosen: Rc<RefCell<Chosen>>,
     store: SettingsFile,
+    shortcuts: Shortcuts,
     /// What the last choice came to, as the window says it, until another one
     /// is saved.
     noted: RefCell<String>,
@@ -64,15 +67,29 @@ pub struct Settings {
 impl Settings {
     /// Gives the window what there is to choose from, nothing of it drawn yet.
     #[must_use]
-    pub fn on(window: &MainWindow, chosen: Rc<RefCell<Chosen>>, store: SettingsFile) -> Self {
+    pub fn on(
+        window: &MainWindow,
+        chosen: Rc<RefCell<Chosen>>,
+        store: SettingsFile,
+        changed_in: ChangedIn,
+    ) -> Self {
         let settings = Self {
             page: RefCell::new(SettingsPage::new(Topic::default())),
             chosen,
             store,
+            shortcuts: Shortcuts::on(window, changed_in),
             noted: RefCell::default(),
         };
         offer(window);
         settings
+    }
+
+    pub(super) const fn shortcuts(&self) -> &Shortcuts {
+        &self.shortcuts
+    }
+
+    pub(super) fn topic(&self) -> Topic {
+        self.page.borrow().topic()
     }
 
     /// Shows a topic another part of the program leads to.
@@ -157,6 +174,7 @@ fn offer(window: &MainWindow) {
 const fn topic_shown(topic: Topic) -> TopicShown {
     match topic {
         Topic::Appearance => TopicShown::Appearance,
+        Topic::Shortcuts => TopicShown::Shortcuts,
         Topic::Language => TopicShown::Language,
         Topic::Assistants => TopicShown::Assistants,
         Topic::About => TopicShown::About,
@@ -183,6 +201,7 @@ impl Shown for Settings {
             window
                 .global::<SettingsData<'_>>()
                 .set_topic(topic_shown(page.topic()));
+            self.shortcuts.draw(window);
             self.read_file(window);
         }
         if changed.anything() {
@@ -263,7 +282,7 @@ impl Shown for Settings {
         changed
     }
 
-    /// The shortcuts have nothing to do with a setting.
+    /// The pack in use has nothing to do with a setting.
     fn told(&self, _: &InUseNow) -> Changed {
         Changed::NOTHING
     }
@@ -276,6 +295,7 @@ impl Open {
                 &self.window,
                 Rc::clone(&self.main.chosen),
                 self.main.wiring.store.clone(),
+                self.main.wiring.keys.changed_in(),
             )
         })
     }

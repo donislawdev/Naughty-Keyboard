@@ -21,12 +21,8 @@ pub enum Environment {
     /// The main window opened, and the system kept the keyboard somewhere else
     /// - said in that window, which is in sight.
     MainFocusNotTaken,
-    /// The shortcuts window opened, and the system kept the keyboard somewhere
-    /// else - a combination pressed to record it would go to the application
-    /// under test, whose keys the palette does not hold meanwhile (`D90`).
-    ShortcutsFocusNotTaken,
-    /// The shortcuts window could not keep its menu from opening on
-    /// `Alt+Space` (`D91`, `slint.md` 2.37).
+    /// The menu of the main window could not be kept from opening on `Alt+Space`
+    /// while a new shortcut is waited for (`D91`, `slint.md` 2.37).
     ShortcutsMenuOpen,
     /// The welcome window opened, and the system kept the keyboard somewhere
     /// else - the first value would go to the window in front, not the box
@@ -64,11 +60,8 @@ fn pattern_environment(limit: Environment) -> &'static str {
         Environment::MainFocusNotTaken => {
             "This window could not take the keyboard: {reason}. Click it before you type, or the letters go to the app you are testing."
         }
-        Environment::ShortcutsFocusNotTaken => {
-            "The shortcuts window could not take the keyboard focus: {reason}. Click the shortcuts window before pressing a combination, or it goes to the application you are testing."
-        }
         Environment::ShortcutsMenuOpen => {
-            "The shortcuts window could not keep its menu shut: {reason}. Press Esc if a menu opens."
+            "The menu of this window may open while you press the new keys: {reason}. Press Esc if it does."
         }
         Environment::WelcomeFocusNotTaken => {
             "The welcome window could not take the keyboard focus: {reason}. Click the box in the welcome window before pressing the shortcut."

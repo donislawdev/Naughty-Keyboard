@@ -1,8 +1,8 @@
 // What the page of the settings is told, and what it asks for.
 
-import { Choice, ThemeCard } from "../../look.slint";
+import { Choice, ThemeCard, ShortcutLine } from "../../look.slint";
 
-export enum Topic { appearance, language, assistants, about }
+export enum Topic { appearance, shortcuts, language, assistants, about }
 
 // What is chosen by its place in a list.
 export enum Setting { theme, text-size, window-size, language }
@@ -37,10 +37,24 @@ export global SettingsData {
     in property <bool> assistants;
     in property <[Known]> facts;
     in property <SettingsFile> file;
+    // How a shortcut is changed, and why there are none.
+    in property <string> shortcuts-intro;
+    in property <string> shortcuts-standing;
+    in property <[ShortcutLine]> shortcuts;
+    // They are changed on this page, and some of them has been.
+    in property <bool> shortcuts-here;
+    in property <bool> shortcuts-changed;
     // The first control of the topic is to have the keyboard. The page takes it
     // back once the control has it.
     in-out property <bool> wanted;
     callback choose(Setting, int);
     callback allow-assistants(bool);
     callback open-file();
+    // The keys of a shortcut are to be other ones, a key was pressed for them, and
+    // the person went elsewhere before that.
+    callback change-shortcut(int);
+    callback new-key(string);
+    callback stop-waiting();
+    callback restore-shortcut(int);
+    callback restore-shortcuts();
 }

@@ -28,7 +28,7 @@ pub struct Start {
     pub route: RouteRequest,
     pub store: SettingsFile,
     pub settings: SettingsAtStart,
-    /// How the shortcuts window hears the answers to its commands. Called on
+    /// How the other windows hear the answers to their commands. Called on
     /// the WORKER thread, so the main thread hands the answer on through its
     /// event loop - the worker never touches a window.
     pub tell: Tell,

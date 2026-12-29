@@ -44,18 +44,17 @@
 //! answered with the pack it was pressed in, and the palette shows that value
 //! under that pack's name before it shows the new one - late, never false.
 //!
-//! # The shortcuts window: pause, change, resume (K5.3, `D90`)
+//! # A new shortcut: pause, change, resume (`D90`, `D235`)
 //!
-//! While the shortcuts window is open the palette's shortcuts are given back
-//! to the system (`ux-spec.md` 5.4): a registered shortcut reaches no window at
-//! all, that one included, and pressed there it would send a value into it.
-//! Three more commands carry that, on the same channel as a pack choice and
-//! for the same reason - between presses, never inside a send:
+//! While a new shortcut is waited for the program's own are given back to the
+//! system: a registered shortcut reaches no window at all, and pressed there it
+//! would send a value into it. Three more commands carry that, on the same
+//! channel as a pack choice and for the same reason - between presses, never
+//! inside a send:
 //!
-//! - [`Command::Pause`] releases them and answers the window with the table it
-//!   edits ([`Told::Paused`]). The window gets the table in the answer rather
-//!   than from a shared slot, so a window closed and opened again at once can
-//!   never read the table from before its own last change.
+//! - [`Command::Pause`] releases them and answers with the table that is changed
+//!   ([`ShortcutsNews::GivenBack`]). In the answer rather than in a shared slot,
+//!   so what is shown is never the table from before the last change.
 //! - [`Command::Shortcut`] is one whole change, carried out HERE because the
 //!   settings of the run live here (`D84`: one `KeptSettings` per run) and a
 //!   save may take seconds: consider, a trial registration, save
@@ -65,18 +64,20 @@
 //!   carried in the command - so what is registered is what the next start
 //!   would register. The hint bar and the empty value band follow it.
 //!
+//! A default given back is no key to press, so nothing pauses for it, and what is
+//! registered follows the change at once.
+//!
 //! Where a desktop holds the shortcuts and the person chooses them there, none of
 //! this applies (`D145` point 70): giving them back would close the session, and
 //! taking them again would ask the person a second time, with the window of the
-//! system. So [`Command::Pause`] gives nothing back and answers with what the
-//! desktop gave ([`DesktopNow`]), [`Command::Resume`] does nothing, and the window
-//! only shows. [`Told::Given`] follows the desktop's answer into an open window.
+//! system. So [`Command::Pause`] gives nothing back, [`Command::Resume`] does
+//! nothing, and the page only shows what the desktop gave.
+//! [`ShortcutsNews::Desktop`] follows the desktop's answer into an open window.
 //!
 //! While nothing is held this thread waits on the channel instead of on the
 //! shortcuts. That is also where it goes when the shortcuts could not be
 //! registered or their thread ended: a pack can still be chosen, and the next
-//! `Resume` tries again. Until K5.3 the worker simply ended there, and a choice
-//! made in the main window afterwards went nowhere, in silence.
+//! `Resume` tries again.
 //!
 //! # Where the rest is
 //!
@@ -134,7 +135,7 @@ mod view;
 mod worker;
 
 use aside::Question;
-pub use command::{Command, DesktopNow, MainNews, ShortcutsNow, Tell, Told, wired};
+pub use command::{Command, MainNews, Tell, Told, wired};
 use copy::show_copied;
 pub use copy::{CopyButton, copy_command, label_copies};
 pub use fault::{WorkerEnd, guarded};
@@ -154,6 +155,7 @@ use recent::{after_press, carry_out_noting, keep_recent, recall_recent};
 pub use settings::SettingsNews;
 use start::{Opened, open_first_pack};
 pub use start::{PackAtStart, SettingsAtStart, Start};
+pub use taking::ShortcutsNews;
 use view::{
     Apart, ValueBand, apply_in_flight, apply_waiting, in_flight_view, show, shown, view_of,
     waiting_messages,
@@ -392,8 +394,8 @@ impl MainThread<'_> {
         (self.tell)(Told::Main(MainNews::InUse));
     }
 
-    /// Tells an open shortcuts window what the desktop holds now, where a
-    /// desktop holds the shortcuts.
+    /// Tells the page of the shortcuts what the desktop holds now, where a
+    /// desktop holds them.
     fn tell_given(&self, worker: &Worker<'_>) {
         if let Some(told) = worker.given_news() {
             (self.tell)(told);

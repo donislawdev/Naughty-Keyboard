@@ -76,17 +76,9 @@ mod callbacks;
 // The system clipboard, for the report block. Here rather than in nkb-adapters
 // because the library behind it must never reach `nkb` - the module says why.
 pub mod clipboard;
-// The shortcuts window's list: rows, recording and what a change came to,
-// tested without a window like `picker` (step 7, K5.5). What a change IS is
-// decided on the worker (`D90`).
-pub mod shortcut_list;
-// The shortcuts window itself, on the main thread - what `shortcut_list`
-// decides moved onto the window, opened once the worker paused the palette's
-// shortcuts and closed with them taken again (K5.5).
-pub mod shortcuts;
-// The chord held, read from the key events of the shortcuts window itself - how
-// macOS records a shortcut, where the system cannot be asked (`D142`). No
-// window in it, so the tracking is tested without one.
+// The chord held while a new shortcut is waited for - asked of the system, and
+// on macOS read from the key events of the window itself (`D142`). No window in
+// it, so the tracking is tested without one.
 pub mod window_keys;
 // The keyboard taken for a window of the program and handed back. Beside `focus`
 // for the reason `focus` gives - it is main-thread code.
@@ -137,8 +129,8 @@ pub mod minimized;
 // The arithmetic of a move needs no window, so it is tested without a screen.
 pub mod own_frame;
 
-// The room a screen has for a window as tall as its content - the palette and
-// the shortcuts window on a short screen (`D190`). The conversions need no
+// The room a screen has for a window as tall as its content - the palette on a
+// short screen (`D190`). The conversions need no
 // window, so they are tested without a screen.
 pub mod room;
 

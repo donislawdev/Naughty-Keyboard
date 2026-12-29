@@ -117,6 +117,7 @@ impl Open {
         }
         // Now and not with the window: another opening may be here before that.
         self.early.take();
+        self.take_back();
         let _ = self.window.hide();
         if let Some(tools) = self.tools.get() {
             main.kept.replace(tools.keep());
@@ -196,6 +197,7 @@ impl Open {
     /// The toolkit says that the keyboard went. The window stays (the module
     /// header).
     pub fn left(&self) {
+        self.stop_waiting();
         if self.is_open() && on_request::has_left(self.window.window()) {
             self.holds.set(false);
             self.lose_the_field();

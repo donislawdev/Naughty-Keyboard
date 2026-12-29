@@ -3,9 +3,9 @@
 //! of its own.
 
 use nkb_adapters::i18n::{
-    AboutLabel, GeneratorsLabel, MainLabel, SettingsLabel, ToolsLabel, ValuesLabel, about_label,
-    box_placeholder, connect_command, generators_label, main_label, page_keys, search_keys,
-    settings_label, tools_label, topic_words, values_label,
+    AboutLabel, GeneratorsLabel, MainLabel, SettingsLabel, ShortcutsLabel, ToolsLabel, ValuesLabel,
+    about_label, box_placeholder, connect_command, generators_label, main_label, page_keys,
+    search_keys, settings_label, shortcuts_label, tools_label, topic_words, values_label,
 };
 use nkb_adapters::settings_page::Topic;
 use slint::{ComponentHandle, Global};
@@ -151,5 +151,7 @@ fn settings() -> SettingsWords {
         file: word(SettingsLabel::File),
         open_file: word(SettingsLabel::OpenFile),
         open_file_action: word(SettingsLabel::OpenFileAction),
+        press_keys: shortcuts_label(ShortcutsLabel::Press).into(),
+        restore_shortcuts: shortcuts_label(ShortcutsLabel::RestoreAll).into(),
     }
 }

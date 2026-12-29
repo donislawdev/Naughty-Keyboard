@@ -6,7 +6,7 @@
 // is no text field here and nothing that wants the keyboard. Everything arrives
 // as a property and everything leaves as a shortcut - with the pointer as the
 // one exception: the pack's name opens the value window (K3.2d), the link
-// under the switches opens the shortcuts window (K5.5), two Copy buttons put a
+// under the switches opens the page of the shortcuts, two Copy buttons put a
 // value on the clipboard (D98), two switches choose how values travel and how
 // they meet the field (D99, D101, the owner's point 2 of 2026-10-07), the
 // heading of the last value sent folds it (point 7), and the button in the
@@ -28,7 +28,7 @@
 //                 tall at the end of a pack as anywhere else
 //     Last sent   folded to one row, unfolded by the tester
 //     settings    how values travel, how they meet the field, the link to the
-//                 shortcuts window
+//                 shortcuts
 //     footer      the keys
 //     status      the standing clipboard bar where the switch cannot say it, a
 //                 send in progress, every sentence the tool has to say, and
@@ -330,7 +330,7 @@ export component Palette inherits Window {
     callback open-packs <=> header.clicked;
     // What the click does, in the hint bar's words, for UI Automation.
     in property <string> open-packs-label;
-    // Asks for the shortcuts window (step 7, K5.5) - a click on the link under
+    // Asks for the page of the shortcuts - a click on the link under
     // the switches. No eleventh global shortcut: each one is a collision in
     // somebody's application (`ux-spec.md` 5.4).
     //
@@ -499,7 +499,7 @@ export component Palette inherits Window {
                 }
             }
 
-            // The two switches and the link to the shortcuts window
+            // The two switches and the link to the shortcuts
             // (`components/switches.slint`, where the reasons for their shape
             // stand). Faded while a value goes, the second also in clipboard mode.
             SwitchesBand {

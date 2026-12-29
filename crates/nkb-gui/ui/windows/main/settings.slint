@@ -14,6 +14,7 @@ import {
 } from "../../look.slint";
 import { Head, PageHeader } from "header.slint";
 import { LanguageTopic, AssistantsTopic, AboutTopic } from "settings_topics.slint";
+import { ShortcutsTopic } from "shortcuts_topic.slint";
 import { SettingsData, Setting, Topic } from "settings_data.slint";
 
 // How the windows look: the theme, and the two sizes.
@@ -110,6 +111,14 @@ export component SettingsPage inherits PageGround {
             vertical-stretch: 1;
             AppearanceTopic {
                 across: root.across;
+            }
+        }
+        if SettingsData.topic == Topic.shortcuts: shortcuts := Column {
+            vertical-stretch: 1;
+            ShortcutsTopic {
+                read => {
+                    shortcuts.take-focus();
+                }
             }
         }
         if SettingsData.topic == Topic.language: Column {

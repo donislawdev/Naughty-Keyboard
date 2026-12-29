@@ -1,32 +1,20 @@
-//! How a small window opened on request stands on the screen - the shortcuts
-//! window, Settings, Tools and About alike - and how it goes away. The main
-//! window shares what fits it and says in its own module what does not.
+//! How a small window opened on request stands on the screen - the folders
+//! window - and how it goes away. The main window shares what fits it and says in
+//! its own module what does not.
 //!
 //! # Not minimized, ever
 //!
 //! 🔴 Measured, not read (`OBS-183`, `tools/sondy/minimalizacja-okna-paczek.ps1`,
-//! 2026-10-19, Slint 1.18.1, winit 0.30.13, Windows 11). Such a window closes
-//! when it stops being the active one (`OBS-147`), and minimizing it makes it
-//! stop. Three things went wrong from there, each answered here:
-//!
-//! 1. The hide asked for in that moment was lost when the minimizing came from
-//!    the window's own button, its menu or `Win+Down`: the report that the
-//!    window went inactive arrives while the system is still minimizing it,
-//!    and the window stayed in the taskbar while its owner took it for closed.
-//!    Restored from there it answered no key, and neither Esc nor its close
-//!    button closed it. So a window that was left hides once that event is
-//!    over: `hide_once_left`.
-//! 2. Opened again, it came up minimized, in each of the three ways tried -
-//!    `show()` shows a window in the state it was hidden in - and it took the
-//!    keyboard there. The tester saw nothing, and the letters of the search
-//!    went into a window nobody could see. So every opening brings it back:
-//!    `bring_up`.
-//! 3. A button that closes the window under another name is one too many (the
-//!    owner's choice, `D137`): its title bar keeps Close alone.
+//! 2026-10-19, Slint 1.18.1, winit 0.30.13, Windows 11). Opened again, a
+//! minimized window came up minimized, in each of the three ways tried -
+//! `show()` shows a window in the state it was hidden in - and it took the
+//! keyboard there, where nobody could see it. So every opening brings it back:
+//! `bring_up`. And its title bar keeps Close alone (the owner's choice,
+//! `D137`).
 //!
 //! What stays possible is named: without the button the window can still be
-//! minimized another way - by a program of somebody else's at least - and that
-//! is leaving like any other, which 1 and 2 make safe.
+//! minimized another way - by a program of somebody else's at least - and the
+//! next opening brings it back.
 //!
 //! # Left, as the system says it
 //!
@@ -44,9 +32,9 @@
 //!
 //! # Made at the first opening
 //!
-//! About and the shortcuts window are made the first time the tester opens
-//! them, not at start: [`Later`] says why. The main window is made at every opening and gone
-//! when it closes (`D228`).
+//! The folders window is made the first time the tester opens it, not at start:
+//! [`Later`] says why. The main window is made at every opening and gone when it
+//! closes (`D228`).
 //!
 //! # Out of the way of a value
 //!
@@ -60,8 +48,7 @@
 //! overtake it. A window opened over another one of ours gives the keyboard back
 //! to that one, so the press sends nothing (`Keyboard::remembers_a_field`). The
 //! welcome window is not among them: its box is where the
-//! first value is meant to go. Nor is the shortcuts window: while it is open
-//! the palette holds no shortcut. And while the system's folder window stands,
+//! first value is meant to go. And while the system's folder window stands,
 //! the tester is choosing there - nothing is closed under them, and the press
 //! sends nothing and says why.
 //!
@@ -77,7 +64,6 @@
 
 use std::cell::{Cell, OnceCell, RefCell};
 use std::rc::Rc;
-use std::time::Duration;
 
 use nkb_adapters::i18n::{self, Startup};
 use nkb_core::screens::{Rect, beside};
@@ -164,44 +150,6 @@ fn beside_palette(window: &slint::Window) -> Option<slint::PhysicalPosition> {
         },
     );
     Some(slint::PhysicalPosition::new(place.x, place.y))
-}
-
-/// The height a window opened beside the palette may have whole (`D190`): the
-/// work area of the palette's screen less the window's own frame, in the
-/// window's logical pixels. Zero - "not known" to the view - without a palette,
-/// or where the system does not say.
-pub(crate) fn room_beside(window: &slint::Window) -> f32 {
-    small_window()
-        .and_then(|palette| crate::room::beside(palette.window(), window))
-        .unwrap_or(0.0)
-}
-
-/// Tells a window opened beside the palette its room again - through `tell` -
-/// whenever winit reports it moved, resized or took the keyboard: on Linux,
-/// where a window's title bar and frame are known only once the window manager
-/// has framed it, after its first showing, and the room told before counted
-/// none. Measured 2026-11-17 on GNOME 50 at 1280 x 800
-/// (`tools/sondy/linux/niski-ekran-wayland.py`): the shortcuts window got
-/// 768 px of content in a work area 768 px tall, and its title bar ran 37 px
-/// past the bottom. A move and a resize alone fitted it in one run of two -
-/// in the other both came before the frame did. The keyboard comes to the
-/// window once it is mapped, framed by then, and this window takes it at every
-/// opening.
-///
-/// The window's one filter of winit events on Linux (`slint.md` 2.81).
-#[cfg(target_os = "linux")]
-pub(crate) fn keep_room_beside(window: &slint::Window, tell: impl Fn(f32) + 'static) {
-    use slint::winit_030::EventResult;
-    use slint::winit_030::winit::event::WindowEvent;
-    window.on_winit_window_event(move |window, event| {
-        if matches!(
-            event,
-            WindowEvent::Moved(_) | WindowEvent::Resized(_) | WindowEvent::Focused(true)
-        ) {
-            tell(room_beside(window));
-        }
-        EventResult::Propagate
-    });
 }
 
 /// A window's size with its frame, in physical pixels - its inner size where
@@ -313,7 +261,7 @@ fn keep_only_close(window: &slint::Window) {
 }
 
 /// A window opened on request that is made at its first opening and kept from
-/// then on - About and the shortcuts window.
+/// then on - the folders window.
 ///
 /// 🔴 Measured, not read (R23, `D167`, `tools/sonda-okna-pamiec`, 2026-11-03,
 /// Slint 1.18.1 with femtovg): a window holds a graphics context of its own from
@@ -622,28 +570,6 @@ impl<T: Requested + InTheWay + 'static> InTheWay for Later<T> {
         self.waiting.set(false);
         self.made.get().is_none_or(|window| window.stand_aside())
     }
-}
-
-/// Hides the window of `owner` once the event that made it inactive is over -
-/// if `closed` still says so then, because a window opened again in between
-/// stays where it is.
-///
-/// One turn of the event loop, not a delay: a timer of zero runs once the
-/// system has finished with the message it was handling, the minimizing
-/// included. Asked for inside it, the hide was lost (point 1 of the header).
-pub(crate) fn hide_once_left<T: 'static>(
-    owner: &Rc<T>,
-    closed: fn(&T) -> bool,
-    window: fn(&T) -> &slint::Window,
-) {
-    let owner = Rc::downgrade(owner);
-    slint::Timer::single_shot(Duration::ZERO, move || {
-        if let Some(owner) = owner.upgrade()
-            && closed(&owner)
-        {
-            let _ = window(&owner).hide();
-        }
-    });
 }
 
 #[cfg(test)]

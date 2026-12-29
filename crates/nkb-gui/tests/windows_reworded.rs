@@ -28,21 +28,21 @@ use std::rc::Rc;
 use std::sync::{Arc, mpsc};
 use std::time::{Duration, Instant};
 
-use keyboard::StandIn;
+use keyboard::{HeldKeys, StandIn};
 use nkb_adapters::language::{Words, speak};
 use nkb_adapters::settings_page::{Chosen, Topic};
+use nkb_adapters::shortcuts_page::ShortcutsNow;
 use nkb_adapters::system_folders::{PickAnswer, PickRequest, ShowAnswer};
-use nkb_adapters::{ChordHeld, PackFolders, SettingsFile, default_bindings};
+use nkb_adapters::{PackFolders, SettingsFile, default_bindings};
 use nkb_app::SourceSkipped;
 use nkb_app::ports::{ClipboardReader, PasteError, ShortcutRegistration};
 use nkb_core::inspect::Item;
-use nkb_gui::live::{self, Command, ShortcutsNow, Told};
+use nkb_gui::FoldersWindow;
+use nkb_gui::live::{self, ShortcutsNews};
 use nkb_gui::look::{Page, ToolsData};
 use nkb_gui::main_window::{self, Main, Place};
 use nkb_gui::on_request::Requested;
 use nkb_gui::pack_folders::{self, FolderSystem, Folders};
-use nkb_gui::shortcuts::{Shortcuts, SystemKeys};
-use nkb_gui::{FoldersWindow, ShortcutsWindow};
 use slint::ComponentHandle as _;
 use slint::platform::software_renderer::MinimalSoftwareWindow;
 
@@ -130,51 +130,19 @@ fn folders() -> Box<dyn Drawn> {
     window(view, Folders::open)
 }
 
-struct NoKeys;
-
-impl SystemKeys for NoKeys {
-    fn chord_held(&self) -> ChordHeld {
-        ChordHeld::NoKey
+/// The shortcuts of a program whose third one another program holds, so there is
+/// something to say of it.
+fn one_taken() -> ShortcutsNow {
+    let bindings = default_bindings();
+    let mut registered: Vec<_> = (bindings.as_slice().iter())
+        .map(|(action, held)| (*action, *held, ShortcutRegistration::Registered))
+        .collect();
+    registered[2].2 = ShortcutRegistration::Taken;
+    ShortcutsNow {
+        bindings,
+        registered,
+        desktop: None,
     }
-    fn keep_menu_shut(&self, _window: Option<u64>) -> Result<(), String> {
-        Ok(())
-    }
-}
-
-fn shortcuts() -> Box<dyn Drawn> {
-    // Held by the opening: without anybody to ask, the window says that the
-    // shortcuts are gone instead of opening.
-    let (commands, asked) = mpsc::channel();
-    let view = Shortcuts::new(
-        ShortcutsWindow::new().expect("the shortcuts window must build"),
-        Box::new(StandIn::default()),
-        Box::new(NoKeys),
-        commands,
-        quiet(),
-    );
-    window(view, move |view| {
-        view.open();
-        assert_eq!(asked.try_recv(), Ok(Command::Pause));
-        let bindings = default_bindings();
-        // One shortcut another program holds, so a pill and its words are drawn.
-        view.told(Told::Paused(ShortcutsNow {
-            bindings,
-            registered: bindings
-                .as_slice()
-                .iter()
-                .enumerate()
-                .map(|(at, (action, held))| {
-                    let registered = if at == 2 {
-                        ShortcutRegistration::Taken
-                    } else {
-                        ShortcutRegistration::Registered
-                    };
-                    (*action, *held, registered)
-                })
-                .collect(),
-            desktop: None,
-        }));
-    })
 }
 
 struct NoClipboard;
@@ -213,6 +181,7 @@ fn main_window(place: Place) -> Box<dyn Drawn> {
             commands,
             in_use,
             folders: Rc::new(RefCell::new(PackFolders::none())),
+            keys: Box::new(HeldKeys::default()),
             clipboard: Arc::new(NoClipboard),
             store: SettingsFile::at(missing("settings.toml")),
             system: Box::new(NoSystem),
@@ -245,6 +214,9 @@ impl Drawn for MainDrawn {
     fn open(&self) {
         self.main.open_at(self.place);
         self.wait();
+        if self.place == Place::Setting(Topic::Shortcuts) {
+            (self.main).heard_of_shortcuts(ShortcutsNews::Stand(one_taken()));
+        }
         if self.place == Place::Page(Page::Tools) {
             let open = self.main.window().expect("the window is open");
             let data = open.view().global::<ToolsData<'_>>();
@@ -304,11 +276,11 @@ fn a_window_told_of_another_language_looks_like_one_made_in_it() {
     // as wide as `tokens.slint` opens it.
     let windows: [(&str, Make, u32, bool); 9] = [
         ("folders", folders, 480, true),
-        ("shortcuts", shortcuts, 480, false),
         ("values", || page(Page::Values), 1240, true),
         ("generators", || page(Page::Generators), 1240, true),
         ("tools", || page(Page::Tools), 1240, true),
         ("appearance", || setting(Topic::Appearance), 1240, true),
+        ("shortcuts", || setting(Topic::Shortcuts), 1240, true),
         ("language", || setting(Topic::Language), 1240, true),
         ("assistants", || setting(Topic::Assistants), 1240, true),
         ("about", || setting(Topic::About), 1240, true),

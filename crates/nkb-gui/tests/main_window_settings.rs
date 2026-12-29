@@ -356,7 +356,9 @@ fn the_keyboard_goes_into_a_topic_and_back_to_the_list() {
     // The list: the arrows go through the topics, and none of them chooses.
     tap_key(window, Key::DownArrow);
     settle(&surface);
-    assert_eq!(topic(), TopicShown::Language);
+    assert_eq!(topic(), TopicShown::Shortcuts);
+    assert_eq!(kit.asked(), [Command::Shortcuts], "how they stand");
+    tap_key(window, Key::DownArrow);
     tap_key(window, Key::DownArrow);
     tap_key(window, Key::DownArrow);
     settle(&surface);
@@ -420,7 +422,7 @@ fn in_one_column_a_topic_has_the_keyboard_at_once() {
     tap_with_control(window, "f");
     draw();
     assert!(window.get_at_list() && window.get_keys_free());
-    window.invoke_pick(1);
+    window.invoke_pick(2);
     window.set_at_list(false);
     draw();
     assert_eq!(data(window).get_topic(), TopicShown::Language);

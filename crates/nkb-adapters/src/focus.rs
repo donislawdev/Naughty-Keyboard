@@ -236,9 +236,8 @@ pub fn await_the_field() {
 
 /// Keeps the menu of `window` - the raw handle of our own window, `None`
 /// while the library has none to give - from opening from the keyboard, so
-/// `Alt+Space` recorded in the shortcuts window takes nothing after it
-/// (K5.4, `slint.md` 2.37). Called on every opening, because a window shown
-/// again is a new system window.
+/// `Alt+Space` pressed as a new shortcut opens no menu over the page
+/// (K5.4, `slint.md` 2.37). Called for every window the program makes for it.
 ///
 /// # Errors
 ///

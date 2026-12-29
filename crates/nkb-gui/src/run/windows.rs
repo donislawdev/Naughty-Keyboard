@@ -12,13 +12,13 @@ use slint::{ComponentHandle, Weak};
 use super::palette::{self, say_in};
 use crate::clipboard::SystemClipboardReader;
 use crate::keyboard::SystemKeyboard;
-use crate::live::{self, Command, InUse, SettingsAtStart};
+use crate::live::{self, Command, InUse, SettingsAtStart, Tell, Told};
 use crate::look::Page;
 use crate::main_window::{self, Elsewhere, Main, Place};
 use crate::on_request::{InTheWay, Later, in_the_way_of_a_value};
 use crate::pack_folders::{self, Folders, SharedFolders, SystemFolders};
-use crate::shortcuts::Shortcuts;
-use crate::{HeaderLinkKind, Palette, header_links, minimized};
+use crate::window_keys::System;
+use crate::{HeaderLinkKind, Palette, header_links, minimized, welcome};
 
 /// Every window the palette opens on request.
 ///
@@ -29,9 +29,27 @@ pub(super) struct Windows {
     main: Rc<Main>,
     /// The pack folders window (`D175`).
     pack_folders: Rc<Later<Folders>>,
-    /// The one window the worker's answers about shortcuts are delivered to
-    /// (`shortcuts::tell`), from the moment it is made.
-    shortcuts: Rc<Later<Shortcuts>>,
+}
+
+/// How the worker tells the windows its answers: each is handed to the main
+/// thread's event loop, where the window it is for takes it.
+///
+/// The result of the hand-over is dropped for the reason `live::show` gives:
+/// after the loop has quit it reports success for work nobody does, and there
+/// is no window left to tell.
+pub(super) fn tell() -> Tell {
+    Box::new(|told| {
+        let _ = slint::invoke_from_event_loop(move || match told {
+            Told::TeamFolder(news) => {
+                pack_folders::hear(news);
+                main_window::folders_changed();
+            }
+            Told::Main(news) => main_window::hear(news),
+            Told::Typed { name, breaks } => welcome::hear(&name, &breaks),
+            Told::Settings(news) => main_window::settings::hear(news),
+            Told::Shortcuts(news) => main_window::shortcuts::hear(news),
+        });
+    })
 }
 
 impl Windows {
@@ -53,27 +71,23 @@ impl Windows {
             },
             say_in(palette),
         );
-        let shortcuts = Shortcuts::later(asks.clone(), say_in(palette));
         let main = Main::new(
             main_window::Wiring {
                 keyboard: Box::new(SystemKeyboard::default()),
                 commands: asks.clone(),
                 in_use: Arc::clone(in_use),
                 folders,
+                keys: Box::new(System::default()),
                 clipboard: Arc::new(SystemClipboardReader),
                 store: store.clone(),
                 system: Box::new(SystemFolders),
-                reword: reword_all(palette, vec![rewords(&pack_folders), rewords(&shortcuts)]),
+                reword: reword_all(palette, vec![rewords(&pack_folders)]),
                 say: say_in(palette),
                 go: Box::new(goes(palette.as_weak(), opens(&pack_folders))),
             },
             Chosen::of(at_start.kept.settings()),
         );
-        let windows = Self {
-            main,
-            pack_folders,
-            shortcuts,
-        };
+        let windows = Self { main, pack_folders };
         windows.open_from(palette, asks);
         windows.stand_aside_for_a_value();
         windows
@@ -82,14 +96,13 @@ impl Windows {
     /// Closes every one of them, with the palette.
     pub(super) fn close(&self) {
         self.main.close();
-        self.shortcuts.close();
         self.pack_folders.close();
     }
 
     /// What on the palette opens which window: the name of the pack, the link
-    /// under the two switches, and the links in the header (the owner's points
-    /// of 2026-10-14) - two pages in the browser, and the tools, the settings and
-    /// what the program is in the main window.
+    /// under the two switches, and the links in the header - two pages in the
+    /// browser, and the tools, the settings and what the program is in the main
+    /// window.
     fn open_from(&self, palette: &Palette, asks: &Sender<Command>) {
         palette.on_open_packs({
             let main = Rc::clone(&self.main);
@@ -98,8 +111,8 @@ impl Windows {
         live::wire_shortcut_links(
             palette,
             {
-                let shortcuts = Rc::clone(&self.shortcuts);
-                move || shortcuts.open()
+                let main = Rc::clone(&self.main);
+                move || main.open_at(Place::Setting(Topic::Shortcuts))
             },
             asks,
         );

@@ -355,7 +355,7 @@ impl KeptSettings {
             SettingChange::Compact(compact) => self.settings.compact == Some(*compact),
             SettingChange::Clearing(clearing) => self.settings.clearing == Some(*clearing),
             SettingChange::ShortcutList(open) => self.settings.shortcut_list == Some(*open),
-            SettingChange::Shortcut { .. } => false,
+            SettingChange::Shortcut { .. } | SettingChange::DefaultShortcuts => false,
             // The same place, and already the most recent - the store moves a
             // layout to the end when it is used again, so the oldest one is
             // the first to go.
@@ -387,6 +387,7 @@ impl KeptSettings {
             SettingChange::Shortcut { action, chord } => {
                 wish(&mut self.settings.shortcuts, action, chord);
             }
+            SettingChange::DefaultShortcuts => self.settings.shortcuts.clear(),
             SettingChange::Position { layout, at } => {
                 let positions = &mut self.settings.positions;
                 positions.retain(|(held, _)| *held != layout);

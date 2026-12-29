@@ -238,7 +238,7 @@ mod tests {
             let folded = worker.carry_out(Command::ShortcutList(false));
             assert!(
                 folded.view.is_none() && folded.told.is_none() && folded.toggled.is_none(),
-                "remembering the list redrew the palette or told the shortcuts window"
+                "remembering the list redrew the palette or told another window"
             );
             let _ = worker.carry_out(Command::ShortcutList(true));
         });

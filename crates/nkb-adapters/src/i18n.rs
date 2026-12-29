@@ -143,8 +143,8 @@ pub use settings_page::{
     settings_label, theme_name, theme_note, topic_words,
 };
 pub use shortcuts::{
-    ShortcutsLabel, shortcut_answer, shortcut_invite, shortcut_risk, shortcut_risk_pill,
-    shortcuts_label, shortcuts_summary,
+    ShortcutsLabel, shortcut_answer, shortcut_change, shortcut_keep, shortcut_restore,
+    shortcut_risk, shortcut_several_keys, shortcuts_label,
 };
 pub use stop::stop_reason;
 pub use substitutions::substitution_names;
@@ -163,29 +163,27 @@ pub use welcome::{WelcomeLabel, welcome_clears, welcome_label, welcome_ready, we
 /// string: it is substituted into `{action}`, and allocating ten times per press
 /// to hand a name to `fill` would be waste for nothing.
 ///
-/// The names come from the shortcut table in `ux-spec.md` 3. One of them says
-/// something the table does not: `ToggleVisibility` is "collapse or expand",
-/// never "show or hide", because the palette never hides - `hide()` destroys the
-/// window and loses `WS_EX_NOACTIVATE` (`OBS-80`). A name promising a behaviour
-/// the product will not have is a defect in the name. Until `D83` it read "show
-/// or dim", which stopped being true when the timer that dimmed it went.
+/// `ToggleVisibility` is "collapse or expand", never "show or hide", because the
+/// small window never hides - `hide()` destroys the window and loses
+/// `WS_EX_NOACTIVATE` (`OBS-80`). A name promising a behaviour the product does
+/// not have is a defect in the name.
 #[must_use]
 pub fn action_name(action: HotkeyAction) -> &'static str {
     said!(match action {
-        // A verb, because the press TYPES the value the next band shows: until
-        // `D120` the name said "Next value" and the owner read it as moving on.
-        HotkeyAction::NextValue => "Type the value shown",
+        // A verb, because the press TYPES the value: "Next value" alone reads as
+        // moving on (`D120`).
+        HotkeyAction::NextValue => "Type the next value",
         HotkeyAction::PreviousValue => "Go back one value and type it",
-        HotkeyAction::RepeatLast => "Repeat last value",
-        HotkeyAction::RestartPack => "Restart pack",
-        HotkeyAction::CopyReport => "Copy report block",
+        HotkeyAction::RepeatLast => "Type the same value again",
+        HotkeyAction::RestartPack => "Start the pack again",
+        HotkeyAction::CopyReport => "Copy a report of the last value",
         HotkeyAction::MarkOk => "Mark as working",
         HotkeyAction::MarkProblem => "Mark as a problem",
         HotkeyAction::MarkSuspect => "Mark as suspect",
         HotkeyAction::OpenPacks => "Find a value",
-        HotkeyAction::ToggleVisibility => "Collapse or expand the palette",
-        HotkeyAction::SkipValue => "Skip value",
-        HotkeyAction::BackOneValue => "Back one value",
+        HotkeyAction::ToggleVisibility => "Collapse or expand the small window",
+        HotkeyAction::SkipValue => "Skip a value",
+        HotkeyAction::BackOneValue => "Go back one value",
         HotkeyAction::NextPack => "Next pack",
         HotkeyAction::PreviousPack => "Previous pack",
     })

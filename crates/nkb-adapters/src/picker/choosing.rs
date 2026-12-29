@@ -121,7 +121,7 @@ mod tests {
             rows[at + 1],
             Row {
                 kind: RowKind::Restart,
-                title: String::from("Restart pack"),
+                title: String::from("Start the pack again"),
                 enabled: true,
                 key: Some(String::from("Alt+Shift+0")),
                 tree: true,

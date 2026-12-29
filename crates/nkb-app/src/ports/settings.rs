@@ -97,6 +97,10 @@ pub enum SettingChange {
         action: HotkeyAction,
         chord: Option<HotkeyChord>,
     },
+    /// Every action answers its default shortcut again: the keys of all of them
+    /// go in ONE save, so that nothing can stop half way with two actions on one
+    /// chord.
+    DefaultShortcuts,
     /// Where the palette stands on this layout of screens (UX7). The store
     /// keeps the places of the [`POSITIONS_KEPT`] layouts changed most
     /// recently, so a change may also drop the oldest one

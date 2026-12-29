@@ -22,7 +22,7 @@
   "actions": [
     {
       "id": "next-value",
-      "name": "Type the value shown",
+      "name": "Type the next value",
       "own_name": false,
       "chrome": {
         "windows": {
@@ -90,7 +90,7 @@
     },
     {
       "id": "repeat-last",
-      "name": "Repeat last value",
+      "name": "Type the same value again",
       "own_name": false,
       "chrome": {
         "windows": {
@@ -125,7 +125,7 @@
     },
     {
       "id": "restart-pack",
-      "name": "Restart pack",
+      "name": "Start the pack again",
       "own_name": false,
       "chrome": {
         "windows": {
@@ -158,7 +158,7 @@
     },
     {
       "id": "copy-report",
-      "name": "Copy report block",
+      "name": "Copy a report of the last value",
       "own_name": false,
       "chrome": {
         "windows": {
@@ -357,7 +357,7 @@
     },
     {
       "id": "skip-value",
-      "name": "Skip value",
+      "name": "Skip a value",
       "own_name": false,
       "chrome": {
         "windows": {
@@ -390,7 +390,7 @@
     },
     {
       "id": "back-one-value",
-      "name": "Back one value",
+      "name": "Go back one value",
       "own_name": false,
       "chrome": {
         "windows": {

@@ -1,0 +1,68 @@
+// The topic of the shortcuts: how one is changed, all of them, and the way back
+// to the ones the program came with.
+
+import { Tokens, Words, Icons, Button, Shortcuts, Prose } from "../../look.slint";
+import { SettingsData } from "settings_data.slint";
+
+export component ShortcutsTopic inherits VerticalLayout {
+    // There is nothing here to put the keyboard on, so the arrows scroll.
+    callback read();
+    property <bool> wanted: SettingsData.wanted;
+    init => {
+        self.come();
+    }
+    changed wanted => {
+        self.come();
+    }
+    function come() {
+        if self.wanted {
+            if SettingsData.shortcuts-here {
+                all.wanted = 0;
+            } else {
+                root.read();
+            }
+            SettingsData.wanted = false;
+        }
+    }
+    Prose {
+        text: SettingsData.shortcuts-intro;
+    }
+    if SettingsData.shortcuts-standing != "": VerticalLayout {
+        padding-top: Tokens.space-2;
+        Prose {
+            text: SettingsData.shortcuts-standing;
+            color: Tokens.c.warn;
+        }
+    }
+    all := Shortcuts {
+        lines: SettingsData.shortcuts;
+        press: Words.settings.press-keys;
+        open: SettingsData.shortcuts-here;
+        clicked(index) => {
+            SettingsData.change-shortcut(index);
+        }
+        pressed(text) => {
+            SettingsData.new-key(text);
+        }
+        left => {
+            SettingsData.stop-waiting();
+        }
+        restored(index) => {
+            SettingsData.restore-shortcut(index);
+        }
+    }
+    if SettingsData.shortcuts-here: HorizontalLayout {
+        alignment: end;
+        padding-top: Tokens.space-4;
+        Button {
+            text: Words.settings.restore-shortcuts;
+            icon: Icons.repeat;
+            enabled: SettingsData.shortcuts-changed;
+            clicked => {
+                // The button is off once it has done this.
+                root.read();
+                SettingsData.restore-shortcuts();
+            }
+        }
+    }
+}

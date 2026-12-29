@@ -35,6 +35,8 @@ import {
     ListRow,
     TableNames,
     TableRow,
+    ShortcutLine,
+    Shortcuts,
     SideLine,
     SideList,
     RailItem,
@@ -340,6 +342,26 @@ component Settings inherits Shelf {
     }
 }
 
+component Keys inherits Shelf {
+    in property <string> long;
+    in property <[ShortcutLine]> lines: [
+        { group: "Type into the field", name: "The default", keys: "Alt+Shift+N" },
+        { name: "New keys are waited for", keys: "Alt+Shift+P", waits: true, note: "Esc keeps Alt+Shift+P.", kind: SaidKind.info },
+        { name: "Changed, and it takes a letter", keys: "Ctrl+Alt+E", restore: "Restore the default", note: "It works, and takes something away.", kind: SaidKind.warn },
+        { group: "Not in this version", group-about: root.long, name: root.long, keys: "Ctrl+Alt+Shift+Win+Space", note: root.long, kind: SaidKind.bad, restore: root.long },
+    ];
+    name: "Shortcuts: default, waiting, changed, long - and where they are only shown";
+    Shortcuts {
+        lines: root.lines;
+        press: "Press the new keys";
+        open: true;
+    }
+    Shortcuts {
+        lines: [{ name: "Given by the desktop", keys: "Press Meta+N" }, { name: root.long, keys: "" }];
+        open: false;
+    }
+}
+
 component Rows inherits Shelf {
     in property <string> long;
     in property <string> coded;
@@ -532,6 +554,9 @@ export component PartsGallery inherits Window {
                 Settings {
                     long: root.long;
                     across: (root.width - 3 * Tokens.space-4) / 2 - 2 * Tokens.space-4;
+                }
+                Keys {
+                    long: root.long;
                 }
                 Lists {
                     lines: root.lines;
