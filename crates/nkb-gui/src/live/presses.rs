@@ -107,7 +107,7 @@ impl LiveShortcuts for PaletteShortcuts<'_> {
                     (self.later)(Command::Pack(Direction::Previous));
                 }
                 Wait::Pressed(action) if action.types_a_value() => match (self.make_way)() {
-                    MadeWay::Clear => return Wait::Pressed(action),
+                    MadeWay::Clear | MadeWay::GaveBack => return Wait::Pressed(action),
                     refused => (self.later)(Command::NotSent(refusal(refused))),
                 },
                 other => return other,
@@ -126,8 +126,15 @@ pub(super) const MAKE_WAY_WAIT: Duration = Duration::from_secs(2);
 /// keyboard (`on_request::make_way_now`) and waits for its answer. No answer
 /// in [`MAKE_WAY_WAIT`] - the event loop gone, or held up - sends nothing:
 /// a window of ours may still have the keyboard.
+///
+/// After a window gave it back, the field is waited for here, on the worker: asked
+/// about too early, the system answers with the window that has just gone.
 pub(super) fn make_way_for_a_value() -> MadeWay {
-    on_the_main_thread(crate::on_request::make_way_now).unwrap_or(MadeWay::NoAnswer)
+    let way = on_the_main_thread(crate::on_request::make_way_now).unwrap_or(MadeWay::NoAnswer);
+    if way == MadeWay::GaveBack {
+        nkb_adapters::await_the_field();
+    }
+    way
 }
 
 /// The shortcut that collapses the palette, pressed while the palette is
@@ -172,7 +179,7 @@ const fn refusal(why: MadeWay) -> OwnWindow {
     match why {
         MadeWay::Choosing => OwnWindow::ChoosingFolder,
         MadeWay::FieldNotKnown => OwnWindow::FieldNotKnown,
-        MadeWay::Clear | MadeWay::NoAnswer => OwnWindow::DidNotClose,
+        MadeWay::Clear | MadeWay::GaveBack | MadeWay::NoAnswer => OwnWindow::DidNotClose,
     }
 }
 
@@ -412,7 +419,7 @@ mod tests {
             .into(),
         ));
         let answers = std::cell::RefCell::new(std::collections::VecDeque::from([
-            MadeWay::Clear,
+            MadeWay::GaveBack,
             MadeWay::Choosing,
             MadeWay::NoAnswer,
         ]));

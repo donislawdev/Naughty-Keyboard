@@ -566,6 +566,21 @@ pub(crate) fn settle(found: Found, switched_on: bool) -> FocusedInput {
     }
 }
 
+/// Looks until the answer says what has the keyboard, or `goes_on` says that the wait is
+/// over, and answers with the last look. `None` when the bus could not be asked, which
+/// another look would not change.
+pub(crate) fn until_known<E>(
+    mut look: impl FnMut() -> Result<FocusedInput, E>,
+    mut goes_on: impl FnMut() -> bool,
+) -> Option<FocusedInput> {
+    loop {
+        let kind = look().ok()?;
+        if kind != FocusedInput::Unknown || !goes_on() {
+            return Some(kind);
+        }
+    }
+}
+
 /// The answer of the last look, kept for a moment.
 #[derive(Debug, Default)]
 pub(crate) struct Recent {
@@ -1268,6 +1283,37 @@ mod tests {
                 FocusedInput::NotTextField
             );
         }
+    }
+
+    /// The looks of [`until_known`] over `answers`, with a wait that ends after
+    /// `patience` of them: what it answered and how many it took.
+    fn waited(
+        answers: &[Result<FocusedInput, ()>],
+        patience: usize,
+    ) -> (Option<FocusedInput>, usize) {
+        let looks = std::cell::Cell::new(0);
+        let look = || {
+            looks.set(looks.get() + 1);
+            answers[looks.get() - 1]
+        };
+        let kind = until_known(look, || looks.get() < patience);
+        (kind, looks.get())
+    }
+
+    #[test]
+    fn a_window_that_has_just_gone_is_waited_out_and_nothing_else_is() {
+        use FocusedInput::{ClosedToAccessibility, NotTextField, TextField, Unknown};
+        // The window of ours that was hidden, and then the field.
+        let after_hiding = [Ok(Unknown), Ok(Unknown), Ok(TextField)];
+        assert_eq!(waited(&after_hiding, 9), (Some(TextField), 3));
+        // Whatever says what it is ends the wait, a field or not.
+        for kind in [TextField, NotTextField, ClosedToAccessibility] {
+            assert_eq!(waited(&[Ok(kind)], 9), (Some(kind), 1));
+        }
+        // An application that never says it costs the wait and no more.
+        assert_eq!(waited(&[Ok(Unknown); 9], 4), (Some(Unknown), 4));
+        // No bus: nothing to wait for.
+        assert_eq!(waited(&[Err(())], 9), (None, 1));
     }
 
     #[test]

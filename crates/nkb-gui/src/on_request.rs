@@ -543,8 +543,11 @@ pub trait InTheWay {
 /// What making way for a press that types a value came to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MadeWay {
-    /// No window of ours holds the keyboard now: the press goes on.
+    /// No window of ours held the keyboard: the press goes on.
     Clear,
+    /// A window of ours held the keyboard and gave it back just now: the press goes
+    /// on, once the system says what has the keyboard instead.
+    GaveBack,
     /// The system's folder window stands. Nothing was closed, and the press
     /// sends nothing.
     Choosing,
@@ -569,12 +572,16 @@ pub fn make_way(windows: &[&dyn InTheWay]) -> MadeWay {
     {
         return MadeWay::Choosing;
     }
+    let mut way = MadeWay::Clear;
     for window in windows {
-        if window.at_a_send() == AtASend::Holds && !window.stand_aside() {
-            return MadeWay::FieldNotKnown;
+        if window.at_a_send() == AtASend::Holds {
+            if !window.stand_aside() {
+                return MadeWay::FieldNotKnown;
+            }
+            way = MadeWay::GaveBack;
         }
     }
-    MadeWay::Clear
+    way
 }
 
 /// Names the windows a press that types a value closes first, in the order
@@ -831,7 +838,7 @@ mod tests {
         let shut = Standing::new(AtASend::Closed);
         let also = Standing::new(AtASend::Holds);
         let windows: [&dyn InTheWay; 4] = [&*holds, &*away, &*shut, &*also];
-        assert_eq!(make_way(&windows), MadeWay::Clear);
+        assert_eq!(make_way(&windows), MadeWay::GaveBack);
         assert_eq!(
             [
                 holds.closed.get(),
@@ -846,6 +853,8 @@ mod tests {
             AtASend::Away,
             "the folders window stays for a drop"
         );
+        // With none of ours in the way there is no field to wait for.
+        assert_eq!(make_way(&windows), MadeWay::Clear);
     }
 
     /// While the system's folder window stands, the tester is choosing: no
@@ -879,7 +888,7 @@ mod tests {
             });
             let windows: [&dyn InTheWay; 2] = [&*folders, &*main];
             let (made, stood) = if knows_the_field {
-                (MadeWay::Clear, 1)
+                (MadeWay::GaveBack, 1)
             } else {
                 (MadeWay::FieldNotKnown, 0)
             };

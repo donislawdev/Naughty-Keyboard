@@ -338,14 +338,17 @@ fn the_window_closes_for_a_value_where_only_hiding_gives_the_keyboard_back() {
     assert!(!open.view().window().is_visible());
     slint::platform::update_timers_and_animations();
 
-    // Come to by themselves, nobody knows the field, and it stays.
+    // The keyboard gone and back is no loss of the field there: the shortcut let
+    // go says so, and after a real visit elsewhere the desktop knows the field.
     let open = kit.opened();
     open.left();
     open.entered();
-    assert!(!kit.main.stand_aside());
-    assert!(kit.main.window().is_some());
+    assert!(kit.main.stand_aside());
+    assert!(kit.main.window().is_none());
+    slint::platform::update_timers_and_animations();
 
     // Left alone, it is in nobody's way.
+    let open = kit.opened();
     open.left();
     assert!(kit.main.stand_aside());
     assert!(kit.main.window().is_some());

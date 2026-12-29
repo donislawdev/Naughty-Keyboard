@@ -65,8 +65,8 @@ pub use built_in::BUILT_IN_PACKS;
 pub use catalogue::{BuiltInCatalogue, FolderCatalogue, FolderCopy, FolderHolds, PackFolders};
 pub use clipboard_delivery::ClipboardDelivery;
 pub use focus::{
-    Aside, KeptFocus, LentFocus, StackingError, holds_keyboard, is_in_front, no_keyboard_menu,
-    stand_over_full_screen, step_aside, step_back,
+    Aside, KeptFocus, LentFocus, StackingError, await_the_field, holds_keyboard, is_in_front,
+    no_keyboard_menu, stand_over_full_screen, step_aside, step_back,
 };
 pub use fs::{
     DirectoryPackSink, DirectoryPackSource, NotAPackFile, SystemClock, read_at_most,

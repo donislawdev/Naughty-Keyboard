@@ -227,6 +227,13 @@ impl LentFocus {
     }
 }
 
+/// Waits until the system says what has the keyboard, once a window of ours gave it back,
+/// so that the field is asked about and not that window (`nkb_sys::field::await_focus`).
+/// For a thread that may wait half a second, never the one of the windows.
+pub fn await_the_field() {
+    nkb_sys::field::await_focus();
+}
+
 /// Keeps the menu of `window` - the raw handle of our own window, `None`
 /// while the library has none to give - from opening from the keyboard, so
 /// `Alt+Space` recorded in the shortcuts window takes nothing after it

@@ -73,18 +73,21 @@ pub trait Keyboard {
 #[derive(Debug, Default)]
 pub struct SystemKeyboard {
     lent: Cell<Option<LentFocus>>,
-    /// A window of ours had the keyboard when it was remembered.
-    from_ours: Cell<bool>,
+    /// The answer of [`Keyboard::remembers_a_field`], found when the keyboard is
+    /// remembered: windows ask for it after they have given the keyboard back.
+    a_field: Cell<bool>,
 }
 
 impl Keyboard for SystemKeyboard {
     fn remember(&self) {
-        self.from_ours.set(on_request::ours_hold());
-        self.lent.set(Some(LentFocus::remember()));
+        let lent = LentFocus::remember();
+        self.a_field
+            .set(!on_request::ours_hold() && lent.has_somewhere_to_go());
+        self.lent.set(Some(lent));
     }
 
     fn remembers_a_field(&self) -> bool {
-        !self.from_ours.get() && self.lent.get().is_some_and(LentFocus::has_somewhere_to_go)
+        self.a_field.get()
     }
 
     fn take(&self, window: Option<u64>) -> Result<(), String> {
@@ -183,5 +186,18 @@ mod tests {
         let first = keyboard.give_back(None);
         assert!(first.is_err());
         assert_eq!(keyboard.give_back(None), first);
+    }
+
+    /// The windows that close for a value ask whether there is a field for it
+    /// once the keyboard is back there. Meaningful where a window is in front
+    /// while the test runs, which is every desktop.
+    #[test]
+    fn the_field_is_known_still_when_the_keyboard_is_back_in_it() {
+        let keyboard = SystemKeyboard::default();
+        keyboard.remember();
+        let known = keyboard.remembers_a_field();
+        // No window has this handle, so nothing of ours is in front.
+        let _ = keyboard.give_back(Some(u64::from(u32::MAX)));
+        assert_eq!(keyboard.remembers_a_field(), known);
     }
 }

@@ -72,7 +72,7 @@ impl Open {
                 self.holds.set(false);
                 // Nothing will say when a person leaves the field now, so by the
                 // time they come here themselves it may be another one.
-                self.field_known.set(false);
+                self.lose_the_field();
                 let line = i18n::environment(Environment::MainFocusNotTaken, &reason);
                 self.say(&line, SaidKind::Warn);
             }
@@ -193,6 +193,19 @@ impl Open {
     pub fn left(&self) {
         if self.is_open() && on_request::has_left(self.window.window()) {
             self.holds.set(false);
+            self.lose_the_field();
+        }
+    }
+
+    /// A person may have been somewhere else since the window opened, so which
+    /// field they mean is not known - unless only hiding gives the keyboard back.
+    /// The desktop then gives it to the window used last, and that is the field.
+    ///
+    /// Said there of a person who went nowhere, too: letting go of the shortcut
+    /// that opened the window reaches it as the keyboard gone and back, some
+    /// 0.1 s after the opening (measured 2026-12-29 on GNOME, three runs of three).
+    fn lose_the_field(&self) {
+        if !self.main.wiring.keyboard.goes_back_by_hiding() {
             self.field_known.set(false);
         }
     }
