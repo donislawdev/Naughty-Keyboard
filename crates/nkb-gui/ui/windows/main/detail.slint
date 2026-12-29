@@ -5,9 +5,8 @@ import {
     Tokens,
     Words,
     Icons,
-    Icon,
+    Action,
     Button,
-    ButtonKind,
     Strong,
     Heading,
     Small,
@@ -30,41 +29,6 @@ component Said inherits VerticalLayout {
     }
     Prose {
         text: root.text;
-    }
-}
-
-// The button that chooses the value, or the word that it is chosen. Both are as
-// tall, so nothing under them moves.
-component Choice inherits HorizontalLayout {
-    in property <bool> narrow;
-    property <Detail> detail: ValuesData.detail;
-    spacing: Tokens.space-3;
-    if root.detail.next: VerticalLayout {
-        alignment: center;
-        Icon {
-            source: Icons.check;
-            tint: Tokens.c.good;
-        }
-    }
-    if !root.detail.next: VerticalLayout {
-        alignment: center;
-        horizontal-stretch: root.narrow ? 1 : 0;
-        Button {
-            big: true;
-            kind: ButtonKind.main;
-            text: Words.values.type-next;
-            keys: Words.values.type-next-keys;
-            clicked => {
-                ValuesData.type-next();
-            }
-        }
-    }
-    if !root.narrow || root.detail.next: Prose {
-        horizontal-stretch: 1;
-        min-height: Tokens.control-big;
-        vertical-alignment: center;
-        color: root.detail.next ? Tokens.c.text : Tokens.c.text-third;
-        text: root.detail.next-said;
     }
 }
 
@@ -108,15 +72,21 @@ export component DetailPane inherits VerticalLayout {
                         }
                     }
                 }
+                // Over the value, so it stands in one place whatever the value is.
+                Action {
+                    across: root.across - 2 * root.inset;
+                    more-fits: true;
+                    text: Words.values.type-next;
+                    keys: Words.values.type-next-keys;
+                    done: root.detail.next;
+                    done-name: Words.values.is-next;
+                    about: root.detail.how;
+                    more: root.detail.next-now;
+                    clicked => {
+                        ValuesData.type-next();
+                    }
+                }
                 Shown { }
-                Choice {
-                    narrow: root.narrow;
-                }
-                if root.narrow && !root.detail.next: Prose {
-                    text: root.detail.next-said;
-                    font-size: Tokens.type-small;
-                    color: Tokens.c.text-third;
-                }
                 if !root.wide: Said {
                     name: Words.values.breaks;
                     text: root.detail.breaks;
@@ -144,9 +114,8 @@ export component DetailPane inherits VerticalLayout {
                     VerticalLayout {
                         padding-top: Tokens.space-1;
                         SignNames { }
-                        for sign[index] in ValuesData.signs: SignRow {
+                        for sign in ValuesData.signs: SignRow {
                             sign: sign;
-                            even: mod(index, 2) == 0;
                         }
                     }
                     if root.detail.others != "": Prose {

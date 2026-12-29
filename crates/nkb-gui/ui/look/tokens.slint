@@ -110,12 +110,21 @@ export global Tokens {
 
     // Columns of short words and numbers.
     out property <length> number-column: 20px * t;
-    out property <length> sign-column: 64px * t;
+    out property <length> sign-column: 88px * t;
     out property <length> code-column: 100px * t;
     out property <length> keys-column: 128px * t;
     out property <length> name-least: 104px * t;
-    // What a rule says about a value, at the end of its row.
+    // What a value is, and after it what a rule says about it.
+    out property <length> made-column: 200px * t;
     out property <length> side-column: 128px * t;
+
+    // The main button with its words beside it or under it, and what stands in
+    // its place once it is pressed. Words narrower than `action-beside` go under
+    // it, and under `action-keys` the button drops the name of its key.
+    out property <length> action: 40px * t + 18px * s;
+    out property <length> action-stacked: 54px * t + 34px * s;
+    out property <length> action-beside: 600px * s;
+    out property <length> action-keys: 264px * t;
 
     // A form: the questions beside their answers, and how wide one of them is.
     out property <length> label-column: 128px * t;
@@ -140,15 +149,19 @@ export global Tokens {
     out property <length> main-min-height: 440px * s;
     out property <length> rail: 68px * t + 22px * s;
     out property <length> rail-item: 16px * t + 44px * s;
+    out property <length> rail-item-low: 16px * t + 30px * s;
     out property <length> rail-item-bare: 42px * s;
     out property <length> rail-button: 32px * t + 44px * s;
-    // A window lower than this shows the rail without its words.
+    out property <length> rail-button-low: 32px * t + 30px * s;
+    // A window lower than the first keeps the words of the pages and drops those
+    // under them, and lower than the second it shows only the icons.
     out property <length> rail-full: 7 * root.rail-item + root.rail-button + 2 * root.space-6;
+    out property <length> rail-low: root.rail-button-low + 3 * root.rail-item-low + 4 * root.rail-item-bare + 17 * root.space-1;
     out property <length> list-column: 296px * s;
     // The list of values takes a share of the page, between two bounds.
     out property <length> values-min: 236px * s;
     out property <length> values-max: 460px * s;
-    out property <float> values-share: 0.38;
+    out property <float> values-share: 0.42;
     // A page narrower than this keeps its words and drops its extras.
     out property <length> narrow: 460px * s;
     out property <length> wide: 760px * s;

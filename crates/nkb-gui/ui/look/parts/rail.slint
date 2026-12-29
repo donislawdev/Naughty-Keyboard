@@ -16,13 +16,15 @@ component RailFace inherits Rectangle {
     in property <string> text;
     in property <image> icon;
     in property <bool> selected;
-    // Only the icon, where the window is too low for the words.
+    // Less air around the word, or only the icon, where the window is too low.
+    in property <bool> low;
     in property <bool> bare;
     // The keys that do the same, said in the tip.
     in property <string> keys-named;
+    in property <string> tip: root.keys-named == "" ? root.text : root.text + "  " + root.keys-named;
     in property <color> tint: root.selected ? Tokens.c.accent-text : Tokens.c.text-second;
     callback clicked <=> area.clicked;
-    height: root.bare ? Tokens.rail-item-bare : Tokens.rail-item;
+    height: root.bare ? Tokens.rail-item-bare : root.low ? Tokens.rail-item-low : Tokens.rail-item;
     border-radius: Tokens.radius;
     background: root.selected ? Tokens.c.selected : area.has-hover ? Tokens.c.hover : transparent;
     VerticalLayout {
@@ -49,10 +51,10 @@ component RailFace inherits Rectangle {
         mouse-cursor: pointer;
     }
     // An icon alone says its name when the pointer rests on it.
-    if root.bare || root.keys-named != "": Tooltip {
+    if root.bare || root.tip != root.text: Tooltip {
         HorizontalLayout {
             TipBox {
-                text: root.keys-named == "" ? root.text : root.text + "  " + root.keys-named;
+                text: root.tip;
             }
         }
     }
@@ -69,6 +71,7 @@ export component RailItem inherits RailFace {
 export component RailLink inherits RailFace {
     // The name with where it opens, for whoever hears it rather than sees it.
     in property <string> action;
+    tip: root.action;
     accessible-role: button;
     accessible-label: root.action;
     accessible-action-default => {
@@ -82,6 +85,7 @@ export component RailButton inherits Rectangle {
     in property <string> text;
     in property <image> icon;
     in property <string> action;
+    in property <bool> low;
     in property <bool> bare;
     callback clicked <=> area.clicked;
     accessible-role: button;
@@ -89,7 +93,7 @@ export component RailButton inherits Rectangle {
     accessible-action-default => {
         area.clicked();
     }
-    height: root.bare ? Tokens.rail-item-bare : Tokens.rail-button;
+    height: root.bare ? Tokens.rail-item-bare : root.low ? Tokens.rail-button-low : Tokens.rail-button;
     border-radius: Tokens.radius;
     border-width: Tokens.hairline;
     border-color: Tokens.c.outline.with-alpha(0.6);
@@ -121,5 +125,12 @@ export component RailButton inherits Rectangle {
     }
     area := TouchArea {
         mouse-cursor: pointer;
+    }
+    Tooltip {
+        HorizontalLayout {
+            TipBox {
+                text: root.action;
+            }
+        }
     }
 }

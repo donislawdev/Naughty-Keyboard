@@ -26,16 +26,22 @@ pub enum GeneratorsLabel {
     UnitNote,
     /// The one thing to do with the values.
     TypeThese,
-    /// Over the columns of the values: the name of each, how long it is or what
-    /// it is, and what the rule says about it.
+    /// Over the columns of the values: the name of each, what it is, and what the
+    /// rule says about it. A length stands under the name of its unit.
     Value,
-    Length,
     Typed,
     RuleSays,
-    /// Beside the button, before it is pressed: with the shortcut and without.
+    /// In place of a value that is no text at all, so that a press which types
+    /// nothing is no surprise.
+    NothingTyped,
+    /// Under the button, where the values have one: what a counterstring is.
+    Counterstring,
+    /// Beside the button: with the shortcut and without.
     OrderWithKeys,
     OrderWithoutKeys,
-    /// The same once these are the values in use.
+    /// In place of the button once these are the values in use, and what to do
+    /// then.
+    InUse,
     InUseWithKeys,
     InUseWithoutKeys,
 }
@@ -51,24 +57,28 @@ fn pattern_generators_label(label: GeneratorsLabel) -> &'static str {
         GeneratorsLabel::NoLimit => "no limit",
         GeneratorsLabel::NotStated => "not stated",
         GeneratorsLabel::UnitNote => {
-            "A grapheme is what a person sees as one character. Many sites count UTF-16 units instead, and there one emoji counts as 2 or more."
+            "An emoji counts as one. Many sites count UTF-16 units instead, and there it counts as 2 or more."
         }
         GeneratorsLabel::TypeThese => "Type these next",
         GeneratorsLabel::Value => "Value",
-        GeneratorsLabel::Length => "Length",
         GeneratorsLabel::Typed => "What is typed",
-        GeneratorsLabel::RuleSays => "The rule says",
+        GeneratorsLabel::RuleSays => "Your rule says",
+        GeneratorsLabel::NothingTyped => "nothing is typed",
+        GeneratorsLabel::Counterstring => {
+            "A counterstring counts itself, as in 2*4*6*8*11*. The number before each * is its place, so the end of what the field kept says how much that is."
+        }
         GeneratorsLabel::OrderWithKeys => {
             "They are typed in this order from the marked one, one with every press of {keys}."
         }
         GeneratorsLabel::OrderWithoutKeys => {
             "They are typed in this order from the marked one, one with every press of the shortcut that types the next value."
         }
+        GeneratorsLabel::InUse => "In use now",
         GeneratorsLabel::InUseWithKeys => {
-            "In use now. Click a field in any app and press {keys}. Every press types the next value."
+            "Click a field in any app and press {keys}. Every press types the next value."
         }
         GeneratorsLabel::InUseWithoutKeys => {
-            "In use now. Click a field in any app and use the shortcut that types the next value."
+            "Click a field in any app and use the shortcut that types the next value."
         }
     })
 }
@@ -80,8 +90,8 @@ pub fn generators_label(label: GeneratorsLabel) -> &'static str {
 }
 
 /// Beside the button that hands the values to the shortcut: what a press of it
-/// does, or - `in_use` - that it is done. `keys` is the shortcut, where the
-/// desktop said which it is.
+/// does, or - `in_use` - what to do now that it is done. `keys` is the shortcut,
+/// where the desktop said which it is.
 #[must_use]
 pub fn made_order(in_use: bool, keys: Option<&str>) -> String {
     let label = match (in_use, keys) {
@@ -104,16 +114,6 @@ pub fn generator_finds(generator: Generator) -> &'static str {
         Generator::Length => GeneratorsLabel::LengthFinds,
         Generator::Number => GeneratorsLabel::NumberFinds,
         Generator::Date => GeneratorsLabel::DateFinds,
-    })
-}
-
-/// What stands over the second column of the values of `generator`: a length is
-/// counted, and a number or a day is written as it is typed.
-#[must_use]
-pub fn made_column(generator: Generator) -> &'static str {
-    pattern_generators_label(match generator {
-        Generator::Length => GeneratorsLabel::Length,
-        Generator::Number | Generator::Date => GeneratorsLabel::Typed,
     })
 }
 

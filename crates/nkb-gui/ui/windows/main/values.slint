@@ -25,6 +25,7 @@ component ValueRow inherits VerticalLayout {
         selected: root.selected;
         active: root.active;
         tag: root.next ? Words.common.next : "";
+        tag-below: true;
         clicked => {
             root.clicked();
         }

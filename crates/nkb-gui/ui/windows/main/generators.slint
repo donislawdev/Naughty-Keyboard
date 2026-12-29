@@ -43,8 +43,9 @@ export component GeneratorsPage inherits PageGround {
             HorizontalLayout {
                 vertical-stretch: 1;
                 alignment: start;
-                Results {
+                results := Results {
                     width: min(root.room, Tokens.detail-most);
+                    across: results.width;
                     table: true;
                 }
             }
@@ -64,7 +65,7 @@ export component GeneratorsPage inherits PageGround {
             Upright { }
             Results {
                 horizontal-stretch: 1;
-                narrow: root.room - root.form < Tokens.narrow;
+                across: root.room - root.form;
             }
         }
     }

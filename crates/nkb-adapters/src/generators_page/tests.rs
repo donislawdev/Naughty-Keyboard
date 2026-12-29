@@ -45,8 +45,8 @@ fn it_opens_on_the_first_generator_and_says_what_to_type() {
     assert_eq!(page.head().name, "Length limit");
     assert_eq!(page.fields().len(), 4, "two lines and two choices");
     assert!(page.made().is_empty());
-    assert!(!page.nothing().is_empty());
-    assert!(page.said().is_empty() && page.account().is_empty());
+    assert!(page.said().starts_with("Type the limit the field states."));
+    assert_eq!((page.head().count.as_str(), page.aside()), ("", ""));
     assert_eq!(page.chosen(), None);
 }
 
@@ -59,8 +59,9 @@ fn a_limit_typed_gives_values_and_the_button_hands_them_on() {
     fill_in(&mut page, 0, "20");
     assert_eq!(page.fields()[0].text, "20");
     assert!(page.made().len() > 3);
-    assert!(page.nothing().is_empty());
+    assert_eq!(page.head().count, format!("values: {}", page.made().len()));
     assert!(page.said().contains("Alt+Shift+N"));
+    assert!(!page.is_ready());
 
     page.step_start(Step::Down);
     let chosen = page.chosen().expect("a limit makes values");
@@ -75,6 +76,13 @@ fn a_limit_typed_gives_values_and_the_button_hands_them_on() {
     assert!(changed.list, "the list says which generator is in use");
     assert_eq!(next_ones(&page), [1]);
     assert!(page.lines()[1].in_use);
+    assert!(page.is_ready(), "the button has nothing left to do");
+    assert!(page.said().starts_with("Click a field in any app"));
+
+    // From another value of the same set there is something to press it for.
+    page.step_start(Step::Down);
+    assert!(!page.is_ready());
+    assert!(page.said().starts_with("They are typed in this order"));
 
     // Another limit typed after it is not the one in use.
     fill_in(&mut page, 0, "0");
@@ -111,7 +119,36 @@ fn it_opens_on_the_rule_in_use() {
     assert_eq!(page.head().name, "Number range");
     assert_eq!(page.fields()[1].text, "9");
     assert!(next_ones(&page).is_empty(), "at the end nothing is next");
-    assert!(page.said().starts_with("In use now"));
+    assert!(!page.is_ready(), "so the button starts the set again");
+}
+
+/// A person reads a length under the name of its unit, sees the character that
+/// a code stands for, and is told which value types nothing.
+#[test]
+fn the_rows_say_what_is_typed_without_the_codes() {
+    let mut page = GeneratorsPage::new(Now::default());
+    fill_in(&mut page, 0, "20");
+    let made = page.made();
+    assert_eq!(page.column(), "Characters");
+    assert_eq!(made[0].what, "0 \u{b7} nothing is typed");
+    assert_eq!(made[0].both, "inside the limit \u{b7} nothing is typed");
+    assert_eq!(made[2].what, "20");
+    assert_eq!(made[2].both, "inside the limit \u{b7} characters: 20");
+    assert!(made.iter().any(|line| line.name == "20 x U+0142 (\u{142})"));
+    assert!(made.iter().any(|line| line.name == "20 x a"));
+    assert!(page.aside().starts_with("A counterstring counts itself"));
+
+    // An address is no counterstring, so nothing is said of one.
+    page.choose(3, 1);
+    assert!(!page.made().is_empty());
+    assert_eq!(page.aside(), "");
+
+    search(&mut page, "number");
+    fill_in(&mut page, 0, "5");
+    let made = page.made();
+    assert_eq!(page.column(), "What is typed");
+    assert_eq!(made[0].what, "nothing is typed");
+    assert_eq!(made[2].what, "5");
 }
 
 #[test]
@@ -192,9 +229,11 @@ proptest! {
                 Did::Reworded => { page.reword(); }
             }
             let made = page.made();
-            prop_assert_eq!(made.is_empty(), !page.nothing().is_empty());
+            let why = page.form().empty_text();
+            prop_assert_eq!(made.is_empty(), !why.is_empty());
+            prop_assert_eq!(made.is_empty(), page.said() == why);
             prop_assert_eq!(made.is_empty(), page.chosen().is_none());
-            prop_assert_eq!(made.is_empty(), page.said().is_empty());
+            prop_assert!(!(made.is_empty() && page.is_ready()));
             prop_assert_eq!(page.start().is_none(), made.is_empty());
             prop_assert!(page.start().is_none_or(|at| at < made.len()));
         }

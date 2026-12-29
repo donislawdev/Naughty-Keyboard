@@ -95,7 +95,7 @@ export component MainWindow inherits Window {
                 vertical-stretch: 1;
                 Rail {
                     page: root.page;
-                    bare: root.height < Tokens.rail-full;
+                    tall: root.height;
                     turn-to(page) => {
                         root.turn-to(page);
                     }

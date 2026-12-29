@@ -81,7 +81,7 @@ fn chosen(page: &ValuesPage) -> String {
 fn it_opens_on_the_pack_in_use_and_the_value_that_comes_next() {
     let page = page();
     let lines = page.lines();
-    assert_eq!(lines[0].name, "Used lately");
+    assert_eq!(lines[0].name, "Recently used");
     assert_eq!(lines[0].kind, LineKind::Group { open: true });
     assert_eq!(lines[1].name, "Whitespace");
     assert!(lines[1].in_use, "the pack in use says so");
@@ -90,11 +90,11 @@ fn it_opens_on_the_pack_in_use_and_the_value_that_comes_next() {
     assert_eq!(page.next_value(), Some(1));
     let detail = page.detail();
     assert!(detail.next);
-    assert!(
-        detail.next_said.contains("Alt+Shift+N"),
-        "{}",
-        detail.next_said
+    assert_eq!(
+        detail.how,
+        "Click a field in any app and press Alt+Shift+N. The values below it follow."
     );
+    assert_eq!(detail.next_now, "", "it is this one");
     // Every other group is closed, and says how much is in it.
     let groups: Vec<_> = lines.iter().skip(3).collect();
     assert!(
@@ -112,7 +112,7 @@ fn a_program_that_was_never_used_opens_on_the_first_group() {
     let page = ValuesPage::new(library(), Now::default());
     assert_eq!(names(&page)[0], "People and accounts");
     assert_eq!(page.shown_row(), Some(1));
-    assert_eq!(page.detail().next_said, "No value is next to type now.");
+    assert_eq!(page.detail().next_now, "No value is next to type now.");
 }
 
 #[test]
@@ -274,7 +274,12 @@ fn a_pack_chosen_elsewhere_is_marked_without_moving_anything() {
     assert!(changed.list && changed.value && !changed.page);
     assert_eq!((names(&page), chosen(&page)), (rows, shown));
     assert!(!page.detail().next);
-    let said = page.detail().next_said;
+    let detail = page.detail();
+    assert_eq!(
+        detail.how,
+        "Then click a field in any app and press Alt+Shift+N."
+    );
+    let said = detail.next_now;
     assert!(
         said.starts_with("Next to type now: ") && said.ends_with("(Extreme numbers)"),
         "{said}"
@@ -331,6 +336,25 @@ fn the_shown_value_is_handed_over_whole() {
     assert_eq!(shown.on, TODAY);
 }
 
+/// Nothing is below the last value, so the page does not promise more.
+#[test]
+fn the_last_value_promises_none_after_it() {
+    let mut page = page();
+    let last = page.values().len() - 1;
+    page.pick_value(last);
+    let key = page.shown_key().expect("a value is shown");
+    page.told(Now {
+        next: Some(key.value),
+        ..now()
+    });
+    let detail = page.detail();
+    assert!(detail.next);
+    assert_eq!(
+        detail.how,
+        "Click a field in any app and press Alt+Shift+N."
+    );
+}
+
 #[test]
 fn values_made_for_a_limit_are_said_to_be_next() {
     let mut page = page();
@@ -340,7 +364,7 @@ fn values_made_for_a_limit_are_said_to_be_next() {
         ..now()
     });
     assert_eq!(
-        page.detail().next_said,
+        page.detail().next_now,
         "Next to type now: a value you made with a generator."
     );
 }

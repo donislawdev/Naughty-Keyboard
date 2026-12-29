@@ -44,7 +44,7 @@ pub use detail::{Detail, Sign, ValueLine};
 pub use library::Library;
 use searching::Index;
 
-/// How many packs "Used lately" lists. More would push the groups off the first
+/// How many packs "Recently used" lists. More would push the groups off the first
 /// screen, and the list is there to skip them.
 const LATELY: usize = 5;
 
@@ -383,7 +383,7 @@ impl ValuesPage {
         Changed::ALL
     }
 
-    /// The shortcuts went on to another value, or another pack. "Used lately"
+    /// The shortcuts went on to another value, or another pack. "Recently used"
     /// stays as it was when the page opened: a list that put itself in another
     /// order would move the line under the mouse.
     pub fn told(&mut self, now: Now) -> Changed {

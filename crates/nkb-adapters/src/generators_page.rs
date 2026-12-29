@@ -6,7 +6,7 @@
 //! with its search, one form for each of them - what is typed into one stays
 //! there while a person looks at another - and what the shortcuts work with now.
 
-use nkb_core::boundary::{FieldRule, Generator};
+use nkb_core::boundary::{FieldRule, Fill, Generator, MadeValue, Recipe};
 
 use crate::generator_form::{GeneratorForm, Opening, Use};
 use crate::i18n::{self, GeneratorsLabel, generators_label};
@@ -212,6 +212,10 @@ impl GeneratorsPage {
         Head {
             name: i18n::generator_heading(generator).to_owned(),
             about: i18n::generator_detail(generator, false).to_owned(),
+            count: match self.made_count() {
+                0 => String::new(),
+                values => i18n::generator_count(values),
+            },
             ..Head::default()
         }
     }
@@ -244,22 +248,31 @@ impl GeneratorsPage {
     #[must_use]
     pub fn made(&self) -> Vec<MadeLine> {
         let form = self.form();
-        let next = self
-            .now
-            .next
-            .as_deref()
-            .filter(|_| self.is_in_use())
-            .and_then(|id| form.row_of(id));
-        let rows = form.rows().into_iter().enumerate();
-        rows.map(|(at, row)| MadeLine {
-            both: beside(row.side, &row.detail),
-            name: row.name,
-            what: row.detail,
-            side: row.side,
-            refused: row.refused,
-            next: next == Some(at),
+        let next = self.next_row();
+        let rows = form.rows().into_iter().zip(form.values()).enumerate();
+        rows.map(|(at, (row, value))| {
+            let nothing = nothing_typed(value);
+            MadeLine {
+                both: beside(row.side, nothing.unwrap_or(&row.detail)),
+                name: with_sign(row.name, value),
+                what: match value {
+                    MadeValue::Length(made) => {
+                        beside(&made.length().to_string(), nothing.unwrap_or_default())
+                    }
+                    _ => nothing.map_or(row.detail, str::to_owned),
+                },
+                side: row.side,
+                refused: row.refused,
+                next: next == Some(at),
+            }
         })
         .collect()
+    }
+
+    /// The value the shortcut types next, where these are the ones in use.
+    fn next_row(&self) -> Option<usize> {
+        let next = self.now.next.as_deref()?;
+        self.form().row_of(next).filter(|_| self.is_in_use())
     }
 
     fn made_count(&self) -> usize {
@@ -278,32 +291,69 @@ impl GeneratorsPage {
         self.form().selected()
     }
 
-    /// Why there are no values. Empty while there are some.
+    /// The next press types the value the set starts from, so the button has
+    /// nothing left to do.
     #[must_use]
-    pub fn nothing(&self) -> String {
-        self.form().empty_text()
+    pub fn is_ready(&self) -> bool {
+        self.next_row().is_some() && self.next_row() == self.start()
     }
 
-    /// How many values there are and how much they come to. Empty while there
-    /// are none.
-    #[must_use]
-    pub fn account(&self) -> String {
-        self.form().account()
-    }
-
-    /// Beside the button: what a press of it does, or that it is done.
+    /// Beside the button: what a press of it does, or why there is nothing to
+    /// press it for. In its place once it is done, what to do then.
     #[must_use]
     pub fn said(&self) -> String {
         if self.made_count() == 0 {
-            return String::new();
+            return self.form().empty_text();
         }
-        i18n::made_order(self.is_in_use(), self.now.keys.as_deref())
+        i18n::made_order(self.is_ready(), self.now.keys.as_deref())
     }
 
-    /// What stands over the second column of the values.
+    /// What a person has to know to read the list: what a counterstring is,
+    /// where it has one. Empty where it has none.
     #[must_use]
-    pub fn column(&self) -> &'static str {
-        i18n::made_column(self.form().generator())
+    pub fn aside(&self) -> &'static str {
+        if self.form().values().iter().any(counts_itself) {
+            generators_label(GeneratorsLabel::Counterstring)
+        } else {
+            ""
+        }
+    }
+
+    /// What stands over the second column of the values: what a length is
+    /// counted in, and of a number or a day that this is what is typed.
+    #[must_use]
+    pub fn column(&self) -> String {
+        let form = self.form();
+        let units = form.choices().into_iter().next();
+        units
+            .filter(|_| form.generator() == Generator::Length)
+            .and_then(|unit| unit.options.into_iter().nth(unit.chosen))
+            .unwrap_or_else(|| generators_label(GeneratorsLabel::Typed).to_owned())
+    }
+}
+
+/// Of a value with no character in it, the words for that.
+fn nothing_typed(value: &MadeValue) -> Option<&'static str> {
+    (value.sizes().code_points == 0).then(|| generators_label(GeneratorsLabel::NothingTyped))
+}
+
+fn counts_itself(value: &MadeValue) -> bool {
+    matches!(value, MadeValue::Length(made) if made.fill() == Some(Fill::Counterstring))
+}
+
+/// The name of a value, and after it the character that the name has only as a
+/// code: the name goes into tickets and is ASCII there.
+fn with_sign(name: String, value: &MadeValue) -> String {
+    let MadeValue::Length(value) = value else {
+        return name;
+    };
+    match value.recipe() {
+        Recipe::Repeated { character, .. } | Recipe::Url { character, .. }
+            if !character.is_ascii() =>
+        {
+            format!("{name} ({character})")
+        }
+        _ => name,
     }
 }
 

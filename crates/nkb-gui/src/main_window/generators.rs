@@ -137,9 +137,9 @@ impl Shown for Generators {
             put(&self.made, page.made().into_iter().map(made_line).collect());
             let data = window.global::<GeneratorsData<'_>>();
             data.set_start(row(page.start()));
-            data.set_nothing(page.nothing().into());
+            data.set_ready(page.is_ready());
             data.set_said(page.said().into());
-            data.set_account(page.account().into());
+            data.set_aside(page.aside().into());
             data.set_what(page.column().into());
         }
     }

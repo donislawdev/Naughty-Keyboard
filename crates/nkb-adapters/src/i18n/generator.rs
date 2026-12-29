@@ -105,7 +105,7 @@ fn pattern_generator_label(label: GeneratorLabel) -> &'static str {
         GeneratorLabel::FirstDay => "First day",
         GeneratorLabel::LastDay => "Last day",
         GeneratorLabel::Unit => "Counted in",
-        GeneratorLabel::UnitGraphemes => "Graphemes",
+        GeneratorLabel::UnitGraphemes => "Characters",
         GeneratorLabel::UnitCodePoints => "Code points",
         GeneratorLabel::UnitUtf16 => "UTF-16 units",
         GeneratorLabel::UnitBytes => "Bytes",
@@ -308,7 +308,7 @@ fn pattern_generator_line(line: GeneratorLine) -> &'static str {
         // byte for byte, as it holds the arrows of the list's keys.
         GeneratorLine::Account => "values: {values} · code points: {code_points} · bytes: {bytes}",
         GeneratorLine::Count => "values: {values}",
-        GeneratorLine::LengthGraphemes => "graphemes: {length}",
+        GeneratorLine::LengthGraphemes => "characters: {length}",
         GeneratorLine::LengthCodePoints => "code points: {length}",
         GeneratorLine::LengthUtf16 => "UTF-16 units: {length}",
         GeneratorLine::LengthBytes => "bytes: {length}",
@@ -462,7 +462,7 @@ mod tests {
     #[test]
     fn a_length_stands_after_the_name_of_its_unit() {
         assert_eq!(generator_length(Unit::Bytes, 49), "bytes: 49");
-        assert_eq!(generator_length(Unit::Graphemes, 1), "graphemes: 1");
+        assert_eq!(generator_length(Unit::Graphemes, 1), "characters: 1");
         assert_eq!(generator_length(Unit::CodePoints, 0), "code points: 0");
         assert_eq!(generator_length(Unit::Utf16, 100), "UTF-16 units: 100");
     }
@@ -519,7 +519,7 @@ mod tests {
         let options = |generator, at: usize| generator_choices(generator)[at].1.clone();
         assert_eq!(
             options(Generator::Length, 0),
-            ["Graphemes", "Code points", "UTF-16 units", "Bytes"]
+            ["Characters", "Code points", "UTF-16 units", "Bytes"]
         );
         assert_eq!(
             options(Generator::Length, 1),

@@ -373,7 +373,7 @@ impl GeneratorForm {
         }
     }
 
-    fn values(&self) -> &[MadeValue] {
+    pub(crate) fn values(&self) -> &[MadeValue] {
         self.made.as_ref().map_or(&[], |(_, values)| values)
     }
 

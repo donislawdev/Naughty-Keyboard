@@ -6,10 +6,11 @@ import {
     Words,
     ListView,
     ListRow,
-    Button,
-    ButtonKind,
+    TableNames,
+    TableRow,
+    Action,
     Prose,
-    Small,
+    Gap,
 } from "../../look.slint";
 import { GeneratorsData, MadeLine } from "generators_data.slint";
 
@@ -17,110 +18,82 @@ import { GeneratorsData, MadeLine } from "generators_data.slint";
 component MadeRow inherits VerticalLayout {
     in property <MadeLine> line;
     in property <int> number;
-    in property <bool> beside;
+    // With a column for what it is and one for what the rule says.
+    in property <bool> table;
     in property <bool> selected;
     callback clicked();
     padding-left: Tokens.space-2;
     padding-right: Tokens.space-3;
     padding-bottom: Tokens.space-half;
-    ListRow {
+    if root.table: TableRow {
         number: root.number;
         text: root.line.name;
-        below: root.beside ? root.line.what : root.line.both;
-        below-ink: root.line.refused ? Tokens.c.warn : Tokens.c.text-third;
-        beside: root.beside;
+        second: root.line.what;
+        third: root.line.side;
+        third-ink: root.line.refused ? Tokens.c.warn : Tokens.c.text-second;
+        tag: root.line.next ? Words.common.next : "";
         selected: root.selected;
         active: true;
+        clicked => {
+            root.clicked();
+        }
+    }
+    if !root.table: ListRow {
+        number: root.number;
+        text: root.line.name;
+        below: root.line.both;
+        below-ink: root.line.refused ? Tokens.c.warn : Tokens.c.text-third;
         tag: root.line.next ? Words.common.next : "";
-        trailing: root.beside ? root.line.side : "";
-        trailing-ink: root.line.refused ? Tokens.c.warn : Tokens.c.text-second;
-        trailing-column: Tokens.side-column;
+        tag-below: true;
+        selected: root.selected;
+        active: true;
         clicked => {
             root.clicked();
         }
     }
 }
 
-// The one thing to do with the values.
-component Use inherits Button {
-    big: true;
-    kind: ButtonKind.main;
-    text: Words.generators.type-these;
-    keys: Words.generators.type-these-keys;
-    enabled: GeneratorsData.made.length > 0;
-    clicked => {
-        GeneratorsData.use();
-    }
-}
-
-// What a press of it does, or that it is done.
-component Said inherits VerticalLayout {
-    alignment: center;
-    spacing: Tokens.space-half;
-    Prose {
-        text: GeneratorsData.said;
-    }
-    if GeneratorsData.account != "": Small {
-        text: GeneratorsData.account;
-    }
-}
-
 // What the generator makes, with the one thing to do with it above the list.
 export component Results inherits VerticalLayout {
-    in property <bool> narrow;
+    // How wide the place for it is, from the window.
+    in property <length> across;
     // Each value in one line, with a column for what it is.
     in property <bool> table;
-    if root.narrow: VerticalLayout {
+    property <bool> some: GeneratorsData.made.length > 0;
+    VerticalLayout {
         padding: Tokens.space-5;
         padding-top: Tokens.space-4;
-        padding-bottom: Tokens.space-2;
+        padding-bottom: Tokens.space-3;
         spacing: Tokens.space-2;
-        Use { }
-        if GeneratorsData.made.length > 0: Said { }
-    }
-    if !root.narrow: HorizontalLayout {
-        padding: Tokens.space-5;
-        padding-top: Tokens.space-4;
-        padding-bottom: Tokens.space-2;
-        spacing: Tokens.space-3;
-        VerticalLayout {
-            alignment: center;
-            Use { }
+        Action {
+            across: root.across - 2 * Tokens.space-5;
+            text: Words.generators.type-these;
+            keys: Words.generators.type-these-keys;
+            enabled: root.some;
+            done: GeneratorsData.ready;
+            done-name: Words.generators.in-use-now;
+            about: GeneratorsData.said;
+            clicked => {
+                GeneratorsData.use();
+            }
         }
-        if GeneratorsData.made.length > 0: Said {
-            horizontal-stretch: 1;
-        }
-    }
-    if root.table && GeneratorsData.made.length > 0: HorizontalLayout {
-        padding-left: Tokens.space-2 + Tokens.space-3 + Tokens.number-column + Tokens.space-3;
-        padding-right: Tokens.space-3 + Tokens.space-3;
-        padding-bottom: Tokens.space-1;
-        spacing: Tokens.space-3;
-        Small {
-            horizontal-stretch: 2;
-            preferred-width: 0px;
-            text: Words.generators.value;
-        }
-        Small {
-            horizontal-stretch: 3;
-            preferred-width: 0px;
-            text: GeneratorsData.what;
-        }
-        Small {
-            min-width: Tokens.side-column;
-            horizontal-alignment: right;
-            text: Words.generators.rule-says;
+        if GeneratorsData.aside != "": Prose {
+            text: GeneratorsData.aside;
+            font-size: Tokens.type-small;
+            color: Tokens.c.text-third;
         }
     }
-    if GeneratorsData.made.length == 0: HorizontalLayout {
-        vertical-stretch: 1;
-        padding: Tokens.space-5;
-        padding-top: Tokens.space-2;
-        Prose {
-            text: GeneratorsData.nothing;
+    if root.table && root.some: HorizontalLayout {
+        padding-left: Tokens.space-2;
+        padding-right: Tokens.space-3;
+        TableNames {
+            first: Words.generators.value;
+            second: GeneratorsData.what;
+            third: Words.generators.rule-says;
         }
     }
-    if GeneratorsData.made.length > 0: list := ListView {
+    if !root.some: Gap { }
+    if root.some: list := ListView {
         property <int> start: GeneratorsData.start;
         changed start => {
             self.ensure-row-visible(self.start, ScrollBehavior.instant);
@@ -128,7 +101,7 @@ export component Results inherits VerticalLayout {
         for line[index] in GeneratorsData.made: MadeRow {
             line: line;
             number: index + 1;
-            beside: root.table;
+            table: root.table;
             selected: index == GeneratorsData.start;
             clicked => {
                 GeneratorsData.pick(index);

@@ -15,6 +15,7 @@ use std::rc::Rc;
 
 use nkb_adapters::coded::with_codes;
 use nkb_adapters::generators_page::{self, GeneratorsPage};
+use nkb_adapters::language::{ENGLISH, LANGUAGES, Words, speak};
 use nkb_adapters::page::{Changed, Step};
 use nkb_adapters::query::KeyPress;
 use nkb_adapters::theme::{THEMES, Theme, theme_named};
@@ -99,6 +100,7 @@ fn every_part_and_the_main_window_are_drawn_in_every_theme() {
     gallery_in_every_theme(&screen);
     main_window_in_every_theme_and_size(&screen);
     generators_in_every_width(&screen);
+    both_pages_in_every_language(&screen);
 }
 
 fn gallery_in_every_theme(screen: &Screen) {
@@ -208,7 +210,7 @@ fn generators_in_every_width(screen: &Screen) {
         &window,
         GeneratorsPage::new(generators_page::Now {
             rule: Some(chosen.rule),
-            next: Some("a-254".to_owned()),
+            next: Some("empty".to_owned()),
             keys,
         }),
     );
@@ -228,5 +230,50 @@ fn generators_in_every_width(screen: &Screen) {
         drawn.draw(&window, &side, Changed::ALL);
         dress(&window, Look::usual(theme("dark")));
         screen.at((1240, 760), &format!("generators-{word}"));
+    }
+}
+
+/// Sentences are longer in most languages than in English, so both pages are
+/// drawn in each where they have the least room for them.
+fn both_pages_in_every_language(screen: &Screen) {
+    for language in LANGUAGES {
+        if language == ENGLISH {
+            continue;
+        }
+        let code = language.code;
+        let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/../../languages/");
+        let file = std::fs::read_to_string(format!("{folder}{code}.toml"))
+            .expect("the language has its file");
+        let words = Words::read(&file).expect("the file is TOML");
+        speak(Some(Box::leak(Box::new(words))));
+
+        let window = MainWindow::new().expect("the main window builds");
+        say(&window);
+        dress(&window, Look::usual(theme("dark")));
+        let side = Side::on(&window);
+        let values = Values::on(&window, page());
+        values.draw(&window, &side, Changed::ALL);
+        window.show().expect("the main window shows");
+        screen.at((640, 440), &format!("language-{code}-next-least"));
+        values.step(&window, Step::In);
+        let changed = values.step(&window, Step::Last);
+        values.draw(&window, &side, changed);
+        values.look_there(&window);
+        screen.at((1120, 720), &format!("language-{code}-values"));
+
+        window.set_page(Page::Generators);
+        let mut page = GeneratorsPage::new(generators_page::Now {
+            keys: Some("Alt+Shift+N".to_owned()),
+            ..generators_page::Now::default()
+        });
+        for digit in "255".chars() {
+            page.typed(0, press(&digit.to_string()));
+        }
+        let generators = Generators::on(&window, page);
+        generators.draw(&window, &side, Changed::ALL);
+        screen.at((1240, 760), &format!("language-{code}-generators"));
+        screen.at((640, 440), &format!("language-{code}-generators-least"));
+        window.hide().expect("the main window hides");
+        speak(None);
     }
 }

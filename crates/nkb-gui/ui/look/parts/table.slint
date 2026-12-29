@@ -1,0 +1,75 @@
+// A list whose rows have columns, where the page is wide enough for them.
+
+import { Tokens } from "../tokens.slint";
+import { Body, Small, Code } from "text.slint";
+import { RowGround, RowNumber, Tag } from "rows.slint";
+
+// The first and the third column share what the second leaves, the same in every
+// row and in the names over them.
+export component TableNames inherits HorizontalLayout {
+    in property <string> first;
+    in property <string> second;
+    in property <string> third;
+    padding-left: Tokens.space-3 + Tokens.number-column + Tokens.space-3;
+    padding-right: Tokens.space-3;
+    padding-bottom: Tokens.space-1;
+    spacing: Tokens.space-3;
+    Small {
+        horizontal-stretch: 2;
+        preferred-width: 0px;
+        text: root.first;
+    }
+    Small {
+        width: Tokens.made-column;
+        text: root.second;
+    }
+    Small {
+        horizontal-stretch: 1;
+        preferred-width: Tokens.side-column;
+        text: root.third;
+    }
+}
+
+export component TableRow inherits RowGround {
+    in property <string> number;
+    in property <string> second;
+    in property <string> third;
+    in property <color> third-ink: Tokens.c.text-second;
+    // A word that sets this row apart from the others: next.
+    in property <string> tag;
+    height: Tokens.row;
+    HorizontalLayout {
+        padding-left: Tokens.space-3;
+        padding-right: Tokens.space-3;
+        spacing: Tokens.space-3;
+        RowNumber {
+            text: root.number;
+            selected: root.selected;
+        }
+        Body {
+            horizontal-stretch: 2;
+            preferred-width: 0px;
+            text: root.text;
+            font-weight: root.selected ? Tokens.medium : Tokens.regular;
+        }
+        Code {
+            width: Tokens.made-column;
+            text: root.second;
+            ink: Tokens.c.text-second;
+        }
+        HorizontalLayout {
+            horizontal-stretch: 1;
+            preferred-width: Tokens.side-column;
+            spacing: Tokens.space-3;
+            Small {
+                horizontal-stretch: 1;
+                preferred-width: 0px;
+                text: root.third;
+                color: root.third-ink;
+            }
+            if root.tag != "": Tag {
+                text: root.tag;
+            }
+        }
+    }
+}

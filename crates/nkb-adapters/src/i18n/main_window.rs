@@ -82,9 +82,15 @@ pub enum ValuesLabel {
     /// The one thing to do with a value.
     TypeNext,
     TypeNextKeys,
-    /// Under the value the shortcut types next, with the shortcut and without.
+    /// In place of the button on the value the shortcut types next, and what to
+    /// do then: with the shortcut and without, and where values follow it.
+    IsNext,
     NextWithKeys,
     NextWithoutKeys,
+    NextFollowed,
+    /// Beside the button: what is left to do once it is pressed.
+    ThenWithKeys,
+    ThenWithoutKeys,
     /// Beside a value that is not the next one: which one is.
     NextNow,
     NextNone,
@@ -143,7 +149,7 @@ fn pattern_values_label(label: ValuesLabel) -> &'static str {
         ValuesLabel::NotLoaded => "does not load",
         ValuesLabel::PackCount => "packs: {count}",
         ValuesLabel::ValueCount => "values: {count}",
-        ValuesLabel::UsedLately => "Used lately",
+        ValuesLabel::UsedLately => "Recently used",
         ValuesLabel::People => "People and accounts",
         ValuesLabel::Text => "Text and characters",
         ValuesLabel::Numbers => "Numbers and dates",
@@ -172,11 +178,15 @@ fn pattern_values_label(label: ValuesLabel) -> &'static str {
         }
         ValuesLabel::TypeNext => "Type this next",
         ValuesLabel::TypeNextKeys => "Enter",
-        ValuesLabel::NextWithKeys => {
-            "Next to type, and the pack goes on from here. Click a field in any app and press {keys}."
-        }
+        ValuesLabel::IsNext => "Next to type",
+        ValuesLabel::NextWithKeys => "Click a field in any app and press {keys}.",
         ValuesLabel::NextWithoutKeys => {
-            "Next to type, and the pack goes on from here. Click a field in any app and use the shortcut that types the next value."
+            "Click a field in any app and use the shortcut that types the next value."
+        }
+        ValuesLabel::NextFollowed => "The values below it follow.",
+        ValuesLabel::ThenWithKeys => "Then click a field in any app and press {keys}.",
+        ValuesLabel::ThenWithoutKeys => {
+            "Then click a field in any app and use the shortcut that types the next value."
         }
         ValuesLabel::NextNow => "Next to type now: {value} ({pack})",
         ValuesLabel::NextNone => "No value is next to type now.",
@@ -267,18 +277,37 @@ pub fn left_out(kept: usize, total: usize) -> String {
     )
 }
 
-/// Under the value the shortcut types next. Without `keys` - a desktop that
-/// chose the shortcuts itself did not say which - the sentence does without.
+/// What to do with the value the shortcut types next, and what comes after it
+/// when others are `below` it. Without `keys` - a desktop that chose the
+/// shortcuts itself did not say which - the sentence does without.
 #[must_use]
-pub fn is_next(keys: Option<&str>) -> String {
+pub fn how_next(keys: Option<&str>, below: bool) -> String {
+    let how = with_keys(
+        keys,
+        ValuesLabel::NextWithKeys,
+        ValuesLabel::NextWithoutKeys,
+    );
+    if below {
+        [&how, pattern_values_label(ValuesLabel::NextFollowed)].join(" ")
+    } else {
+        how
+    }
+}
+
+/// What is left to do once the button makes a value the next one.
+#[must_use]
+pub fn how_then(keys: Option<&str>) -> String {
+    with_keys(
+        keys,
+        ValuesLabel::ThenWithKeys,
+        ValuesLabel::ThenWithoutKeys,
+    )
+}
+
+fn with_keys(keys: Option<&str>, with: ValuesLabel, without: ValuesLabel) -> String {
     keys.map_or_else(
-        || pattern_values_label(ValuesLabel::NextWithoutKeys).to_owned(),
-        |keys| {
-            fill(
-                pattern_values_label(ValuesLabel::NextWithKeys),
-                &[("keys", keys)],
-            )
-        },
+        || pattern_values_label(without).to_owned(),
+        |keys| fill(pattern_values_label(with), &[("keys", keys)]),
     )
 }
 
@@ -320,8 +349,10 @@ mod tests {
             values_count(ValuesLabel::OtherSigns, 3),
             values_count(ValuesLabel::NotDrawn, 3),
             left_out(50, 1000),
-            is_next(Some("Alt+Shift+N")),
-            is_next(None),
+            how_next(Some("Alt+Shift+N"), true),
+            how_next(None, false),
+            how_then(Some("Alt+Shift+N")),
+            how_then(None),
             next_now("Trailing space", "Whitespace"),
             pack_not_loaded("mine", Some(2)),
             pack_not_loaded("mine", None),

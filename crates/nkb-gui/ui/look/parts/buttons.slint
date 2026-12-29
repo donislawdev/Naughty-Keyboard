@@ -17,7 +17,11 @@ export component Button inherits Rectangle {
     callback clicked <=> area.clicked;
 
     property <bool> has-icon: root.icon.width > 0;
-    property <color> ink: root.kind == ButtonKind.main ? Tokens.c.on-accent : root.kind == ButtonKind.quiet ? Tokens.c.text-second : Tokens.c.text;
+    // The main one that is off gives up its colour, or it would still be the
+    // first thing a person sees on the page.
+    property <bool> filled: root.kind == ButtonKind.main && root.enabled;
+    property <bool> off: root.kind == ButtonKind.main && !root.enabled;
+    property <color> ink: root.filled ? Tokens.c.on-accent : root.off ? Tokens.c.text-third : root.kind == ButtonKind.quiet ? Tokens.c.text-second : Tokens.c.text;
 
     accessible-role: button;
     accessible-label: root.action;
@@ -28,11 +32,11 @@ export component Button inherits Rectangle {
 
     height: root.big ? Tokens.control-big : Tokens.control;
     min-width: root.height;
-    opacity: root.enabled ? 1 : 0.45;
+    opacity: root.enabled || root.off ? 1 : 0.45;
     border-radius: Tokens.radius;
-    border-width: root.kind == ButtonKind.plain || keys-in.has-focus ? Tokens.hairline : 0px;
+    border-width: root.kind == ButtonKind.plain || root.off || keys-in.has-focus ? Tokens.hairline : 0px;
     border-color: keys-in.has-focus ? Tokens.c.accent-text : Tokens.c.outline.with-alpha(0.6);
-    background: root.kind == ButtonKind.main ? (area.has-hover ? Tokens.c.accent-hover : Tokens.c.accent) : area.has-hover && root.enabled ? Tokens.c.hover : root.kind == ButtonKind.plain ? Tokens.c.card : transparent;
+    background: root.filled ? (area.has-hover ? Tokens.c.accent-hover : Tokens.c.accent) : area.has-hover && root.enabled ? Tokens.c.hover : root.kind == ButtonKind.plain || root.off ? Tokens.c.card : transparent;
 
     keys-in := FocusScope {
         enabled: root.enabled;
@@ -71,7 +75,7 @@ export component Button inherits Rectangle {
             alignment: center;
             KeyCap {
                 keys: root.keys;
-                on-accent: root.kind == ButtonKind.main;
+                on-accent: root.filled;
             }
         }
     }

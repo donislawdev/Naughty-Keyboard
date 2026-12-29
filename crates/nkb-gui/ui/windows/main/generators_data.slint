@@ -30,12 +30,13 @@ export global GeneratorsData {
     in property <[MadeLine]> made;
     // The value the set is typed from.
     in property <int> start;
-    // Why there are no values yet.
-    in property <string> nothing;
-    // Under the button: what a press of it does, or that it is done.
+    // The next press of the shortcut types that value: the button is done.
+    in property <bool> ready;
+    // Beside the button: what a press of it does, why there is nothing to press
+    // it for, or what to do once it is done.
     in property <string> said;
-    // How many values there are and how much they come to.
-    in property <string> account;
+    // What a person has to know to read the values, or empty.
+    in property <string> aside;
     // Over the second column of the values.
     in property <string> what;
     // The first line is to have the keyboard. The page takes it back once it has.

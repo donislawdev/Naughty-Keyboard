@@ -175,13 +175,15 @@ impl ValuesPage {
             return Detail::default();
         };
         let next = self.next_value() == Some(shown.value);
+        let keys = self.now.keys.as_deref();
         Detail {
             next,
-            next_said: if next {
-                i18n::is_next(self.now.keys.as_deref())
+            how: if next {
+                i18n::how_next(keys, shown.value + 1 < pack.values.len())
             } else {
-                self.next_now()
+                i18n::how_then(keys)
             },
+            next_now: if next { String::new() } else { self.next_now() },
             ..detail::detail_of(pack, value, &body)
         }
     }

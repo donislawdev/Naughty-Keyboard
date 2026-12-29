@@ -79,6 +79,7 @@ fn values() -> ValuesWords {
         looks: word(ValuesLabel::Looks),
         type_next: word(ValuesLabel::TypeNext),
         type_next_keys: word(ValuesLabel::TypeNextKeys),
+        is_next: word(ValuesLabel::IsNext),
         signs: word(ValuesLabel::Signs),
         sign: word(ValuesLabel::Sign),
         sign_code: word(ValuesLabel::SignCode),
@@ -94,6 +95,7 @@ fn generators() -> GeneratorsWords {
         all_generators: word(GeneratorsLabel::AllGenerators),
         type_these: word(GeneratorsLabel::TypeThese),
         type_these_keys: values_label(ValuesLabel::TypeNextKeys).into(),
+        in_use_now: word(GeneratorsLabel::InUse),
         value: word(GeneratorsLabel::Value),
         rule_says: word(GeneratorsLabel::RuleSays),
     }

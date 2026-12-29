@@ -194,7 +194,8 @@ fn detail(detail: values_page::Detail) -> Detail {
         breaks: detail.breaks.into(),
         expects: detail.expects.into(),
         next: detail.next,
-        next_said: detail.next_said.into(),
+        how: detail.how.into(),
+        next_now: detail.next_now.into(),
         others: detail.others.into(),
     }
 }

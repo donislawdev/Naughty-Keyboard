@@ -27,8 +27,10 @@ export struct Detail {
     expects: string,
     // The shortcut types this one next.
     next: bool,
-    // What the shortcut types next, in a sentence.
-    next-said: string,
+    // What to do to have it typed, and which value the shortcut types now, when
+    // it is not this one.
+    how: string,
+    next-now: string,
     // Characters a keyboard does not have, over the few that are listed.
     others: string,
 }

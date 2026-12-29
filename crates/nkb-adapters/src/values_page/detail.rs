@@ -58,8 +58,10 @@ pub struct Detail {
     pub expects: String,
     /// The shortcut types this one next.
     pub next: bool,
-    /// What the shortcut types next, in a sentence.
-    pub next_said: String,
+    /// What to do to have it typed, in a sentence.
+    pub how: String,
+    /// Which value the shortcut types now, or empty when it is this one.
+    pub next_now: String,
     /// The characters over those that are listed, in words.
     pub others: String,
 }
@@ -157,7 +159,8 @@ pub(super) fn detail_of(pack: &Pack, value: &PackValue, body: &ValueBody) -> Det
         breaks: prose(&value.breaks),
         expects: prose(&value.expect),
         next: false,
-        next_said: String::new(),
+        how: String::new(),
+        next_now: String::new(),
         others: match signs.len().saturating_sub(LISTED_SIGNS) {
             0 => String::new(),
             others => values_count(ValuesLabel::OtherSigns, others),

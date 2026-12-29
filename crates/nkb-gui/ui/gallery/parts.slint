@@ -7,6 +7,7 @@ import {
     Icons,
     Icon,
     KeyCap,
+    Action,
     Pill,
     PillKind,
     Divider,
@@ -19,12 +20,13 @@ import {
     FormLine,
     Card,
     ValueBox,
-    Band,
     Count,
     Said,
     SaidKind,
     GroupName,
     ListRow,
+    TableNames,
+    TableRow,
     SideLine,
     SideList,
     RailItem,
@@ -142,6 +144,36 @@ component Buttons inherits Shelf {
     }
 }
 
+component Actions inherits Shelf {
+    in property <string> long;
+    name: "Action: beside, stacked, with no room for the key, switched off, done, long";
+    for across in [Tokens.action-beside, Tokens.action-keys, Tokens.action-keys / 2]: Action {
+        across: across;
+        text: "Type this next";
+        keys: "Enter";
+        about: "Then click a field in any app and press Alt+Shift+N.";
+        more: "Next to type now: Trailing space (Whitespace)";
+    }
+    Action {
+        text: "Type these next";
+        keys: "Enter";
+        enabled: false;
+        about: "Type the limit the field states.";
+    }
+    Action {
+        text: "Type these next";
+        done: true;
+        done-name: "In use now";
+        about: "Click a field in any app and press Alt+Shift+N.";
+    }
+    Action {
+        text: "Type these next";
+        done: true;
+        done-name: root.long;
+        about: root.long;
+    }
+}
+
 component Marks inherits Shelf {
     name: "Pill, KeyCap, Icon, Count";
     HorizontalLayout {
@@ -223,7 +255,7 @@ component Forms inherits Shelf {
     FormLine {
         name: "Counted in";
         Picker {
-            options: ["Graphemes", "Bytes"];
+            options: ["Characters", "Bytes"];
         }
     }
     FormLine {
@@ -239,7 +271,7 @@ component Forms inherits Shelf {
 component Rows inherits Shelf {
     in property <string> long;
     in property <string> coded;
-    name: "ListRow: plain, two lines, numbered, selected, with the keyboard, tagged, long. Band";
+    name: "ListRow: plain, two lines, numbered, selected, with the keyboard, tagged, long";
     GroupName {
         text: "Packs";
     }
@@ -263,6 +295,7 @@ component Rows inherits Shelf {
         number: 2;
         selected: true;
         tag: "Next";
+        tag-below: true;
     }
     ListRow {
         text: "Trailing space";
@@ -281,21 +314,31 @@ component Rows inherits Shelf {
         below: "Which numbers a field takes";
         below-marked: root.coded;
     }
-    ListRow {
-        text: "Exactly the limit";
-        below: "graphemes: 255";
-        beside: true;
-        number: 3;
-        trailing: "inside the limit";
-        trailing-column: Tokens.side-column;
+}
+
+component Table inherits Shelf {
+    in property <string> long;
+    name: "TableNames, TableRow: plain, tagged, selected and long";
+    TableNames {
+        first: "Value";
+        second: "Characters";
+        third: "Your rule says";
     }
-    for even in [true, false]: Band {
-        even: even;
-        HorizontalLayout {
-            Body {
-                text: "One row of a table";
-            }
-        }
+    for tag in ["", "Next"]: TableRow {
+        number: 3;
+        text: "255 x a";
+        second: "255";
+        third: "inside the limit";
+        tag: tag;
+    }
+    TableRow {
+        number: 4;
+        text: root.long;
+        second: root.long;
+        third: root.long;
+        tag: "Next";
+        selected: true;
+        active: true;
     }
 }
 
@@ -309,6 +352,7 @@ component Messages inherits Shelf {
 }
 
 component Rails inherits Shelf {
+    in property <bool> low;
     in property <bool> bare;
     name: "Rail";
     HorizontalLayout {
@@ -320,23 +364,27 @@ component Rails inherits Shelf {
                 RailButton {
                     text: "Open small window";
                     icon: Icons.window;
+                    low: root.low;
                     bare: root.bare;
                 }
                 RailItem {
                     text: "Values";
                     icon: Icons.values;
                     selected: true;
+                    low: root.low;
                     bare: root.bare;
                 }
                 RailItem {
                     text: "Generators";
                     icon: Icons.generators;
+                    low: root.low;
                     bare: root.bare;
                 }
                 RailLink {
                     text: "Donate";
                     icon: Icons.heart;
                     tint: Tokens.c.heart;
+                    low: root.low;
                     bare: root.bare;
                 }
             }
@@ -382,7 +430,13 @@ export component PartsGallery inherits Window {
                     long: root.long;
                 }
                 Buttons { }
+                Actions {
+                    long: root.long;
+                }
                 Marks { }
+                Table {
+                    long: root.long;
+                }
                 Lines {
                     coded: root.coded;
                     long: root.long;
@@ -410,6 +464,9 @@ export component PartsGallery inherits Window {
                     alignment: start;
                     spacing: Tokens.space-4;
                     Rails { }
+                    Rails {
+                        low: true;
+                    }
                     VerticalLayout {
                         alignment: start;
                         Rails {

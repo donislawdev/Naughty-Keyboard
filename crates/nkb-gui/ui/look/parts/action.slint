@@ -1,0 +1,126 @@
+// The one thing to do on a page.
+
+import { Tokens } from "../tokens.slint";
+import { Icons } from "../icons.slint";
+import { Heading, Prose } from "text.slint";
+import { Icon } from "marks.slint";
+import { Button, ButtonKind } from "buttons.slint";
+
+// What to do once it is done, where the button stood.
+component Done inherits Rectangle {
+    in property <string> name;
+    in property <string> text;
+    border-radius: Tokens.radius;
+    background: Tokens.c.selected;
+    accessible-role: AccessibleRole.text;
+    accessible-label: root.name + ". " + root.text;
+    HorizontalLayout {
+        padding: Tokens.space-2;
+        padding-left: Tokens.space-3;
+        padding-right: Tokens.space-3;
+        spacing: Tokens.space-3;
+        VerticalLayout {
+            alignment: center;
+            Icon {
+                source: Icons.check;
+                size: Tokens.icon;
+                tint: Tokens.c.accent-text;
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: Tokens.space-half;
+            Heading {
+                text: root.name;
+            }
+            Prose {
+                text: root.text;
+                color: Tokens.c.text;
+            }
+        }
+    }
+}
+
+// What a press of the button does, and a smaller line under it.
+component About inherits VerticalLayout {
+    in property <string> text;
+    in property <string> more;
+    alignment: center;
+    spacing: Tokens.space-half;
+    Prose {
+        text: root.text;
+    }
+    if root.more != "": Prose {
+        text: root.more;
+        font-size: Tokens.type-small;
+        color: Tokens.c.text-third;
+    }
+}
+
+// A big button and what a press of it does. Once it is done, what to do then
+// stands in its place. Both are as tall, so nothing under them moves.
+export component Action inherits VerticalLayout {
+    in property <string> text;
+    in property <string> keys;
+    in property <bool> enabled: true;
+    in property <bool> done;
+    // What it is called once it is done.
+    in property <string> done-name;
+    in property <string> about;
+    in property <string> more;
+    // The page has a smaller line for the button, so its room is kept when the
+    // line goes away with the button.
+    in property <bool> more-fits;
+    // How wide the place for it is. A page knows it from the window: asked of
+    // the layout, the width would hang on itself.
+    in property <length> across: Tokens.action-beside;
+    // The words stand under the button, where there is no room beside it.
+    property <bool> stacked: root.across < Tokens.action-beside;
+    callback clicked();
+    if root.done: Done {
+        min-height: root.stacked && root.more-fits ? Tokens.action-stacked : Tokens.action;
+        name: root.done-name;
+        text: root.about;
+    }
+    if !root.done && root.stacked: VerticalLayout {
+        spacing: Tokens.space-2;
+        // Where the two do not fit, the words matter more than the key.
+        Button {
+            big: true;
+            kind: ButtonKind.main;
+            text: root.text;
+            keys: root.across < Tokens.action-keys ? "" : root.keys;
+            enabled: root.enabled;
+            clicked => {
+                root.clicked();
+            }
+        }
+        About {
+            text: root.about;
+            more: root.more;
+        }
+    }
+    if !root.done && !root.stacked: HorizontalLayout {
+        min-height: Tokens.action;
+        spacing: Tokens.space-3;
+        VerticalLayout {
+            alignment: center;
+            Button {
+                big: true;
+                kind: ButtonKind.main;
+                text: root.text;
+                keys: root.keys;
+                enabled: root.enabled;
+                clicked => {
+                    root.clicked();
+                }
+            }
+        }
+        About {
+            horizontal-stretch: 1;
+            text: root.about;
+            more: root.more;
+        }
+    }
+}
