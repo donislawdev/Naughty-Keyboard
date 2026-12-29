@@ -394,8 +394,8 @@ const LOCAL_SOCKETS_GRANTED_TO_THE_PRODUCT: &[(&str, &str, &str)] = &[
 // Register 5: the file manager, the one program the product starts
 // ---------------------------------------------------------------------------
 
-/// The file manager of each system, which the pack folders window opens on one of
-/// the two pack folders when the tester clicks for it (`D173` point 2c, `D175`):
+/// The file manager of each system, which the main window opens on one of the
+/// two pack folders when the tester clicks for it (`D173` point 2c, `D175`):
 /// the one program the PRODUCT starts, in one file per system. Each entry is the
 /// file, the spelling or the kind of watched spelling it may use there, a word the
 /// file must hold so the grant stays tied to live code (the program it starts, or

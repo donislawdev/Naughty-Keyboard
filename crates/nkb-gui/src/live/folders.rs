@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use nkb_adapters::{FolderCatalogue, PackFolders, TomlPackFormat, i18n, take_team_folder};
 use nkb_app::PackCatalogue;
 use nkb_app::advance_sequence::{AdvanceSequence, ChooseError};
+use nkb_app::keep_settings::ChangeSaved;
 use nkb_app::ports::SettingChange;
 
 use super::command::Told;
@@ -17,8 +18,8 @@ use super::worker::{Carried, Worker};
 
 /// The folders of this run and what the palette last said about them.
 pub(super) struct Folders {
-    /// In a cell, because the pack folders window changes the team folder while
-    /// the palette runs (`D175`).
+    /// In a cell, because a person chooses another team folder while the
+    /// program runs (`D175`).
     folders: RefCell<PackFolders>,
     /// The faults said last. A team folder on a share that stopped answering
     /// would otherwise say so at every change of pack - a sentence said every
@@ -98,14 +99,25 @@ impl Folders {
     }
 }
 
-/// What came of one choice in the pack folders window (`D175`): the team folder
-/// the run uses now - the one before, when the choice was refused - and the line
-/// the window says. A path rather than the folders themselves, which the main
-/// thread builds from it: the folders hold what a folder that does not answer
-/// is still asked, and each thread keeps its own.
+/// How much of what was asked for the team folder came to be.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TeamChange {
+    /// All of it.
+    Saved,
+    /// It is in effect and was not saved, so the next start knows nothing of it.
+    UntilClosed,
+    /// Nothing: the folder cannot be the team's, and the one before stays.
+    Refused,
+}
+
+/// What came of one choice of a team folder (`D175`): the folder the run uses
+/// now and the line the window says. A path rather than the folders themselves,
+/// which the main thread builds from it: the folders hold what a folder that
+/// does not answer is still asked, and each thread keeps its own.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TeamFolderNews {
     pub team: Option<PathBuf>,
+    pub change: TeamChange,
     pub said: String,
 }
 
@@ -119,7 +131,8 @@ impl Worker<'_> {
                 Ok((text, taken)) => (Some(text), taken),
                 Err(why) => {
                     let said = i18n::team_folder_refused(why, path);
-                    return told(now.team().ok().map(Path::to_path_buf), said);
+                    let team = now.team().ok().map(Path::to_path_buf);
+                    return told(team, TeamChange::Refused, said);
                 }
             },
             None => (None, now.with_team(None)),
@@ -132,13 +145,19 @@ impl Worker<'_> {
         let team = folders.team().ok().map(Path::to_path_buf);
         self.memory.folders.replace(folders);
         let file = (!self.memory.file.is_empty()).then(|| Path::new(&self.memory.file));
-        told(team, i18n::team_folder_kept(chosen.is_none(), &saved, file))
+        let change = if saved == ChangeSaved::Saved {
+            TeamChange::Saved
+        } else {
+            TeamChange::UntilClosed
+        };
+        let said = i18n::team_folder_kept(chosen.is_none(), &saved, file);
+        told(team, change, said)
     }
 }
 
-/// The answer to the pack folders window, and nothing for the palette.
-fn told(team: Option<PathBuf>, said: String) -> Carried {
-    Carried::told(Told::TeamFolder(TeamFolderNews { team, said }))
+/// The answer to the page of the folders, and nothing for the palette.
+fn told(team: Option<PathBuf>, change: TeamChange, said: String) -> Carried {
+    Carried::told(Told::TeamFolder(TeamFolderNews { team, change, said }))
 }
 
 /// What opening a pack came to.
@@ -221,6 +240,7 @@ mod tests {
                 refused.team, None,
                 "a refused folder changed the team folder"
             );
+            assert_eq!(refused.change, TeamChange::Refused);
             assert!(
                 refused.said.starts_with("This is not a folder"),
                 "{}",
@@ -233,6 +253,7 @@ mod tests {
 
             let kept = news(worker.carry_out(Command::TeamFolder(Some(team.clone()))));
             assert_eq!(kept.team, Some(team.clone()));
+            assert_eq!(kept.change, TeamChange::Saved);
             assert!(
                 kept.said.starts_with("The team folder is saved"),
                 "{}",
@@ -255,10 +276,11 @@ mod tests {
             let kept = news(worker.carry_out(Command::TeamFolder(Some(team.clone()))));
             assert!(
                 kept.said
-                    .starts_with("The team folder is used until the palette closes"),
+                    .starts_with("The team folder is used until you close the program"),
                 "{}",
                 kept.said
             );
+            assert_eq!(kept.change, TeamChange::UntilClosed);
             assert_eq!(
                 memory.folders.now().team(),
                 Ok(team.as_path()),

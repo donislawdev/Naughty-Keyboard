@@ -3,17 +3,18 @@
 //! of its own.
 
 use nkb_adapters::i18n::{
-    AboutLabel, GeneratorsLabel, MainLabel, SettingsLabel, ShortcutsLabel, ToolsLabel, ValuesLabel,
-    about_label, box_placeholder, connect_command, generators_label, main_label, page_keys,
-    search_keys, settings_label, shortcuts_label, tools_label, topic_words, values_label,
+    AboutLabel, FoldersLabel, GeneratorsLabel, MainLabel, SettingsLabel, ShortcutsLabel,
+    ToolsLabel, ValuesLabel, about_label, box_placeholder, connect_command, folders_label,
+    generators_label, main_label, page_keys, search_keys, settings_label, shortcuts_label,
+    tools_label, topic_words, values_label,
 };
 use nkb_adapters::settings_page::Topic;
 use slint::{ComponentHandle, Global};
 
 use crate::about::copyright;
 use crate::look::{
-    CommonWords, GeneratorsWords, MainWindow, RailWords, SettingsWords, ToolsWords, ValuesWords,
-    Words,
+    CommonWords, FoldersWords, GeneratorsWords, MainWindow, RailWords, SettingsWords, ToolsWords,
+    ValuesWords, Words,
 };
 
 /// Puts the words on the main window, with the title the system shows in the
@@ -36,6 +37,7 @@ where
     words.set_generators(generators());
     words.set_tools(tools());
     words.set_settings(settings());
+    words.set_folders(folders());
 }
 
 fn common() -> CommonWords {
@@ -153,5 +155,25 @@ fn settings() -> SettingsWords {
         open_file_action: word(SettingsLabel::OpenFileAction),
         press_keys: shortcuts_label(ShortcutsLabel::Press).into(),
         restore_shortcuts: shortcuts_label(ShortcutsLabel::RestoreAll).into(),
+    }
+}
+
+fn folders() -> FoldersWords {
+    let word = |label| folders_label(label).into();
+    FoldersWords {
+        intro: word(FoldersLabel::Intro),
+        own: word(FoldersLabel::OwnHeading),
+        own_about: word(FoldersLabel::OwnAbout),
+        open_own: word(FoldersLabel::OpenOwnAction),
+        team: word(FoldersLabel::TeamHeading),
+        team_about: word(FoldersLabel::TeamAbout),
+        open_team: word(FoldersLabel::OpenTeamAction),
+        choose: word(FoldersLabel::Choose),
+        choose_another: word(FoldersLabel::ChooseAnother),
+        choose_team: word(FoldersLabel::ChooseAction),
+        stop_using: word(FoldersLabel::StopUsing),
+        stop_using_team: word(FoldersLabel::StopUsingAction),
+        drop_hint: word(FoldersLabel::DropHint),
+        drop_here: word(FoldersLabel::DropHere),
     }
 }

@@ -2,7 +2,7 @@
 
 import { Choice, ThemeCard, ShortcutLine } from "../../look.slint";
 
-export enum Topic { appearance, shortcuts, language, assistants, about }
+export enum Topic { appearance, shortcuts, packs, language, assistants, about }
 
 // What is chosen by its place in a list.
 export enum Setting { theme, text-size, window-size, language }
@@ -20,6 +20,19 @@ export struct SettingsFile {
     fault: bool,
     // There is a file, so its folder can be opened.
     there: bool,
+}
+
+// A folder packs come from.
+export struct PackFolder {
+    // Empty where there is none.
+    path: string,
+    state: string,
+    fault: bool,
+    // What the button that opens it says, and whether there is one to open.
+    open: string,
+    opens: bool,
+    // One was chosen, so there is something to stop using.
+    chosen: bool,
 }
 
 export global SettingsData {
@@ -44,6 +57,12 @@ export global SettingsData {
     // They are changed on this page, and some of them has been.
     in property <bool> shortcuts-here;
     in property <bool> shortcuts-changed;
+    in property <PackFolder> own-folder;
+    in property <PackFolder> team-folder;
+    // The system's window for choosing a folder is open.
+    in property <bool> choosing;
+    // Something is dragged over the window.
+    in property <bool> dropping;
     // The first control of the topic is to have the keyboard. The page takes it
     // back once the control has it.
     in-out property <bool> wanted;
@@ -57,4 +76,8 @@ export global SettingsData {
     callback stop-waiting();
     callback restore-shortcut(int);
     callback restore-shortcuts();
+    callback open-own-folder();
+    callback open-team-folder();
+    callback choose-folder();
+    callback stop-using-folder();
 }

@@ -1,10 +1,9 @@
-//! The words of the pack folders window (`ux-spec.md` 6 P, `D175`): what the
-//! window is, what each folder holds, and what came of each thing the tester
-//! did there.
+//! The words of the page of the pack folders (`ux-spec.md` 6 P, `D175`): what
+//! each folder is for and holds, and what came of each thing a person did there.
 //!
 //! # A count stands after its label
 //!
-//! `packs: 3`, never "3 packs": the window has no mechanism for plurals, and a
+//! `packs: 3`, never "3 packs": the program has no mechanism for plurals, and a
 //! language with three forms would need one (`D80`).
 //!
 //! # A path is somebody else's text
@@ -27,62 +26,67 @@ use crate::language::said;
 use crate::pack_folder::{FOLDER_FILES_LIMIT, FOLDER_WAIT};
 use crate::team_folder::TeamFolderRefusal;
 
-/// The words of the window that carry nothing.
+/// The words of the page that carry nothing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FoldersLabel {
-    /// The window's title, which the system shows in the task switcher.
-    Title,
-    /// The heading in the window's header.
-    Heading,
-    /// Where packs come from, and which wins.
-    Summary,
-    TeamHeading,
+    /// Why there are two folders, and which pack is used of two with one name.
+    Intro,
     OwnHeading,
-    /// The team folder's path line when none is set.
-    NoTeamFolder,
-    /// That a folder dropped on the window becomes the team folder.
+    OwnAbout,
+    TeamHeading,
+    TeamAbout,
+    /// That a folder can be dropped on the window, too.
     DropHint,
-    /// The team folder's state line while a folder is dragged over the window.
+    /// The same while one is dragged over it.
     DropHere,
+    /// What was dropped on another page of the window.
+    DropElsewhere,
+    /// More than one thing was dropped, and only the first was taken.
+    OnlyFirstDropped,
     Choose,
+    /// The same button once a team folder is set.
+    ChooseAnother,
     ChooseAction,
-    /// The title of the system's folder window.
+    /// The title of the system's window for choosing a folder.
     PickerTitle,
-    /// The status line while the system's folder window is open.
+    /// While that window is open.
     Picking,
     Open,
     OpenTeamAction,
     OpenOwnAction,
     StopUsing,
     StopUsingAction,
-    /// The own folder's button while the folder is not there yet.
+    /// The button of the own folder while it is not there yet.
     CreateAndOpen,
-    Close,
-    CloseAction,
-    /// The row of the main window that opens it, over the packs: named by what
-    /// it is for, not by the window. In the extension as well, where the window
-    /// imports a folder - so the words fit both.
+    /// In place of what a folder holds, until that is known.
+    Reading,
+    /// The row of the browser extension that adds a person's own packs, named by
+    /// what it is for.
     Row,
     RowDetail,
-    /// More than one thing was dropped, and only the first was taken.
-    OnlyFirstDropped,
 }
 
 fn pattern_folders_label(label: FoldersLabel) -> &'static str {
     said!(match label {
-        FoldersLabel::Title => "Naughty Keyboard - pack folders",
-        FoldersLabel::Heading => "Pack folders",
-        FoldersLabel::Summary => {
-            "Packs come from the program, the team folder and your own folder. A pack in your own folder is used instead of one with the same name in the team folder, and a team pack instead of the program's."
+        FoldersLabel::Intro => {
+            "You can add packs to the ones that come with the program. When two packs have the same name, yours is used first, then your team's."
         }
-        FoldersLabel::TeamHeading => "Team folder",
         FoldersLabel::OwnHeading => "Your own folder",
-        FoldersLabel::NoTeamFolder => "No team folder is set.",
-        FoldersLabel::DropHint => {
-            "You can also drop a folder on this window to use it as the team folder."
+        FoldersLabel::OwnAbout => "For packs only you use.",
+        FoldersLabel::TeamHeading => "Team folder",
+        FoldersLabel::TeamAbout => {
+            "For packs you share with other people, for example on a network drive."
         }
+        FoldersLabel::DropHint => "You can also drop the team folder on this window.",
         FoldersLabel::DropHere => "Drop it here to use it as the team folder.",
+        FoldersLabel::DropElsewhere => {
+            "What you dropped was not used. You can drop a folder with packs in Settings, under Your packs."
+        }
+        FoldersLabel::OnlyFirstDropped => {
+            "More than one thing was dropped. Only the first is used."
+        }
         FoldersLabel::Choose => "Choose folder",
+        FoldersLabel::ChooseAnother => "Choose another",
         FoldersLabel::ChooseAction => "Choose the team folder",
         FoldersLabel::PickerTitle => "Choose the team folder",
         FoldersLabel::Picking => "Choose the folder in the window the system opened.",
@@ -92,17 +96,13 @@ fn pattern_folders_label(label: FoldersLabel) -> &'static str {
         FoldersLabel::StopUsing => "Stop using",
         FoldersLabel::StopUsingAction => "Stop using the team folder",
         FoldersLabel::CreateAndOpen => "Create and open",
-        FoldersLabel::Close => "Close",
-        FoldersLabel::CloseAction => "Close the pack folders window",
+        FoldersLabel::Reading => "Reading the folder...",
         FoldersLabel::Row => "Add your own packs",
         FoldersLabel::RowDetail => "Use packs from a folder, yours or your team's.",
-        FoldersLabel::OnlyFirstDropped => {
-            "More than one thing was dropped. Only the first is used."
-        }
     })
 }
 
-/// A label of the window, ready to show.
+/// A label of the page, ready to show.
 #[must_use]
 pub fn folders_label(label: FoldersLabel) -> &'static str {
     pattern_folders_label(label)
@@ -131,7 +131,7 @@ fn pattern_folder_state(state: FolderState) -> &'static str {
         FolderState::Packs => "packs: {count}",
         FolderState::Instead => "used instead of another pack: {count}",
         FolderState::Misnamed => "files whose name is not a pack name: {count}",
-        FolderState::TeamNotSet => "Choose the folder your team keeps its packs in.",
+        FolderState::TeamNotSet => "No folder chosen yet.",
         FolderState::TeamSettingUnusable => {
             "The team-folder setting in your settings file could not be used. Choose the folder again."
         }
@@ -204,7 +204,7 @@ fn counted(state: FolderState, count: usize) -> String {
     )
 }
 
-/// What came of something the tester did in the window.
+/// What came of something a person did on the page.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum FolderNews {
     TeamSaved,
@@ -227,16 +227,16 @@ enum FolderNews {
 fn pattern_folder_news(news: FolderNews) -> &'static str {
     said!(match news {
         FolderNews::TeamSaved => {
-            "The team folder is saved. Its packs are in the list now."
+            "The team folder is saved, and its packs are among your values now."
         }
         FolderNews::TeamStopped => {
-            "The team folder is no longer used. Its packs are not offered any more."
+            "The team folder is no longer used, and its packs are gone from the list."
         }
         FolderNews::TeamUsedNotSaved => {
-            "The team folder is used until the palette closes, and it was not saved: {reason}"
+            "The team folder is used until you close the program, and it was not saved: {reason}"
         }
         FolderNews::TeamStoppedNotSaved => {
-            "The team folder is not used until the palette closes, and that was not saved: {reason}"
+            "The team folder is not used until you close the program, and that was not saved: {reason}"
         }
         FolderNews::RefusedNotText => {
             "This folder's name cannot be written in the settings file, so it cannot be the team folder: {path}"
@@ -249,10 +249,10 @@ fn pattern_folder_news(news: FolderNews) -> &'static str {
             "This is your own folder. Its packs are read already, as your own."
         }
         FolderNews::NoPicker => {
-            "This desktop has no window for choosing a folder. Drop the folder on this window, or set team-folder in {file}."
+            "This desktop has no window for choosing a folder. Drop the folder on this window instead, or set team-folder in {file}."
         }
         FolderNews::NoPickerNoFile => {
-            "This desktop has no window for choosing a folder. Drop the folder on this window."
+            "This desktop has no window for choosing a folder. Drop the folder on this window instead."
         }
         FolderNews::PickerFailed => "The window for choosing a folder did not open: {reason}.",
         FolderNews::FolderGone => "The folder is not there any more: {path}",
@@ -266,8 +266,7 @@ fn pattern_folder_news(news: FolderNews) -> &'static str {
     })
 }
 
-/// What came of choosing a team folder, or of stopping it - `stopped` - for the
-/// window's status line. `file` is the settings file, named when a save failed.
+/// What came of choosing a team folder, or of stopping it - `stopped`. `file` is the settings file, named when a save failed.
 #[must_use]
 pub fn team_folder_kept(stopped: bool, saved: &ChangeSaved, file: Option<&Path>) -> String {
     let Some(reason) = not_saved_because(saved, file) else {
@@ -434,7 +433,7 @@ mod tests {
                 &ChangeSaved::NotSaved(Some(SaveError::Unwritable)),
                 Some(path)
             ),
-            "The team folder is used until the palette closes, and it was not saved: the settings file /srv/packs could not be written to."
+            "The team folder is used until you close the program, and it was not saved: the settings file /srv/packs could not be written to."
         );
     }
 

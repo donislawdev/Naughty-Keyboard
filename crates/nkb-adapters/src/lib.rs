@@ -18,6 +18,7 @@ pub mod clipboard_delivery;
 pub mod coded;
 pub mod english;
 pub mod focus;
+pub mod folders_page;
 pub mod fs;
 pub mod i18n;
 pub mod json;

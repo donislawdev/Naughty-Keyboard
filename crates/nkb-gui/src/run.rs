@@ -1,8 +1,8 @@
 //! One run of the palette: made, shown, driven by its worker, closed.
 //!
 //! In the library rather than beside `main.rs`, which reads the command line
-//! and turns the answer into an exit code and does nothing else. The windows the
-//! palette opens on request are in `windows`, what a click asks for in
+//! and turns the answer into an exit code and does nothing else. The main window
+//! is made and wired in `windows`, what a click asks for in
 //! `clicks`, and the words and the place it starts with in `palette`.
 //!
 //! # The shape of the two threads, and why the join is not optional
@@ -42,6 +42,7 @@ use slint::{CloseRequestResponse, ComponentHandle, PlatformError};
 use crate::focus::{self, Standing};
 use crate::keyboard::SystemKeyboard;
 use crate::live::{self, Command, InUse, PackAtStart, SettingsAtStart, Start, WorkerEnd};
+use crate::main_window::Main;
 use crate::welcome::Welcome;
 use crate::{Palette, WelcomeWindow, own_frame, place, spoken};
 
@@ -50,7 +51,6 @@ mod palette;
 mod windows;
 
 use palette::say_in;
-use windows::Windows;
 
 /// The pack the palette opens on when the command line names none and the
 /// settings remember none.
@@ -132,7 +132,7 @@ pub fn run(
     // The pack in use, published by the worker, read by the main window.
     let in_use = live::in_use();
 
-    let windows = Windows::wired(&palette, &asks, &in_use, &store, &settings);
+    let main_window = windows::wired(&palette, &asks, &in_use, &store, &settings);
     clicks::wire(&palette, &asks);
     let failed: FailedToShow = Rc::default();
     let appear = appearing(&palette, kept, &standing, place.remembered, &failed);
@@ -148,7 +148,7 @@ pub fn run(
         appear();
         None
     };
-    let closed_at = close_together(&palette, windows, welcome);
+    let closed_at = close_together(&palette, main_window, welcome);
     let start = Start {
         pack: PackAtStart {
             asked: pack,
@@ -235,7 +235,7 @@ fn welcomed(
 /// waits in what this gives back.
 fn close_together(
     palette: &Palette,
-    windows: Windows,
+    main_window: Rc<Main>,
     welcome: Option<Rc<Welcome>>,
 ) -> Rc<Cell<Option<Point>>> {
     let closed_at = Rc::new(Cell::new(None));
@@ -246,7 +246,7 @@ fn close_together(
             if let Some(palette) = palette.upgrade() {
                 closed_at.set(Some(place::standing(palette.window())));
             }
-            windows.close();
+            main_window.close();
             if let Some(welcome) = &welcome {
                 welcome.dismiss();
             }

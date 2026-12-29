@@ -2,6 +2,7 @@
 
 use std::rc::Rc;
 
+use nkb_adapters::settings_page::Topic;
 use slint::winit_030::winit::event::WindowEvent;
 use slint::winit_030::{EventResult, WinitWindowAccessor as _};
 use slint::{ComponentHandle as _, SharedString};
@@ -24,33 +25,37 @@ pub(super) fn wire(open: &Rc<Open>) {
     let go = |to: Elsewhere| on(open, move |open| open.go(to));
     window.on_github(go(Elsewhere::GitHub));
     window.on_donate(go(Elsewhere::Donate));
-    window.on_add_own(go(Elsewhere::Folders));
+    window.on_add_own(on(open, |open| open.show_topic(Topic::Packs)));
     wire_values(open);
     wire_generators(open);
     wire_tools(open);
     wire_settings(open);
+    wire_folders(open);
     let window = window.window();
     window.on_close_requested(on_frame_close(open, |open| open.close()));
     // From the backend and not from the view, whose parts are told only while
     // they have the keyboard themselves (`slint.md`).
     let open = Rc::downgrade(open);
     window.on_winit_window_event(move |_, event| {
-        if let Some(open) = open.upgrade() {
-            open.saw(event);
-        }
-        EventResult::Propagate
+        open.upgrade()
+            .map_or(EventResult::Propagate, |open| open.saw(event))
     });
 }
 
 impl Open {
     /// One event of the window, before the toolkit acts on it.
-    fn saw(&self, event: &WindowEvent) {
+    fn saw(self: &Rc<Self>, event: &WindowEvent) -> EventResult {
         self.main.wiring.keys.saw(event);
         match event {
             WindowEvent::Focused(true) => self.entered(),
             WindowEvent::Focused(false) => self.left(),
+            // The toolkit hands these to no view.
+            WindowEvent::HoveredFile(_) => self.dragged(true),
+            WindowEvent::HoveredFileCancelled => self.dragged(false),
+            WindowEvent::DroppedFile(thing) => self.dropped(thing.clone()),
             _ => {}
         }
+        EventResult::Propagate
     }
 }
 
@@ -111,6 +116,15 @@ fn wire_settings(open: &Rc<Open>) {
     }));
     data.on_restore_shortcut(on_value(open, |open, row| open.restore_shortcut(row)));
     data.on_restore_shortcuts(on(open, |open| open.restore_shortcuts()));
+}
+
+/// The callbacks of the folders packs come from.
+fn wire_folders(open: &Rc<Open>) {
+    let data = open.window.global::<SettingsData<'_>>();
+    data.on_open_own_folder(on(open, |open| open.open_own_folder()));
+    data.on_open_team_folder(on(open, |open| open.open_team_folder()));
+    data.on_choose_folder(on(open, |open| open.choose_folder()));
+    data.on_stop_using_folder(on(open, |open| open.use_folder(None, false)));
 }
 
 /// The callbacks of the page of the tools.

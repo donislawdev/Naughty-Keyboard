@@ -31,6 +31,8 @@ pub enum Topic {
     #[default]
     Appearance,
     Shortcuts,
+    /// The folders packs come from besides the program (`D175`).
+    Packs,
     Language,
     /// The consent for AI assistants (`D226`).
     Assistants,
@@ -39,9 +41,10 @@ pub enum Topic {
 }
 
 impl Topic {
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 6] = [
         Self::Appearance,
         Self::Shortcuts,
+        Self::Packs,
         Self::Language,
         Self::Assistants,
         Self::About,
@@ -63,6 +66,7 @@ impl Topic {
         match self {
             Self::Appearance => Icon::Appearance,
             Self::Shortcuts => Icon::Keyboard,
+            Self::Packs => Icon::Folder,
             Self::Language => Icon::Language,
             Self::Assistants => Icon::Assistant,
             Self::About => Icon::Info,

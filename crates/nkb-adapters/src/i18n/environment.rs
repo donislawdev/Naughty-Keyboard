@@ -28,9 +28,6 @@ pub enum Environment {
     /// else - the first value would go to the window in front, not the box
     /// (UX7, `D105`).
     WelcomeFocusNotTaken,
-    /// The pack folders window opened, and the system kept the keyboard
-    /// somewhere else - Esc would go to the application under test (`D175`).
-    FoldersFocusNotTaken,
     /// The palette could not be let into the space of an application in full
     /// screen (macOS), so the shortcuts work and the palette is out of sight
     /// there (`OBS-193`).
@@ -65,9 +62,6 @@ fn pattern_environment(limit: Environment) -> &'static str {
         }
         Environment::WelcomeFocusNotTaken => {
             "The welcome window could not take the keyboard focus: {reason}. Click the box in the welcome window before pressing the shortcut."
-        }
-        Environment::FoldersFocusNotTaken => {
-            "The pack folders window could not take the keyboard focus: {reason}. Close it with its Close button."
         }
         Environment::NotOverFullScreen => {
             "The palette may stay out of sight while an application is in full screen: {reason}. The shortcuts still work. Leave full screen to see it."

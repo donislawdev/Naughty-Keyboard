@@ -12,9 +12,11 @@
 mod offscreen;
 
 use std::cell::RefCell;
+use std::path::PathBuf;
 use std::rc::Rc;
 
 use nkb_adapters::coded::with_codes;
+use nkb_adapters::folders_page::Held;
 use nkb_adapters::generators_page::{self, GeneratorsPage};
 use nkb_adapters::language::{ENGLISH, LANGUAGES, Words, speak};
 use nkb_adapters::page::{Changed, Step};
@@ -25,7 +27,10 @@ use nkb_adapters::theme::{THEMES, Theme, theme_named};
 use nkb_adapters::tool_text::BoxId;
 use nkb_adapters::tools_page::{Kept, ToolsPage};
 use nkb_adapters::values_page::{Library, Now, ValuesPage};
-use nkb_adapters::{BuiltInCatalogue, SettingsFile, TomlPackFormat, default_bindings};
+use nkb_adapters::{
+    BuiltInCatalogue, FolderHolds, PackFolders, SettingsFile, TomlPackFormat, default_bindings,
+};
+use nkb_app::SourceSkipped;
 use nkb_app::browse_packs::list_packs;
 use nkb_app::ports::ShortcutRegistration;
 use nkb_core::calendar::Day;
@@ -34,6 +39,7 @@ use nkb_core::identity::ValueKey;
 use nkb_gui::dress::{Look, dress};
 use nkb_gui::live::wired;
 use nkb_gui::look::{MainWindow, Page, PartsGallery, SettingsData};
+use nkb_gui::main_window::folders::Folders;
 use nkb_gui::main_window::generators::Generators;
 use nkb_gui::main_window::pages::{Shown, Side, side_lines};
 use nkb_gui::main_window::settings::Settings;
@@ -114,6 +120,7 @@ fn every_part_and_the_main_window_are_drawn_in_every_theme() {
     tools_in_every_width(&screen);
     settings_in_every_width(&screen);
     shortcuts_in_every_theme(&screen);
+    folders_in_every_state(&screen);
     pages_in_every_language(&screen);
 }
 
@@ -317,8 +324,72 @@ fn settings_page(window: &MainWindow, chosen: Chosen) -> Settings {
         window,
         Rc::new(RefCell::new(chosen)),
         SettingsFile::at(nowhere),
+        Rc::new(folders(Err(SourceSkipped::NotSet), None)),
         ChangedIn::Page,
     )
+}
+
+/// Where packs come from besides the program: a folder of a person's own that is
+/// not there yet, and what a look found in the team's.
+fn folders(team: Result<&str, SourceSkipped>, holds: Option<FolderHolds>) -> Folders {
+    let own = PathBuf::from("C:/Users/tester/AppData/Roaming/Naughty Keyboard/packs");
+    let folders = Folders::new(PackFolders::new(team.map(PathBuf::from), Ok(own)));
+    folders.found(Held {
+        own: Some(FolderHolds::Skipped(SourceSkipped::Missing)),
+        team: holds,
+    });
+    folders
+}
+
+/// The folders packs come from in each state a person may meet, and with one
+/// held over the window.
+fn folders_in_every_state(screen: &Screen) {
+    const SHARE: &str = "//fileserver/quality-assurance/shared test data/naughty keyboard packs of the payments team";
+    let window = MainWindow::new().expect("the main window builds");
+    say(&window);
+    dress(&window, Look::usual(theme("dark")));
+    let side = Side::on(&window);
+    window.set_page(Page::Settings);
+    window.show().expect("the main window shows");
+    let settings = settings_page(&window, Chosen::default());
+    settings.draw(&window, &side, Changed::ALL);
+    let changed = settings.show(Topic::Packs);
+    settings.draw(&window, &side, changed);
+    let data = window.global::<SettingsData<'_>>();
+    let packs = FolderHolds::Packs {
+        count: 12,
+        instead: 2,
+        misnamed: 1,
+    };
+    for (name, team, holds) in [
+        ("read", Ok(SHARE), Some(packs)),
+        ("reading", Ok(SHARE), None),
+        (
+            "no-answer",
+            Ok(SHARE),
+            Some(FolderHolds::Skipped(SourceSkipped::Unreachable)),
+        ),
+        ("setting-no-use", Err(SourceSkipped::SettingUnusable), None),
+    ] {
+        folders(team, holds).draw(&window);
+        screen.at((1240, 760), &format!("packs-{name}"));
+    }
+    folders(Ok(SHARE), Some(packs)).draw(&window);
+    data.set_dropping(true);
+    screen.at((1240, 760), "packs-drop");
+    data.set_dropping(false);
+    data.set_choosing(true);
+    screen.at((1240, 760), "packs-choosing");
+    data.set_choosing(false);
+    screen.at((640, 440), "packs-read-least");
+    for theme in THEMES {
+        dress(&window, Look::usual(theme));
+        screen.at((1240, 760), &format!("packs-{}", theme.id));
+    }
+    let mut large = Look::usual(theme("dark"));
+    (large.text_size, large.window_size) = (150, 150);
+    dress(&window, large);
+    screen.at((1240, 760), "packs-largest");
 }
 
 /// The page of the shortcuts, once the worker has said how they stand: the first

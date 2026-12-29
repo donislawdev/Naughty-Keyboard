@@ -91,18 +91,14 @@ pub mod trial;
 pub mod welcome;
 // What the program says of itself: its version, whose it is, under which licence.
 pub mod about;
-// The pack folders window, on the main thread: where the team's packs and the
-// tester's own come from, the team folder chosen or dropped, both opened in the
-// file manager (`D175`). It stays open when the tester goes elsewhere, so a
-// folder can be dropped on it - the module says why.
-pub mod pack_folders;
+// The system's window for choosing a folder and its file manager, behind a trait
+// so a test needs neither (`D175`).
+pub mod folder_system;
 // The rows of a list on a window, changed in place, for the windows whose list
 // keeps its place while it changes.
 mod rows;
-// How the windows above that open on request stand on the screen and
-// go away - never minimized, Close as the only button (`OBS-183`, `D137`).
-// One place, because the three got it wrong the same way. And how two of them
-// are made at their first opening rather than at start (R23, `D167`).
+// What the windows of the program know of each other: where the small one
+// stands, which of them has the keyboard, and who makes way for a value.
 pub mod on_request;
 
 // The links in the palette's header, and the two pages - the project on

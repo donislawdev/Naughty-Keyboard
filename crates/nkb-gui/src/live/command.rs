@@ -106,8 +106,8 @@ pub enum Command {
     /// Take that entry away again - the link beside it, carried out only for an
     /// entry this program made.
     RemoveEntry,
-    /// Make this folder the team folder, or stop using one for `None` - the pack
-    /// folders window (`D175`). Answered with [`Told::TeamFolder`].
+    /// Make this folder the team folder, or stop using one for `None` - the
+    /// page of the folders (`D175`). Answered with [`Told::TeamFolder`].
     TeamFolder(Option<std::path::PathBuf>),
     /// Speak the language with this code in every window, or the one of the
     /// system for `None` - the settings (`D225`). Answered with
@@ -133,7 +133,8 @@ pub enum Command {
 pub enum Told {
     /// Something about the shortcuts - for the page that shows them.
     Shortcuts(ShortcutsNews),
-    /// What came of one [`Command::TeamFolder`] - for the pack folders window.
+    /// What came of one [`Command::TeamFolder`] - for the page of the
+    /// folders.
     TeamFolder(TeamFolderNews),
     /// What came of one [`Command::Language`], [`Command::Look`] or
     /// [`Command::Assistants`] - for the settings. After the view the language is

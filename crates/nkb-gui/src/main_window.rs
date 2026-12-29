@@ -33,6 +33,7 @@
 
 mod acting;
 mod early;
+pub mod folders;
 pub mod generators;
 mod holding;
 mod keys;
@@ -46,6 +47,7 @@ pub mod values;
 mod wire;
 
 use std::cell::{Cell, OnceCell, RefCell};
+use std::path::PathBuf;
 use std::rc::{Rc, Weak};
 use std::sync::Arc;
 use std::sync::mpsc::Sender;
@@ -57,7 +59,7 @@ use nkb_adapters::page::Changed;
 use nkb_adapters::settings_page::{Chosen, Topic};
 use nkb_adapters::tools_page::Kept;
 use nkb_adapters::values_page::{Library, ValuesPage};
-use nkb_adapters::{SettingsFile, SystemClock};
+use nkb_adapters::{PackFolders, SettingsFile, SystemClock};
 use nkb_app::Clock as _;
 use nkb_app::ports::ClipboardReader;
 use nkb_core::screens::Point;
@@ -66,13 +68,14 @@ use slint::ComponentHandle;
 use crate::callbacks::on;
 use crate::dress::{Look, dress};
 use crate::focus::POLL;
+use crate::folder_system::FolderSystem;
 use crate::keyboard::Keyboard;
 use crate::live::{Command, InUse, MainNews, in_use_now};
 use crate::look::{MainWindow, Page, SaidKind};
 use crate::main_words;
-use crate::pack_folders::{FolderSystem, SharedFolders};
 use crate::window_keys::SystemKeys;
 use early::Early;
+use folders::Folders;
 use generators::Generators;
 use pages::{Shown, Side};
 pub use reading::LIST_WAIT;
@@ -98,8 +101,6 @@ pub enum Elsewhere {
     SmallWindow,
     GitHub,
     Donate,
-    /// The folders a person's own packs are in.
-    Folders,
 }
 
 /// Where in this window an opening leads.
@@ -115,14 +116,13 @@ pub struct Wiring {
     pub keyboard: Box<dyn Keyboard>,
     pub commands: Sender<Command>,
     pub in_use: InUse,
-    pub folders: SharedFolders,
     /// Which keys are held, for a new shortcut.
     pub keys: Box<dyn SystemKeys>,
     /// Read for a paste into a box of a tool, and for nothing else.
     pub clipboard: Arc<dyn ClipboardReader>,
     /// The settings file: where it is, and what it says of AI assistants.
     pub store: SettingsFile,
-    /// The file manager, for the folder of that file.
+    /// The system's window for choosing a folder, and its file manager.
     pub system: Box<dyn FolderSystem>,
     /// Says every word of the program's other windows again.
     pub reword: Box<dyn Fn()>,
@@ -146,14 +146,6 @@ pub(crate) fn hear(news: MainNews) {
     }
 }
 
-/// The packs of an open window are read again: the folders they come from have
-/// changed.
-pub(crate) fn folders_changed() {
-    if let Some(main) = MAIN.with(|slot| slot.borrow().upgrade()) {
-        main.read_anew(false);
-    }
-}
-
 /// What stays of the main window between its openings, and the window while it
 /// is open.
 pub struct Main {
@@ -161,6 +153,8 @@ pub struct Main {
     /// How the windows look and speak, as the person chose. Shared with the page
     /// that shows it.
     chosen: Rc<RefCell<Chosen>>,
+    /// Where packs come from besides the program. Shared the same way.
+    folders: Rc<Folders>,
     left: Cell<Left>,
     /// The texts in the boxes of the tools (`tools_page`).
     kept: RefCell<Kept>,
@@ -173,10 +167,11 @@ impl Main {
     /// Nothing on the screen yet - and registered as the one the worker's
     /// answers find.
     #[must_use]
-    pub fn new(wiring: Wiring, chosen: Chosen) -> Rc<Self> {
+    pub fn new(wiring: Wiring, chosen: Chosen, folders: PackFolders) -> Rc<Self> {
         let main = Rc::new(Self {
             wiring,
             chosen: Rc::new(RefCell::new(chosen)),
+            folders: Rc::new(Folders::new(folders)),
             left: Cell::default(),
             kept: RefCell::default(),
             reader: Reader::default(),
@@ -215,7 +210,7 @@ impl Main {
         let early = Early::take(keyboard.as_ref());
         let meanwhile = early.as_ref().and_then(Early::handle);
         // Read while the window is being made.
-        self.reader.begin(&self.wiring.folders.borrow());
+        self.reader.begin(&self.folders.now());
         match Open::on_screen(self, early, place) {
             Ok(open) => {
                 *self.open.borrow_mut() = Some(Rc::clone(&open));
@@ -275,7 +270,7 @@ impl Main {
     /// says the same things in other words.
     fn read_anew(&self, reworded: bool) {
         if let Some(open) = self.window() {
-            self.reader.begin_anew(&self.wiring.folders.borrow());
+            self.reader.begin_anew(&self.folders.now());
             open.wait_for_packs(reworded);
         }
     }
@@ -351,6 +346,8 @@ pub struct Open {
     field_known: Cell<bool>,
     /// What could not be read of the packs, until a person closes the sentence.
     left_out: RefCell<String>,
+    /// The things of a drop, while they come.
+    dropped: RefCell<Vec<PathBuf>>,
 }
 
 impl Open {
@@ -366,7 +363,13 @@ impl Open {
         let now = values::now_of(&in_use_now(&main.wiring.in_use));
         let read = main.reader.first();
         let late = read.is_none();
-        let library = read.unwrap_or_else(|| Library::being_read(SystemClock.today()));
+        let library = match read {
+            Some((library, held)) => {
+                main.folders.found(held);
+                library
+            }
+            None => Library::being_read(SystemClock.today()),
+        };
         let side = Side::on(&window);
         let values = Values::on(&window, ValuesPage::new(library, now));
         values.draw(&window, &side, Changed::ALL);
@@ -387,6 +390,7 @@ impl Open {
             coming: Cell::new(false),
             field_known: Cell::new(main.wiring.keyboard.remembers_a_field()),
             left_out: RefCell::default(),
+            dropped: RefCell::default(),
         });
         wire::wire(&open);
         open.say_left_out();
@@ -420,9 +424,12 @@ impl Open {
 
     /// Takes the packs once they are read, while the window is open.
     fn wait_for_packs(self: &Rc<Self>, reworded: bool) {
-        let waits = self.reading.replace(Some(reworded)).is_some();
+        let waiting = self.reading.get();
+        // Two reasons to read may meet: the packs that come are in other words
+        // when one of the two said so.
+        self.reading.set(Some(reworded || waiting.unwrap_or(false)));
         // The look that is due already finds what comes, whichever read it is.
-        if !waits {
+        if waiting.is_none() {
             self.look_for_packs(POLL);
         }
     }
@@ -436,13 +443,15 @@ impl Open {
                 if !open.is_open() {
                     return;
                 }
-                let Some(library) = open.main.reader.arrived() else {
+                let Some((library, held)) = open.main.reader.arrived() else {
                     open.look_for_packs((wait * 2).min(SELDOM));
                     return;
                 };
                 let reworded = open.reading.take().unwrap_or(false);
                 let changed = open.values.read_again(library, reworded);
                 open.say_left_out();
+                open.main.folders.found(held);
+                open.draw_folders();
                 // Nobody sees them now, and turning to them draws them whole.
                 if open.window.get_page() != Page::Values {
                     return;
@@ -574,7 +583,8 @@ impl Open {
     fn draw(&self, changed: Changed) {
         self.shown().draw(&self.window, &self.side, changed);
         if changed.page {
-            self.turned();
+            self.ask_for_shortcuts();
+            self.look_into_folders();
         }
     }
 

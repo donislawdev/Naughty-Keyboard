@@ -21,7 +21,7 @@
 //! the topic. The left arrow goes back where a control has no use for it.
 
 use std::cell::RefCell;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::rc::Rc;
 
 use nkb_adapters::SettingsFile;
@@ -32,11 +32,11 @@ use nkb_adapters::settings_page::{
     Chosen, FileView, LookChoice, SettingsPage, Topic, language_lines, language_on,
 };
 use nkb_adapters::shortcuts_page::ChangedIn;
-use nkb_adapters::system_folders::ShowError;
 use nkb_adapters::theme::THEMES;
 use nkb_app::ports::SettingsStore as _;
 use slint::{ComponentHandle as _, ModelRc, SharedString, VecModel};
 
+use super::folders::Folders;
 use super::pages::{Came, Listed, Shown, Side, head, look_at, mark, row};
 use super::shortcuts::Shortcuts;
 use super::{MAIN, Main, Open};
@@ -58,6 +58,8 @@ pub struct Settings {
     /// Kept by [`Main`], which outlives the window.
     chosen: Rc<RefCell<Chosen>>,
     store: SettingsFile,
+    /// Kept the same way.
+    folders: Rc<Folders>,
     shortcuts: Shortcuts,
     /// What the last choice came to, as the window says it, until another one
     /// is saved.
@@ -71,12 +73,14 @@ impl Settings {
         window: &MainWindow,
         chosen: Rc<RefCell<Chosen>>,
         store: SettingsFile,
+        folders: Rc<Folders>,
         changed_in: ChangedIn,
     ) -> Self {
         let settings = Self {
             page: RefCell::new(SettingsPage::new(Topic::default())),
             chosen,
             store,
+            folders,
             shortcuts: Shortcuts::on(window, changed_in),
             noted: RefCell::default(),
         };
@@ -175,6 +179,7 @@ const fn topic_shown(topic: Topic) -> TopicShown {
     match topic {
         Topic::Appearance => TopicShown::Appearance,
         Topic::Shortcuts => TopicShown::Shortcuts,
+        Topic::Packs => TopicShown::Packs,
         Topic::Language => TopicShown::Language,
         Topic::Assistants => TopicShown::Assistants,
         Topic::About => TopicShown::About,
@@ -202,6 +207,7 @@ impl Shown for Settings {
                 .global::<SettingsData<'_>>()
                 .set_topic(topic_shown(page.topic()));
             self.shortcuts.draw(window);
+            self.folders.draw(window);
             self.read_file(window);
         }
         if changed.anything() {
@@ -295,6 +301,7 @@ impl Open {
                 &self.window,
                 Rc::clone(&self.main.chosen),
                 self.main.wiring.store.clone(),
+                Rc::clone(&self.main.folders),
                 self.main.wiring.keys.changed_in(),
             )
         })
@@ -358,20 +365,6 @@ pub(crate) fn hear(news: SettingsNews) {
     }
 }
 
-/// What the file manager answered for `folder`, from a thread of its own. A
-/// folder that opened says nothing.
-fn folder_shown(answer: Result<(), ShowError>, folder: PathBuf) {
-    let Err(error) = answer else {
-        return;
-    };
-    // Dropped when the event loop is gone, for the reason `live::show` gives.
-    let _ = slint::invoke_from_event_loop(move || {
-        if let Some(main) = MAIN.with(|slot| slot.borrow().upgrade()) {
-            main.tell(i18n::file_manager_failed(&error, &folder));
-        }
-    });
-}
-
 impl Main {
     /// The worker's answer about a setting. The window may be closed by now, so
     /// what there is to say then goes to the small one: that is where the person
@@ -403,20 +396,16 @@ impl Main {
     /// Shows the folder of the settings file in the file manager, where a person
     /// who has to repair or delete the file finds it.
     pub(super) fn open_settings_file(&self) {
-        let Some(folder) = self.wiring.store.path().and_then(Path::parent) else {
-            return;
-        };
-        let named = folder.to_path_buf();
-        self.wiring
-            .system
-            .show(folder, Box::new(move |answer| folder_shown(answer, named)));
+        if let Some(folder) = self.wiring.store.path().and_then(Path::parent) {
+            self.show_folder(folder);
+        }
     }
 
     /// Says what went wrong, where the person is.
-    fn tell(&self, line: String) {
+    pub(super) fn tell(&self, line: &str) {
         match self.window() {
-            Some(open) => open.say(&line, SaidKind::Bad),
-            None => (self.wiring.say)(line),
+            Some(open) => open.say(line, SaidKind::Bad),
+            None => (self.wiring.say)(line.to_owned()),
         }
     }
 }

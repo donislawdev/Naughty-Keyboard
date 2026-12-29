@@ -289,7 +289,7 @@ fn drawn_by_the_processor() -> slint::BackendSelector {
 ///
 /// 🔴 Before the first window of the process. Windows made later get the same
 /// attributes, so a window opened on request takes the front itself, through
-/// `on_request::bring_up`. Every window is also made with the theme of its
+/// `on_request::take_the_front`. Every window is also made with the theme of its
 /// title bar (`title_bar`, `D48`).
 ///
 /// # Errors

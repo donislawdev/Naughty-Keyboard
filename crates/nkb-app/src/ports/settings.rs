@@ -115,7 +115,7 @@ pub enum SettingChange {
     /// list, which is one key, so one save writes it whole (`UX-GUI-016`).
     Recent(Vec<ValueKey>),
     /// The team's pack folder (`[packs] team-folder`, `D175`): `Some` is a full
-    /// path the pack folders window was given, `None` stops using one - by
+    /// path the page of the folders was given, `None` stops using one - by
     /// REMOVING the key, so a value the file holds and nobody could read goes
     /// with it.
     TeamFolder(Option<String>),

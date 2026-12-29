@@ -333,7 +333,7 @@ fn the_folder_of_the_settings_file_opens_once_there_is_a_file() {
     let file = data(window).get_file();
     assert!(file.fault && file.there);
     data(window).invoke_open_file();
-    assert_eq!(*kit.folders.borrow(), std::slice::from_ref(&scratch.0));
+    assert_eq!(*kit.system.shown.borrow(), std::slice::from_ref(&scratch.0));
 
     open.left();
     scratch.holds(REFUSED);
@@ -358,9 +358,9 @@ fn the_keyboard_goes_into_a_topic_and_back_to_the_list() {
     settle(&surface);
     assert_eq!(topic(), TopicShown::Shortcuts);
     assert_eq!(kit.asked(), [Command::Shortcuts], "how they stand");
-    tap_key(window, Key::DownArrow);
-    tap_key(window, Key::DownArrow);
-    tap_key(window, Key::DownArrow);
+    for _ in 2..Topic::ALL.len() {
+        tap_key(window, Key::DownArrow);
+    }
     settle(&surface);
     assert_eq!(topic(), TopicShown::About);
     tap_key(window, Key::DownArrow);
@@ -422,7 +422,12 @@ fn in_one_column_a_topic_has_the_keyboard_at_once() {
     tap_with_control(window, "f");
     draw();
     assert!(window.get_at_list() && window.get_keys_free());
-    window.invoke_pick(2);
+    let language = (Topic::ALL
+        .iter()
+        .position(|topic| *topic == Topic::Language))
+    .and_then(|at| i32::try_from(at).ok())
+    .expect("a topic of the list");
+    window.invoke_pick(language);
     window.set_at_list(false);
     draw();
     assert_eq!(data(window).get_topic(), TopicShown::Language);

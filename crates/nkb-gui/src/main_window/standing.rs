@@ -66,7 +66,9 @@ pub(super) fn stand(window: &MainWindow, left: Left) -> Option<Point> {
 
 /// The place once more, for a window that is on the screen now: a window
 /// manager of X11 places a window it maps by its own rule, and keeps only a
-/// move of a window already mapped (`on_request::bring_up`).
+/// move of a window already mapped. Measured 2026-11-16 under openbox
+/// (`tools/sondy/linux/dymek-x11.py`): the window stood in the middle of the
+/// free part of the screen, the place given before `show()` ignored.
 pub(super) fn again(window: &Window, at: Option<Point>) {
     if cfg!(target_os = "linux")
         && let Some(at) = at

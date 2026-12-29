@@ -422,7 +422,6 @@ fn the_buttons_at_the_edge_go_where_they_say() {
     let kit = kit();
     let open = kit.opened();
     open.view().invoke_donate();
-    open.view().invoke_add_own();
     *kit.refusal.borrow_mut() = Some(String::from("The browser did not open."));
     open.view().invoke_github();
     assert_eq!(open.view().get_said(), "The browser did not open.");
@@ -430,12 +429,7 @@ fn the_buttons_at_the_edge_go_where_they_say() {
     assert!(kit.main.window().is_none(), "only the small window is left");
     assert_eq!(
         *kit.went.borrow(),
-        [
-            Elsewhere::Donate,
-            Elsewhere::Folders,
-            Elsewhere::GitHub,
-            Elsewhere::SmallWindow
-        ]
+        [Elsewhere::Donate, Elsewhere::GitHub, Elsewhere::SmallWindow]
     );
 }
 

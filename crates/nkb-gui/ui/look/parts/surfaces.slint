@@ -15,10 +15,12 @@ export component SideGround inherits Rectangle {
 
 export component Card inherits Rectangle {
     in property <length> inset: Tokens.space-4;
+    // Something is held over it that it would take.
+    in property <bool> lit;
     background: Tokens.c.card;
     border-radius: Tokens.radius-large;
     border-width: Tokens.hairline;
-    border-color: Tokens.c.line;
+    border-color: root.lit ? Tokens.c.accent-text : Tokens.c.line;
     VerticalLayout {
         padding: root.inset;
         spacing: Tokens.space-3;

@@ -19,9 +19,9 @@ use nkb_adapters::system_folders::{PickAnswer, PickRequest, ShowAnswer};
 use nkb_adapters::{PackFolders, SettingsFile};
 use nkb_app::ports::{ClipboardReader, PasteError};
 use nkb_core::inspect::Item;
+use nkb_gui::folder_system::FolderSystem;
 use nkb_gui::live::{self, Command, InUseNow};
 use nkb_gui::main_window::{Elsewhere, Main, Open, Wiring};
-use nkb_gui::pack_folders::FolderSystem;
 use slint::platform::software_renderer::MinimalSoftwareWindow;
 
 use crate::keyboard::{Held, HeldKeys, Recorded, StandIn};
@@ -71,13 +71,24 @@ impl ClipboardReader for Clipboard {
     }
 }
 
-/// The file manager, writing down which folders it was asked to show.
-struct FileManager(Rc<RefCell<Vec<PathBuf>>>);
+/// The system's window for choosing a folder and its file manager, writing down
+/// what they were asked. Their answers are a test's to give.
+#[derive(Default)]
+pub struct Asked {
+    /// The folders the file manager was to show.
+    pub shown: RefCell<Vec<PathBuf>>,
+    /// The folders the window for choosing one was to open in.
+    pub picks: RefCell<Vec<Option<PathBuf>>>,
+}
 
-impl FolderSystem for FileManager {
-    fn pick(&self, _request: PickRequest, _answer: PickAnswer) {}
+struct Recording(Rc<Asked>);
+
+impl FolderSystem for Recording {
+    fn pick(&self, request: PickRequest, _answer: PickAnswer) {
+        self.0.picks.borrow_mut().push(request.start);
+    }
     fn show(&self, folder: &Path, _answer: ShowAnswer) {
-        self.0.borrow_mut().push(folder.to_path_buf());
+        self.0.shown.borrow_mut().push(folder.to_path_buf());
     }
 }
 
@@ -116,8 +127,8 @@ pub struct Kit {
     pub went: Rc<RefCell<Vec<Elsewhere>>>,
     /// What the next way elsewhere answers with.
     pub refusal: Rc<RefCell<Option<String>>>,
-    /// The folders the file manager was asked to show.
-    pub folders: Rc<RefCell<Vec<PathBuf>>>,
+    /// What the system was asked about folders.
+    pub system: Rc<Asked>,
     /// How many times the other windows were told of another language.
     pub reworded: Rc<Cell<usize>>,
 }
@@ -148,18 +159,17 @@ pub fn kit_from(start: Start) -> Kit {
     let went: Rc<RefCell<Vec<Elsewhere>>> = Rc::default();
     let refusal: Rc<RefCell<Option<String>>> = Rc::default();
     let clipboard = Arc::<Clipboard>::default();
-    let folders: Rc<RefCell<Vec<PathBuf>>> = Rc::default();
+    let system: Rc<Asked> = Rc::default();
     let reworded: Rc<Cell<usize>> = Rc::default();
     let main = Main::new(
         Wiring {
             keyboard: Box::new(StandIn(Rc::clone(&keyboard))),
             commands: asks,
             in_use: Arc::clone(&in_use),
-            folders: Rc::new(RefCell::new(start.folders)),
             keys: Box::new(HeldKeys(Rc::clone(&keys))),
             clipboard: Arc::clone(&clipboard) as Arc<dyn ClipboardReader>,
             store: start.store,
-            system: Box::new(FileManager(Rc::clone(&folders))),
+            system: Box::new(Recording(Rc::clone(&system))),
             reword: Box::new({
                 let reworded = Rc::clone(&reworded);
                 move || reworded.set(reworded.get() + 1)
@@ -178,6 +188,7 @@ pub fn kit_from(start: Start) -> Kit {
             }),
         },
         start.chosen,
+        start.folders,
     );
     // The list with the window, however slow the build that reads it.
     main.set_list_wait(Duration::from_secs(60));
@@ -193,7 +204,7 @@ pub fn kit_from(start: Start) -> Kit {
         said,
         went,
         refusal,
-        folders,
+        system,
         reworded,
     }
 }

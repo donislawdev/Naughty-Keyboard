@@ -1,4 +1,4 @@
-//! The system's folder window and file manager, for the pack folders window
+//! The system's folder window and file manager, for the page of the folders
 //! (`D175`). The calls are `nkb-sys`'s - the one crate where `unsafe` compiles -
 //! and the window reaches them through this adapter, as it reaches every call of
 //! the system: `nkb-gui` depends on no system crate of its own.

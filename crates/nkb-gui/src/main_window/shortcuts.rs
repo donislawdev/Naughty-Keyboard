@@ -207,7 +207,7 @@ impl Open {
 
     /// Another part of the window is shown now, or another topic: how the
     /// shortcuts stand is asked when it is theirs.
-    pub(super) fn turned(&self) {
+    pub(super) fn ask_for_shortcuts(&self) {
         if self.window.get_page() == Page::Settings && self.settings().topic() == Topic::Shortcuts {
             self.ask_here(Some(Command::Shortcuts));
         } else {

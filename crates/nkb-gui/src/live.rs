@@ -139,7 +139,7 @@ pub use command::{Command, MainNews, Tell, Told, wired};
 use copy::show_copied;
 pub use copy::{CopyButton, copy_command, label_copies};
 pub use fault::{WorkerEnd, guarded};
-pub use folders::TeamFolderNews;
+pub use folders::{TeamChange, TeamFolderNews};
 use folds::{Collapse, draw_toggle};
 pub use folds::{
     label_shortcut_list, set_last_sent_open, start_shortcut_list, starts_compact, wire_folds,

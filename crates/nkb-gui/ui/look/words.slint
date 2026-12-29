@@ -112,6 +112,26 @@ export struct SettingsWords {
     restore-shortcuts: string,
 }
 
+// The folders packs come from besides the program.
+export struct FoldersWords {
+    intro: string,
+    own: string,
+    own-about: string,
+    open-own: string,
+    team: string,
+    team-about: string,
+    open-team: string,
+    // The button before a team folder is set and after, and what it does.
+    choose: string,
+    choose-another: string,
+    choose-team: string,
+    stop-using: string,
+    stop-using-team: string,
+    // That a folder can be dropped, and the same while one is over the window.
+    drop-hint: string,
+    drop-here: string,
+}
+
 export global Words {
     in property <CommonWords> common;
     in property <RailWords> rail;
@@ -119,4 +139,5 @@ export global Words {
     in property <GeneratorsWords> generators;
     in property <ToolsWords> tools;
     in property <SettingsWords> settings;
+    in property <FoldersWords> folders;
 }

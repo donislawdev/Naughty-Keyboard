@@ -118,6 +118,7 @@ impl Open {
         // Now and not with the window: another opening may be here before that.
         self.early.take();
         self.take_back();
+        main.folders.stop_choosing();
         let _ = self.window.hide();
         if let Some(tools) = self.tools.get() {
             main.kept.replace(tools.keep());
@@ -161,6 +162,7 @@ impl Open {
         self.holds.set(true);
         forget_held_modifiers(self.window.window());
         self.shown().seen_again(&self.window);
+        self.look_into_folders();
         self.catch_up();
     }
 
@@ -222,6 +224,7 @@ impl InTheWay for Main {
     fn at_a_send(&self) -> AtASend {
         match self.window() {
             None => AtASend::Closed,
+            Some(_) if self.folders.is_choosing() => AtASend::Choosing,
             Some(open) if open.is_coming() || open.has_keyboard() => AtASend::Holds,
             Some(_) => AtASend::Away,
         }

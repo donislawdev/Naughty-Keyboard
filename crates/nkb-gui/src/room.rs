@@ -6,8 +6,8 @@
 //! # One unit: the physical pixels the toolkit reports
 //!
 //! The toolkit reports where a window stands and the screen it stands on in
-//! physical pixels, and `on_request::place_beside_palette` places a window in
-//! them. The system's work area comes in the unit of the layout of screens
+//! physical pixels, and `main_window::standing` places a window in them. The
+//! system's work area comes in the unit of the layout of screens
 //! (`nkb_adapters::screens`): physical pixels on Windows and on Linux, points on
 //! macOS - so there it is multiplied by the window's scale on the way in, and
 //! everything is worked out in one unit. The room handed to a view is in its
