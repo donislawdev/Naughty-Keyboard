@@ -7,7 +7,8 @@ use crate::language::said;
 /// The words of the main window that no single page owns, and its rail.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MainLabel {
-    /// The window's title, which the system shows in the task switcher.
+    /// The window's title, which the system shows in the task switcher beside
+    /// that of the small window - the two are told apart by it.
     Title,
     /// The way back to the small window, and what it does.
     SmallWindow,
@@ -114,7 +115,7 @@ pub enum ValuesLabel {
 
 fn pattern_main_label(label: MainLabel) -> &'static str {
     said!(match label {
-        MainLabel::Title => "Naughty Keyboard",
+        MainLabel::Title => "Naughty Keyboard - main window",
         MainLabel::SmallWindow => "Open small window",
         MainLabel::SmallWindowAction => "Close this window and go on testing with the small one",
         MainLabel::Values => "Values",

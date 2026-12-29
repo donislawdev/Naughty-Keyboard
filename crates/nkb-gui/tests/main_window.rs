@@ -155,8 +155,8 @@ fn it_opens_on_the_value_typed_next_and_hands_the_keyboard_back_before_it_goes()
     let window = open.view();
     assert_eq!(
         window.get_window_title(),
-        "Naughty Keyboard",
-        "in the taskbar"
+        "Naughty Keyboard - main window",
+        "in the taskbar, beside the small one"
     );
     assert_eq!(window.get_head().name, "Whitespace");
     assert_eq!(values_of(window).get_detail().name, "Leading space");
