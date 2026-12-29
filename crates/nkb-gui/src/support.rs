@@ -20,16 +20,24 @@ use std::time::{Duration, Instant};
 
 use nkb_adapters::KeptFocus;
 use nkb_adapters::i18n::{MainLabel, SupportLabel, main_label, support_label};
+use nkb_core::screens::Rect;
 use slint::{ComponentHandle, LogicalSize, Weak};
 
-use crate::beside::{again, beside_small};
+use crate::beside::{again, beside_small, framed};
 use crate::callbacks::{on, on_frame_close};
 use crate::dress::{Look, dress};
-use crate::focus::{HANDLE_WAIT, POLL, keep_aside, made_aside, window_handle};
+use crate::focus::{keep_aside, made_aside, window_handle};
 use crate::look::{SupportWindow, SupportWords};
 use crate::main_window::SETTLED;
+use crate::title_bar::made_for;
 use crate::web_pages::{Online, opened};
 use crate::{Palette, place};
+
+/// Between two looks at where the small window stands. Two that agree are enough.
+const PAUSE: Duration = Duration::from_millis(250);
+
+/// The longest wait for that, after which the window comes all the same.
+const LONGEST: Duration = Duration::from_secs(5);
 
 /// What the window is given.
 pub struct Wiring {
@@ -59,7 +67,7 @@ pub(crate) fn ask(palette: &Palette, look: Look, own_frame: bool, kept: KeptFocu
         kept,
         donate: Box::new(|| opened(Online::Support)),
     });
-    request.open_beside(Instant::now());
+    request.open_beside(Instant::now(), None);
     request
 }
 
@@ -72,30 +80,36 @@ impl Request {
         })
     }
 
-    /// Opens once the small window stands somewhere, which it does a moment after it
-    /// was shown.
-    fn open_beside(self: &Rc<Self>, since: Instant) {
+    /// Opens once the small window stands still. It is there a moment after it was
+    /// shown, then goes to its corner, and then grows by the value it shows.
+    fn open_beside(self: &Rc<Self>, began: Instant, last: Option<Rect>) {
         let Some(palette) = self.wiring.palette.upgrade() else {
             return;
         };
-        if window_handle(palette.window()).is_some() || since.elapsed() >= HANDLE_WAIT {
-            // Closed meanwhile, and the program is ending.
-            if palette.window().is_visible() {
-                self.open();
-            }
+        let small = palette.window();
+        // Closed meanwhile, and the program is ending.
+        if !small.is_visible() {
             return;
         }
-        slint::Timer::single_shot(POLL, on(self, move |request| request.open_beside(since)));
+        let now = window_handle(small).map(|_| framed(small));
+        if (now.is_some() && now == last) || began.elapsed() >= LONGEST {
+            self.open();
+            return;
+        }
+        let again = on(self, move |request| request.open_beside(began, now));
+        slint::Timer::single_shot(PAUSE, again);
     }
 
     /// Makes the window and shows it. One that cannot be made is not worth a
     /// sentence: nothing that a person asked for went wrong.
     pub fn open(self: &Rc<Self>) {
-        let Ok(window) = made_aside(SupportWindow::new) else {
+        let look = self.wiring.look;
+        let made = made_aside(|| made_for(&look.theme, SupportWindow::new));
+        let Ok(window) = made else {
             return;
         };
         say(&window);
-        dress(&window, self.wiring.look);
+        dress(&window, look);
         window.set_own_frame(self.wiring.own_frame);
         window.on_donate(on(self, |request| request.donate()));
         window.on_done(on(self, |request| request.close()));

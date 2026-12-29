@@ -280,7 +280,7 @@ fn drawn_by_the_processor() -> slint::BackendSelector {
 /// 🔴 Before the first window of the process. Windows made later get the same
 /// attributes, so a window opened on request takes the front itself, through
 /// `on_request::take_the_front`. Every window is also made with the theme of its
-/// title bar (`title_bar`, `D48`).
+/// title bar (`title_bar`).
 ///
 /// # Errors
 ///
@@ -299,13 +299,13 @@ pub fn select_backend() -> Result<(), slint::PlatformError> {
         .with_winit_window_attributes_hook(|attributes| {
             attributes
                 .with_active(false)
-                .with_theme(crate::title_bar::theme())
+                .with_theme(crate::title_bar::of_the_next())
         })
         .select()
 }
 
 /// Selects the windowing backend so that every window is made with the theme of
-/// its title bar (`title_bar`, `D48`, `OBS-263`). Given at the making, winit
+/// its title bar (`title_bar`, `OBS-263`). Given at the making, winit
 /// keeps it when the system's settings change, where a theme set later would be
 /// asked of the system again at the next change.
 ///
@@ -318,7 +318,7 @@ pub fn select_backend() -> Result<(), slint::PlatformError> {
 pub fn select_backend() -> Result<(), slint::PlatformError> {
     drawn_by_the_processor()
         .with_winit_window_attributes_hook(|attributes| {
-            attributes.with_theme(crate::title_bar::theme())
+            attributes.with_theme(crate::title_bar::of_the_next())
         })
         .select()
 }

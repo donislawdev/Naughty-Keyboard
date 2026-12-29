@@ -77,6 +77,7 @@ use crate::keyboard::Keyboard;
 use crate::live::{Command, InUse, MainNews, in_use_now};
 use crate::look::{MainWindow, Page, SaidKind};
 use crate::main_words;
+use crate::title_bar::made_for;
 use crate::web_pages::Online;
 use crate::window_keys::SystemKeys;
 use early::Early;
@@ -378,8 +379,9 @@ impl Open {
         early: Option<Early>,
         place: Place,
     ) -> Result<Rc<Self>, slint::PlatformError> {
-        let window = MainWindow::new()?;
-        dress(&window, main.look());
+        let look = main.look();
+        let window = made_for(&look.theme, MainWindow::new)?;
+        dress(&window, look);
         window.set_collapsed(main.chosen.borrow().sidebar_collapsed);
         main_words::say_in(&window);
         let now = values::now_of(&in_use_now(&main.wiring.in_use));

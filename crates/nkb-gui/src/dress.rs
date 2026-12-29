@@ -15,6 +15,7 @@ use nkb_adapters::theme::{Colour, Roles, Theme, USUAL_SIZE};
 use slint::{Color, ComponentHandle, Global, StyledText};
 
 use crate::look::{ColorSet, Preview, Theme as WindowTheme};
+use crate::title_bar;
 
 /// How the windows look now.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -66,6 +67,7 @@ where
     window
         .global::<Preview<'_>>()
         .on_of(|marked, colour| styled(&marked, colour));
+    title_bar::follow(window.window(), &look.theme);
 }
 
 const fn colour(rgb: Colour) -> Color {

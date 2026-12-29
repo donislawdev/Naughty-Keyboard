@@ -69,6 +69,16 @@ pub struct Theme {
     pub lined: bool,
 }
 
+impl Theme {
+    /// Whether its windows are light, for what the system draws at them and has
+    /// only a dark and a light form of: the middle of the way from black to white.
+    #[must_use]
+    pub const fn is_light(&self) -> bool {
+        let [_, red, green, blue] = self.roles.page.to_be_bytes();
+        red as u32 + green as u32 + blue as u32 > 3 * 0x80
+    }
+}
+
 /// The theme high contrast uses, and the one a first run opens in.
 pub const HIGH_CONTRAST: &str = "contrast";
 pub const DEFAULT: &str = "dark";
@@ -364,6 +374,15 @@ mod tests {
         }
         assert_eq!(theme_named("Dark"), None);
         assert_eq!(THEMES[0].id, DEFAULT);
+    }
+
+    #[test]
+    fn a_theme_knows_whether_its_windows_are_light() {
+        let light: Vec<&str> = (THEMES.iter())
+            .filter(|theme| theme.is_light())
+            .map(|theme| theme.id)
+            .collect();
+        assert_eq!(light, ["light", "sand"]);
     }
 
     #[test]
