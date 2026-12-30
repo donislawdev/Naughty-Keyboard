@@ -8,9 +8,9 @@
 //! came out white over a dark window (`OBS-263`). So every window is told: light where
 //! its theme is light, and dark everywhere else, whatever the system's choice.
 //!
-//! It is told as the window is made ([`made_for`]), because winit asks the system
+//! It is told as the window is made (`made_for`), because winit asks the system
 //! again at every change of its settings about a window made without a theme. A theme
-//! chosen while the window is open is passed on then ([`follow`]).
+//! chosen while the window is open is passed on then (`follow`).
 //!
 //! Under high contrast on Windows the bar is left to the system, which draws it
 //! in the colours of the contrast theme - there the system's colours are the

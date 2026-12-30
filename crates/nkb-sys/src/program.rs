@@ -157,6 +157,10 @@ mod platform {
     pub fn image_path(_window: WindowRef) -> Option<Vec<u16>> {
         None
     }
+
+    pub fn pid(_window: WindowRef) -> Option<u32> {
+        None
+    }
 }
 
 #[cfg(test)]

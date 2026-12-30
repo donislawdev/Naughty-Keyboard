@@ -14,11 +14,11 @@
 //!
 //! The new shortcut is held down at the moment it is chosen. Registered then, it
 //! would fire at the next repeat of the key and type a value nobody asked for.
-//! So the window looks until the keys are up, and no longer than [`MOST_LOOKS`]:
+//! So the window looks until the keys are up, and no longer than `MOST_LOOKS`:
 //! a release that went to another window is never seen here.
 //!
 //! Whatever ends the wait - a new shortcut, Esc, another page, another window,
-//! the closing of this one - ends in [`Open::take_back`], and the worker computes
+//! the closing of this one - ends in `Open::take_back`, and the worker computes
 //! again what is to be held.
 
 use std::cell::{Cell, RefCell};
