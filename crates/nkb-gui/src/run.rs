@@ -135,15 +135,16 @@ pub fn run(
     let failed: FailedToShow = Rc::default();
     let appear = appearing(&palette, &standing, place.remembered, &failed);
     if settings.kept.welcome_due() {
-        // The keyboard goes back to whoever has it when the small window comes, and
-        // that is no longer who had it at the start.
-        main_window.welcome(Box::new(move || appear(KeptFocus::remember())));
+        // The keyboard goes back to whoever has it when the small window comes. While
+        // that is the window with the start page, which is going, it is still who had
+        // it at the start.
+        main_window.welcome(Box::new(move || appear(kept.or_now())));
     } else {
         appear(kept);
     }
     let request = asks_support.then(|| {
         let look = Look::of(&Chosen::of(settings.kept.settings()));
-        support::ask(&palette, look, own_frame, kept)
+        support::ask(&palette, look, own_frame)
     });
     let closed_at = close_together(&palette, main_window, request);
     let start = Start {

@@ -103,14 +103,17 @@ impl Open {
     ///
     /// In THAT order: while the window is in front the program may move the
     /// foreground, and once it is hidden the system has given it to somebody -
-    /// measured, see `keyboard`.
+    /// measured, see `keyboard`. Not on macOS: a program there stays in front
+    /// without a window that takes the keyboard, and what is typed goes nowhere.
+    /// So there it goes to the application the window came over, whichever field
+    /// the person means by now.
     pub fn close(&self) {
         if self.closed.replace(true) {
             return;
         }
         let main = &self.main;
         main.left.set(main.left.get().by(self.window.window()));
-        if self.field_known.get()
+        if (self.field_known.get() || cfg!(target_os = "macos"))
             && self.has_keyboard()
             && let Err(reason) = self.give_back()
         {

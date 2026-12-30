@@ -205,16 +205,6 @@ pub fn in_the_way_of_a_value(windows: Vec<Rc<dyn InTheWay>>) {
     IN_THE_WAY.with(|named| *named.borrow_mut() = windows);
 }
 
-/// Whether a window of ours holds the keyboard now, as far as it knows. Asked
-/// by a window about to take it: the keyboard goes back there afterwards, and
-/// no value is ever typed there.
-pub(crate) fn ours_hold() -> bool {
-    let windows = IN_THE_WAY.with(|named| named.borrow().clone());
-    windows
-        .iter()
-        .any(|window| matches!(window.at_a_send(), AtASend::Holds | AtASend::Takes))
-}
-
 /// [`make_way`] over the windows named at start. On the main thread, where
 /// they live - the worker asks for it through the event loop.
 #[must_use]

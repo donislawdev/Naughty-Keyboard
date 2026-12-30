@@ -21,6 +21,7 @@ export component ShortcutKeys inherits Answer {
     accessible-label: root.name;
     accessible-value: root.waits ? root.press : root.keys;
     accessible-action-default => {
+        root.take-focus();
         root.clicked();
     }
     width: Tokens.shortcut;

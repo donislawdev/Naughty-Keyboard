@@ -8,7 +8,9 @@
 //! is known from the same look, so the page and the list never disagree, and a
 //! share that does not answer holds up nobody here. It looks again when a person
 //! turns to the page, when they come back to the window - they may have put a
-//! pack there meanwhile - and when the folders change.
+//! pack there meanwhile - and when the folders change. Only the making of the own
+//! folder is done here: it stands beside the settings file, which this thread
+//! reads too.
 //!
 //! # Who chooses the team folder
 //!

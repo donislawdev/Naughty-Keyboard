@@ -206,7 +206,14 @@ fn the_keyboard_goes_back_for_a_value_only_while_the_field_is_known() {
     assert!(!kit.main.stand_aside());
     assert_eq!(kit.keyboard.taken(), [""; 0], "and nothing was moved");
     open.close();
-    assert_eq!(kit.keyboard.taken(), [""; 0], "there is no field to go to");
+    // There is no field to go to. On macOS the keyboard goes to an application all
+    // the same: the program would stay in front with no window to type in.
+    let gone: &[&str] = if cfg!(target_os = "macos") {
+        &["give back"]
+    } else {
+        &[]
+    };
+    assert_eq!(kit.keyboard.taken(), gone);
     slint::platform::update_timers_and_animations();
 
     // Asked for from the field again, it knows the field again.

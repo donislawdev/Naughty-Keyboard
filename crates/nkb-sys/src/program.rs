@@ -33,6 +33,13 @@ pub fn program_name(window: WindowRef) -> Option<String> {
     platform::image_path(window).and_then(|path| file_name(&path))
 }
 
+/// Whether `window` belongs to this program. A window that is gone belongs to
+/// nobody, and so does every window where this is not asked.
+#[must_use]
+pub fn is_ours(window: WindowRef) -> bool {
+    platform::pid(window) == Some(std::process::id())
+}
+
 /// The longest path the system hands out, in UTF-16 units - the extended
 /// limit, not `MAX_PATH`, so a program in a deep folder is still named.
 #[cfg(windows)]
@@ -71,12 +78,15 @@ mod platform {
         }
     }
 
-    pub fn image_path(window: WindowRef) -> Option<Vec<u16>> {
+    /// The process of the window, or `None` when the window is gone.
+    pub fn pid(window: WindowRef) -> Option<u32> {
         let mut pid = 0u32;
         unsafe { GetWindowThreadProcessId(window.0 as usize as HWND, &mut pid) };
-        if pid == 0 {
-            return None;
-        }
+        (pid != 0).then_some(pid)
+    }
+
+    pub fn image_path(window: WindowRef) -> Option<Vec<u16>> {
+        let pid = pid(window)?;
         let process = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid) };
         if process.is_null() {
             return None;
@@ -110,6 +120,11 @@ mod platform {
     pub fn image_path(window: WindowRef) -> Option<Vec<u16>> {
         crate::macos::image_path(window)
     }
+
+    /// The handle of a window is the process here (`macos/window.rs`).
+    pub fn pid(window: WindowRef) -> Option<u32> {
+        Some(crate::macos_rules::pid_of(window.0))
+    }
 }
 
 #[cfg(target_os = "linux")]
@@ -120,12 +135,16 @@ mod platform {
     /// window (`_NET_WM_PID`) and where its link `exe` points. Only that link is
     /// read - not the command line, not the environment, not the memory.
     pub fn image_path(window: WindowRef) -> Option<Vec<u16>> {
-        let pid = crate::linux::window_pid(window)?;
+        let pid = pid(window)?;
         let path = std::fs::read_link(format!("/proc/{pid}/exe")).ok()?;
         let path = path.to_string_lossy();
         // A program replaced while it runs is named with this suffix by the kernel.
         let path = path.strip_suffix(" (deleted)").unwrap_or(&path);
         Some(path.encode_utf16().collect())
+    }
+
+    pub fn pid(window: WindowRef) -> Option<u32> {
+        crate::linux::window_pid(window)
     }
 }
 

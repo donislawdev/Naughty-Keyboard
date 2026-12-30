@@ -128,14 +128,10 @@ pub(crate) fn keep_aside<W: ComponentHandle + 'static>(
     // The moment the focus was refused, and the handle, once there is one: from then on
     // the timer hands the focus back for `SETTLE` more.
     let mut settling: Option<(Instant, Option<u64>)> = None;
-    // Dropping a timer cancels it. This one lives in its own callback, which stops
-    // it.
-    let timer = Rc::new(slint::Timer::default());
-    let itself = Rc::clone(&timer);
-    timer.start(slint::TimerMode::Repeated, POLL, move || {
+    // One look, and whether it was the last one.
+    let mut look = move || {
         let Some(window) = weak.upgrade() else {
-            itself.stop();
-            return;
+            return true;
         };
         if let Some((since, handle)) = settling {
             let over = since.elapsed() >= SETTLE;
@@ -143,24 +139,22 @@ pub(crate) fn keep_aside<W: ComponentHandle + 'static>(
             // be on its way, "the palette holds the focus" is not yet a failure.
             let answer = kept.hand_back_for(handle);
             if !over {
-                return;
+                return false;
             }
-            itself.stop();
             if let Err(error) = answer {
                 failed(not_refused(&error));
             }
-            return;
+            return true;
         }
         let handle = window_handle(window.window());
         if handle.is_none() && started.elapsed() < HANDLE_WAIT {
-            return;
+            return false;
         }
         let outcome = kept.refuse_for(handle);
         if outcome.is_ok() && handle.is_some() && !SETTLE.is_zero() {
             settling = Some((Instant::now(), handle));
-            return;
+            return false;
         }
-        itself.stop();
         if let Err(error) = outcome {
             failed(not_refused(&error));
         }
@@ -172,6 +166,22 @@ pub(crate) fn keep_aside<W: ComponentHandle + 'static>(
                 Environment::NotOverFullScreen,
                 &i18n::spaces_reason(&error),
             ));
+        }
+        true
+    };
+    // At once where the window has its handle by now: the main window may be going as
+    // this one comes, and the system then gives the keyboard to the next window that
+    // takes one.
+    if look() {
+        return;
+    }
+    // Dropping a timer cancels it. This one lives in its own callback, which stops
+    // it.
+    let timer = Rc::new(slint::Timer::default());
+    let itself = Rc::clone(&timer);
+    timer.start(slint::TimerMode::Repeated, POLL, move || {
+        if look() {
+            itself.stop();
         }
     });
 }
@@ -309,6 +319,10 @@ pub fn select_backend() -> Result<(), slint::PlatformError> {
 /// keeps it when the system's settings change, where a theme set later would be
 /// asked of the system again at the next change.
 ///
+/// And so that a window that stays aside (`made_aside`) is shown without being
+/// activated. It refuses the keyboard as soon as it has a handle, and what was
+/// typed before that moment would go to it.
+///
 /// 🔴 Before the first window of the process.
 ///
 /// # Errors
@@ -318,7 +332,9 @@ pub fn select_backend() -> Result<(), slint::PlatformError> {
 pub fn select_backend() -> Result<(), slint::PlatformError> {
     drawn_by_the_processor()
         .with_winit_window_attributes_hook(|attributes| {
-            attributes.with_theme(crate::title_bar::of_the_next())
+            attributes
+                .with_active(!NEXT_STAYS_ASIDE.replace(false))
+                .with_theme(crate::title_bar::of_the_next())
         })
         .select()
 }
@@ -372,7 +388,7 @@ pub fn select_backend() -> Result<bool, slint::PlatformError> {
     Ok(true)
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(any(windows, target_os = "linux"))]
 thread_local! {
     /// Whether the window being made is one that never takes the keyboard. The toolkit
     /// calls the hook above for every window it makes, before it has said which one, so
@@ -381,9 +397,9 @@ thread_local! {
 }
 
 /// Makes a window that never takes the keyboard - the palette, and the one that asks
-/// for support. On Linux it is the notification `select_backend` makes of it where
-/// there is one to make, and elsewhere a window like any other, which refuses the
-/// keyboard once it is there.
+/// for support. On Windows it is shown without being activated, on Linux it is the
+/// notification `select_backend` makes of it where there is one to make, and on macOS
+/// every window is made so. It refuses the keyboard once it is there (`keep_aside`).
 ///
 /// # Errors
 ///
@@ -391,10 +407,10 @@ thread_local! {
 pub fn made_aside<W>(
     make: impl FnOnce() -> Result<W, slint::PlatformError>,
 ) -> Result<W, slint::PlatformError> {
-    #[cfg(target_os = "linux")]
+    #[cfg(any(windows, target_os = "linux"))]
     NEXT_STAYS_ASIDE.set(true);
     let made = make();
-    #[cfg(target_os = "linux")]
+    #[cfg(any(windows, target_os = "linux"))]
     NEXT_STAYS_ASIDE.set(false);
     made
 }

@@ -46,8 +46,6 @@ pub struct Wiring {
     pub look: Look,
     /// The system gives the window no frame (`own_frame`).
     pub own_frame: bool,
-    /// Who had the keyboard as the program started.
-    pub kept: KeptFocus,
     /// Opens the page of Donate, or says why it did not.
     pub donate: Box<dyn Fn() -> Result<(), String>>,
 }
@@ -59,12 +57,11 @@ pub struct Request {
 }
 
 /// Asks, once the small window is there.
-pub(crate) fn ask(palette: &Palette, look: Look, own_frame: bool, kept: KeptFocus) -> Rc<Request> {
+pub(crate) fn ask(palette: &Palette, look: Look, own_frame: bool) -> Rc<Request> {
     let request = Request::new(Wiring {
         palette: palette.as_weak(),
         look,
         own_frame,
-        kept,
         donate: Box::new(|| opened(Online::Support)),
     });
     request.open_beside(Instant::now(), None);
@@ -120,13 +117,16 @@ impl Request {
         if let Some(at) = at {
             window.window().set_position(place::restore(at));
         }
+        // Now, and not as the program started: a person has had seconds to go to
+        // another window since, the main one of this program included.
+        let kept = KeptFocus::remember();
         if window.show().is_err() {
             return;
         }
         again(window.window(), at);
         // The small window came a moment ago, in the same way, and has said it if the
         // keyboard cannot be refused here.
-        keep_aside(&window, self.wiring.kept, |_| {});
+        keep_aside(&window, kept, |_| {});
         #[cfg(target_os = "macos")]
         crate::focus::hand_back_on_press(&window, |_| {});
         self.window.replace(Some(window));

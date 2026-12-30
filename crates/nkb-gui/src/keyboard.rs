@@ -35,8 +35,6 @@ use std::cell::Cell;
 use nkb_adapters::LentFocus;
 use nkb_adapters::i18n;
 
-use crate::on_request;
-
 /// Moving the keyboard to a window and back.
 ///
 /// A trait so what the window does with the answers is tested without a
@@ -81,8 +79,7 @@ pub struct SystemKeyboard {
 impl Keyboard for SystemKeyboard {
     fn remember(&self) {
         let lent = LentFocus::remember();
-        self.a_field
-            .set(!on_request::ours_hold() && lent.has_somewhere_to_go());
+        self.a_field.set(lent.goes_to_another_program());
         self.lent.set(Some(lent));
     }
 

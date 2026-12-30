@@ -14,7 +14,6 @@ mod offscreen;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-use nkb_adapters::KeptFocus;
 use nkb_adapters::theme::theme_named;
 use nkb_gui::dress::Look;
 use nkb_gui::look::SupportWindow;
@@ -34,7 +33,6 @@ fn opened(browser: &Rc<Browser>) -> (Rc<Request>, SupportWindow) {
         palette: Weak::default(),
         look: Look::usual(*theme_named("dark").expect("a theme of the table")),
         own_frame: false,
-        kept: KeptFocus::remember(),
         donate: Box::new(move || {
             browser.asked.set(browser.asked.get() + 1);
             browser.answer.borrow().clone()
