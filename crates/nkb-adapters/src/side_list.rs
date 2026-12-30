@@ -33,7 +33,7 @@ pub enum Icon {
     Info,
     Code,
     Calendar,
-    Check,
+    Flag,
     /// The pages of the main window, as they stand at its left edge.
     Values,
     Generators,

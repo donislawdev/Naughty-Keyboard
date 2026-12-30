@@ -94,7 +94,9 @@ export component BoxPane inherits VerticalLayout {
                 kind: root.one.next ? ButtonKind.main : ButtonKind.plain;
                 text: Words.tools.paste;
                 icon: Icons.clipboard;
-                keys: Words.tools.paste-keys;
+                // Two boxes take the keys, and they go to the one with the keyboard:
+                // on both buttons they would say nothing of which that is.
+                keys: ToolsData.comparing ? "" : Words.tools.paste-keys;
                 clicked => {
                     ToolsData.paste(root.at);
                 }

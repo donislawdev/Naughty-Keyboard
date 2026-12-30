@@ -112,7 +112,7 @@ fn the_comparison_waits_for_both_texts_and_then_judges() {
     let rows = other.rows(0, 10);
     holds(
         &rows,
-        r#"{"heading":true,"name":"At 4 in the first text and 4 in the second"}"#,
+        r#"{"heading":true,"name":"From character 4 in the first text and 4 in the second"}"#,
     );
     holds(
         &rows,

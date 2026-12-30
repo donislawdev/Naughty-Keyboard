@@ -234,7 +234,10 @@ fn the_comparison_waits_for_both_texts_and_then_says_what_differs() {
     let rows = signs(window);
     assert_eq!(rows.len(), 4, "a heading and three characters");
     assert!(rows[0].heading);
-    assert_eq!(rows[0].name, "At 4 in the first text and 4 in the second");
+    assert_eq!(
+        rows[0].name,
+        "From character 4 in the first text and 4 in the second"
+    );
 
     data.invoke_clear(1);
     assert_eq!(verdict(window), "");

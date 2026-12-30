@@ -174,7 +174,7 @@ const fn icon(icon: Icon) -> IconName {
         Icon::Info => IconName::Info,
         Icon::Code => IconName::Code,
         Icon::Calendar => IconName::Calendar,
-        Icon::Check => IconName::Check,
+        Icon::Flag => IconName::Flag,
         Icon::Values => IconName::Values,
         Icon::Generators => IconName::Generators,
         Icon::Tools => IconName::Tools,

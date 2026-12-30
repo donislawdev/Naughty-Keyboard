@@ -71,11 +71,7 @@ fn f1_is_the_help_on_the_page_and_escape_goes_back_to_it() {
             Page::Settings,
             "Shortcuts",
         ),
-        (
-            Place::Setting(Topic::Packs),
-            Page::Settings,
-            "Packs of your own",
-        ),
+        (Place::Setting(Topic::Packs), Page::Settings, "Your packs"),
         (
             Place::Setting(Topic::Language),
             Page::Settings,
@@ -199,7 +195,7 @@ fn the_buttons_lead_to_the_settings_and_to_the_website() {
     // And the way back to how a pack is written.
     settings.invoke_how_to_write();
     settle(&surface);
-    assert_eq!(topic(window), "Packs of your own");
+    assert_eq!(topic(window), "Your packs");
     tap_key(window, Key::Escape);
     assert_eq!(window.get_page(), Page::Settings);
 

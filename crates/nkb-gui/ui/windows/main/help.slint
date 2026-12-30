@@ -105,8 +105,7 @@ export component HelpPage inherits PageGround {
                 FlexboxLayout {
                     spacing: Tokens.space-2;
                     if HelpData.setting != "": Button {
-                        text: Words.help.open-settings;
-                        action: HelpData.setting;
+                        text: HelpData.setting;
                         icon: Icons.settings;
                         clicked => {
                             HelpData.open-setting();

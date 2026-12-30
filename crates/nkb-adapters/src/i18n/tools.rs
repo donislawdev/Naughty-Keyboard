@@ -254,11 +254,11 @@ fn pattern_tools_line(line: ToolsLine) -> &'static str {
         ToolsLine::CompareEmpty => "Type or paste two texts to compare them.",
         ToolsLine::FirstMissing => "Type or paste the first text to compare the two.",
         ToolsLine::SecondMissing => "Type or paste the second text to compare the two.",
-        ToolsLine::BothAt => "At {first} in the first text and {second} in the second",
-        ToolsLine::OnlyFirst => "Only in the first text, at {position}",
-        ToolsLine::OnlySecond => "Only in the second text, at {position}",
+        ToolsLine::BothAt => "From character {first} in the first text and {second} in the second",
+        ToolsLine::OnlyFirst => "Only in the first text, from character {position}",
+        ToolsLine::OnlySecond => "Only in the second text, from character {position}",
         ToolsLine::TooManyChanges => {
-            "Too many differences to list. The first is at position {position}."
+            "Too many differences to list. The first is at character {position}."
         }
         ToolsLine::BadByteName => "(a byte that is not UTF-8)",
         ToolsLine::LoneSurrogateName => "{label} (a lone surrogate)",
@@ -556,15 +556,15 @@ mod tests {
     fn a_change_is_headed_by_where_it_stands_in_each_text() {
         assert_eq!(
             change_heading(Some(4), Some(5)),
-            "At 4 in the first text and 5 in the second"
+            "From character 4 in the first text and 5 in the second"
         );
         assert_eq!(
             change_heading(Some(7), None),
-            "Only in the first text, at 7"
+            "Only in the first text, from character 7"
         );
         assert_eq!(
             change_heading(None, Some(1)),
-            "Only in the second text, at 1"
+            "Only in the second text, from character 1"
         );
     }
 

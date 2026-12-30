@@ -2,9 +2,10 @@
 //!
 //! # Why the window asks the system
 //!
-//! The main window records a global shortcut, and a global shortcut is a KEY - a virtual-key code - with modifiers, never a character. Slint 1.18.1
-//! hands a press over as text only (`slint.md` 2.29): `Alt+Shift+1` arrives as
-//! `!`, and the left `Ctrl` with `Alt` over a letter a layout types under
+//! The main window records a global shortcut, and a global shortcut is a KEY - a
+//! virtual-key code - with modifiers, never a character. Slint 1.18.1 hands a
+//! press over as text only (`slint.md` 2.29): `Alt+Shift+1` arrives as `!`, and
+//! the left `Ctrl` with `Alt` over a letter a layout types under
 //! `AltGr` arrives as that letter with no modifier at all. Its modifier flags
 //! can also be stale, after the system menu swallowed a release
 //! (`slint.md` 2.37). So the key is asked of the system, at the moment the

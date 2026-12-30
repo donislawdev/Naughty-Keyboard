@@ -76,7 +76,7 @@ impl HelpTopic {
 
     const fn icon(self) -> Icon {
         match self {
-            Self::FirstSteps => Icon::Check,
+            Self::FirstSteps => Icon::Flag,
             Self::Shortcuts => Icon::Keyboard,
             Self::Values => Icon::Values,
             Self::Generators => Icon::Generators,

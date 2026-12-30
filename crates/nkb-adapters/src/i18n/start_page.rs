@@ -40,7 +40,7 @@ fn pattern_start_label(label: StartLabel) -> &'static str {
             "In a browser, in a desktop app, anywhere you can type. For now, use the box below."
         }
         StartLabel::ReportAbout => {
-            "A small window stays on top and keeps the exact value for your bug report."
+            "A small window stays on top, shows what comes next and keeps the exact value to report."
         }
         StartLabel::Try => "Try it here",
         StartLabel::BoxName => "The box for the first try",

@@ -23,7 +23,7 @@ component Verdict inherits HorizontalLayout {
     VerticalLayout {
         alignment: start;
         Icon {
-            source: ToolsData.same ? Icons.check : Icons.compare;
+            source: ToolsData.same ? Icons.check : Icons.unequal;
             tint: ToolsData.same ? Tokens.c.good : Tokens.c.warn;
         }
     }

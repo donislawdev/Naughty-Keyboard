@@ -1,7 +1,7 @@
 // Every icon of the program, by what it stands for, and the names a list of
 // data asks for one by, so the data knows no picture.
 
-export enum IconName { none, person, text, number, file, search, shield, globe, recent, folder, ruler, cursor, appearance, language, keyboard, assistant, info, code, calendar, check, values, generators, tools }
+export enum IconName { none, person, text, number, file, search, shield, globe, recent, folder, ruler, cursor, appearance, language, keyboard, assistant, info, code, calendar, flag, values, generators, tools }
 
 export global Icons {
     property <image> nothing;
@@ -45,7 +45,8 @@ export global Icons {
     out property <image> globe: @image-url("icons/globe.svg");
     out property <image> ruler: @image-url("icons/ruler.svg");
     out property <image> choice: @image-url("icons/choice.svg");
-    out property <image> compare: @image-url("icons/compare.svg");
+    out property <image> unequal: @image-url("icons/unequal.svg");
+    out property <image> flag: @image-url("icons/flag.svg");
     out property <image> inspect: @image-url("icons/inspect.svg");
     out property <image> appearance: @image-url("icons/appearance.svg");
     out property <image> assistant: @image-url("icons/assistant.svg");
@@ -117,8 +118,8 @@ export global Icons {
         if name == IconName.tools {
             return root.tools;
         }
-        if name == IconName.check {
-            return root.check;
+        if name == IconName.flag {
+            return root.flag;
         }
         root.nothing
     }

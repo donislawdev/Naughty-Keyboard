@@ -120,7 +120,8 @@ fn pattern_main_label(label: MainLabel) -> &'static str {
     said!(match label {
         MainLabel::Title => "Naughty Keyboard - main window",
         MainLabel::SmallWindow => "Open small window",
-        MainLabel::SmallWindowAction => "Close this window and go on testing with the small one",
+        MainLabel::SmallWindowAction =>
+            "Close this window and go on with the small one. It stays on top and shows what comes next.",
         MainLabel::Values => "Values",
         MainLabel::Generators => "Generators",
         MainLabel::Tools => "Tools",
@@ -164,7 +165,7 @@ fn pattern_values_label(label: ValuesLabel) -> &'static str {
         ValuesLabel::Security => "Security",
         ValuesLabel::Other => "Other packs",
         ValuesLabel::TeamPacks => "Packs of your team",
-        ValuesLabel::YourPacks => "Your own packs",
+        ValuesLabel::YourPacks => "Your packs",
         ValuesLabel::Packs => "Packs",
         ValuesLabel::Breaks => "What it can break",
         ValuesLabel::Expects => "What a good field does",

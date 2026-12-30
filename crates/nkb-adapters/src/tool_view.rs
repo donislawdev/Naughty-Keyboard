@@ -409,7 +409,11 @@ mod tests {
         assert_eq!(
             drawn,
             [
-                ("", "At 4 in the first text and 4 in the second", true),
+                (
+                    "",
+                    "From character 4 in the first text and 4 in the second",
+                    true
+                ),
                 ("first", "LATIN SMALL LETTER E WITH ACUTE", false),
                 ("second", "LATIN SMALL LETTER E", false),
                 ("second", "COMBINING ACUTE ACCENT", false),
@@ -435,7 +439,7 @@ mod tests {
         assert!(view.rows.is_empty());
         assert_eq!(
             view.empty,
-            "Too many differences to list. The first is at position 3."
+            "Too many differences to list. The first is at character 3."
         );
     }
 }

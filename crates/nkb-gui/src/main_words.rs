@@ -210,7 +210,6 @@ fn help() -> HelpWords {
         search: word(HelpLabel::Search),
         all_topics: word(HelpLabel::AllTopics),
         keys: help_key().into(),
-        open_settings: word(HelpLabel::OpenSettings),
         read_more: word(HelpLabel::ReadMore),
         read_more_action: word(HelpLabel::ReadMoreAction),
     }

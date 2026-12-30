@@ -84,7 +84,7 @@ fn pattern_settings_label(label: SettingsLabel) -> &'static str {
             "They cannot type into other programs, change your files or see packs from your folders. Most of them send what they read to the company that makes them."
         }
         SettingsLabel::Connect =>
-            "To connect an app, run this in a terminal and follow what it prints:",
+            "Once it is on, run this in a terminal and follow what it prints. nkb is the command-line version of this program.",
         SettingsLabel::File => "Settings file",
         SettingsLabel::FileHolds => "Your choices are kept here.",
         SettingsLabel::FileNotYet => {
@@ -108,7 +108,7 @@ fn pattern_topic(topic: Topic) -> (&'static str, &'static str) {
         ),
         Topic::Packs => (
             "Your packs",
-            "Values of your own, from a folder on this computer or one you share with your team.",
+            "A pack is a file with test values. Yours come from a folder on this computer, or from one you share with your team.",
         ),
         Topic::Language => (
             "Language",
@@ -282,7 +282,10 @@ mod tests {
     fn the_command_stands_outside_the_sentences() {
         use SettingsLabel as S;
         for label in [S::Connect, S::AssistantsScope] {
-            assert!(!settings_label(label).contains("nkb"), "{label:?}");
+            assert!(
+                !settings_label(label).contains(connect_command()),
+                "{label:?}"
+            );
         }
         assert_eq!(connect_command(), "nkb mcp config");
     }

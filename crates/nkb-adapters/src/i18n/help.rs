@@ -28,7 +28,6 @@ pub enum HelpLabel {
     AllTopics,
     /// The two buttons under a topic, and what each does.
     OpenSettings,
-    OpenSettingsAction,
     ReadMore,
     ReadMoreAction,
     /// On the topic of the packs in the settings: the way to the help on them.
@@ -115,7 +114,7 @@ fn pattern_help_topic(topic: HelpTopic) -> (&'static str, &'static str) {
         HelpTopic::Generators => ("Generators", "Values made for the limits of your field."),
         HelpTopic::Tools => ("Tools", "For a closer look at a text."),
         HelpTopic::OwnPacks => (
-            "Packs of your own",
+            "Your packs",
             "How to add test values that you or your team wrote.",
         ),
         HelpTopic::Assistants => (
@@ -137,8 +136,7 @@ fn pattern_help_label(label: HelpLabel) -> &'static str {
     said!(match label {
         HelpLabel::Search => "Search the help",
         HelpLabel::AllTopics => "All help topics",
-        HelpLabel::OpenSettings => "Open in Settings",
-        HelpLabel::OpenSettingsAction => "Open \"{topic}\" in Settings",
+        HelpLabel::OpenSettings => "Open \"{topic}\" in Settings",
         HelpLabel::ReadMore => "Read more on the website",
         HelpLabel::ReadMoreAction => "Open the page about this on the website, in your browser",
         HelpLabel::HowToWrite => "How to write a pack",
@@ -189,7 +187,7 @@ fn pattern_help_point(point: HelpPoint) -> (&'static str, &'static str) {
         ),
         HelpPoint::Press => (
             "Press {keys}",
-            "The next awkward value goes in and replaces the text in that line. Press again for the one after it.",
+            "The next awkward value goes in. It replaces the text already in that line. Press again for another.",
         ),
         HelpPoint::Look => (
             "See what the app did",
@@ -229,7 +227,7 @@ fn pattern_help_point(point: HelpPoint) -> (&'static str, &'static str) {
         ),
         HelpPoint::ChoosePack => (
             "Choose it in Values",
-            "It stands under Your own packs. If the file has a mistake, the list says so.",
+            "It stands under Your packs. If the file has a mistake, the list says so.",
         ),
         HelpPoint::TurnOn => (
             "Turn it on",
@@ -237,7 +235,7 @@ fn pattern_help_point(point: HelpPoint) -> (&'static str, &'static str) {
         ),
         HelpPoint::Connect => (
             "Connect your AI app",
-            "Open a terminal, run this command and follow what it prints.",
+            "Open a terminal, run this command and follow what it prints. nkb is the command-line version of this program.",
         ),
     })
 }
@@ -326,7 +324,7 @@ pub fn help_note(note: HelpNote) -> (&'static str, &'static str) {
 #[must_use]
 pub fn help_opens_settings(topic: &str) -> String {
     fill(
-        pattern_help_label(HelpLabel::OpenSettingsAction),
+        pattern_help_label(HelpLabel::OpenSettings),
         &[("topic", topic)],
     )
 }
