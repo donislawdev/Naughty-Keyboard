@@ -17,6 +17,7 @@ Paleta, `nkb-gui`, i wiersz poleceń, `nkb`, wpisują wartość w pole, w który
 ## Co zachowują programy?
 
 - **Ustawienia.** Paleta trzyma plik `settings.toml` w Twoim folderze konfiguracji: paczkę, na której była, miejsce na ekranach, to, czy była zwinięta i czy zamknięto jej powitanie, sposób, w jaki wartość spotyka pole, Twoje skróty, folder zespołu, język okien, zgodę dla asystentów AI i wartości wybrane ostatnio w Find a value, po ich nazwach w katalogu. Nigdy samej wartości, tytułu okna ani tego, co zawierało pole. Gdzie leży ten plik, mówi strona [palety](/docs/palette/).
+- **Trzy liczby na potrzeby jednego komunikatu.** W tym samym pliku paleta liczy, ile wartości wpisała i przez ile dni, oraz pamięta datę ostatniego z nich. Po 1000 wartości w 10 różnych dniach pyta jeden raz, czy chcesz wesprzeć projekt, a potem usuwa te trzy liczby z pliku i przestaje liczyć. Nigdzie ich nie wysyła.
 - **Pod Waylandem** mały plik w folderze stanu z odpowiedzią pulpitu na pytanie, czy paleta może naciskać klawisze, oraz plik pulpitu, którego pulpit wymaga, zanim zaproponuje programowi skróty, zapisywany dopiero po kliknięciu przycisku.
 - **Pliki, o które prosisz.** `nkb new-pack` zapisuje paczkę, którą nazwiesz, a `nkb fmt` plik, który mu podasz. Okno Pack folders tworzy Twój folder paczek, gdy klikniesz Create and open.
 

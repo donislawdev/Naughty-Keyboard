@@ -828,7 +828,7 @@ pub(super) mod tests {
         assert_eq!(
             message_without_key(&counter_kept(), &unnamed(HotkeyAction::RestartPack)).as_deref(),
             Some(
-                "New field - the counter is still at 3/12. Use the desktop's shortcut for \"Restart pack\" to start this pack from the beginning, if it has one."
+                "New field - the counter is still at 3/12. Use the desktop's shortcut for \"Start the pack again\" to start this pack from the beginning, if it has one."
             )
         );
         assert_eq!(
@@ -841,7 +841,7 @@ pub(super) mod tests {
             message_without_key(&Message::ReportBusy, &unnamed(HotkeyAction::CopyReport))
                 .as_deref(),
             Some(
-                "Another application is holding the clipboard, so the report block was not copied. Use the desktop's shortcut for \"Copy report block\" again in a moment, if it has one."
+                "Another application is holding the clipboard, so the report block was not copied. Use the desktop's shortcut for \"Copy a report of the last value\" again in a moment, if it has one."
             )
         );
         assert_eq!(

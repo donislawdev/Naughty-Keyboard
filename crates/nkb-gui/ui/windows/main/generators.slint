@@ -53,6 +53,7 @@ export component GeneratorsPage inherits PageGround {
         if !root.above: HorizontalLayout {
             vertical-stretch: 1;
             Scroll {
+                follows: true;
                 width: root.form;
                 HorizontalLayout {
                     padding: Tokens.space-5;

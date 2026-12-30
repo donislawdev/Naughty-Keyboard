@@ -45,7 +45,8 @@ impl Early {
         if !cfg!(windows) {
             return None;
         }
-        let small = small_window()?;
+        // One that has never been shown is no window of the desktop yet.
+        let small = small_window().filter(|small| small.window().is_visible())?;
         let handle = window_handle(small.window())?;
         keyboard.take(Some(handle)).ok()?;
         let typed: Rc<RefCell<Vec<String>>> = Rc::default();

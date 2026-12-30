@@ -122,6 +122,8 @@ files = [
     { path = "crates/nkb-gui/ui/look/icons/appearance.svg" },
     { path = "crates/nkb-gui/ui/look/icons/assistant.svg" },
     { path = "crates/nkb-gui/ui/look/icons/back.svg" },
+    { path = "crates/nkb-gui/ui/look/icons/bar-in.svg" },
+    { path = "crates/nkb-gui/ui/look/icons/bar-out.svg" },
     { path = "crates/nkb-gui/ui/look/icons/calendar.svg" },
     { path = "crates/nkb-gui/ui/look/icons/check.svg" },
     { path = "crates/nkb-gui/ui/look/icons/choice.svg" },
@@ -129,12 +131,12 @@ files = [
     { path = "crates/nkb-gui/ui/look/icons/close.svg" },
     { path = "crates/nkb-gui/ui/look/icons/code.svg" },
     { path = "crates/nkb-gui/ui/look/icons/collapse.svg" },
-    { path = "crates/nkb-gui/ui/look/icons/compare.svg" },
     { path = "crates/nkb-gui/ui/look/icons/copy.svg" },
     { path = "crates/nkb-gui/ui/look/icons/cursor.svg" },
     { path = "crates/nkb-gui/ui/look/icons/down.svg" },
     { path = "crates/nkb-gui/ui/look/icons/expand.svg" },
     { path = "crates/nkb-gui/ui/look/icons/file.svg" },
+    { path = "crates/nkb-gui/ui/look/icons/flag.svg" },
     { path = "crates/nkb-gui/ui/look/icons/folder.svg" },
     { path = "crates/nkb-gui/ui/look/icons/forward.svg" },
     { path = "crates/nkb-gui/ui/look/icons/generators.svg" },
@@ -159,6 +161,7 @@ files = [
     { path = "crates/nkb-gui/ui/look/icons/shield.svg" },
     { path = "crates/nkb-gui/ui/look/icons/text.svg" },
     { path = "crates/nkb-gui/ui/look/icons/tools.svg" },
+    { path = "crates/nkb-gui/ui/look/icons/unequal.svg" },
     { path = "crates/nkb-gui/ui/look/icons/values.svg" },
     { path = "crates/nkb-gui/ui/look/icons/window.svg" },
 ]
@@ -206,7 +209,7 @@ reason = "read by a unit test inside `mod tests`, to compare the rule register w
 
 [[not-compiled-in]]
 file = "crates/nkb-web/src/about.rs"
-reference = "../../nkb-gui/src/header_links.rs"
+reference = "../../nkb-gui/src/web_pages.rs"
 reason = "read by a unit test inside `mod tests`, to compare the pages the extension's links open with the palette's"
 
 [[not-compiled-in]]

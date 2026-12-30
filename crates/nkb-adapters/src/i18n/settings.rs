@@ -194,13 +194,16 @@ fn pattern_settings_note(note: &SettingsNote) -> &'static str {
             "In the settings file {file}, {key} should be the full path of a folder, so no team folder is read. Fix the value, or remove the line."
         }
         SettingsNote::NotALanguage { .. } => {
-            "In the settings file {file}, {key} should be the code of a language the program has, such as \"en\", so the language of the system is used. Choose a language in the Settings window, or remove the line."
+            "In the settings file {file}, {key} should be the code of a language the program has, such as \"en\", so the language of the system is used. Choose a language in the settings, or remove the line."
         }
         SettingsNote::NotATheme { .. } => {
             "In the settings file {file}, {key} should be the name of a theme the program has, such as \"light\", so the usual one is used. Choose a theme in the settings, or remove the line."
         }
         SettingsNote::NotASize { .. } => {
             "In the settings file {file}, {key} should be one of the sizes the settings offer, such as 115, so the usual size is used. Choose a size in the settings, or remove the line."
+        }
+        SettingsNote::NotACount { .. } => {
+            "In the settings file {file}, {key} does not hold what the program writes there, so it counts that from the start again. You do not have to do anything."
         }
     })
 }
@@ -237,7 +240,8 @@ fn not_used(note: &SettingsNote, file: &str) -> String {
         | SettingsNote::NotAFolderPath { key }
         | SettingsNote::NotALanguage { key }
         | SettingsNote::NotATheme { key }
-        | SettingsNote::NotASize { key } => fill(pattern, &[("file", file), ("key", key)]),
+        | SettingsNote::NotASize { key }
+        | SettingsNote::NotACount { key } => fill(pattern, &[("file", file), ("key", key)]),
     }
 }
 
@@ -311,25 +315,12 @@ fn pattern_save_error(error: &SaveError) -> Option<&'static str> {
     })
 }
 
-/// Where the person finds out what is wrong with the settings file, when a
-/// choice made in a window was not saved.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum FileFault<'a> {
-    /// In the window, over the sentence: the file cannot be used, and the
-    /// window says why (`settings_window.rs`, "One problem has one
-    /// description").
-    ShownAbove,
-    /// In the sentence itself, which names the file.
-    Said(Option<&'a Path>),
-}
-
 /// Why a choice made in a window was not saved.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum NotSavedReason {
     AtStart,
     Unreadable,
     Unwritable,
-    ShownAbove,
 }
 
 /// Why a choice made in a window was not saved, as the end of the window's own
@@ -337,15 +328,14 @@ enum NotSavedReason {
 ///
 /// Said each time, unlike [`settings_message`]: the person is looking at the
 /// window and has just clicked.
-pub(super) fn not_saved_because(saved: &ChangeSaved, fault: FileFault<'_>) -> Option<String> {
+pub(super) fn not_saved_because(saved: &ChangeSaved, file: Option<&Path>) -> Option<String> {
     let ChangeSaved::NotSaved(error) = saved else {
         return None;
     };
-    let (reason, file) = match (fault, error) {
-        (FileFault::ShownAbove, _) => (NotSavedReason::ShownAbove, None),
-        (FileFault::Said(file), Some(SaveError::Unusable(_))) => (NotSavedReason::Unreadable, file),
-        (FileFault::Said(file), Some(SaveError::Unwritable)) => (NotSavedReason::Unwritable, file),
-        (FileFault::Said(_), Some(SaveError::Nowhere) | None) => (NotSavedReason::AtStart, None),
+    let reason = match error {
+        Some(SaveError::Unusable(_)) => NotSavedReason::Unreadable,
+        Some(SaveError::Unwritable) => NotSavedReason::Unwritable,
+        Some(SaveError::Nowhere) | None => NotSavedReason::AtStart,
     };
     let file = file.map(shown_path).unwrap_or_default();
     Some(fill(pattern_not_saved(reason), &[("file", &file)]))
@@ -354,16 +344,14 @@ pub(super) fn not_saved_because(saved: &ChangeSaved, fault: FileFault<'_>) -> Op
 fn pattern_not_saved(reason: NotSavedReason) -> &'static str {
     said!(match reason {
         NotSavedReason::AtStart => {
-            "the settings could not be used when the palette started. Once that is fixed, start the palette again."
+            "the settings could not be used when the program started. About, in Settings, says what is wrong. Once that is fixed, start the program again."
         }
         NotSavedReason::Unreadable => "the settings file {file} can no longer be read.",
         NotSavedReason::Unwritable => "the settings file {file} could not be written to.",
-        NotSavedReason::ShownAbove => "the settings file has the problem described above.",
     })
 }
 
-/// What is wrong with the settings file, for the Settings window, which shows
-/// where it is. `None` when the file is read, or not there yet.
+/// What is wrong with the settings file, for the page that shows where it is. `None` when the file is read, or not there yet.
 #[must_use]
 pub fn settings_file_fault(found: &SettingsLoad, file: &str) -> Option<String> {
     match found {
@@ -606,7 +594,7 @@ pub(super) mod tests {
         )
         .expect("said");
         assert!(
-            held.contains("\"Type the value shown\" the shortcut Shift+M"),
+            held.contains("\"Type the next value\" the shortcut Shift+M"),
             "{held}"
         );
         assert!(held.contains("\"Go back one value and type it\""), "{held}");

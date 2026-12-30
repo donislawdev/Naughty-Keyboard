@@ -6,8 +6,7 @@
 //! from `Find a value` - close enough to read as one word. The columns now
 //! stand a step further apart (`Tokens.space-3`), and this holds it.
 //!
-//! Rendered in the shortcuts window, whose footer is a hint bar and nothing
-//! else. The action's box is the ink its words add, and the key's right edge is the
+//! Rendered in the palette, the one window with a hint bar. The action's box is the ink its words add, and the key's right edge is the
 //! last ink before it on the same rows.
 
 #![allow(clippy::panic, clippy::expect_used)]
@@ -15,7 +14,7 @@
 #[allow(dead_code)]
 mod offscreen;
 
-use nkb_gui::{HintRow, ShortcutsWindow};
+use nkb_gui::{HintRow, Palette};
 use slint::{ComponentHandle, ModelRc, VecModel};
 
 const WIDTH: u32 = 480;
@@ -24,7 +23,7 @@ const TALL: u32 = 700;
 /// less what the glyphs' own side bearings take.
 const APART: u32 = 9;
 
-fn hints(window: &ShortcutsWindow, action: &str) {
+fn hints(window: &Palette, action: &str) {
     window.set_hints(ModelRc::new(VecModel::from(vec![HintRow {
         key: "Alt+Shift+Space".into(),
         action: action.into(),
@@ -34,9 +33,9 @@ fn hints(window: &ShortcutsWindow, action: &str) {
 #[test]
 fn the_longest_key_stands_apart_from_its_action() {
     let surface = offscreen::start(WIDTH, TALL);
-    let window = ShortcutsWindow::new().expect("the shortcuts window must build");
-    window.set_heading("Shortcuts".into());
-    window.show().expect("the shortcuts window must show");
+    let window = Palette::new().expect("the palette must build");
+    window.set_hints_open(true);
+    window.show().expect("the palette must show");
 
     hints(&window, "");
     let bare = offscreen::draw(&surface, WIDTH, TALL);

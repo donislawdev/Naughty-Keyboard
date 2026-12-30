@@ -33,7 +33,11 @@ pub enum Icon {
     Info,
     Code,
     Calendar,
-    Check,
+    Flag,
+    /// The pages of the main window, as they stand at its left edge.
+    Values,
+    Generators,
+    Tools,
 }
 
 /// What a line is.
@@ -90,6 +94,8 @@ impl Line {
 /// the table of the page.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Shelf {
+    /// Empty for things that belong to no group: they are listed on their own,
+    /// with no line over them and nothing to open.
     pub name: String,
     pub icon: Icon,
     pub things: Vec<usize>,
@@ -148,7 +154,15 @@ impl Shelves {
 
     #[must_use]
     pub fn is_open(&self, shelf: usize) -> bool {
-        self.open.contains(&shelf)
+        self.open.contains(&shelf) || !self.is_named(shelf)
+    }
+
+    /// Whether a group has a line of its own.
+    #[must_use]
+    pub fn is_named(&self, shelf: usize) -> bool {
+        self.shelves
+            .get(shelf)
+            .is_none_or(|shelf| !shelf.name.is_empty())
     }
 
     /// Opens or closes a group. The answer says whether anything changed.
@@ -169,7 +183,9 @@ impl Shelves {
     pub fn places(&self) -> Vec<Place> {
         let mut places = Vec::new();
         for (at, shelf) in self.shelves.iter().enumerate() {
-            places.push(Place::Shelf(at));
+            if self.is_named(at) {
+                places.push(Place::Shelf(at));
+            }
             if self.is_open(at) {
                 places.extend(
                     shelf
@@ -287,6 +303,19 @@ mod tests {
                 Place::Shelf(2),
             ]
         );
+    }
+
+    #[test]
+    fn things_of_no_group_are_listed_on_their_own() {
+        let mut shelves = Shelves::new(vec![shelf("", &[0, 1]), shelf("numbers", &[2])]);
+        let alone = [
+            Place::Thing { shelf: 0, thing: 0 },
+            Place::Thing { shelf: 0, thing: 1 },
+            Place::Shelf(1),
+        ];
+        assert_eq!(shelves.places(), alone);
+        shelves.set_open(0, false);
+        assert_eq!(shelves.places(), alone, "there is nothing to close");
     }
 
     /// A group that came to have something in it moves the others along, and

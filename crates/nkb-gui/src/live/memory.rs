@@ -22,8 +22,7 @@ pub(super) struct Memory<'a> {
     /// Where the settings live, for a sentence saying they were not saved.
     pub(super) file: String,
     /// The shortcuts registered last, for the sentences that name one. A
-    /// cell, because the shortcuts window changes them while the palette runs
-    /// (K5.3).
+    /// cell, because a person changes them while the palette runs.
     pub(super) bindings: Cell<Bindings>,
     /// The pack folders, read again at every choice of a pack (`D173`).
     pub(super) folders: Folders,

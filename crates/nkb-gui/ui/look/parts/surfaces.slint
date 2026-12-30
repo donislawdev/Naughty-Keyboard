@@ -2,10 +2,17 @@
 
 import { Tokens, Theme, Preview } from "../tokens.slint";
 import { OneLine } from "text.slint";
+import { Reached } from "reach.slint";
 
 // The ground of a page, and the ground of the list beside it.
 export component PageGround inherits Rectangle {
     background: Tokens.c.page;
+}
+
+// The edge of a window that the system gives no frame.
+export component Outline inherits Rectangle {
+    border-width: Tokens.hairline;
+    border-color: Tokens.c.outline;
 }
 
 export component SideGround inherits Rectangle {
@@ -14,10 +21,12 @@ export component SideGround inherits Rectangle {
 
 export component Card inherits Rectangle {
     in property <length> inset: Tokens.space-4;
+    // Something is held over it that it would take.
+    in property <bool> lit;
     background: Tokens.c.card;
     border-radius: Tokens.radius-large;
     border-width: Tokens.hairline;
-    border-color: Tokens.c.line;
+    border-color: root.lit ? Tokens.c.accent-text : Tokens.c.line;
     VerticalLayout {
         padding: root.inset;
         spacing: Tokens.space-3;
@@ -74,6 +83,35 @@ export component Scroll inherits Rectangle {
     in property <length> inset;
     // Content lower than the page stands in the middle of it.
     in property <bool> middle;
+    // Brings the control the keyboard comes to into sight.
+    in property <bool> follows;
+    // How tall all of the content is, for a place that is no taller than that.
+    out property <length> whole: inside.preferred-height;
+    // Scrolls no further than it takes to see what stands `from` the top of the
+    // content and is this `tall` - its beginning, where it is taller than there is
+    // room for.
+    public function reveal(from: length, tall: length) {
+        flick.content-y = clamp(max(min(flick.content-y, flick.height - from - tall), -from), flick.height - flick.content-height, 0px);
+    }
+    // The first control of a page comes with the heading over it.
+    function reveal-control(from: length) {
+        if from < flick.height / 3 {
+            root.reveal(0px, from + Reached.tall + Tokens.space-2);
+        } else {
+            root.reveal(from - Tokens.space-2, Reached.tall + 2 * Tokens.space-2);
+        }
+    }
+    // Scrolls down by `rows`, or up where there are fewer than none.
+    public function by(rows: float) {
+        flick.content-y = clamp(flick.content-y - rows * Tokens.row, flick.height - flick.content-height, 0px);
+    }
+    property <int> reached: Reached.turn;
+    changed reached => {
+        // Not for a control beside this one.
+        if root.follows && Reached.left >= root.absolute-position.x && Reached.left < root.absolute-position.x + root.width {
+            root.reveal-control(Reached.top - inside.absolute-position.y);
+        }
+    }
     clip: true;
     flick := Flickable {
         content-width: self.width;
@@ -89,6 +127,62 @@ export component Scroll inherits Rectangle {
         content: flick.content-height;
         seen: flick.height;
         at: flick.content-y;
+    }
+}
+
+// A page of words and choices, no wider than is easy to read, that the arrows
+// scroll where nothing else takes them.
+export component Column inherits FocusScope {
+    in property <length> widest: Tokens.settings;
+    // In the middle of the page, for a page that is this column alone.
+    in property <bool> middle;
+    public function take-focus() {
+        root.focus();
+    }
+    public function to-top() {
+        all.reveal(0px, 0px);
+    }
+    focus-on-click: false;
+    focus-on-tab-navigation: false;
+    key-pressed(event) => {
+        if event.text == Key.UpArrow {
+            all.by(-1);
+            return accept;
+        }
+        if event.text == Key.DownArrow {
+            all.by(1);
+            return accept;
+        }
+        if event.text == Key.PageUp {
+            all.by(1 - all.height / Tokens.row);
+            return accept;
+        }
+        if event.text == Key.PageDown {
+            all.by(all.height / Tokens.row - 1);
+            return accept;
+        }
+        reject
+    }
+    all := Scroll {
+        follows: true;
+        middle: root.middle;
+        HorizontalLayout {
+            padding-left: Tokens.space-5;
+            padding-right: Tokens.space-5;
+            padding-top: Tokens.space-3;
+            padding-bottom: Tokens.space-5;
+            if root.middle: Rectangle {
+                horizontal-stretch: 1;
+            }
+            VerticalLayout {
+                max-width: root.widest;
+                horizontal-stretch: 1000;
+                @children
+            }
+            Rectangle {
+                horizontal-stretch: 1;
+            }
+        }
     }
 }
 

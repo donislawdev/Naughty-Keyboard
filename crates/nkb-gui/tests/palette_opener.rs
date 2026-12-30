@@ -296,7 +296,7 @@ fn the_palette_links_answer_the_pointer_and_open_their_windows() {
         },
     ])));
     // The row of links is there before it has words, as it is in the product, where the
-    // legend always gives it the way into the shortcuts window: a row that came and
+    // legend always gives it the way to the shortcuts: a row that came and
     // went would move everything below it.
     palette.set_shortcuts_links(ModelRc::new(VecModel::from(vec!["".into()])));
     let without = offscreen::draw(&surface, WIDTH, HEIGHT);
@@ -332,7 +332,7 @@ fn the_palette_links_answer_the_pointer_and_open_their_windows() {
     assert_eq!(
         (asked.get(), opened.get()),
         (1, 1),
-        "a click on the link did not ask for the shortcuts window once, or opened the pack \
+        "a click on the link did not ask for the shortcuts once, or opened the pack \
          window. Look at {}",
         path.display()
     );

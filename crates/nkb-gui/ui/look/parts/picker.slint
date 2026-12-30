@@ -29,6 +29,7 @@ export component Picker inherits Answer {
     accessible-action-expand => {
         list.show();
     }
+    height: Tokens.control;
     here: scope.has-focus || root.open;
     background: area.has-hover ? Tokens.c.hover : Tokens.c.card;
     scope := FocusScope {

@@ -51,8 +51,8 @@ pub(super) fn label(palette: &Palette) {
     // The pack's name opens the main window when clicked, and UI Automation
     // names that click with the words the hint bar gives the shortcut.
     palette.set_open_packs_label(i18n::action_name(HotkeyAction::OpenPacks).into());
-    // The link under the hint bar opens the shortcuts window (K5.5), and those
-    // in the header two pages and three windows.
+    // The links in the header: two pages in the browser, and three places of the
+    // main window.
     header_links::show(palette);
     // The value band's heading: since UX-GUI-001 the band of the next value
     // stands above it, and two values on screen need telling apart.
@@ -128,15 +128,15 @@ pub(super) fn show(
     // after this first fit (`palette.slint` says why).
     #[cfg(target_os = "linux")]
     room::refit_on_move(palette);
-    focus::refuse_focus(palette, kept, standing, || {});
+    focus::refuse_focus(palette, kept, standing);
     // A click takes the front on macOS all the same, and is answered (`focus`).
     #[cfg(target_os = "macos")]
-    focus::hand_back_on_press(palette, standing);
+    focus::hand_back_on_press(palette, focus::said_in(palette, standing));
     Ok(())
 }
 
 /// A line into the palette's message band, for a window that has something to
-/// say after it closed - the main window and the shortcuts window alike.
+/// say after it closed.
 pub(super) fn say_in(palette: &Palette) -> Box<dyn Fn(String)> {
     let palette = palette.as_weak();
     Box::new(move |line| {

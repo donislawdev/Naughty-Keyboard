@@ -1,8 +1,8 @@
-//! A box of the Tools window, with no window (`D207`, GUI rule 15): the text a
-//! tester types or pastes.
+//! A box of the tools, with no window (`D207`, GUI rule 15): the text a tester
+//! types or pastes.
 //!
-//! The palette's window and the panel of the browser extension hold their
-//! texts in it (`D216`). What a key press means is not here: each toolkit
+//! The main window and the panel of the browser extension hold their texts in
+//! it (`D216`). What a key press means is not here: each toolkit
 //! names its keys its own way.
 //!
 //! # Items, not a `String`
@@ -26,9 +26,13 @@
 //! and the window says why: a text cut at the limit would be inspected as a
 //! text it is not.
 
+use nkb_app::Tool;
 use nkb_core::graphemes::last_cluster_start;
 use nkb_core::inspect::Item;
-use nkb_core::preview::{PREVIEW_LIMIT, shown};
+use nkb_core::preview::{KEPT_PER_END, PREVIEW_LIMIT, shown};
+
+use crate::coded::{both_ends, with_codes};
+use crate::i18n::{self, ToolsLabel};
 
 /// The most items a box holds: 65 536, as much as a field of 64 Ki
 /// characters takes.
@@ -45,6 +49,45 @@ pub const BOX_LIMIT: usize = 65_536;
 /// lone surrogate: U+FFFD REPLACEMENT CHARACTER, as a text viewer shows them.
 /// The list below names each.
 const BROKEN: char = '\u{FFFD}';
+
+/// One box of the tools.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BoxId {
+    /// The inspector's.
+    Inspect,
+    /// The comparison's two.
+    First,
+    Second,
+}
+
+impl BoxId {
+    pub const ALL: [Self; 3] = [Self::Inspect, Self::First, Self::Second];
+
+    /// Where the box stands in [`Self::ALL`].
+    #[must_use]
+    pub const fn place(self) -> usize {
+        self as usize
+    }
+
+    /// The boxes `tool` shows, in order.
+    #[must_use]
+    pub const fn of(tool: Tool) -> &'static [Self] {
+        match tool {
+            Tool::Inspect => &[Self::Inspect],
+            Tool::Compare => &[Self::First, Self::Second],
+        }
+    }
+
+    /// What the box is called.
+    #[must_use]
+    pub fn name(self) -> &'static str {
+        i18n::tools_label(match self {
+            Self::Inspect => ToolsLabel::TextBox,
+            Self::First => ToolsLabel::FirstBox,
+            Self::Second => ToolsLabel::SecondBox,
+        })
+    }
+}
 
 /// The box would hold more than [`BOX_LIMIT`] items: nothing was added.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -140,22 +183,38 @@ impl ToolText {
     /// how many items there are - said by the window, never implied.
     #[must_use]
     pub fn shown(&self) -> (String, Option<usize>) {
+        let (text, total) = self.in_sight();
+        (shown(&text), total)
+    }
+
+    /// The same with a code for what cannot be seen, marked the way `coded`
+    /// marks one, and with a mark where the middle is left out.
+    #[must_use]
+    pub fn coded(&self) -> (String, Option<usize>) {
+        let (text, total) = self.in_sight();
+        let coded = match total {
+            None => with_codes(&text),
+            Some(_) => both_ends(&text),
+        };
+        (coded, total)
+    }
+
+    /// The text, or both ends of a long one with how much it is.
+    fn in_sight(&self) -> (String, Option<usize>) {
         let as_char = |item: &Item| match item {
             Item::Scalar(character) => *character,
             Item::BadByte(_) | Item::LoneSurrogate(_) => BROKEN,
         };
         let total = self.items.len();
         if total <= PREVIEW_LIMIT {
-            let text: String = self.items.iter().map(as_char).collect();
-            return (shown(&text), None);
+            return (self.items.iter().map(as_char).collect(), None);
         }
-        let end = PREVIEW_LIMIT / 2;
-        let text: String = self.items[..end]
+        let text = self.items[..KEPT_PER_END]
             .iter()
-            .chain(&self.items[total - end..])
+            .chain(&self.items[total - KEPT_PER_END..])
             .map(as_char)
             .collect();
-        (shown(&text), Some(total))
+        (text, Some(total))
     }
 }
 

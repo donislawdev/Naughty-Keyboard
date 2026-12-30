@@ -18,7 +18,9 @@ pub mod clipboard_delivery;
 pub mod coded;
 pub mod english;
 pub mod focus;
+pub mod folders_page;
 pub mod fs;
+pub mod help_page;
 pub mod i18n;
 pub mod json;
 pub mod keyboard;
@@ -42,8 +44,10 @@ pub(crate) mod read_pack;
 pub mod report_text;
 pub mod screens;
 pub mod settings_file;
+pub mod settings_page;
 pub(crate) mod shortcut_claim;
 pub mod shortcuts;
+pub mod shortcuts_page;
 pub mod side_list;
 pub mod skeleton;
 pub mod startup;
@@ -54,11 +58,13 @@ pub mod thing_list;
 pub mod toml_pack;
 pub mod tool_text;
 pub mod tool_view;
+pub mod tools_page;
 // What the shipped typeface draws by itself (`D52`, `D66`). Here rather than in
 // the core because it is a fact about a file the palette and the extension
 // carry, and the core must not learn where its tables come from.
 pub mod typeface;
 pub mod values_page;
+pub mod web_page;
 
 pub use boundary_text::BoundaryWords;
 pub use built_in::BUILT_IN_PACKS;
@@ -89,3 +95,4 @@ pub use toml_pack::TomlPackFormat;
 /// it is: a window layer calls it when its large window has gone, and what the
 /// system does with it is `nkb-sys`'s to know.
 pub use nkb_sys::memory::give_back_unused;
+pub use nkb_sys::window::FocusError;

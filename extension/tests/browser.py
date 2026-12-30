@@ -1007,7 +1007,7 @@ def panel_problems(driver, rows):
     problems = []
     if len(rows) != 14:
         problems.append("the panel lists %d actions: %r" % (len(rows), rows))
-    if ["Alt+Shift+N", "Type the value shown"] not in rows:
+    if ["Alt+Shift+N", "Type the next value"] not in rows:
         problems.append("the panel does not show Alt+Shift+N beside its action: %r" % rows)
     look = json.loads(driver.execute_async_script(PANEL_LOOK))
     if look["ground"] != surface_colour():

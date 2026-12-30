@@ -28,11 +28,11 @@ const DOWN: f32 = 48.0;
 /// Shows the palette in the corner.
 ///
 /// Placed before it is shown, where the palette has a native window by then - on
-/// the first run, after the welcome - so it does not flash where the system put
+/// the first run, after the start page - so it does not flash where the system put
 /// it. And again once it is shown: a window gets the height of its content only
 /// then, and a window manager of X11 places a window by its own rule as it maps
-/// it and keeps only a move of a window already mapped (`on_request::bring_up`
-/// has both measured). At a start without the welcome the native window comes
+/// it and keeps only a move of a window already mapped (measured: `again` in
+/// `main_window::standing`). At a start without that page the native window comes
 /// only once the event loop runs, so the palette may stand at the system's place
 /// for a moment.
 ///

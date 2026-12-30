@@ -19,7 +19,7 @@
 //!   one on Windows, both beside `Alt+Shift`, and `firefox_instead` the one the
 //!   extension takes in its place where a menu of the browser's language has
 //!   that letter (`crates/nkb-web/src/firefox_keys.rs`). `null` is none.
-//! - `name` is what the program's shortcuts window calls the action, and the
+//! - `name` is what the program calls the action, and the
 //!   extension shows the same words beside the shortcut.
 //!
 //! With `NKB_WRITE_EXTENSION=1` it writes the file. Without it, it compares the

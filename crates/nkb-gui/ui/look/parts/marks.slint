@@ -2,6 +2,7 @@
 // things.
 
 import { Tokens, Theme } from "../tokens.slint";
+import { Icons } from "../icons.slint";
 
 export component Icon inherits Image {
     in property <length> size: Tokens.icon-small;
@@ -9,6 +10,13 @@ export component Icon inherits Image {
     width: root.size;
     height: root.size;
     colorize: root.tint;
+}
+
+// The program itself, in its own colours.
+export component AppMark inherits Icon {
+    source: Icons.app;
+    size: Tokens.control-big;
+    tint: transparent;
 }
 
 export component KeyCap inherits Rectangle {

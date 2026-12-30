@@ -332,7 +332,7 @@ impl core::fmt::Display for KeyMenuError {
 ///
 /// # Why
 ///
-/// The shortcuts window records chords, and `Alt+Shift+Space` is a default.
+/// The main window records chords, and `Alt+Shift+Space` is a default.
 /// Measured 2026-09-30 with `tools/sonda-klawisze` (`ktory`), synthetic and
 /// physical: the chord reaches the window's key handler, and then the window
 /// menu opens and takes the next key - the system's own `Alt+Space`

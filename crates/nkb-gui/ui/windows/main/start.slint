@@ -1,0 +1,124 @@
+// The page the first run of the program opens on: what the program does in three
+// steps, a box to try it in, and the two ways on.
+
+import {
+    Tokens,
+    Words,
+    PageGround,
+    Column,
+    Card,
+    AppMark,
+    Title,
+    Prose,
+    Small,
+    Step,
+    TypedLine,
+    Arrived,
+    Button,
+    ButtonKind,
+} from "../../look.slint";
+import { StartData } from "start_data.slint";
+
+export component StartPage inherits PageGround {
+    Column {
+        widest: Tokens.reading;
+        middle: true;
+        VerticalLayout {
+            padding-top: Tokens.space-2;
+            spacing: Tokens.space-5;
+            VerticalLayout {
+                spacing: Tokens.space-2;
+                HorizontalLayout {
+                    spacing: Tokens.space-3;
+                    AppMark { }
+                    Title {
+                        horizontal-stretch: 1;
+                        text: Words.start.title;
+                        wrap: word-wrap;
+                    }
+                }
+                Prose {
+                    text: Words.start.about;
+                }
+            }
+            VerticalLayout {
+                spacing: Tokens.space-4;
+                Step {
+                    number: "1";
+                    name: Words.start.click;
+                    about: Words.start.click-about;
+                }
+                Step {
+                    number: "2";
+                    name: StartData.press;
+                    about: Words.start.press-about;
+                }
+                Step {
+                    number: "3";
+                    name: Words.start.report;
+                    about: Words.start.report-about;
+                }
+            }
+            Card {
+                Small {
+                    text: Words.start.try-it;
+                }
+                TypedLine {
+                    big: true;
+                    name: Words.start.box-name;
+                    hint: StartData.press;
+                    text: StartData.plain;
+                    marked: StartData.marked;
+                    marked-after: StartData.marked-after;
+                    typed(text, control, alt, shift, meta) => {
+                        return StartData.typed(text, control, alt, shift, meta);
+                    }
+                    property <bool> wanted: StartData.wanted;
+                    init => {
+                        self.come();
+                    }
+                    changed wanted => {
+                        self.come();
+                    }
+                    function come() {
+                        if self.wanted {
+                            self.take-focus();
+                            StartData.wanted = false;
+                        }
+                    }
+                }
+                Arrived {
+                    status: StartData.status;
+                    name: StartData.name;
+                    about: StartData.about;
+                }
+            }
+            FlexboxLayout {
+                spacing: Tokens.space-3;
+                Button {
+                    big: true;
+                    kind: ButtonKind.main;
+                    text: Words.start.begin;
+                    clicked => {
+                        StartData.begin();
+                    }
+                }
+                Button {
+                    big: true;
+                    text: Words.start.browse;
+                    clicked => {
+                        StartData.browse();
+                    }
+                }
+            }
+            VerticalLayout {
+                Prose {
+                    text: Words.start.promise;
+                }
+                Prose {
+                    text: Words.start.allowed;
+                }
+            }
+        }
+    }
+}

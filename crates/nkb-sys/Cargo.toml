@@ -69,9 +69,10 @@ too_many_arguments = "warn"
 # interfaces, was weighed and refused: it would bring some six crates, procedural
 # macros among them, into the tree of the `nkb` command-line tool for two calls.
 # `Win32_UI_Shell` was added 2026-09-30 for `SetWindowSubclass` and
-# `DefSubclassProc` in `window.rs` (K5.4: the shortcuts window must not open
-# its menu on `Alt+Space`). Same crate, no new dependency - the functions live
-# in comctl32, which every Windows desktop carries.
+# `DefSubclassProc` in `window.rs` (K5.4: a window that waits for a new
+# shortcut must not open its menu on `Alt+Space`). Same crate, no new
+# dependency - the functions live in comctl32, which every Windows desktop
+# carries.
 # `Win32_Graphics_Gdi` and `Win32_UI_HiDpi` were added 2026-10-06 for
 # `screens.rs` (UX7: the palette remembers its place per layout of screens):
 # `EnumDisplayMonitors`, and the question whether this thread sees physical
@@ -136,7 +137,7 @@ too_many_arguments = "warn"
 [target.'cfg(target_os = "linux")'.dependencies]
 x11rb = { version = "=0.14.0", default-features = false, features = ["xtest"] }
 rustix = { version = "=1.1.7", default-features = false, features = ["event", "std"] }
-zbus = { version = "=5.19.1", default-features = false, features = ["async-io", "blocking-api"] }
+zbus = { version = "=5.19.2", default-features = false, features = ["async-io", "blocking-api"] }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { workspace = true, features = [

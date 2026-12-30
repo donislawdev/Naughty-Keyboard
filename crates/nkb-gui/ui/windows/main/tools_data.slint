@@ -1,0 +1,50 @@
+// What the page of a tool is told, and what it asks for.
+
+import { SignLine } from "signs.slint";
+
+// A box to type or paste a text into, and what there is to say of the text.
+export struct ToolBox {
+    name: string,
+    // The text with a code for what cannot be seen and each code marked, and the
+    // same with nothing marked for a screen reader. Empty while the box is.
+    marked: string,
+    plain: string,
+    // The part of a long text the box leaves out, in words.
+    left-out: string,
+    characters: string,
+    code-points: string,
+    bytes: string,
+    units: string,
+    hard-to-see: string,
+    normalization: string,
+    // The box a person fills next, so its button is the main one.
+    next: bool,
+}
+
+// How far to scroll the list, in rows and in screens. The turn changes with
+// every request, so the same way can be asked for again.
+export struct Scrolled {
+    rows: int,
+    screens: int,
+    turn: int,
+}
+
+export global ToolsData {
+    in property <[ToolBox]> boxes;
+    // Two texts are compared: the boxes have names, and what stands before a
+    // character says which text it is in.
+    in property <bool> comparing;
+    in property <[SignLine]> signs;
+    // The answer of a comparison, once there are two texts.
+    in property <string> verdict;
+    in property <bool> same;
+    // In place of the list while it is empty: what to do, or why it is.
+    in property <string> nothing;
+    in property <Scrolled> scrolled;
+    // The box that is to have the keyboard, or none. The page takes it back once
+    // the box has it.
+    in-out property <int> wanted: -1;
+    callback typed(at: int, text: string, control: bool, alt: bool, shift: bool, meta: bool) -> bool;
+    callback paste(int);
+    callback clear(int);
+}

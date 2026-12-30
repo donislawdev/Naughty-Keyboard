@@ -632,7 +632,7 @@
     },
     {
       "id": "M317",
-      "why": "a recorded chord that takes a key or a character is kept without a word - the shortcuts window warns of nothing (D189)",
+      "why": "a recorded chord that takes a key or a character is kept without a word - the page of the shortcuts warns of nothing (D189)",
       "file": "crates/nkb-app/src/keep_settings/shortcut.rs",
       "find": "                risk: defaults.risk(wanted, types),",
       "replace": "                risk: None,",
@@ -650,7 +650,7 @@
     },
     {
       "id": "M322",
-      "why": "Pause does not give the shortcuts back to the system - a press in the Shortcuts window would send a value to it",
+      "why": "Pause does not give the shortcuts back to the system - a press while a new shortcut is waited for would type a value",
       "file": "crates/nkb-gui/src/live/taking.rs",
       "find": "            self.hold.pause();",
       "replace": "            let _ = ();",
@@ -3827,10 +3827,10 @@
     },
     {
       "id": "M1870",
-      "why": "the Tools window reads the clipboard a second time, outside the one door that reads it - another place of clipboard use comes in without a decision (rule 17, D207)",
-      "file": "crates/nkb-gui/src/tools.rs",
-      "find": "        let reading = paste::begin(Arc::clone(&self.reader), room);",
-      "replace": "        let _ = self.reader.read_text(room);\n        let reading = paste::begin(Arc::clone(&self.reader), room);",
+      "why": "the page of the tools reads the clipboard a second time, outside the one door that reads it - another place of clipboard use comes in without a decision (rule 17, D207)",
+      "file": "crates/nkb-gui/src/main_window/tools.rs",
+      "find": "        let reading = paste::begin(Arc::clone(&self.main.wiring.clipboard), room);",
+      "replace": "        let _ = self.main.wiring.clipboard.read_text(room);\n        let reading = paste::begin(Arc::clone(&self.main.wiring.clipboard), room);",
       "test": "the_clipboard_is_read_only_through_the_named_door",
       "runner": "rust:nkb-app:clipboard_has_named_doors"
     },

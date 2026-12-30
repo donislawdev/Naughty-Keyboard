@@ -122,7 +122,7 @@ pub struct Sent {
     /// What a field that keeps to the rule the value was made for does with
     /// it, as [`UpcomingValue::Value`] said before it went (`D178`).
     pub side: Option<RuleSide>,
-    /// What the value breaks, as the pack says it - for the welcome window,
+    /// What the value breaks, as the pack says it - for the start page,
     /// which names the value that has just gone into its box (`UX-GUI-104`).
     /// As written, like [`UpcomingValue::Value`]'s.
     pub breaks: Option<Box<str>>,

@@ -12,8 +12,7 @@ import { Page, Rail } from "main/rail.slint";
 import { SidePanel } from "main/side.slint";
 import { Head } from "main/header.slint";
 import { ValuesData } from "main/values_data.slint";
-import { ValuesPage } from "main/values.slint";
-import { GeneratorsPage } from "main/generators.slint";
+import { Pages } from "main/pages.slint";
 
 // Which row of each list to bring into sight, none for a list that stays where it
 // is. The turn changes with every request, so the same row can be asked for
@@ -43,6 +42,9 @@ export component MainWindow inherits Window {
     in property <string> said;
     in property <SaidKind> said-kind;
 
+    // The bar at the left edge shows only its icons.
+    in property <bool> collapsed;
+
     out property <bool> one-column: root.width < Tokens.one-column;
     // The keyboard is with the window itself and no button or line of a page has
     // it, so letters search and the arrows are for the list.
@@ -52,11 +54,14 @@ export component MainWindow inherits Window {
     out property <length> wanted-width: Tokens.main-width;
     out property <length> wanted-height: Tokens.main-height;
     out property <length> least-beside: Tokens.one-column;
-    property <length> room: root.width - Tokens.rail - (root.one-column ? 0px : Tokens.list-column);
-    property <bool> list-shown: !root.one-column || root.at-list;
-    property <bool> page-shown: !root.one-column || !root.at-list;
+    property <length> rail: root.collapsed ? Tokens.rail-narrow : Tokens.rail;
+    // The start page stands alone, however wide the window is.
+    property <bool> starting: root.page == Page.start;
+    property <length> room: root.width - root.rail - (root.one-column || root.starting ? 0px : Tokens.list-column);
+    property <bool> list-shown: !root.starting && (!root.one-column || root.at-list);
+    property <bool> page-shown: root.starting || !root.one-column || !root.at-list;
     // What the search looks for, by the page.
-    property <string> look-for: root.page == Page.generators ? Words.generators.search : Words.values.search;
+    property <string> look-for: root.page == Page.generators ? Words.generators.search : root.page == Page.tools ? Words.tools.search : root.page == Page.settings ? Words.settings.search : root.page == Page.help ? Words.help.search : root.starting ? Words.start.title : Words.values.search;
 
     // One key press. The answer says whether it was used.
     callback pressed(text: string, control: bool, alt: bool, shift: bool, meta: bool) -> bool;
@@ -64,6 +69,7 @@ export component MainWindow inherits Window {
     callback small-window();
     callback github();
     callback donate();
+    callback collapse();
     callback pick(int);
     callback fold(int);
     callback wiped();
@@ -104,7 +110,7 @@ export component MainWindow inherits Window {
         // what a screen reader is told of it. It stands apart from the line that
         // shows the query, because a narrow window has no such line beside a page.
         search := FocusScope {
-            x: Tokens.rail + Tokens.space-3;
+            x: root.rail + Tokens.space-3;
             y: Tokens.space-3;
             width: Tokens.list-column - 2 * Tokens.space-3;
             height: Tokens.control;
@@ -122,6 +128,7 @@ export component MainWindow inherits Window {
                 Rail {
                     page: root.page;
                     tall: root.height;
+                    narrow: root.collapsed;
                     turn-to(page) => {
                         root.turn-to(page);
                     }
@@ -134,6 +141,9 @@ export component MainWindow inherits Window {
                     donate => {
                         root.donate();
                     }
+                    collapse => {
+                        root.collapse();
+                    }
                 }
                 if root.list-shown: SidePanel {
                     width: root.one-column ? root.room : Tokens.list-column;
@@ -143,7 +153,7 @@ export component MainWindow inherits Window {
                     lines: root.lines;
                     chosen: root.chosen;
                     group: root.group;
-                    active: root.page == Page.generators ? search.has-focus : !ValuesData.in-values;
+                    active: root.page == Page.values ? !ValuesData.in-values : search.has-focus;
                     found: root.found;
                     nothing: root.nothing;
                     more: root.page == Page.values ? Words.values.own-packs : "";
@@ -168,31 +178,16 @@ export component MainWindow inherits Window {
                         root.add-own();
                     }
                 }
-                if root.page-shown && root.page == Page.generators: GeneratorsPage {
+                if root.page-shown: Pages {
                     horizontal-stretch: 1;
+                    page: root.page;
+                    head: root.head;
                     alone: root.one-column;
                     room: root.room;
-                    head: root.head;
-                    to-list => {
-                        root.at-list = true;
-                        search.focus();
-                    }
-                    search => {
-                        root.at-list = true;
-                        search.focus();
-                    }
-                }
-                if root.page-shown && root.page == Page.values: ValuesPage {
-                    horizontal-stretch: 1;
-                    alone: root.one-column;
-                    room: root.room;
-                    head: root.head;
+                    tall: root.height;
                     in-sight: root.sight.value;
                     turn: root.sight.turn;
                     to-list => {
-                        root.at-list = true;
-                    }
-                    search => {
                         root.at-list = true;
                         search.focus();
                     }

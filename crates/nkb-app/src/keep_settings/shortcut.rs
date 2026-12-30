@@ -1,5 +1,6 @@
-//! Changing one shortcut in the shortcuts window: what the change would come
-//! to, whether the system gives the chord, and only then the save (K5).
+//! Changing one shortcut on the settings page: what the change would come to,
+//! whether the system gives the chord, and only then the save (K5). And all of
+//! them back to their defaults.
 
 use nkb_core::hotkeys::{Bindings, ChordRisk, HotkeyAction, HotkeyChord, Refusal, Refused};
 
@@ -13,7 +14,7 @@ impl KeptSettings {
     /// What giving `action` the shortcut `chord` - or its default back, for
     /// `None` - would come to, before anything is saved (K5).
     ///
-    /// The table the shortcuts window shows after the change is the table the
+    /// The table the page shows after the change is the table the
     /// next start computes from the file the change leaves behind - the same
     /// rule, [`Bindings::with`] over the file's wishes. What may be refused is
     /// decided BEFORE that, against the table in use NOW:
@@ -91,16 +92,15 @@ impl KeptSettings {
     /// 2. The system is asked whether the chord can be registered, by
     ///    registering it alone and releasing it at once. A chord another
     ///    program holds is refused BEFORE anything is saved, so the file never
-    ///    names a shortcut that will not respond. The palette's own shortcuts
-    ///    are given back while the shortcuts window is open, so the answer is
-    ///    about other programs - and a chord the action already answers to is
-    ///    not asked about at all, because our own registration would answer
-    ///    `Taken` for it.
+    ///    names a shortcut that will not respond. A chord of the program's own
+    ///    is never asked about, so the answer is about other programs: one that
+    ///    another action has was refused above, and for the one this action
+    ///    has already our own registration would answer `Taken`.
     /// 3. The change is kept: in effect at once, saved when it can be.
     ///
     /// 🔴 The trial registration is released before this returns. A handle
     /// kept past it would hold the chord against the palette's own
-    /// registration when the window closes.
+    /// registration that follows.
     ///
     /// A restore that changes nothing is still saved (`D89`): the key it is
     /// meant to clear may be one that did not read as a shortcut, which the
@@ -155,6 +155,19 @@ impl KeptSettings {
             },
             said,
         )
+    }
+
+    /// Gives every action its default shortcut back.
+    ///
+    /// Not one after another through [`Self::change_shortcut`]: of two actions
+    /// that swapped their shortcuts neither could be the first, because the
+    /// other one holds its default. No default is tried with the system either.
+    /// One that another program holds is still the default, as it is in a new
+    /// installation, and the registration that follows says who has it.
+    ///
+    /// The answer is a failure to save, of a kind not said before.
+    pub fn default_shortcuts(&mut self, store: &dyn SettingsStore) -> Option<SettingsMessage> {
+        self.keep(store, SettingChange::DefaultShortcuts)
     }
 }
 
@@ -212,7 +225,7 @@ pub enum ShortcutChange {
     NotRegistered { chord: HotkeyChord, code: u32 },
     /// In effect now, and saved unless the second value of
     /// [`KeptSettings::change_shortcut`] says otherwise. `bindings` is the
-    /// table the palette registers when the shortcuts window closes, `also`
+    /// table the palette registers from now on, `also`
     /// every other action whose chord moves with it. `unchecked` names why the
     /// system could not be asked whether the chord is free - `None` when it
     /// was asked, or when the action already answered to the chord. `risk`
@@ -303,6 +316,26 @@ mod tests {
             kept.consider(DEFAULTS, HotkeyAction::NextValue, Some(wanted)),
             Considered::AlreadySo
         );
+    }
+
+    /// Two that swapped cannot go back one at a time, and together they can.
+    #[test]
+    fn all_of_them_go_back_to_their_defaults_together_and_in_one_save() {
+        let default = |action| DEFAULTS.chord(action);
+        let (next, previous) = (HotkeyAction::NextValue, HotkeyAction::PreviousValue);
+        let mut kept = wishing(vec![
+            (next, default(previous)),
+            (previous, default(next)),
+            (HotkeyAction::RestartPack, chord("Ctrl+Alt+Win+0")),
+        ]);
+        assert!(matches!(
+            kept.consider(DEFAULTS, next, None),
+            Considered::Refused(_)
+        ));
+        let store = FakeStore::loading(SettingsLoad::Absent);
+        assert_eq!(kept.default_shortcuts(&store), None);
+        assert_eq!(kept.bindings(DEFAULTS, &no_layout).0, DEFAULTS);
+        assert_eq!(store.saves(), vec![SettingChange::DefaultShortcuts]);
     }
 
     #[test]
@@ -601,11 +634,11 @@ mod tests {
         fn load(&self) -> SettingsLoad {
             self.inner.load()
         }
-        fn save(&self, change: &SettingChange) -> Result<(), SaveError> {
+        fn save_first(&self, change: &SettingChange) -> Result<bool, SaveError> {
             self.at_save
                 .borrow_mut()
                 .push(self.alive.load(Ordering::SeqCst));
-            self.inner.save(change)
+            self.inner.save_first(change)
         }
     }
 

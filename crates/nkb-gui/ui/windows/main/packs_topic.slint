@@ -1,0 +1,132 @@
+// The topic of the packs that did not come with the program: a person's own
+// folder and their team's, what is in each, and what can be done with it.
+
+import { Tokens, Words, Icons, Button, ButtonKind, Card, Heading, Prose, Mono } from "../../look.slint";
+import { SettingsData, PackFolder } from "settings_data.slint";
+
+// One folder: what it is for, where it is and what is in it, over its buttons.
+component FolderCard inherits Card {
+    in property <string> name;
+    in property <string> about;
+    in property <PackFolder> folder;
+    VerticalLayout {
+        spacing: Tokens.space-1;
+        Heading {
+            text: root.name;
+            font-weight: Tokens.medium;
+        }
+        Prose {
+            text: root.about;
+            color: Tokens.c.text-third;
+        }
+    }
+    VerticalLayout {
+        spacing: Tokens.space-1;
+        if root.folder.path != "": Mono {
+            text: root.folder.path;
+            font-size: Tokens.type-small;
+        }
+        Prose {
+            text: root.folder.state;
+            color: root.folder.fault ? Tokens.c.bad : Tokens.c.text-second;
+        }
+    }
+    @children
+}
+
+export component PacksTopic inherits VerticalLayout {
+    // There is nothing here to put the keyboard on, so the arrows scroll.
+    callback read();
+    property <bool> wanted: SettingsData.wanted;
+    init => {
+        self.come();
+    }
+    changed wanted => {
+        self.come();
+    }
+    function come() {
+        if self.wanted {
+            if SettingsData.own-folder.opens {
+                own.take-focus();
+            } else if !SettingsData.choosing {
+                choose.take-focus();
+            } else {
+                root.read();
+            }
+            SettingsData.wanted = false;
+        }
+    }
+    spacing: Tokens.space-4;
+    Prose {
+        text: Words.folders.intro;
+    }
+    FolderCard {
+        name: Words.folders.own;
+        about: Words.folders.own-about;
+        folder: SettingsData.own-folder;
+        HorizontalLayout {
+            alignment: start;
+            own := Button {
+                text: SettingsData.own-folder.open;
+                action: Words.folders.open-own;
+                icon: Icons.folder;
+                visible: SettingsData.own-folder.opens;
+                enabled: SettingsData.own-folder.opens;
+                clicked => {
+                    SettingsData.open-own-folder();
+                }
+            }
+        }
+    }
+    FolderCard {
+        name: Words.folders.team;
+        about: Words.folders.team-about;
+        folder: SettingsData.team-folder;
+        lit: SettingsData.dropping;
+        FlexboxLayout {
+            spacing: Tokens.space-2;
+            choose := Button {
+                text: SettingsData.team-folder.path != "" ? Words.folders.choose-another : Words.folders.choose;
+                action: Words.folders.choose-team;
+                icon: Icons.folder;
+                enabled: !SettingsData.choosing;
+                clicked => {
+                    SettingsData.choose-folder();
+                }
+            }
+            if SettingsData.team-folder.path != "": Button {
+                text: SettingsData.team-folder.open;
+                action: Words.folders.open-team;
+                enabled: SettingsData.team-folder.opens;
+                clicked => {
+                    SettingsData.open-team-folder();
+                }
+            }
+            if SettingsData.team-folder.chosen: Button {
+                text: Words.folders.stop-using;
+                action: Words.folders.stop-using-team;
+                enabled: !SettingsData.choosing;
+                clicked => {
+                    // The button goes once it has done this.
+                    choose.take-focus();
+                    SettingsData.stop-using-folder();
+                }
+            }
+        }
+        Prose {
+            text: SettingsData.dropping ? Words.folders.drop-here : Words.folders.drop-hint;
+            color: SettingsData.dropping ? Tokens.c.accent-text : Tokens.c.text-third;
+        }
+    }
+    HorizontalLayout {
+        alignment: start;
+        Button {
+            kind: ButtonKind.quiet;
+            text: Words.folders.how-to-write;
+            icon: Icons.help;
+            clicked => {
+                SettingsData.how-to-write();
+            }
+        }
+    }
+}

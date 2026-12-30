@@ -16,15 +16,18 @@
 //! a change of what is read - other folders, another language: the read under
 //! way knows nothing of it, and is forgotten for one that does
 //! ([`Reader::begin_anew`]).
+//!
+//! The same look says what each folder holds, for the page of the folders.
 
 use std::cell::{Cell, RefCell};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender, TryRecvError};
 use std::time::Duration;
 
+use nkb_adapters::folders_page::Held;
 use nkb_adapters::i18n;
 use nkb_adapters::values_page::Library;
-use nkb_adapters::{PackFolders, SystemClock, TomlPackFormat};
-use nkb_app::ports::SourceError;
+use nkb_adapters::{FolderHolds, PackFolders, SystemClock, TomlPackFormat};
+use nkb_app::ports::{SourceError, SourceSkipped};
 use nkb_app::{Clock, list_packs};
 
 /// How long an opening waits for the packs before the window shows without its
@@ -40,7 +43,7 @@ pub(super) struct Reader {
     /// How long an opening waits for its list: [`LIST_WAIT`], or what a test
     /// sets.
     wait: Cell<Duration>,
-    in_flight: RefCell<InFlight<Library>>,
+    in_flight: RefCell<InFlight<(Library, Held)>>,
 }
 
 impl Default for Reader {
@@ -66,7 +69,7 @@ impl Reader {
                 .name("nkb-pack-list".to_owned())
                 .spawn(move || {
                     // What no window waits for is dropped (the module header).
-                    let _ = send.send(library_of(&folders));
+                    let _ = send.send(look_into(&folders));
                 })
                 .is_ok()
         });
@@ -80,25 +83,33 @@ impl Reader {
 
     /// What an opening shows: the packs, when they are read in time. `None`
     /// while they are still being read.
-    pub(super) fn first(&self) -> Option<Library> {
+    pub(super) fn first(&self) -> Option<(Library, Held)> {
         self.take(self.wait.get())
     }
 
     /// The packs, when they have been read by now.
-    pub(super) fn arrived(&self) -> Option<Library> {
+    pub(super) fn arrived(&self) -> Option<(Library, Held)> {
         self.take(Duration::ZERO)
     }
 
-    fn take(&self, wait: Duration) -> Option<Library> {
+    fn take(&self, wait: Duration) -> Option<(Library, Held)> {
         match self.in_flight.borrow_mut().wait(wait) {
-            Came::Read(library) => Some(library),
+            Came::Read(found) => Some(found),
             // The thread ended without a list, or there was none to have: the
             // window says that the packs could not be read.
-            Came::Lost => Some(Library::of(
-                Err(SourceError::Unreadable),
-                SystemClock.today(),
-                Vec::new(),
-            )),
+            Came::Lost => {
+                let library = Library::of(
+                    Err(SourceError::Unreadable),
+                    SystemClock.today(),
+                    Vec::new(),
+                );
+                let unread = Some(FolderHolds::Skipped(SourceSkipped::Unreadable));
+                let held = Held {
+                    own: unread,
+                    team: unread,
+                };
+                Some((library, held))
+            }
             Came::NotYet => None,
         }
     }
@@ -106,13 +117,15 @@ impl Reader {
 
 /// What one read brings, from a fresh look at the folders - what the helper
 /// thread does.
-fn library_of(folders: &PackFolders) -> Library {
-    let listing = list_packs(&folders.catalogue(), &TomlPackFormat);
+fn look_into(folders: &PackFolders) -> (Library, Held) {
+    let catalogue = folders.catalogue();
+    let listing = list_packs(&catalogue, &TomlPackFormat);
     let notes = listing.as_ref().map_or_else(
         |_| Vec::new(),
         |listing| i18n::packs_left_out(&listing.coverage, folders),
     );
-    Library::of(listing, SystemClock.today(), notes)
+    let library = Library::of(listing, SystemClock.today(), notes);
+    (library, Held::of(&catalogue))
 }
 
 /// The one read that may be under way (the module header): what it will send

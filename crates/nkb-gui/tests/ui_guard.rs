@@ -1067,9 +1067,9 @@ fn every_window_stands_in_the_frame() {
         problems.extend(frame_problems(&shown(path), &body));
     }
     assert!(
-        windows >= 4,
-        "ui/screens declares {windows} window(s) - the palette, the welcome, the shortcuts and \
-         the value window make four, so the rule is reading the wrong files"
+        windows >= 1,
+        "ui/screens declares {windows} window(s) - the palette stands there, so the rule is \
+         reading the wrong files"
     );
     if door_hands_out_chrome(&read(&ui_dir().join("components.slint"))) {
         problems.push(

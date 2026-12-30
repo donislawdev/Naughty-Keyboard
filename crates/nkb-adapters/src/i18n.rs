@@ -78,6 +78,7 @@ mod folders;
 mod foreign;
 mod generator;
 mod generators_page;
+mod help;
 mod main_window;
 mod messages;
 mod packs;
@@ -85,14 +86,15 @@ mod palette;
 mod preview;
 mod registration;
 mod settings;
-mod settings_window;
+mod settings_page;
 mod shortcuts;
+mod start_page;
 mod stop;
 mod substitutions;
+mod support;
 mod system_reasons;
 mod tools;
 mod typing;
-mod welcome;
 
 use crate::language::said;
 pub use about::{AboutLabel, about_copyright, about_label};
@@ -117,9 +119,13 @@ pub(crate) use generator::{
     generator_choices, generator_length, generator_lines, generator_problem,
 };
 pub use generators_page::{GeneratorsLabel, generator_finds, generators_label, made_order};
+pub use help::{
+    HelpLabel, HelpNote, HelpPoint, help_kept, help_key, help_label, help_note,
+    help_opens_settings, help_point, help_press, help_report, help_topic_words,
+};
 pub use main_window::{
-    MainLabel, ValuesLabel, found_count, how_next, how_then, left_out, main_label, next_now,
-    pack_not_loaded, page_keys, search_keys, values_count, values_label,
+    MainLabel, ValuesLabel, collapse_keys, found_count, how_next, how_then, left_out, main_label,
+    next_now, pack_not_loaded, page_keys, search_keys, values_count, values_label,
 };
 pub use messages::message;
 pub use packs::{
@@ -137,24 +143,26 @@ pub use preview::{
     not_guaranteed, padded_recipe, preview_elided, preview_line, recipe, shape_fact, shape_line,
 };
 pub use registration::{ended, entry_news, registration, registrations, shortcuts_unavailable};
-pub use settings::{FileFault, settings_file_fault, settings_message};
-pub use settings_window::{
-    SettingsLabel, assistants_not_saved, connect_command, language_not_saved, settings_label,
+pub use settings::{settings_file_fault, settings_message};
+pub use settings_page::{
+    SettingsLabel, assistants_not_saved, connect_command, language_not_saved, look_not_saved,
+    settings_label, theme_name, theme_note, topic_words,
 };
 pub use shortcuts::{
-    ShortcutsLabel, shortcut_answer, shortcut_invite, shortcut_risk, shortcut_risk_pill,
-    shortcuts_label, shortcuts_summary,
+    ShortcutsLabel, shortcut_answer, shortcut_change, shortcut_keep, shortcut_restore,
+    shortcut_risk, shortcut_several_keys, shortcuts_label,
 };
+pub use start_page::{StartLabel, start_label};
 pub use stop::stop_reason;
 pub use substitutions::substitution_names;
+pub use support::{SupportLabel, support_label};
 pub use system_reasons::{focus_reason, menu_reason, spaces_reason, stacking_reason};
 pub use tools::{
     PasteNote, ToolsLabel, bad_byte_name, box_placeholder, box_placeholder_on, broken_items,
     change_heading, compare_waiting, evened_line_ends, inspect_empty, lone_surrogate_name,
-    name_column, normalization_line, paste_note, too_many_changes, tool_words, tools_label,
+    normalization_line, paste_note, too_many_changes, tool_about, tool_words, tools_label,
     verdict_pill, verdict_sentence,
 };
-pub use welcome::{WelcomeLabel, welcome_clears, welcome_label, welcome_ready, welcome_try_it};
 
 /// What one of the ten global actions is called, in the tester's words.
 ///
@@ -162,29 +170,27 @@ pub use welcome::{WelcomeLabel, welcome_clears, welcome_label, welcome_ready, we
 /// string: it is substituted into `{action}`, and allocating ten times per press
 /// to hand a name to `fill` would be waste for nothing.
 ///
-/// The names come from the shortcut table in `ux-spec.md` 3. One of them says
-/// something the table does not: `ToggleVisibility` is "collapse or expand",
-/// never "show or hide", because the palette never hides - `hide()` destroys the
-/// window and loses `WS_EX_NOACTIVATE` (`OBS-80`). A name promising a behaviour
-/// the product will not have is a defect in the name. Until `D83` it read "show
-/// or dim", which stopped being true when the timer that dimmed it went.
+/// `ToggleVisibility` is "collapse or expand", never "show or hide", because the
+/// small window never hides - `hide()` destroys the window and loses
+/// `WS_EX_NOACTIVATE` (`OBS-80`). A name promising a behaviour the product does
+/// not have is a defect in the name.
 #[must_use]
 pub fn action_name(action: HotkeyAction) -> &'static str {
     said!(match action {
-        // A verb, because the press TYPES the value the next band shows: until
-        // `D120` the name said "Next value" and the owner read it as moving on.
-        HotkeyAction::NextValue => "Type the value shown",
+        // A verb, because the press TYPES the value: "Next value" alone reads as
+        // moving on (`D120`).
+        HotkeyAction::NextValue => "Type the next value",
         HotkeyAction::PreviousValue => "Go back one value and type it",
-        HotkeyAction::RepeatLast => "Repeat last value",
-        HotkeyAction::RestartPack => "Restart pack",
-        HotkeyAction::CopyReport => "Copy report block",
+        HotkeyAction::RepeatLast => "Type the same value again",
+        HotkeyAction::RestartPack => "Start the pack again",
+        HotkeyAction::CopyReport => "Copy a report of the last value",
         HotkeyAction::MarkOk => "Mark as working",
         HotkeyAction::MarkProblem => "Mark as a problem",
         HotkeyAction::MarkSuspect => "Mark as suspect",
         HotkeyAction::OpenPacks => "Find a value",
-        HotkeyAction::ToggleVisibility => "Collapse or expand the palette",
-        HotkeyAction::SkipValue => "Skip value",
-        HotkeyAction::BackOneValue => "Back one value",
+        HotkeyAction::ToggleVisibility => "Collapse or expand the small window",
+        HotkeyAction::SkipValue => "Skip a value",
+        HotkeyAction::BackOneValue => "Go back one value",
         HotkeyAction::NextPack => "Next pack",
         HotkeyAction::PreviousPack => "Previous pack",
     })

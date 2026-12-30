@@ -53,7 +53,7 @@ const KEPT_SPACES: [char; 2] = ['\u{a0}', '\u{202f}'];
 const OUTSIDE: [(&str, &str); 3] = [
     ("generator", "nkb show {pack}"),
     ("generator", "nkb emit {pack}"),
-    ("settings-window", "nkb mcp config"),
+    ("settings-page", "nkb mcp config"),
 ];
 
 fn folder() -> PathBuf {

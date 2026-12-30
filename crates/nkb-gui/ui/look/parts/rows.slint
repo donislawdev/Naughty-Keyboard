@@ -27,6 +27,8 @@ export component RowGround inherits Rectangle {
     in property <bool> selected;
     // The arrow keys move from this row.
     in property <bool> active;
+    // They stand on it, chosen or not, in a list that chooses with Enter.
+    in property <bool> cursor;
     // Only to be read, so it does not answer to the pointer.
     in property <bool> still;
     callback clicked <=> area.clicked;
@@ -38,7 +40,7 @@ export component RowGround inherits Rectangle {
 
     border-radius: Tokens.radius;
     background: root.selected ? Tokens.c.selected : area.has-hover && !root.still ? Tokens.c.hover : transparent;
-    border-width: root.selected && root.active ? Tokens.hairline : 0px;
+    border-width: (root.selected && root.active) || root.cursor ? Tokens.hairline : 0px;
     border-color: Tokens.c.accent-text;
 
     // Under the texts: over them it would keep the tip of a cut name from showing.

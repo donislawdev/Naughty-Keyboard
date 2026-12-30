@@ -85,12 +85,14 @@ pub(crate) fn refuse_activation(window: WindowRef) -> Result<(), FocusError> {
     }
 }
 
-/// Puts `previous` in front again, if `ours` holds the front.
+/// Puts `previous` in front again, if `ours` holds the front. A handle here is a
+/// process, so with another window of ours in front before there is nothing to put
+/// back: the front never left us.
 pub(crate) fn hand_back_foreground(
     ours: WindowRef,
     previous: Option<WindowRef>,
 ) -> Result<(), FocusError> {
-    if front::foreground_window() != Some(ours) {
+    if previous == Some(ours) || front::foreground_window() != Some(ours) {
         // We never took it, or have given it back already.
         return Ok(());
     }

@@ -195,19 +195,10 @@ export global Tokens {
     // margins, the narrowest window a tip stands in, and wide enough that a
     // name of the catalogue reads on two lines at most.
     out property <length> tip-width: 360px;
-    // The welcome window (UX7, `ux-spec.md` 5.1): the width of the shortcuts
-    // window, so the two read as one family, and room for each step's sentence
-    // on two lines. No height, for the shortcuts window's reason: it is as tall
-    // as its three steps, and the size is bound (`slint.md` 2.38).
-    out property <length> welcome-width: 480px;
     // The About window (the owner's point 4, 2026-10-10): the same family's
     // width, which holds the source code's address on one line beside its
     // label. As tall as its content, bound, for the same reason.
     out property <length> about-width: 480px;
-    // The pack folders window (`D175`): the family's width, as tall as its
-    // content, bound for the same reason. A path longer than its line breaks
-    // inside itself.
-    out property <length> folders-width: 480px;
     // The Settings window (`D225`): the family's width, as tall as its content,
     // bound for the same reason.
     out property <length> settings-width: 480px;
@@ -232,38 +223,10 @@ export global Tokens {
     // for `2026-12-31`, with the mark after it. Not the window's width: a line
     // as wide as the window says "a sentence goes here".
     out property <length> generator-line-width: 144px;
-    // The Tools window (`D207`): the list of tools at the left, the tool at the
-    // right. The tester resizes it, like the value window, so it has a size to
-    // open at and a least size. Wide enough at the start for a character's
-    // name beside its code point and bytes, and under the 720 a small laptop
-    // screen leaves a window. The least: the list of tools, and the columns
-    // below with a name still readable beside them - and, in the comparison,
-    // whose two boxes, verdict and four keys stand above its list, three rows
-    // of that list. At 480 it had none (`tools_window.rs` renders the least).
-    out property <length> tools-width: 840px;
-    out property <length> tools-height: 680px;
-    out property <length> tools-min-width: 720px;
-    out property <length> tools-min-height: 600px;
-    // The list of tools: the longest name of a tool on one line, its line
-    // under it wrapping.
-    out property <length> tools-rail-width: 200px;
-    // One row of a list of characters. Stated rather than taken from the row's
-    // text, because the list draws only the rows in view and places each by
-    // its number (`CharacterList`): a row that set its own height would move
-    // every row under it. Room for a character in the preview size, whose
-    // marks reach above and below the line.
+    // A list of characters in the browser extension, whose panel takes its look
+    // from here: the height of a row, and the column of the character itself.
     out property <length> character-row-height: 28px;
-    // Its columns, each as wide as what it holds at the longest: the heading
-    // "grapheme" over a number up to 65 536, one character drawn alone,
-    // `U+10FFFF`, the heading "category" over two letters, four bytes in hex.
-    // The headings of the second and the third have room for a longer word in
-    // another language: "code point" is "punkt kodowy" in Polish. The name
-    // takes the rest: at the least width some ten characters.
-    out property <length> column-grapheme: 56px;
     out property <length> column-shown: 56px;
-    out property <length> column-code-point: 88px;
-    out property <length> column-category: 56px;
-    out property <length> column-utf8: 88px;
     // The thumb that says a list scrolls. Thin, because it is a sign rather
     // than a control - the list scrolls with the wheel and the arrow keys.
     out property <length> scroll-thumb: 4px;

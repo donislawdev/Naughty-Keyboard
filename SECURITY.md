@@ -139,7 +139,8 @@ program only after you click the button for it. The other button takes it away. 
 window writes or removes `team-folder` in `settings.toml` when you choose a team folder or stop using it,
 and creates your own `packs` folder when you click Create and open. The Settings window writes your
 language and the switch for AI assistants to the same file, and `nkb mcp allow` and `nkb mcp deny` write
-that switch.
+that switch. When the palette closes, it adds to that file how many values it typed and on how many days,
+until it has asked once whether you want to support the project.
 
 **An assistant app gets the built-in packs and nothing of yours.** `nkb mcp` answers an AI assistant app
 over standard input and output, and listens on no port. It gives out nothing until the person allows it,

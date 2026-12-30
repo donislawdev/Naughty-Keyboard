@@ -28,6 +28,10 @@ export struct RailWords {
     github-action: string,
     donate: string,
     donate-action: string,
+    // What the bar does with the names of its icons.
+    collapse: string,
+    expand: string,
+    collapse-keys: string,
     help: string,
     settings: string,
     // The keys that turn to a page, without the number of the page.
@@ -67,9 +71,107 @@ export struct GeneratorsWords {
     rule-says: string,
 }
 
+export struct ToolsWords {
+    search: string,
+    all-tools: string,
+    // What an empty box says, and the button beside it.
+    hint: string,
+    paste: string,
+    paste-keys: string,
+    clear: string,
+    units: string,
+    hard-to-see: string,
+    normalization: string,
+    // The columns a character has where there is room for them.
+    category: string,
+    bytes: string,
+}
+
+export struct SettingsWords {
+    search: string,
+    all-settings: string,
+    theme: string,
+    text-size: string,
+    text-size-about: string,
+    window-size: string,
+    window-size-about: string,
+    language: string,
+    allow-assistants: string,
+    off: string,
+    on: string,
+    assistants-scope: string,
+    // Over the command that connects an app, and the command.
+    connect: string,
+    command: string,
+    // What the program is, who made it and what may be done with it.
+    summary: string,
+    copyright: string,
+    warranty: string,
+    licence: string,
+    file: string,
+    open-file: string,
+    open-file-action: string,
+    // Where the keys of a shortcut stand while new ones are waited for.
+    press-keys: string,
+    restore-shortcuts: string,
+}
+
+// The folders packs come from besides the program.
+export struct FoldersWords {
+    intro: string,
+    own: string,
+    own-about: string,
+    open-own: string,
+    team: string,
+    team-about: string,
+    open-team: string,
+    // The button before a team folder is set and after, and what it does.
+    choose: string,
+    choose-another: string,
+    choose-team: string,
+    stop-using: string,
+    stop-using-team: string,
+    // That a folder can be dropped, and the same while one is over the window.
+    drop-hint: string,
+    drop-here: string,
+    // The way to the help on writing a pack.
+    how-to-write: string,
+}
+
+export struct HelpWords {
+    search: string,
+    all-topics: string,
+    // The keys that open the help on a page.
+    keys: string,
+    read-more: string,
+    read-more-action: string,
+}
+
+export struct StartWords {
+    title: string,
+    about: string,
+    click: string,
+    click-about: string,
+    press-about: string,
+    report: string,
+    report-about: string,
+    try-it: string,
+    // What a screen reader calls the box.
+    box-name: string,
+    begin: string,
+    browse: string,
+    promise: string,
+    allowed: string,
+}
+
 export global Words {
     in property <CommonWords> common;
     in property <RailWords> rail;
     in property <ValuesWords> values;
     in property <GeneratorsWords> generators;
+    in property <ToolsWords> tools;
+    in property <SettingsWords> settings;
+    in property <FoldersWords> folders;
+    in property <HelpWords> help;
+    in property <StartWords> start;
 }

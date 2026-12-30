@@ -2,10 +2,10 @@
 //!
 //! # Why the window asks the system
 //!
-//! The shortcuts window records a global shortcut, and a global shortcut is a
-//! KEY - a virtual-key code - with modifiers, never a character. Slint 1.18.1
-//! hands a press over as text only (`slint.md` 2.29): `Alt+Shift+1` arrives as
-//! `!`, and the left `Ctrl` with `Alt` over a letter a layout types under
+//! The main window records a global shortcut, and a global shortcut is a KEY - a
+//! virtual-key code - with modifiers, never a character. Slint 1.18.1 hands a
+//! press over as text only (`slint.md` 2.29): `Alt+Shift+1` arrives as `!`, and
+//! the left `Ctrl` with `Alt` over a letter a layout types under
 //! `AltGr` arrives as that letter with no modifier at all. Its modifier flags
 //! can also be stale, after the system menu swallowed a release
 //! (`slint.md` 2.37). So the key is asked of the system, at the moment the
@@ -22,8 +22,8 @@
 //!
 //! # The measurement this stands on
 //!
-//! Measured 2026-09-30 with `tools/sonda-klawisze` (binary `ktory`) on the real
-//! shortcuts window, the Polish programmer's layout, twelve synthetic chords
+//! Measured 2026-09-30 with `tools/sonda-klawisze` (binary `ktory`) on a window of
+//! the program, the Polish programmer's layout, twelve synthetic chords
 //! pressed one event at a time and one physical run: asked from inside the
 //! window's key handler, this named the chord correctly every time -
 //! `Alt+Shift+1` (text `!`), the left `Ctrl+Alt+A` and `AltGr+A` (text

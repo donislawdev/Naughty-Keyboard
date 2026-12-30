@@ -16,18 +16,34 @@
 //!   `[palette]` is inserted as a table of its own.
 
 use nkb_app::{POSITIONS_KEPT, SettingChange};
-use nkb_core::hotkeys::HotkeyChord;
+use nkb_core::hotkeys::{HotkeyAction, HotkeyChord};
 use nkb_core::identity::ValueKey;
 use nkb_core::screens::Point;
 use toml_edit::{Array, DocumentMut, Item, Table, TableLike, Value};
 
 use super::read::{clearing_named, clearing_word, position_of, recent_of};
+use super::support::{add_run, set_asked};
 
 /// Puts one change into the document. `false` when it was already there, so
 /// the file does not need writing at all.
 pub(super) fn set(document: &mut DocumentMut, change: &SettingChange) -> bool {
     match change {
         SettingChange::Position { layout, at } => set_position(document, &layout.text(), *at),
+        // Only the keys of actions this version knows: a shortcut a newer one
+        // wrote is not this one's to remove.
+        SettingChange::DefaultShortcuts => {
+            HotkeyAction::ALL
+                .into_iter()
+                .fold(false, |changed, action| {
+                    let gone = SettingChange::Shortcut {
+                        action,
+                        chord: None,
+                    };
+                    set_key(document, &gone) || changed
+                })
+        }
+        SettingChange::Used(run) => add_run(document, *run),
+        SettingChange::SupportAsked => set_asked(document),
         _ => set_key(document, change),
     }
 }
@@ -182,19 +198,22 @@ fn compared(change: &SettingChange, current: Option<&Item>) -> Option<(bool, Opt
         SettingChange::TeamFolder(None) | SettingChange::Language(None) => {
             (current.is_none(), None)
         }
-        SettingChange::Assistants(allowed) => (
-            current.and_then(Item::as_bool) == Some(*allowed),
-            Some(Value::from(*allowed)),
+        SettingChange::Assistants(yes) | SettingChange::SidebarCollapsed(yes) => (
+            current.and_then(Item::as_bool) == Some(*yes),
+            Some(Value::from(*yes)),
         ),
-        // Not one key - `set` hands it to `set_position`, and `place_of` has
-        // already answered `None` for it.
-        SettingChange::Position { .. } => return None,
+        // Not one key - `set` takes them before this, and `place_of` has already
+        // answered `None` for them.
+        SettingChange::Position { .. }
+        | SettingChange::DefaultShortcuts
+        | SettingChange::Used(_)
+        | SettingChange::SupportAsked => return None,
     };
     Some(compared)
 }
 
 /// Removes a key from its table, and leaves a table that is not there alone.
-fn take_out(document: &mut DocumentMut, table_key: &str, key: &str) {
+pub(super) fn take_out(document: &mut DocumentMut, table_key: &str, key: &str) {
     let inline = document
         .get(table_key)
         .and_then(Item::as_value)
@@ -208,7 +227,7 @@ fn take_out(document: &mut DocumentMut, table_key: &str, key: &str) {
 }
 
 /// Writes a value under a key, in a table made for it where there is none.
-fn put(document: &mut DocumentMut, table_key: &str, key: &str, new: Value) {
+pub(super) fn put(document: &mut DocumentMut, table_key: &str, key: &str, new: Value) {
     if let Some(table) = document
         .get_mut(table_key)
         .and_then(Item::as_table_like_mut)
@@ -225,7 +244,8 @@ fn put(document: &mut DocumentMut, table_key: &str, key: &str, new: Value) {
 }
 
 /// The table and the key a change is written to - `None` for a place, which
-/// is a key in a table inside `[palette]` (`set_position`).
+/// is a key in a table inside `[palette]` (`set_position`), and for a change
+/// of more keys than one (`set`).
 fn place_of(change: &SettingChange) -> Option<(&'static str, &'static str)> {
     match change {
         SettingChange::Pack(_) => Some(("palette", "pack")),
@@ -240,8 +260,12 @@ fn place_of(change: &SettingChange) -> Option<(&'static str, &'static str)> {
         SettingChange::Theme(_) => Some(("interface", "theme")),
         SettingChange::TextSize(_) => Some(("interface", "text-size")),
         SettingChange::WindowSize(_) => Some(("interface", "window-size")),
+        SettingChange::SidebarCollapsed(_) => Some(("interface", "sidebar-collapsed")),
         SettingChange::Assistants(_) => Some(("assistants", "allowed")),
-        SettingChange::Position { .. } => None,
+        SettingChange::Position { .. }
+        | SettingChange::DefaultShortcuts
+        | SettingChange::Used(_)
+        | SettingChange::SupportAsked => None,
     }
 }
 
@@ -360,8 +384,7 @@ mod tests {
         Clearing, POSITIONS_KEPT, SaveError, SettingChange, Settings, SettingsLoad, SettingsNote,
         SettingsStore,
     };
-    use nkb_core::hotkeys::HotkeyAction;
-    use nkb_core::hotkeys::HotkeyChord;
+    use nkb_core::hotkeys::{HotkeyAction, HotkeyChord};
     use nkb_core::screens::Point;
 
     #[test]
@@ -609,12 +632,12 @@ mod tests {
         );
     }
 
-    /// `D224`, `D226`: each choice of the Settings window is written into a
+    /// `D224`, `D226`: each choice of the settings is written into a
     /// table of its own and read back, the same choice again writes nothing,
     /// and following the system takes even a value nobody could read away.
     #[test]
-    fn the_choices_of_the_settings_window_are_written_and_read_back() {
-        let scratch = Scratch::new("settings-window");
+    fn the_choices_of_the_settings_are_written_and_read_back() {
+        let scratch = Scratch::new("settings-choices");
         scratch.write("schema = 1\n# mine\n[interface]\nlanguage = \"xx\" # which?\n");
         let store = scratch.store();
         let language = |code: Option<&str>| SettingChange::Language(code.map(str::to_owned));
@@ -663,6 +686,7 @@ mod tests {
             SettingChange::Theme(String::from("plum")),
             SettingChange::TextSize(130),
             SettingChange::WindowSize(80),
+            SettingChange::SidebarCollapsed(true),
         ] {
             assert_eq!(store.save(&change), Ok(()));
             let written = scratch.text();
@@ -673,6 +697,7 @@ mod tests {
         assert_eq!(settings.theme.as_deref(), Some("plum"));
         assert_eq!(settings.text_size, Some(130));
         assert_eq!(settings.window_size, Some(80));
+        assert_eq!(settings.sidebar_collapsed, Some(true));
         assert!(notes.is_empty(), "{notes:?}");
         assert!(scratch.text().contains("theme = \"plum\" # mine"));
     }
@@ -708,6 +733,37 @@ mod tests {
             .permissions();
         permissions.set_readonly(true);
         std::fs::set_permissions(scratch.file(), permissions).expect("read-only");
+    }
+
+    /// All of them at once, whatever a value of one of them was - and nothing a
+    /// newer version wrote, and not a word of the tester's.
+    #[test]
+    fn the_default_shortcuts_take_out_every_key_this_version_knows_and_no_other() {
+        let scratch = Scratch::new("shortcuts-default");
+        scratch.write(concat!(
+            "schema = 1\n\n[palette]\npack = \"emails\"\n\n[shortcuts]\n",
+            "next-value = \"Ctrl+Alt+Win+N\"\n",
+            "skip-value = 7\n",
+            "# from a newer version\n",
+            "of-tomorrow = \"Ctrl+Alt+Win+T\" # kept\n",
+            "restart-pack = \"nonsense\"\n",
+        ));
+        let store = scratch.store();
+        assert_eq!(store.save(&SettingChange::DefaultShortcuts), Ok(()));
+        let left = scratch.text();
+        assert_eq!(
+            left,
+            concat!(
+                "schema = 1\n\n[palette]\npack = \"emails\"\n\n[shortcuts]\n",
+                "# from a newer version\n",
+                "of-tomorrow = \"Ctrl+Alt+Win+T\" # kept\n",
+            )
+        );
+        assert!(read(&store).0.shortcuts.is_empty());
+        // With nothing left to take out the file is not touched.
+        make_read_only(&scratch);
+        assert_eq!(store.save(&SettingChange::DefaultShortcuts), Ok(()));
+        assert_eq!(scratch.text(), left);
     }
 
     #[test]

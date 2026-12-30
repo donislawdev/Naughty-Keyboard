@@ -10,17 +10,18 @@ use nkb_adapters::query::KeyPress;
 use slint::ComponentHandle as _;
 
 use super::early::Early;
-use super::{Main, Open, standing};
+use super::{Main, Open, Place};
+use crate::beside::again;
 use crate::focus::{window_handle, with_handle};
 use crate::keyboard::forget_held_modifiers;
-use crate::look::{Page, SaidKind};
+use crate::look::SaidKind;
 use crate::on_request::{self, AtASend, InTheWay};
 
 impl Open {
     /// Asked for again while it stands open: to the front, from the taskbar
-    /// too, on the page of the values. Who holds the keyboard now is the field
-    /// under test - unless it is this window, and then nothing is new.
-    pub(super) fn come_back(self: &Rc<Self>) {
+    /// too, at `place`. Who holds the keyboard now is the field under test -
+    /// unless it is this window, and then nothing is new.
+    pub(super) fn come_back(self: &Rc<Self>, place: Place) {
         if self.coming.get() {
             return;
         }
@@ -33,7 +34,7 @@ impl Open {
         // One on the screen already is left as it is, and one that a person
         // hid some other way comes back.
         let _ = self.window.show();
-        self.show_page(Page::Values);
+        self.show_place(place);
         self.take_keyboard();
     }
 
@@ -42,6 +43,7 @@ impl Open {
         self.coming.set(true);
         on_request::take_the_front(self.window.window());
         self.window.invoke_focus_keys();
+        self.shown().start(&self.window);
         with_handle(
             self,
             |open| open.window.window(),
@@ -58,7 +60,7 @@ impl Open {
         if !self.coming.take() {
             return;
         }
-        standing::again(self.window.window(), self.placed.take());
+        again(self.window.window(), self.placed.take());
         let main = &self.main;
         match main.wiring.keyboard.take(handle) {
             Ok(()) => {
@@ -101,14 +103,17 @@ impl Open {
     ///
     /// In THAT order: while the window is in front the program may move the
     /// foreground, and once it is hidden the system has given it to somebody -
-    /// measured, see `keyboard`.
+    /// measured, see `keyboard`. Not on macOS: a program there stays in front
+    /// without a window that takes the keyboard, and what is typed goes nowhere.
+    /// So there it goes to the application the window came over, whichever field
+    /// the person means by now.
     pub fn close(&self) {
         if self.closed.replace(true) {
             return;
         }
         let main = &self.main;
         main.left.set(main.left.get().by(self.window.window()));
-        if self.field_known.get()
+        if (self.field_known.get() || cfg!(target_os = "macos"))
             && self.has_keyboard()
             && let Err(reason) = self.give_back()
         {
@@ -116,7 +121,14 @@ impl Open {
         }
         // Now and not with the window: another opening may be here before that.
         self.early.take();
+        self.take_back();
+        main.folders.stop_choosing();
+        // A start page that is closed is left. In THIS order (`start`).
+        main.begin();
         let _ = self.window.hide();
+        if let Some(tools) = self.tools.get() {
+            main.kept.replace(tools.keep());
+        }
         main.let_go();
     }
 
@@ -155,6 +167,8 @@ impl Open {
     pub fn entered(&self) {
         self.holds.set(true);
         forget_held_modifiers(self.window.window());
+        self.shown().seen_again(&self.window);
+        self.look_into_folders();
         self.catch_up();
     }
 
@@ -191,6 +205,7 @@ impl Open {
     /// The toolkit says that the keyboard went. The window stays (the module
     /// header).
     pub fn left(&self) {
+        self.stop_waiting();
         if self.is_open() && on_request::has_left(self.window.window()) {
             self.holds.set(false);
             self.lose_the_field();
@@ -204,7 +219,7 @@ impl Open {
     /// Said there of a person who went nowhere, too: letting go of the shortcut
     /// that opened the window reaches it as the keyboard gone and back, some
     /// 0.1 s after the opening (measured 2026-12-29 on GNOME, three runs of three).
-    fn lose_the_field(&self) {
+    pub(super) fn lose_the_field(&self) {
         if !self.main.wiring.keyboard.goes_back_by_hiding() {
             self.field_known.set(false);
         }
@@ -215,13 +230,24 @@ impl InTheWay for Main {
     fn at_a_send(&self) -> AtASend {
         match self.window() {
             None => AtASend::Closed,
+            Some(_) if self.folders.is_choosing() => AtASend::Choosing,
+            Some(open) if open.is_starting() && open.has_keyboard() => AtASend::Takes,
+            Some(open) if open.is_starting() => AtASend::Away,
             Some(open) if open.is_coming() || open.has_keyboard() => AtASend::Holds,
             Some(_) => AtASend::Away,
         }
     }
 
-    /// The keyboard goes back and the window stays (the module header).
+    /// The keyboard goes back and the window stays (the module header) - or it
+    /// goes into the box of the start page, which is where the value goes.
     fn stand_aside(&self) -> bool {
-        self.window().is_none_or(|open| open.step_back())
+        let Some(open) = self.window() else {
+            return true;
+        };
+        if open.is_starting() {
+            open.start_page().to_box(&open.window);
+            return true;
+        }
+        open.step_back()
     }
 }

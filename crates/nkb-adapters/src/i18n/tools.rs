@@ -1,5 +1,5 @@
-//! The words of the "Tools" window (`D207`, `ux-spec.md` 6 R): the inspector
-//! of a text and the comparison of two.
+//! The words of the tools (`D207`, `ux-spec.md` 6 R): the inspector of a text and
+//! the comparison of two, on the page of the main window and in the extension.
 //!
 //! # Shared with `nkb tool`
 //!
@@ -24,39 +24,42 @@ use super::fill::fill;
 use crate::language::said;
 use crate::shortcuts::CONVENTION;
 
-/// The words of the window that carry nothing.
+/// The words of the tools that carry nothing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ToolsLabel {
-    /// The window's title, which the system shows in the task switcher.
-    Title,
-    /// The heading in the window's header.
+    /// The heading of the tools in the extension.
     Heading,
-    /// The link in the palette's header that opens the window.
+    /// The link that opens them.
     Link,
-    /// The tools, as the list at the left names them, with a line each.
+    /// The search over the list of the tools, and the way back to the list.
+    Search,
+    AllTools,
+    /// The tools, as the list at the left names them, with a line each, and what
+    /// the page of each says under its name.
     InspectName,
     InspectDetail,
+    InspectAbout,
     CompareName,
     CompareDetail,
+    CompareAbout,
     /// The boxes: the inspector's one, and the two of the comparison.
     TextBox,
     FirstBox,
     SecondBox,
     Paste,
     Clear,
-    /// The facts beside the boxes.
+    /// The facts of a text. The extension names the second one `Shape`.
     Length,
     Shape,
+    HardToSee,
     Normalization,
+    Utf16Units,
     /// The shape of a text with nothing hard to see in it.
     NothingHidden,
-    /// The heads of the list's columns. The name's carries the version of
-    /// the standard, so it is a line of the window (`ToolsLine`), not a label.
+    /// What a character is, over a column of the list and beside a cell of it.
     ColumnGrapheme,
-    ColumnText,
-    ColumnShown,
-    ColumnCodePoint,
     ColumnCategory,
+    CategoryHead,
     ColumnUtf8,
     /// Which text a row of a change comes from, in the first column.
     FirstSide,
@@ -68,28 +71,28 @@ pub enum ToolsLabel {
     PillWhiteSpaceAtEnds,
     PillInvisible,
     PillDifferent,
-    /// The keys, and what they do here: the paste key, which the empty box
-    /// names, and the footer's. The paste key and the key of the next tool
-    /// have their names on a Mac.
+    /// The paste key, which the empty box names, here and on a Mac.
     KeyPaste,
     KeyPasteMacOs,
-    KeyNextTool,
-    KeyNextToolMacOs,
-    NextTool,
-    KeyTab,
-    OtherBox,
     ScrollList,
 }
 
 fn pattern_tools_label(label: ToolsLabel) -> &'static str {
     said!(match label {
-        ToolsLabel::Title => "Naughty Keyboard - Tools",
         ToolsLabel::Heading => "Tools",
         ToolsLabel::Link => "Tools",
+        ToolsLabel::Search => "Search tools",
+        ToolsLabel::AllTools => "All tools",
         ToolsLabel::InspectName => "Inspect a text",
-        ToolsLabel::InspectDetail => "Every character: code point, name, size",
+        ToolsLabel::InspectDetail => "Every character, even the hidden ones",
+        ToolsLabel::InspectAbout => {
+            "Lists every character of a text with its code and its name, including the ones you cannot see."
+        }
         ToolsLabel::CompareName => "Compare two texts",
-        ToolsLabel::CompareDetail => "Identical, the same after normalization, or where not",
+        ToolsLabel::CompareDetail => "Where two look-alike texts differ",
+        ToolsLabel::CompareAbout => {
+            "Says whether two texts are the same, and lists the characters that differ."
+        }
         ToolsLabel::TextBox => "Text",
         ToolsLabel::FirstBox => "First text",
         ToolsLabel::SecondBox => "Second text",
@@ -97,13 +100,13 @@ fn pattern_tools_label(label: ToolsLabel) -> &'static str {
         ToolsLabel::Clear => "Clear",
         ToolsLabel::Length => "Length",
         ToolsLabel::Shape => "Shape",
+        ToolsLabel::HardToSee => "Hard to see",
         ToolsLabel::Normalization => "Normalization",
+        ToolsLabel::Utf16Units => "UTF-16 units",
         ToolsLabel::NothingHidden => "no invisible characters, no controls, no space at an end",
         ToolsLabel::ColumnGrapheme => "grapheme",
-        ToolsLabel::ColumnText => "text",
-        ToolsLabel::ColumnShown => "shown",
-        ToolsLabel::ColumnCodePoint => "code point",
         ToolsLabel::ColumnCategory => "category",
+        ToolsLabel::CategoryHead => "Category",
         ToolsLabel::ColumnUtf8 => "UTF-8",
         ToolsLabel::FirstSide => "first",
         ToolsLabel::SecondSide => "second",
@@ -115,21 +118,15 @@ fn pattern_tools_label(label: ToolsLabel) -> &'static str {
         ToolsLabel::PillDifferent => "different",
         ToolsLabel::KeyPaste => "Ctrl+V",
         ToolsLabel::KeyPasteMacOs => "Command+V",
-        ToolsLabel::KeyNextTool => "Ctrl+Tab",
-        ToolsLabel::KeyNextToolMacOs => "Control+Tab",
-        ToolsLabel::NextTool => "Next tool",
-        ToolsLabel::KeyTab => "Tab",
-        ToolsLabel::OtherBox => "The other box",
         ToolsLabel::ScrollList => "Scroll the list",
     })
 }
 
-/// A label of the window, ready to show.
+/// A label of the tools, ready to show.
 #[must_use]
 pub fn tools_label(label: ToolsLabel) -> &'static str {
     pattern_tools_label(match label {
         ToolsLabel::KeyPaste | ToolsLabel::KeyPasteMacOs => paste_key(),
-        ToolsLabel::KeyNextTool | ToolsLabel::KeyNextToolMacOs => next_tool_key(),
         other => other,
     })
 }
@@ -146,15 +143,6 @@ const fn paste_key_on(convention: Convention) -> ToolsLabel {
     }
 }
 
-/// The key of the next tool as the keyboard of this system names it. On a
-/// Mac it is Control, not Command: Command+Tab is the system's.
-const fn next_tool_key() -> ToolsLabel {
-    match CONVENTION {
-        Convention::MacOs => ToolsLabel::KeyNextToolMacOs,
-        Convention::Windows | Convention::Linux => ToolsLabel::KeyNextTool,
-    }
-}
-
 /// A tool as the list at the left names it, and its line.
 #[must_use]
 pub fn tool_words(tool: Tool) -> (&'static str, &'static str) {
@@ -163,6 +151,15 @@ pub fn tool_words(tool: Tool) -> (&'static str, &'static str) {
         Tool::Compare => (ToolsLabel::CompareName, ToolsLabel::CompareDetail),
     };
     (pattern_tools_label(name), pattern_tools_label(detail))
+}
+
+/// What `tool` does, in one sentence under its name.
+#[must_use]
+pub fn tool_about(tool: Tool) -> &'static str {
+    pattern_tools_label(match tool {
+        Tool::Inspect => ToolsLabel::InspectAbout,
+        Tool::Compare => ToolsLabel::CompareAbout,
+    })
 }
 
 /// The verdict, as its pill says it.
@@ -204,15 +201,13 @@ pub fn verdict_sentence(verdict: Verdict) -> &'static str {
     pattern_verdict(verdict)
 }
 
-/// A line of the window that carries something, or says what to do.
+/// A line that carries something, or says what to do.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum ToolsLine {
     /// What the empty box invites, with the paste key of this system.
     Placeholder,
     /// What the browser did to the line ends of a paste, in the extension.
     EvenedLineEnds,
-    /// The head of the name column, with the version of the standard.
-    ColumnName,
     BadBytes,
     LoneSurrogates,
     /// The forms that change the text, and how long it is in them.
@@ -251,7 +246,6 @@ fn pattern_tools_line(line: ToolsLine) -> &'static str {
         ToolsLine::EvenedLineEnds => {
             "Firefox on Windows and macOS makes every line end of a paste an LF, so an LF here may have been a CR LF or a CR in the text you copied."
         }
-        ToolsLine::ColumnName => "name, Unicode {version}",
         ToolsLine::BadBytes => "bytes that are not UTF-8: {count}",
         ToolsLine::LoneSurrogates => "lone surrogates: {count}",
         ToolsLine::FormsChange => "{forms}: changes it, code points: {code_points}",
@@ -260,11 +254,11 @@ fn pattern_tools_line(line: ToolsLine) -> &'static str {
         ToolsLine::CompareEmpty => "Type or paste two texts to compare them.",
         ToolsLine::FirstMissing => "Type or paste the first text to compare the two.",
         ToolsLine::SecondMissing => "Type or paste the second text to compare the two.",
-        ToolsLine::BothAt => "At {first} in the first text and {second} in the second",
-        ToolsLine::OnlyFirst => "Only in the first text, at {position}",
-        ToolsLine::OnlySecond => "Only in the second text, at {position}",
+        ToolsLine::BothAt => "From character {first} in the first text and {second} in the second",
+        ToolsLine::OnlyFirst => "Only in the first text, from character {position}",
+        ToolsLine::OnlySecond => "Only in the second text, from character {position}",
         ToolsLine::TooManyChanges => {
-            "Too many differences to list. The first is at position {position}."
+            "Too many differences to list. The first is at character {position}."
         }
         ToolsLine::BadByteName => "(a byte that is not UTF-8)",
         ToolsLine::LoneSurrogateName => "{label} (a lone surrogate)",
@@ -308,15 +302,6 @@ pub fn box_placeholder_on(convention: Convention) -> String {
 #[must_use]
 pub fn evened_line_ends() -> &'static str {
     pattern_tools_line(ToolsLine::EvenedLineEnds)
-}
-
-/// The head of the name column: `name, Unicode 17.0.0`.
-#[must_use]
-pub fn name_column(version: &str) -> String {
-    fill(
-        pattern_tools_line(ToolsLine::ColumnName),
-        &[("version", version)],
-    )
 }
 
 /// What a text holds apart from its characters, one phrase each, nothing
@@ -490,24 +475,20 @@ mod tests {
         assert_eq!(
             words,
             [
-                ("Inspect a text", "Every character: code point, name, size"),
-                (
-                    "Compare two texts",
-                    "Identical, the same after normalization, or where not"
-                )
+                ("Inspect a text", "Every character, even the hidden ones"),
+                ("Compare two texts", "Where two look-alike texts differ"),
             ]
         );
     }
 
     #[test]
     fn the_keys_are_named_as_this_system_names_them() {
-        let (paste, next) = match CONVENTION {
-            Convention::MacOs => ("Command+V", "Control+Tab"),
-            Convention::Windows | Convention::Linux => ("Ctrl+V", "Ctrl+Tab"),
+        let paste = match CONVENTION {
+            Convention::MacOs => "Command+V",
+            Convention::Windows | Convention::Linux => "Ctrl+V",
         };
         assert_eq!(tools_label(ToolsLabel::KeyPaste), paste);
         assert_eq!(tools_label(ToolsLabel::KeyPasteMacOs), paste);
-        assert_eq!(tools_label(ToolsLabel::KeyNextTool), next);
         assert_eq!(
             box_placeholder(),
             format!("Type here, or paste with {paste}")
@@ -575,15 +556,15 @@ mod tests {
     fn a_change_is_headed_by_where_it_stands_in_each_text() {
         assert_eq!(
             change_heading(Some(4), Some(5)),
-            "At 4 in the first text and 5 in the second"
+            "From character 4 in the first text and 5 in the second"
         );
         assert_eq!(
             change_heading(Some(7), None),
-            "Only in the first text, at 7"
+            "Only in the first text, from character 7"
         );
         assert_eq!(
             change_heading(None, Some(1)),
-            "Only in the second text, at 1"
+            "Only in the second text, from character 1"
         );
     }
 

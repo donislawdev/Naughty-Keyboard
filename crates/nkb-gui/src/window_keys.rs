@@ -1,10 +1,11 @@
-//! Which chord is held, read from the key events the shortcuts window itself is
-//! given - the way macOS records a shortcut (`D142`).
+//! Which chord is held while a new shortcut is waited for - and on macOS, where
+//! the system cannot be asked, how it is read from the key events the window
+//! itself is given (`D142`).
 //!
 //! # Why the window follows its own events
 //!
-//! The shortcuts window records a global shortcut, and a global shortcut is a
-//! KEY with modifiers, never a character. Slint hands a press over as text, and
+//! The main window records a global shortcut, and a global shortcut is a KEY
+//! with modifiers, never a character. Slint hands a press over as text, and
 //! the text is not the key: measured 2026-10-20 (macOS 27.0, Polish Pro layout,
 //! Slint 1.18.1, winit 0.30.13), `Option+A` arrives as `U+0105` and
 //! `Control+Option+1` as `1`, with Slint's own modifier flags swapped between
@@ -45,10 +46,63 @@
 //! of it is forgotten when the window gains or loses the focus, because a
 //! release that happens elsewhere is never seen here.
 
+use std::cell::RefCell;
+
 use nkb_adapters::ChordHeld;
+use nkb_adapters::i18n;
+use nkb_adapters::shortcuts_page::ChangedIn;
 use nkb_core::hotkeys::{HotkeyChord, HotkeyKey};
 use slint::winit_030::winit::event::{ElementState, WindowEvent};
 use slint::winit_030::winit::keyboard::{KeyCode, ModifiersState, PhysicalKey};
+
+/// What the window asks of the system for a new shortcut: which chord is held
+/// (`D91`), and keeping its menu shut on `Alt+Space`. A trait, so what the
+/// window does with the answers is tested without a system.
+pub trait SystemKeys {
+    /// Where a person changes the shortcuts on this system.
+    fn changed_in(&self) -> ChangedIn {
+        ChangedIn::here()
+    }
+    /// The chord held now - asked while a key press is being handled.
+    fn chord_held(&self) -> ChordHeld;
+    /// Keeps the window's menu from opening from the keyboard.
+    ///
+    /// # Errors
+    ///
+    /// Why it could not, in the system layer's words.
+    fn keep_menu_shut(&self, window: Option<u64>) -> Result<(), String>;
+    /// One event of the window, before the window acts on it - for a system that
+    /// cannot be asked which keys are held.
+    fn saw(&self, _event: &WindowEvent) {}
+}
+
+/// The system, through the adapter - and on macOS, where the adapter cannot
+/// tell which keys are held, through the window's own key events.
+#[derive(Debug, Default)]
+pub struct System {
+    /// Read only where the system cannot be asked.
+    keys: RefCell<KeyTracker>,
+}
+
+impl SystemKeys for System {
+    fn chord_held(&self) -> ChordHeld {
+        if cfg!(target_os = "macos") {
+            self.keys.borrow().held()
+        } else {
+            nkb_adapters::chord_held()
+        }
+    }
+
+    fn keep_menu_shut(&self, window: Option<u64>) -> Result<(), String> {
+        nkb_adapters::no_keyboard_menu(window).map_err(|error| i18n::menu_reason(&error))
+    }
+
+    fn saw(&self, event: &WindowEvent) {
+        if cfg!(target_os = "macos") {
+            self.keys.borrow_mut().observe(event);
+        }
+    }
+}
 
 /// The physical key that stands for each key of the shortcut vocabulary.
 ///
@@ -182,7 +236,7 @@ impl KeyTracker {
         self.modifiers = ModifiersState::empty();
     }
 
-    /// The chord held now, in the shape the shortcuts window records. `win` is
+    /// The chord held now, in the shape a shortcut is recorded in. `win` is
     /// the Command key and `alt` the Option key, as everywhere on macOS.
     #[must_use]
     pub fn held(&self) -> ChordHeld {

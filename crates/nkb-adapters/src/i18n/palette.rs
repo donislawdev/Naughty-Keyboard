@@ -124,9 +124,9 @@ pub enum PaletteLabel {
     /// `Message::ReportBusy` when the palette cannot name the shortcut that copies
     /// the report block.
     ReportBusyUnnamed,
-    /// The palette's shortcuts are given back to the system while the
-    /// shortcuts window is open (`ux-spec.md` 5.4), so a press reaches the
-    /// application in front and no value goes out. Said in the message band
+    /// The palette's shortcuts are given back to the system while a person
+    /// chooses a new one (`D235`), so a press reaches the page of the shortcuts
+    /// and no value goes out. Said in the message band
     /// for as long as it lasts - a palette that looks ready and answers
     /// nothing is the silence untouchable rule 1 forbids.
     ShortcutsPaused,
@@ -147,7 +147,7 @@ pub enum PaletteLabel {
     /// desktop shows (`D145` point 77): it may stand over that window, so the sentence says
     /// where the palette goes. Stands in place of [`Self::WaitingForConsent`], never beside it.
     WaitingForConsentCovered,
-    /// The link under the hint bar that opens the shortcuts window - its words,
+    /// The link under the hint bar to the page of the shortcuts - its words,
     /// and what a click does (`ux-spec.md` 5.4).
     ShortcutsLink,
     /// The link beside it that makes the entry a desktop wants before it gives
@@ -352,7 +352,7 @@ pub(super) fn pattern_palette_label(label: PaletteLabel) -> &'static str {
         PaletteLabel::ReportBusyUnnamed => {
             "Another application is holding the clipboard, so the report block was not copied. Use the desktop's shortcut for \"{action}\" again in a moment, if it has one."
         }
-        PaletteLabel::ShortcutsPaused => "Shortcuts are paused while the Shortcuts window is open.",
+        PaletteLabel::ShortcutsPaused => "Shortcuts are paused while you choose a new one.",
         PaletteLabel::WaitingForTheDesktop => {
             "Waiting for the desktop to give the shortcuts. Choose them in the window it shows."
         }
@@ -732,7 +732,7 @@ mod tests {
     fn where_no_shortcut_can_be_named_the_bands_claim_no_key() {
         assert_eq!(
             no_value_yet(None),
-            "Nothing sent yet. Put the cursor in any field and use the desktop's shortcut for \"Type the value shown\", if it has one."
+            "Nothing sent yet. Put the cursor in any field and use the desktop's shortcut for \"Type the next value\", if it has one."
         );
         assert_eq!(next_value(4, 12, None), "Next to type: value 4 of 12");
         assert_eq!(

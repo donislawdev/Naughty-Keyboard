@@ -1,17 +1,26 @@
-// What a form is made of: a line to type into, and the row that puts a question
-// beside its answer. A choice from a list is in `picker.slint`.
+// What a form is made of: a line to type into, a box for a longer text, and the
+// row that puts a question beside its answer. A choice from a list is in
+// `picker.slint`.
 
-import { Tokens } from "../tokens.slint";
+import { Tokens, Preview } from "../tokens.slint";
+import { Icons } from "../icons.slint";
 import { Caret } from "line.slint";
+import { OneLine } from "text.slint";
+import { IconButton } from "buttons.slint";
+import { Reached } from "reach.slint";
 
 // What an answer stands in, whether it is typed or chosen.
 export component Answer inherits Rectangle {
     in property <bool> here;
     in property <bool> at-fault;
-    height: Tokens.control;
     border-radius: Tokens.radius;
     border-width: root.here || root.at-fault ? Tokens.ring : Tokens.hairline;
     border-color: root.at-fault ? Tokens.c.bad : root.here ? Tokens.c.accent-text : Tokens.c.outline.with-alpha(0.6);
+    changed here => {
+        if root.here {
+            Reached.at(root.absolute-position.x, root.absolute-position.y, root.height);
+        }
+    }
 }
 
 // One line to type into. What is typed lives in Rust, for the reason the search
@@ -19,8 +28,14 @@ export component Answer inherits Rectangle {
 export component TypedLine inherits Answer {
     in property <string> name;
     in property <string> text;
+    // The same with a code for what cannot be seen, before the caret and after it,
+    // for a line that values are typed into.
+    in property <string> marked;
+    in property <string> marked-after;
     // Shown while nothing is typed: what an empty line means.
     in property <string> hint;
+    in property <bool> big;
+    property <bool> coded: root.marked != "" || root.marked-after != "";
     // One key press. The answer says whether the line took it.
     callback typed(text: string, control: bool, alt: bool, shift: bool, meta: bool) -> bool;
     public function take-focus() {
@@ -29,6 +44,7 @@ export component TypedLine inherits Answer {
     accessible-role: text-input;
     accessible-label: root.name;
     accessible-value: root.text;
+    height: root.big ? Tokens.control-big : Tokens.control;
     here: scope.has-focus;
     background: Tokens.c.field;
     scope := FocusScope {
@@ -39,8 +55,12 @@ export component TypedLine inherits Answer {
     HorizontalLayout {
         padding-left: Tokens.space-3;
         padding-right: Tokens.space-3;
+        if root.marked != "": OneLine {
+            text: root.marked;
+            size: Tokens.type-strong;
+        }
         // Even an empty text that may be cut keeps room for the sign of it.
-        if root.text != "": Text {
+        if root.text != "" && !root.coded: Text {
             text: root.text;
             color: Tokens.c.text;
             font-size: Tokens.type-body;
@@ -48,6 +68,10 @@ export component TypedLine inherits Answer {
             overflow: elide;
         }
         if scope.has-focus: Caret { }
+        if root.marked-after != "": OneLine {
+            text: root.marked-after;
+            size: Tokens.type-strong;
+        }
         Text {
             horizontal-stretch: 1;
             text: root.text == "" ? root.hint : "";
@@ -61,6 +85,76 @@ export component TypedLine inherits Answer {
         mouse-cursor: MouseCursor.text;
         clicked => {
             scope.focus();
+        }
+    }
+}
+
+// A box to type or paste a longer text into, as tall as the text. What is typed
+// lives in Rust, as in a line, and goes to the end of the text.
+export component TypedBox inherits Answer {
+    in property <string> name;
+    // The text with a code for what cannot be seen, and each code marked.
+    in property <string> marked;
+    // The same with nothing marked, for a screen reader.
+    in property <string> plain;
+    // Shown while the box is empty: what to do with it.
+    in property <string> hint;
+    // What the button in the corner of a full box does, in words.
+    in property <string> clear;
+    // One key press. The answer says whether the box took it.
+    callback typed(text: string, control: bool, alt: bool, shift: bool, meta: bool) -> bool;
+    callback cleared();
+    public function take-focus() {
+        scope.focus();
+    }
+    accessible-role: text-input;
+    accessible-label: root.name;
+    accessible-value: root.plain;
+    here: scope.has-focus;
+    background: Tokens.c.field;
+    min-height: Tokens.control-big;
+    clip: true;
+    scope := FocusScope {
+        key-pressed(event) => {
+            return root.typed(event.text, event.modifiers.control, event.modifiers.alt, event.modifiers.shift, event.modifiers.meta) ? accept : reject;
+        }
+    }
+    TouchArea {
+        mouse-cursor: MouseCursor.text;
+        clicked => {
+            scope.focus();
+        }
+    }
+    VerticalLayout {
+        padding: Tokens.space-2;
+        padding-left: Tokens.space-3;
+        padding-right: Tokens.space-2 + Tokens.control;
+        alignment: center;
+        if root.marked != "": StyledText {
+            text: Preview.of(root.marked, Tokens.c.unseen);
+            default-color: Tokens.c.text;
+            default-font-family: Tokens.font-mono;
+            default-font-size: Tokens.type-strong;
+        }
+        if root.marked == "": HorizontalLayout {
+            if scope.has-focus: Caret { }
+            Text {
+                horizontal-stretch: 1;
+                text: root.hint;
+                color: Tokens.c.text-third;
+                font-size: Tokens.type-body;
+                vertical-alignment: center;
+                wrap: word-wrap;
+            }
+        }
+    }
+    if root.marked != "": IconButton {
+        x: root.width - self.width - Tokens.space-1;
+        y: (Tokens.control-big - self.height) / 2;
+        icon: Icons.close;
+        action: root.clear;
+        clicked => {
+            root.cleared();
         }
     }
 }

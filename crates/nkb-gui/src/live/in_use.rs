@@ -28,12 +28,10 @@ pub struct InUseNow {
     pub pack_name: Option<String>,
     /// `None` when the next press sends no value: the end of a pack, or no pack.
     pub next: Option<String>,
-    /// The shortcut of the table in effect that types the next value, which the
-    /// main window names beside that value. Here because the table lives with
-    /// the worker and changes when the shortcuts window closes. `None` where the
-    /// table cannot name one: a desktop that chose the chords left it out or gave it
-    /// in other words (`OBS-225`).
-    pub type_next: Option<HotkeyChord>,
+    /// The shortcuts in effect, for the words that name one. Here because the
+    /// table lives with the worker and changes when a person chooses another one.
+    /// `None` until the worker has said them.
+    pub shortcuts: Option<Bindings>,
     /// The values chosen last in the main window, from any pack, the most
     /// recent first (`UX-GUI-016`, `D106`) - the list itself, not a copy:
     /// the worker keeps it here, for the window to read when it opens, and
@@ -42,6 +40,15 @@ pub struct InUseNow {
     /// The rule the values in use were made for (`D178`). `pack` is `None`
     /// then: the values are no pack of the catalogue, whatever they are called.
     pub made: Option<FieldRule>,
+}
+
+impl InUseNow {
+    /// The shortcut of `action`, where it can be named: a desktop that chose the
+    /// chords may have left it out, or given it in other words (`OBS-225`).
+    #[must_use]
+    pub fn keys_of(&self, action: HotkeyAction) -> Option<HotkeyChord> {
+        self.shortcuts.and_then(|table| table.named(action))
+    }
 }
 
 /// A fresh slot, empty until the worker opens a pack.
@@ -75,7 +82,7 @@ pub(super) fn publish(in_use: &InUse, sequence: &AdvanceSequence, bindings: &Bin
                 .map(|name| shown_prose(name, SHOWN_NAME)),
         };
         held.next = next_id(sequence.upcoming().as_ref());
-        held.type_next = bindings.named(HotkeyAction::NextValue);
+        held.shortcuts = Some(*bindings);
     }
 }
 
@@ -120,10 +127,14 @@ mod tests {
                 pack: Some(String::from("whitespace")),
                 pack_name: Some(String::from("Whitespace")),
                 next: Some(String::from("trailing-space")),
-                type_next: Some(chord("Alt+Shift+F9")),
+                shortcuts: Some(mine),
                 recent: Vec::new(),
                 made: None,
             }
+        );
+        assert_eq!(
+            in_use_now(&slot).keys_of(HotkeyAction::NextValue),
+            Some(chord("Alt+Shift+F9"))
         );
         let mut later = on("whitespace");
         assert!(later.choose_next("leading-space"));
@@ -147,6 +158,6 @@ mod tests {
             &on("whitespace"),
             &mine.unnamed(&[HotkeyAction::NextValue]),
         );
-        assert_eq!(in_use_now(&slot).type_next, None);
+        assert_eq!(in_use_now(&slot).keys_of(HotkeyAction::NextValue), None);
     }
 }

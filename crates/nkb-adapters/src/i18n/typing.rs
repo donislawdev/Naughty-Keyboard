@@ -5,9 +5,8 @@
 //! modifiers have other names on a Mac. Both are warnings: the chord is used,
 //! and the tester is told what it takes from every application (`D189`).
 //!
-//! The sentence of the shortcuts window for the same risks is a
-//! `ShortcutsLabel` (`shortcuts.rs`), which says the same of a chord being
-//! recorded.
+//! The page of the shortcuts says the same of a chord in use, under it, with a
+//! `ShortcutsLabel` (`shortcuts.rs`).
 
 use nkb_core::ChordRisk;
 use nkb_core::hotkeys::Convention;
@@ -135,7 +134,7 @@ mod tests {
             .expect("said");
             assert!(!out.contains('{'), "{out}");
             assert!(
-                out.contains("\"Type the value shown\" the shortcut Shift+M"),
+                out.contains("\"Type the next value\" the shortcut Shift+M"),
                 "{out}"
             );
             assert!(out.contains(named), "{out}");

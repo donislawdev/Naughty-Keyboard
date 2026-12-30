@@ -1,5 +1,6 @@
-//! The choices of the Settings window (`D225`), carried out between presses: the
-//! language of the windows, and whether AI assistants may use the catalogue.
+//! The choices of the settings (`D225`), carried out between presses: how the
+//! windows look, the language they speak, and whether AI assistants may use the
+//! catalogue.
 //!
 //! # Why the worker changes the language
 //!
@@ -18,9 +19,11 @@ use super::view::{ValueBand, value_band};
 use super::worker::{Carried, Worker};
 use crate::spoken::speak_chosen;
 
-/// What came of one choice in the Settings window.
+/// What came of one choice in the settings.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SettingsNews {
+    /// A theme or a size, which the windows have whether or not it was saved.
+    Look(ChangeSaved),
     /// The windows speak the language chosen - by its code, `None` for the one
     /// of the system - whether or not that was saved.
     Language {
@@ -28,7 +31,7 @@ pub enum SettingsNews {
         saved: ChangeSaved,
     },
     /// Assistants were allowed or refused. In effect only when it was saved,
-    /// because `nkb` reads the file, so the window reads it too.
+    /// because `nkb` reads the file, so the page reads it too.
     Assistants(ChangeSaved),
 }
 
@@ -47,6 +50,13 @@ impl Worker<'_> {
             told: Some(Told::Settings(SettingsNews::Language { chosen, saved })),
             ..Carried::drawn(self.view(Vec::new(), value, Some(legend)))
         }
+    }
+
+    /// Remembers how the windows look. The small one is drawn by the thread that
+    /// owns it, so there is nothing to draw here.
+    pub(super) fn keep_look(&self, change: SettingChange) -> Carried {
+        let saved = self.save_now(change);
+        Carried::told(Told::Settings(SettingsNews::Look(saved)))
     }
 
     /// Allows assistants, or no longer.
@@ -80,7 +90,7 @@ mod tests {
     fn news(carried: &Carried) -> SettingsNews {
         match &carried.told {
             Some(Told::Settings(news)) => news.clone(),
-            _ => panic!("the Settings window was not told"),
+            _ => panic!("the settings were not told"),
         }
     }
 
@@ -132,6 +142,18 @@ mod tests {
             let view = worker.carry_out(english()).view.expect("drawn again");
             assert!(matches!(view.value, ValueBand::Keep));
         });
+    }
+
+    #[test]
+    fn a_look_is_saved_and_nothing_is_drawn_for_it() {
+        let store = a_store(false);
+        let look = SettingChange::Theme(String::from("light"));
+        with_worker(&store, &Registrar::default(), true, |worker, _| {
+            let carried = worker.carry_out(Command::Look(look.clone()));
+            assert_eq!(news(&carried), SettingsNews::Look(ChangeSaved::Saved));
+            assert!(carried.view.is_none());
+        });
+        assert_eq!(*store.saved.borrow(), [look]);
     }
 
     #[test]

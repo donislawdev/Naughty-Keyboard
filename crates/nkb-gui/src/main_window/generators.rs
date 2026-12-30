@@ -15,6 +15,7 @@ use nkb_adapters::generators_page::{self, GeneratorsPage, Now};
 use nkb_adapters::i18n;
 use nkb_adapters::page::{Changed, Step};
 use nkb_adapters::query::KeyPress;
+use nkb_core::hotkeys::HotkeyAction;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
 use super::pages::{Came, Listed, Shown, Side, head, look_at, mark, row};
@@ -100,7 +101,7 @@ impl Generators {
 }
 
 /// Puts the keyboard in the first line of the form.
-pub(super) fn to_form(window: &MainWindow) {
+fn to_form(window: &MainWindow) {
     window.global::<GeneratorsData<'_>>().set_wanted(true);
 }
 
@@ -109,7 +110,7 @@ pub(super) fn now_of(now: &InUseNow) -> Now {
     Now {
         rule: now.made,
         next: now.next.clone().filter(|_| now.made.is_some()),
-        keys: now.type_next.map(i18n::chord),
+        keys: now.keys_of(HotkeyAction::NextValue).map(i18n::chord),
     }
 }
 
@@ -156,6 +157,11 @@ impl Shown for Generators {
     /// The window took the keyboard, and with it the arrows.
     fn to_list(&self) -> Changed {
         Changed::NOTHING
+    }
+
+    /// The next thing anybody does with a generator is to type the limit.
+    fn start(&self, window: &MainWindow) {
+        to_form(window);
     }
 
     fn has_lines(&self) -> bool {

@@ -14,8 +14,7 @@
 //! registered only by the palette that holds it. A palette that does not hold it
 //! reports every shortcut as taken, which is what the palette already knows how
 //! to start with and to say (`RegistrationSummary::AllTaken`): no shortcuts, one
-//! sentence naming the likely holder, and a resume (closing the shortcuts window)
-//! asks again.
+//! sentence naming the likely holder, and a resume (a shortcut chosen) asks again.
 //!
 //! # The lock
 //!
@@ -23,8 +22,8 @@
 //! Unix). The system releases the lock when the process ends, however it ends,
 //! so a palette killed or crashed leaves nothing to clean up. The file itself is
 //! never removed and has no content. It stays locked for the life of the
-//! process once taken: giving the shortcuts back while the shortcuts window is
-//! open must not let a second palette in.
+//! process once taken: giving the shortcuts back while a person chooses a new one
+//! must not let a second palette in.
 //!
 //! A lock file deleted under a running palette lets a second one create and lock
 //! a new one. Nothing here protects against that, and it is not a mistake a

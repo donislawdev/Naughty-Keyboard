@@ -1,0 +1,20 @@
+// Where the keyboard has just come to, so that what scrolls can bring it into
+// sight. A person who goes through a page with Tab would otherwise write in a
+// line they cannot see.
+//
+// The controls say it here, by their place in the window, and a `Scroll` that
+// `follows` listens. Neither has to know the other.
+
+export global Reached {
+    out property <length> left;
+    out property <length> top;
+    out property <length> tall;
+    // Changes with every control the keyboard comes to.
+    out property <int> turn;
+    public function at(left: length, top: length, tall: length) {
+        root.left = left;
+        root.top = top;
+        root.tall = tall;
+        root.turn += 1;
+    }
+}

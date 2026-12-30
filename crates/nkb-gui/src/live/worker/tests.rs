@@ -129,7 +129,7 @@ fn a_click_on_the_collapse_button_flips_the_one_switch_and_saves_it() {
         assert_eq!(first.toggled, Some((true, None)));
         assert!(
             first.view.is_none() && first.told.is_none(),
-            "a collapse redrew the palette's bands or told the shortcuts window"
+            "a collapse redrew the palette's bands or told another window"
         );
         let second = worker.carry_out(Command::ToggleCompact);
         assert_eq!(second.toggled, Some((false, None)));
@@ -140,11 +140,11 @@ fn a_click_on_the_collapse_button_flips_the_one_switch_and_saves_it() {
     );
 }
 
-/// `D109`: closing the welcome window starts the pack over - values tried
+/// `D109`: leaving the start page starts the pack over - values tried
 /// in its box do not eat the first ones of the real field - and draws the
-/// palette that now appears, and remembers the welcome as done.
+/// palette that now appears, and remembers that the page was left.
 #[test]
-fn closing_the_welcome_starts_the_pack_over_and_remembers_it() {
+fn leaving_the_start_page_starts_the_pack_over_and_remembers_it() {
     let store = a_store(false);
     let registrar = Registrar::default();
     with_worker(&store, &registrar, true, |worker, _| {
@@ -278,9 +278,9 @@ fn clipboard_mode_turns_on_and_off_from_the_palette_and_says_so() {
     });
 }
 
-/// `D99`: paused is not lost. The shortcuts window gives the shortcuts back
-/// when it closes, so a click while it is open turns the mode on at once,
-/// and the palette shows it at once.
+/// `D99`: paused is not lost. The shortcuts are taken again as soon as the new
+/// one is chosen, so a click meanwhile turns the mode on at once, and the
+/// palette shows it at once.
 #[test]
 fn clipboard_mode_asked_for_while_the_shortcuts_are_paused_is_on_at_once() {
     let store = a_store(false);
@@ -341,17 +341,19 @@ fn clipboard_mode_asked_for_with_no_shortcuts_waits_for_them() {
     });
 }
 
+/// The place of the next value and the size of its pack, as the band says them.
+fn heading(view: &View) -> Option<(Option<usize>, usize)> {
+    view.next.as_ref().map(|next| (next.index, next.total))
+}
+
 /// UX2: a value chosen in the main window becomes the next one - in the
 /// pack in use as it is, in another pack after that pack opens and is
-/// remembered - and an identifier the pack does not hold changes nothing
-/// and is said rather than dropped.
+/// remembered.
 #[test]
 fn a_value_chosen_in_the_window_becomes_the_next_and_its_pack_opens_first() {
     let store = a_store(false);
     let registrar = Registrar::default();
     with_worker(&store, &registrar, false, |worker, _| {
-        let heading = |view: &View| view.next.as_ref().map(|next| (next.index, next.total));
-
         let same = worker
             .carry_out(Command::ChooseValue {
                 pack: String::from("whitespace"),
@@ -388,12 +390,26 @@ fn a_value_chosen_in_the_window_becomes_the_next_and_its_pack_opens_first() {
             *store.saved.borrow(),
             vec![SettingChange::Pack(String::from("locale-pl"))]
         );
+    });
+}
 
+/// An identifier the pack does not hold changes nothing and is said rather than
+/// dropped.
+#[test]
+fn a_value_that_is_gone_is_said_and_the_next_one_stays() {
+    let store = a_store(false);
+    let registrar = Registrar::default();
+    with_worker(&store, &registrar, false, |worker, _| {
+        let choose = |value: &str| Command::ChooseValue {
+            pack: String::from("locale-pl"),
+            value: value.to_owned(),
+        };
+        let other = worker
+            .carry_out(choose("pesel-bad-checksum"))
+            .view
+            .expect("the palette shows the other pack");
         let gone = worker
-            .carry_out(Command::ChooseValue {
-                pack: String::from("locale-pl"),
-                value: String::from("no-such-value"),
-            })
+            .carry_out(choose("no-such-value"))
             .view
             .expect("the palette says why nothing changed");
         assert_eq!(

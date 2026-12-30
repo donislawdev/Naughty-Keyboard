@@ -16,6 +16,7 @@ The palette, `nkb-gui`, and the command line, `nkb`, type a value into the field
 ## What do the programs keep?
 
 - **Settings.** The palette keeps `settings.toml` in your configuration folder: the pack it was on, where it stood on your screens, whether it was collapsed and whether you closed its welcome, how a value meets the field, your shortcuts, your team folder, the language of the windows, whether AI assistants are allowed, and the values you chose last in Find a value, by their names in the catalogue. Never a value, a window title or what a field held. [The palette's page](/docs/palette/) says where the file is.
+- **Three numbers, for one message.** In the same file the palette counts how many values it typed, on how many days, and which day was the last. After 1000 values on 10 different days it asks you, once, whether you want to support the project, and then it removes the three from the file and stops counting. They are sent nowhere.
 - **Under Wayland**, a small file in your state folder with the desktop's answer to whether the palette may press keys, and the desktop entry a desktop wants before it offers shortcuts, written only when you click the button for it.
 - **Files you ask for.** `nkb new-pack` writes the pack you name and `nkb fmt` the file you give it, and the Pack folders window creates your own packs folder when you click Create and open.
 

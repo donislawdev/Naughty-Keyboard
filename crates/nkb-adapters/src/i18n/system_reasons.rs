@@ -54,7 +54,7 @@ fn pattern_menu_reason(error: &KeyMenuError) -> &'static str {
     })
 }
 
-/// Why the menu of the shortcuts window could not be kept shut.
+/// Why the menu of the main window could not be kept shut.
 #[must_use]
 pub fn menu_reason(error: &KeyMenuError) -> String {
     let system = match error {

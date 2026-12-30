@@ -76,60 +76,39 @@ mod callbacks;
 // The system clipboard, for the report block. Here rather than in nkb-adapters
 // because the library behind it must never reach `nkb` - the module says why.
 pub mod clipboard;
-// The shortcuts window's list: rows, recording and what a change came to,
-// tested without a window like `picker` (step 7, K5.5). What a change IS is
-// decided on the worker (`D90`).
-pub mod shortcut_list;
-// The shortcuts window itself, on the main thread - what `shortcut_list`
-// decides moved onto the window, opened once the worker paused the palette's
-// shortcuts and closed with them taken again (K5.5).
-pub mod shortcuts;
-// The chord held, read from the key events of the shortcuts window itself - how
-// macOS records a shortcut, where the system cannot be asked (`D142`). No
-// window in it, so the tracking is tested without one.
+// The chord held while a new shortcut is waited for - asked of the system, and
+// on macOS read from the key events of the window itself (`D142`). No window in
+// it, so the tracking is tested without one.
 pub mod window_keys;
 // The keyboard taken for a window of the program and handed back. Beside `focus`
 // for the reason `focus` gives - it is main-thread code.
 pub mod keyboard;
-// The welcome window's box for the first try: its text, caret and selection,
-// tested without a window like `query` (UX7, `D105`).
+// The start page's box for the first try: its text, caret and selection, tested
+// without a window like `query` (UX7, `D105`).
 pub mod trial;
-// The welcome window itself, on the main thread: opened once at the first run,
-// the keyboard taken for the box, closing remembered through the worker.
-pub mod welcome;
-// The About window, on the main thread: what the program is, which version,
-// whose, under which licence - opened by the palette's link (the owner's
-// point 4 of 2026-10-10).
+// What the program says of itself: its version, whose it is, under which licence.
 pub mod about;
-// The pack folders window, on the main thread: where the team's packs and the
-// tester's own come from, the team folder chosen or dropped, both opened in the
-// file manager (`D175`). It stays open when the tester goes elsewhere, so a
-// folder can be dropped on it - the module says why.
-pub mod pack_folders;
-// The Tools window (`D207`): a box with what a key press means in it, and
-// what the window shows of its boxes - both without a window, like the
-// generators' form - then the window itself, on the main thread, with the one
-// place that reads the clipboard, a paste (`tools/paste.rs`).
-pub mod tool_keys;
-pub mod tools;
-// The Settings window, on the main thread (`D225`): the language of the windows,
-// the consent for AI assistants, and the way to what is set elsewhere. What a
-// choice there does is the worker's (`live/settings.rs`).
-pub mod settings;
+// The system's window for choosing a folder and its file manager, behind a trait
+// so a test needs neither (`D175`).
+pub mod folder_system;
 // The rows of a list on a window, changed in place, for the windows whose list
 // keeps its place while it changes.
 mod rows;
-// How the windows above that open on request stand on the screen and
-// go away - never minimized, Close as the only button (`OBS-183`, `D137`).
-// One place, because the three got it wrong the same way. And how two of them
-// are made at their first opening rather than at start (R23, `D167`).
+// What the windows of the program know of each other: where the small one
+// stands, which of them has the keyboard, and who makes way for a value.
 pub mod on_request;
 
-// The links in the palette's header, and the two pages - the project on
-// GitHub and the support page - that two of them open in the browser (the
-// owner's points of 2026-10-14). The one place that hands an address to
-// anything, and why: the module's own header.
+// Where a window stands that opens beside the palette.
+mod beside;
+
+// The one time the program asks for support (`D234`).
+pub mod support;
+
+// The links in the palette's header (the owner's points of 2026-10-14).
 pub mod header_links;
+// The pages the program opens in the browser. The one place that hands an address
+// to anything, and why: the module's own header.
+pub mod web_pages;
 
 // Where the palette stood, in the unit the layout of screens is in - physical
 // pixels on Windows, points on macOS (`D143`). No window in it, so both
@@ -149,12 +128,12 @@ pub mod minimized;
 // The arithmetic of a move needs no window, so it is tested without a screen.
 pub mod own_frame;
 
-// The room a screen has for a window as tall as its content - the palette and
-// the shortcuts window on a short screen (`D190`). The conversions need no
+// The room a screen has for a window as tall as its content - the palette on a
+// short screen (`D190`). The conversions need no
 // window, so they are tested without a screen.
 pub mod room;
 
-// The theme every window is made with, so that the title bar the system draws
-// over a dark window is dark too (`D48`, `OBS-263`). One place, read by the
-// backend selection in `focus` for every window the toolkit makes.
+// The title bar the system draws over a window, dark or light as the theme of the
+// window is (`OBS-263`). One place, read by the backend selection in `focus` for
+// every window the toolkit makes.
 pub mod title_bar;

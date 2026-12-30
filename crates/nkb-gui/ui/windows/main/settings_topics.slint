@@ -1,0 +1,138 @@
+// The topics of the settings that are short: the language, the consent for AI
+// assistants, and what the program is.
+
+import {
+    Tokens,
+    Words,
+    Icons,
+    Button,
+    Choices,
+    Switch,
+    SettingRow,
+    ValueBox,
+    Fact,
+    Divider,
+    Heading,
+    Prose,
+    Mono,
+} from "../../look.slint";
+import { SettingsData, Setting } from "settings_data.slint";
+
+export component LanguageTopic inherits VerticalLayout {
+    Choices {
+        name: Words.settings.language;
+        options: SettingsData.languages;
+        chosen: SettingsData.language;
+        in-use: Words.common.in-use;
+        property <bool> wanted: SettingsData.wanted;
+        init => {
+            self.come();
+        }
+        changed wanted => {
+            self.come();
+        }
+        function come() {
+            if self.wanted {
+                self.take-focus();
+                SettingsData.wanted = false;
+            }
+        }
+        picked(index) => {
+            SettingsData.choose(Setting.language, index);
+        }
+    }
+}
+
+export component AssistantsTopic inherits VerticalLayout {
+    spacing: Tokens.space-3;
+    SettingRow {
+        name: Words.settings.allow-assistants;
+        about: Words.settings.assistants-scope;
+        control-width: Tokens.label-column;
+        Switch {
+            name: Words.settings.allow-assistants;
+            state: SettingsData.assistants ? Words.settings.on : Words.settings.off;
+            on: SettingsData.assistants;
+            property <bool> wanted: SettingsData.wanted;
+            init => {
+                self.come();
+            }
+            changed wanted => {
+                self.come();
+            }
+            function come() {
+                if self.wanted {
+                    self.take-focus();
+                    SettingsData.wanted = false;
+                }
+            }
+            toggled => {
+                SettingsData.allow-assistants(!SettingsData.assistants);
+            }
+        }
+    }
+    Divider { }
+    Prose {
+        text: Words.settings.connect;
+    }
+    ValueBox {
+        one-line: true;
+        size: Tokens.type-body;
+        value: Words.settings.command;
+    }
+}
+
+export component AboutTopic inherits VerticalLayout {
+    spacing: Tokens.space-4;
+    Prose {
+        text: Words.settings.summary;
+        color: Tokens.c.text;
+    }
+    VerticalLayout {
+        spacing: Tokens.space-1;
+        for fact in SettingsData.facts: Fact {
+            name: fact.name;
+            text: fact.text;
+        }
+    }
+    VerticalLayout {
+        spacing: Tokens.space-1;
+        Prose {
+            text: Words.settings.copyright;
+        }
+        Prose {
+            text: Words.settings.warranty;
+        }
+        Prose {
+            text: Words.settings.licence;
+        }
+    }
+    Divider { }
+    VerticalLayout {
+        spacing: Tokens.space-2;
+        Heading {
+            text: Words.settings.file;
+            font-weight: Tokens.medium;
+        }
+        Prose {
+            text: SettingsData.file.state;
+            color: SettingsData.file.fault ? Tokens.c.bad : Tokens.c.text-second;
+        }
+        if SettingsData.file.path != "": Mono {
+            text: SettingsData.file.path;
+            font-size: Tokens.type-small;
+        }
+        HorizontalLayout {
+            alignment: start;
+            Button {
+                text: Words.settings.open-file;
+                action: Words.settings.open-file-action;
+                icon: Icons.folder;
+                enabled: SettingsData.file.there;
+                clicked => {
+                    SettingsData.open-file();
+                }
+            }
+        }
+    }
+}

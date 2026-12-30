@@ -184,7 +184,7 @@ pub(super) enum ValueBand {
     /// KEEPS THE PREVIOUS VALUE on screen:
     /// blanking it would take away the thing the message is about.
     Keep,
-    /// The value on screen went into the welcome window's box, and testing
+    /// The value on screen went into the box of the start page, and testing
     /// starts now: nothing has gone to the field under test yet. Another pack
     /// opened is not this - what went out last went out (`UX-GUI-106`).
     Clear,
@@ -792,7 +792,7 @@ pub struct Legend {
     pub(super) next: Option<HotkeyChord>,
     pub(super) previous: Option<HotkeyChord>,
     pub(super) repeat: Option<HotkeyChord>,
-    /// The links under the switches: the way into the shortcuts window, and where
+    /// The links under the switches: the way to the page of the shortcuts, and where
     /// the desktop gives the shortcuts, the entry it wants (`D145` point 68).
     pub(super) links: Vec<ShortcutLink>,
 }
@@ -846,7 +846,7 @@ pub(super) fn legend_of(bindings: &Bindings, apart: &[(HotkeyAction, Apart)]) ->
         next: named(HotkeyAction::NextValue),
         previous: named(HotkeyAction::PreviousValue),
         repeat: named(HotkeyAction::RepeatLast),
-        links: vec![ShortcutLink::Window],
+        links: vec![ShortcutLink::Page],
     }
 }
 

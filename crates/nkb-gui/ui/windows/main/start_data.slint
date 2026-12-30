@@ -1,0 +1,21 @@
+// What the start page is told, and what it asks for.
+
+export global StartData {
+    // The keys that type the next value, as a step says them.
+    in property <string> press;
+    // What the box holds: with codes before the caret and after it, and the same
+    // with nothing marked.
+    in property <string> marked;
+    in property <string> marked-after;
+    in property <string> plain;
+    // Whether something came into it, and which value.
+    in property <string> status;
+    in property <string> name;
+    in property <string> about;
+    // The box is to have the keyboard. The page takes it back once it has.
+    in-out property <bool> wanted;
+    // One key press in the box. The answer says whether the box took it.
+    callback typed(text: string, control: bool, alt: bool, shift: bool, meta: bool) -> bool;
+    callback begin();
+    callback browse();
+}

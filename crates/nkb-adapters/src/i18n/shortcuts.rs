@@ -1,5 +1,4 @@
-//! The words of the shortcuts window (`ux-spec.md` 5.4 and 6 L), and what a
-//! change made there came to.
+//! The words of the page of the shortcuts, and what a change made there came to.
 
 use nkb_app::keep_settings::ShortcutChange;
 use nkb_core::hotkeys::{ChordRisk, HotkeyAction, HotkeyChord, Refusal};
@@ -8,58 +7,44 @@ use super::typing::{character_taken, command_modifiers};
 use super::{action_name, chord, fill};
 use crate::language::said;
 
-/// The words of the shortcuts window (`ux-spec.md` 5.4 and 6 L).
+/// The words of the page.
 ///
-/// A third window with its own words, for the reason `PacksLabel` gives. The
-/// sentences about a change are keys here too, rather than arms matched on
+/// The sentences about a change are keys here too, rather than arms matched on
 /// `ShortcutChange` and `Refusal`: those two types already key the sentences
-/// the palette says about the settings file (`ux-spec.md` 6 J), and one key
-/// may name one sentence. The completeness the compiler guards is kept all
-/// the same - [`shortcut_answer`] matches `ShortcutChange` and `Refusal`
-/// exhaustively, so a new variant does not compile without a sentence.
+/// about the settings file (`ux-spec.md` 6 J), and one key may name one
+/// sentence. The completeness the compiler guards is kept all the same -
+/// [`shortcut_answer`] matches both types exhaustively, so a new variant does
+/// not compile without a sentence.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ShortcutsLabel {
-    /// The window's title, which the system shows in the task switcher.
-    Title,
-    /// The heading above the list.
-    Heading,
-    /// How many shortcuts are the tester's own.
-    Summary,
-    /// What the window does, and that the palette does not answer meanwhile.
+    /// How a shortcut is changed: here, in the settings file where the system
+    /// does not say which key was pressed, or in the settings of the desktop
+    /// that chooses them (`OBS-217` point 5).
     Intro,
-    /// What the window shows where a desktop chooses the shortcuts: that it does,
-    /// where to change them, and that its giving one does not prove it works
-    /// (`OBS-217` point 5).
+    IntroFile,
     IntroDesktop,
-    /// The pill on the row being recorded.
-    Recording,
-    /// The pill on a shortcut that is not the default.
-    Changed,
-    /// The pill on a shortcut another application held at the last
-    /// registration.
-    Taken,
-    /// The pill on a shortcut the system refused for another reason.
-    NotRegistered,
-    /// The pill on an action this version does not carry out yet - its
-    /// shortcut stays registered, so nobody else takes it (`UX-GUI-006`).
-    NotAvailable,
-    /// The pill on a shortcut that holds no `Ctrl`, `Alt` or `Win`, in the
-    /// colour of a risk (`D189`).
-    BlocksKey,
-    /// The pill on a shortcut a keyboard layout types a character on.
-    BlocksCharacter,
-    /// The footer: each key, and what it does here.
-    KeyEnter,
-    Record,
-    KeyDelete,
+    /// The parts of the list.
+    GroupType,
+    GroupChoose,
+    GroupReport,
+    /// Actions of a later version, whose shortcuts are held already so that no
+    /// other program takes them (`UX-GUI-006`).
+    GroupLater,
+    LaterAbout,
+    /// What the button with a shortcut does, for a screen reader.
+    Change,
+    /// On that button while it waits for the new one, and under it.
+    Press,
+    Keep,
+    /// The button that gives one of them its default back, and the one for all.
     Restore,
-    KeyArrows,
-    Move,
-    KeyEscape,
-    Close,
-    /// Recording has started: what to press.
-    Invite,
-    /// A recorded shortcut was kept.
+    RestoreAll,
+    RestoredAll,
+    /// Under a shortcut that does nothing here, and why.
+    Taken,
+    NotRegistered,
+    NotGiven,
+    /// A new shortcut was kept.
     Recorded,
     /// The default was given back.
     Restored,
@@ -86,84 +71,72 @@ pub enum ShortcutsLabel {
     NotAKey,
     /// Two keys of the vocabulary were held.
     SeveralKeys,
-    /// This system cannot tell which key was pressed.
-    CannotTell,
-    /// Enter, Delete or a click where a desktop chooses the shortcuts: who does.
-    DesktopChooses,
 }
 
 fn pattern_shortcuts_label(label: ShortcutsLabel) -> &'static str {
     said!(match label {
-        ShortcutsLabel::Title => "Naughty Keyboard - shortcuts",
-        ShortcutsLabel::Heading => "Shortcuts",
-        ShortcutsLabel::Summary => "changed: {count} of {total}",
-        ShortcutsLabel::Intro => {
-            "The palette answers these in every application. They are paused while this window is open, and a change takes effect when it closes."
+        ShortcutsLabel::Intro => "Click a shortcut, then press the new keys.",
+        ShortcutsLabel::IntroFile => {
+            "This system does not say which keys are pressed, so you change these shortcuts in the settings file, under [shortcuts]."
         }
         ShortcutsLabel::IntroDesktop => {
-            "The palette answers the shortcuts your desktop gives it, and you change them in the settings of the desktop. That the desktop gave one does not prove it works, so press it in the application you test."
+            "Your desktop gives out these shortcuts, and you change them in its settings. A shortcut listed here may still not work, so try it in the app you test."
         }
-        ShortcutsLabel::Recording => "recording",
-        ShortcutsLabel::Changed => "changed",
-        ShortcutsLabel::Taken => "taken",
-        ShortcutsLabel::NotRegistered => "not registered",
-        ShortcutsLabel::NotAvailable => "not available yet",
-        ShortcutsLabel::BlocksKey => "blocks the key",
-        ShortcutsLabel::BlocksCharacter => "blocks a character",
-        ShortcutsLabel::KeyEnter => "Enter",
-        ShortcutsLabel::Record => "Record a new shortcut",
-        ShortcutsLabel::KeyDelete => "Delete",
-        ShortcutsLabel::Restore => "Restore the default",
-        ShortcutsLabel::KeyArrows => "↑ ↓",
-        ShortcutsLabel::Move => "Move through the list",
-        ShortcutsLabel::KeyEscape => "Esc",
-        ShortcutsLabel::Close => "Close",
-        ShortcutsLabel::Invite => {
-            "Press the new shortcut for \"{action}\", or Esc to stop recording."
+        ShortcutsLabel::GroupType => "Type",
+        ShortcutsLabel::GroupChoose => "Choose without typing",
+        ShortcutsLabel::GroupReport => "Report and window",
+        ShortcutsLabel::GroupLater => "Not available yet",
+        ShortcutsLabel::LaterAbout => {
+            "These do nothing in this version, but no other app can use them while Naughty Keyboard runs. If one is in your way, give it other keys."
         }
-        ShortcutsLabel::Recorded => "\"{action}\" answers {shortcut} once this window closes.",
-        ShortcutsLabel::Restored => {
-            "\"{action}\" answers its default {shortcut} again once this window closes."
+        ShortcutsLabel::Change => "Change the shortcut for \"{action}\", now {shortcut}",
+        ShortcutsLabel::Press => "Press the new keys",
+        ShortcutsLabel::Keep => "Esc keeps {shortcut}.",
+        ShortcutsLabel::Restore => "Restore the default, {shortcut}",
+        ShortcutsLabel::RestoreAll => "Restore the default shortcuts",
+        ShortcutsLabel::RestoredAll => "All shortcuts are the default ones again.",
+        ShortcutsLabel::Taken => {
+            "Another app uses this shortcut, so it does nothing here. Choose other keys, or close that app."
         }
-        ShortcutsLabel::AlreadySo => "\"{action}\" already answers {shortcut}.",
+        ShortcutsLabel::NotRegistered => {
+            "The system did not accept this shortcut, so it does nothing here. Choose other keys."
+        }
+        ShortcutsLabel::NotGiven => "Your desktop gave no shortcut for this.",
+        ShortcutsLabel::Recorded => "{shortcut} is now the shortcut for \"{action}\".",
+        ShortcutsLabel::Restored => "{shortcut} is the shortcut for \"{action}\" again.",
+        ShortcutsLabel::AlreadySo => "{shortcut} is already the shortcut for \"{action}\".",
         ShortcutsLabel::Also => "\"{action}\" moves to {shortcut}, as the settings file asks.",
         ShortcutsLabel::Unchecked => {
-            "Whether another application holds {shortcut} could not be checked: {reason}."
+            "Whether another app uses {shortcut} could not be checked: {reason}."
         }
         ShortcutsLabel::RiskNoModifier => {
-            "Without {modifiers}, {shortcut} stops working in every application while the palette runs, its own windows included."
+            "{shortcut} has no {modifiers}, so no other app gets this key while Naughty Keyboard runs."
         }
         ShortcutsLabel::RiskTypesCharacter => {
-            "On a keyboard layout of this computer {shortcut} types \"{character}\" as AltGr, so while the palette runs, \"{character}\" cannot be typed that way."
+            "One of your keyboard layouts types \"{character}\" with {shortcut} (AltGr). You cannot type it that way while Naughty Keyboard runs."
         }
         ShortcutsLabel::RiskOptionTypesCharacter => {
-            "On a keyboard layout of this computer {shortcut} types \"{character}\" with Option, so while the palette runs, \"{character}\" cannot be typed that way."
+            "One of your keyboard layouts types \"{character}\" with {shortcut} (Option). You cannot type it that way while Naughty Keyboard runs."
         }
         ShortcutsLabel::HeldBy => {
-            "{shortcut} is already the shortcut for \"{other}\". Give \"{other}\" another combination first."
+            "{shortcut} is already the shortcut for \"{other}\". Give \"{other}\" other keys first."
         }
         ShortcutsLabel::TakenElsewhere => {
-            "{shortcut} is taken by another application, so it was not kept. Close that application or choose another combination."
+            "Another app uses {shortcut}, so nothing changed. Choose other keys, or close that app."
         }
         ShortcutsLabel::NotRegisteredCode => {
-            "{shortcut} could not be registered - the system returned code {code} - so it was not kept."
+            "The system did not accept {shortcut} (code {code}), so nothing changed. Choose other keys."
         }
         ShortcutsLabel::NotAKey => {
-            "That key cannot end a shortcut. End it with a letter, a digit, F1 to F24 or Space, or press Esc to stop recording."
+            "A shortcut ends with a letter, a digit, F1 to F24 or Space. Press other keys, or Esc to keep the old ones."
         }
         ShortcutsLabel::SeveralKeys => {
-            "More than one key is held. Hold the modifiers and press a single key."
-        }
-        ShortcutsLabel::CannotTell => {
-            "This system cannot tell which key was pressed, so a shortcut cannot be recorded here yet."
-        }
-        ShortcutsLabel::DesktopChooses => {
-            "The desktop chooses these shortcuts, so this window cannot change them. Change them in the settings of the desktop."
+            "That was more than one key. Press a single one together with {modifiers}."
         }
     })
 }
 
-/// A shortcuts window label that carries nothing, ready to show.
+/// A label that carries nothing, ready to show.
 ///
 /// The same division as [`label`](super::label): a pattern with a placeholder
 /// has a typed function below, and the test at the bottom refuses one reached
@@ -173,24 +146,46 @@ pub fn shortcuts_label(label: ShortcutsLabel) -> &'static str {
     pattern_shortcuts_label(label)
 }
 
-/// How many shortcuts are the tester's own.
-#[must_use]
-pub fn shortcuts_summary(changed: usize, total: usize) -> String {
+/// A label about one shortcut.
+fn about_chord(label: ShortcutsLabel, held: HotkeyChord) -> String {
     fill(
-        pattern_shortcuts_label(ShortcutsLabel::Summary),
-        &[
-            ("count", &changed.to_string()),
-            ("total", &total.to_string()),
-        ],
+        pattern_shortcuts_label(label),
+        &[("shortcut", &chord(held))],
     )
 }
 
-/// What to press, once recording has started for `action`.
+/// How to leave the shortcut as it is, while the new one is waited for.
 #[must_use]
-pub fn shortcut_invite(action: HotkeyAction) -> String {
+pub fn shortcut_keep(held: HotkeyChord) -> String {
+    about_chord(ShortcutsLabel::Keep, held)
+}
+
+/// The button that gives an action its default back.
+#[must_use]
+pub fn shortcut_restore(default: HotkeyChord) -> String {
+    about_chord(ShortcutsLabel::Restore, default)
+}
+
+/// What a click on the shortcut of `action` does, for a screen reader.
+#[must_use]
+pub fn shortcut_change(action: HotkeyAction, held: HotkeyChord) -> String {
+    about(ShortcutsLabel::Change, action, held)
+}
+
+/// What to press instead, when more than one key was held.
+#[must_use]
+pub fn shortcut_several_keys() -> String {
     fill(
-        pattern_shortcuts_label(ShortcutsLabel::Invite),
-        &[("action", action_name(action))],
+        pattern_shortcuts_label(ShortcutsLabel::SeveralKeys),
+        &[("modifiers", command_modifiers())],
+    )
+}
+
+/// A sentence that names an action and a shortcut.
+fn about(label: ShortcutsLabel, action: HotkeyAction, held: HotkeyChord) -> String {
+    fill(
+        pattern_shortcuts_label(label),
+        &[("action", action_name(action)), ("shortcut", &chord(held))],
     )
 }
 
@@ -198,7 +193,7 @@ pub fn shortcut_invite(action: HotkeyAction) -> String {
 ///
 /// `asked` is what was asked for - a chord recorded, or `None` for the
 /// default back - and `answers` the chord the action answers now, which the
-/// window knows and `AlreadySo` does not carry.
+/// page knows and `AlreadySo` does not carry.
 ///
 /// Matches `ShortcutChange` and `Refusal` exhaustively, so a new answer does
 /// not compile without its sentence (the reason keys are types, see the top
@@ -210,15 +205,8 @@ pub fn shortcut_answer(
     change: &ShortcutChange,
     answers: HotkeyChord,
 ) -> Vec<String> {
-    let name = action_name(action);
-    let about = |label: ShortcutsLabel, held: HotkeyChord| {
-        fill(
-            pattern_shortcuts_label(label),
-            &[("action", name), ("shortcut", &chord(held))],
-        )
-    };
     match change {
-        ShortcutChange::AlreadySo => vec![about(ShortcutsLabel::AlreadySo, answers)],
+        ShortcutChange::AlreadySo => vec![about(ShortcutsLabel::AlreadySo, action, answers)],
         ShortcutChange::Changed {
             bindings,
             also,
@@ -231,16 +219,11 @@ pub fn shortcut_answer(
             } else {
                 ShortcutsLabel::Restored
             };
-            let mut lines = vec![about(kept, now)];
-            lines.extend(also.iter().map(|other| {
-                fill(
-                    pattern_shortcuts_label(ShortcutsLabel::Also),
-                    &[
-                        ("action", action_name(*other)),
-                        ("shortcut", &chord(bindings.chord(*other))),
-                    ],
-                )
-            }));
+            let mut lines = vec![about(kept, action, now)];
+            lines.extend(
+                also.iter()
+                    .map(|other| about(ShortcutsLabel::Also, *other, bindings.chord(*other))),
+            );
             if let Some(why) = unchecked {
                 lines.push(fill(
                     pattern_shortcuts_label(ShortcutsLabel::Unchecked),
@@ -259,10 +242,9 @@ pub fn shortcut_answer(
                 ],
             )]
         }
-        ShortcutChange::Taken { chord: held } => vec![fill(
-            pattern_shortcuts_label(ShortcutsLabel::TakenElsewhere),
-            &[("shortcut", &chord(*held))],
-        )],
+        ShortcutChange::Taken { chord: held } => {
+            vec![about_chord(ShortcutsLabel::TakenElsewhere, *held)]
+        }
         ShortcutChange::NotRegistered { chord: held, code } => vec![fill(
             pattern_shortcuts_label(ShortcutsLabel::NotRegisteredCode),
             &[("shortcut", &chord(*held)), ("code", &code.to_string())],
@@ -270,10 +252,7 @@ pub fn shortcut_answer(
     }
 }
 
-/// What a shortcut in use, `held`, takes from every application, said in the
-/// colour of a risk after the line that says it was kept (`D189`). A sentence
-/// of its own, so the window colours it by what it is and not by where it
-/// stands among the lines of [`shortcut_answer`].
+/// What a shortcut in use, `held`, takes from every application (`D189`).
 #[must_use]
 pub fn shortcut_risk(held: HotkeyChord, risk: ChordRisk) -> String {
     let label = match risk {
@@ -291,18 +270,6 @@ pub fn shortcut_risk(held: HotkeyChord, risk: ChordRisk) -> String {
     )
 }
 
-/// The pill on the row of a shortcut that takes something from every
-/// application: the key itself, or a character a layout types with it.
-#[must_use]
-pub fn shortcut_risk_pill(risk: ChordRisk) -> &'static str {
-    shortcuts_label(match risk {
-        ChordRisk::NoCommandModifier => ShortcutsLabel::BlocksKey,
-        ChordRisk::TypesCharacter(_) | ChordRisk::OptionTypesCharacter(_) => {
-            ShortcutsLabel::BlocksCharacter
-        }
-    })
-}
-
 #[cfg(test)]
 #[allow(
     clippy::expect_used,
@@ -318,114 +285,48 @@ mod tests {
         HotkeyChord::parse(text).expect("a chord the test writes reads")
     }
 
+    /// The labels the page shows as they are. One with a value in it would show
+    /// its braces.
     #[test]
-    fn a_shortcuts_label_carrying_a_value_has_a_typed_function_and_one_without_does_not() {
-        // The array below can drift from the enum, and the bridge to
-        // `ux-spec.md` 6 L is the second net, as for the other windows.
+    fn a_label_shown_as_it_is_carries_no_value() {
+        use ShortcutsLabel as L;
         for label in [
-            ShortcutsLabel::Title,
-            ShortcutsLabel::Heading,
-            ShortcutsLabel::Summary,
-            ShortcutsLabel::Intro,
-            ShortcutsLabel::IntroDesktop,
-            ShortcutsLabel::Recording,
-            ShortcutsLabel::Changed,
-            ShortcutsLabel::Taken,
-            ShortcutsLabel::NotRegistered,
-            ShortcutsLabel::NotAvailable,
-            ShortcutsLabel::KeyEnter,
-            ShortcutsLabel::Record,
-            ShortcutsLabel::KeyDelete,
-            ShortcutsLabel::Restore,
-            ShortcutsLabel::KeyArrows,
-            ShortcutsLabel::Move,
-            ShortcutsLabel::KeyEscape,
-            ShortcutsLabel::Close,
-            ShortcutsLabel::Invite,
-            ShortcutsLabel::Recorded,
-            ShortcutsLabel::Restored,
-            ShortcutsLabel::AlreadySo,
-            ShortcutsLabel::Also,
-            ShortcutsLabel::Unchecked,
-            ShortcutsLabel::RiskNoModifier,
-            ShortcutsLabel::RiskTypesCharacter,
-            ShortcutsLabel::RiskOptionTypesCharacter,
-            ShortcutsLabel::BlocksKey,
-            ShortcutsLabel::BlocksCharacter,
-            ShortcutsLabel::HeldBy,
-            ShortcutsLabel::TakenElsewhere,
-            ShortcutsLabel::NotRegisteredCode,
-            ShortcutsLabel::NotAKey,
-            ShortcutsLabel::SeveralKeys,
-            ShortcutsLabel::CannotTell,
-            ShortcutsLabel::DesktopChooses,
+            L::Intro,
+            L::IntroFile,
+            L::IntroDesktop,
+            L::GroupType,
+            L::GroupChoose,
+            L::GroupReport,
+            L::GroupLater,
+            L::LaterAbout,
+            L::Press,
+            L::RestoreAll,
+            L::RestoredAll,
+            L::Taken,
+            L::NotRegistered,
+            L::NotGiven,
+            L::NotAKey,
         ] {
-            let takes_values = match label {
-                ShortcutsLabel::Summary
-                | ShortcutsLabel::Invite
-                | ShortcutsLabel::Recorded
-                | ShortcutsLabel::Restored
-                | ShortcutsLabel::AlreadySo
-                | ShortcutsLabel::Also
-                | ShortcutsLabel::Unchecked
-                | ShortcutsLabel::RiskNoModifier
-                | ShortcutsLabel::RiskTypesCharacter
-                | ShortcutsLabel::RiskOptionTypesCharacter
-                | ShortcutsLabel::HeldBy
-                | ShortcutsLabel::TakenElsewhere
-                | ShortcutsLabel::NotRegisteredCode => true,
-                ShortcutsLabel::Title
-                | ShortcutsLabel::Heading
-                | ShortcutsLabel::Intro
-                | ShortcutsLabel::IntroDesktop
-                | ShortcutsLabel::Recording
-                | ShortcutsLabel::Changed
-                | ShortcutsLabel::Taken
-                | ShortcutsLabel::NotRegistered
-                | ShortcutsLabel::NotAvailable
-                | ShortcutsLabel::BlocksKey
-                | ShortcutsLabel::BlocksCharacter
-                | ShortcutsLabel::KeyEnter
-                | ShortcutsLabel::Record
-                | ShortcutsLabel::KeyDelete
-                | ShortcutsLabel::Restore
-                | ShortcutsLabel::KeyArrows
-                | ShortcutsLabel::Move
-                | ShortcutsLabel::KeyEscape
-                | ShortcutsLabel::Close
-                | ShortcutsLabel::NotAKey
-                | ShortcutsLabel::SeveralKeys
-                | ShortcutsLabel::CannotTell
-                | ShortcutsLabel::DesktopChooses => false,
-            };
-            let pattern = pattern_shortcuts_label(label);
-            assert_eq!(
-                pattern.contains('{'),
-                takes_values,
-                "{label:?}: pattern was {pattern:?}"
-            );
-            assert!(!pattern.is_empty(), "{label:?} produced nothing");
+            assert!(!shortcuts_label(label).contains('{'), "{label:?}");
+        }
+        let n = parsed("Alt+Shift+N");
+        for filled in [
+            shortcut_keep(n),
+            shortcut_restore(n),
+            shortcut_change(HotkeyAction::NextValue, n),
+            shortcut_several_keys(),
+        ] {
+            assert!(!filled.contains('{'), "{filled}");
         }
     }
 
+    /// Where nothing can be changed on the page, it says where it can.
     #[test]
-    fn the_words_over_a_desktop_send_the_tester_to_the_settings_of_the_desktop() {
-        for label in [ShortcutsLabel::IntroDesktop, ShortcutsLabel::DesktopChooses] {
-            assert!(pattern_shortcuts_label(label).contains("settings"));
-            assert!(!pattern_shortcuts_label(label).contains("record"));
+    fn the_words_over_shortcuts_changed_elsewhere_send_a_person_there() {
+        for label in [ShortcutsLabel::IntroDesktop, ShortcutsLabel::IntroFile] {
+            assert!(shortcuts_label(label).contains("settings"), "{label:?}");
+            assert!(!shortcuts_label(label).contains("Click"), "{label:?}");
         }
-    }
-
-    #[test]
-    fn the_shortcuts_window_counts_and_invites_in_its_own_words() {
-        assert_eq!(shortcuts_summary(1, 10), "changed: 1 of 10");
-        assert_eq!(
-            shortcut_invite(HotkeyAction::CopyReport),
-            format!(
-                "Press the new shortcut for \"{}\", or Esc to stop recording.",
-                action_name(HotkeyAction::CopyReport)
-            )
-        );
     }
 
     #[test]
@@ -453,11 +354,11 @@ mod tests {
         assert_eq!(
             recorded,
             vec![
-                format!("\"{next}\" answers {m} once this window closes."),
+                format!("{m} is now the shortcut for \"{next}\"."),
                 format!("\"{previous}\" moves to {n}, as the settings file asks."),
                 format!(
-                    "Whether another application holds {m} could not be checked: the shortcut \
-                     listener could not be started."
+                    "Whether another app uses {m} could not be checked: the shortcut listener \
+                     could not be started."
                 ),
             ]
         );
@@ -469,104 +370,77 @@ mod tests {
         let shown = chord(n);
         let next = action_name(HotkeyAction::NextValue);
         let repeat = action_name(HotkeyAction::RepeatLast);
-        let restored = shortcut_answer(
-            HotkeyAction::NextValue,
-            None,
-            &ShortcutChange::Changed {
-                bindings: Bindings::defaults(CONVENTION),
-                also: Vec::new(),
-                unchecked: None,
-                risk: None,
-            },
-            n,
-        );
-        assert_eq!(
-            restored,
-            vec![format!(
-                "\"{next}\" answers its default {} again once this window closes.",
-                chord(Bindings::defaults(CONVENTION).chord(HotkeyAction::NextValue))
-            )]
-        );
-        assert_eq!(
-            shortcut_answer(
-                HotkeyAction::NextValue,
-                Some(n),
-                &ShortcutChange::AlreadySo,
-                n
-            ),
-            vec![format!("\"{next}\" already answers {shown}.")]
-        );
-        let refused = |why| {
-            shortcut_answer(
-                HotkeyAction::NextValue,
-                Some(n),
-                &ShortcutChange::Refused(Refused {
-                    action: HotkeyAction::NextValue,
-                    chord: n,
-                    why,
-                }),
-                n,
-            )
-            .join(" ")
+        let answer = |asked: Option<HotkeyChord>, change: &ShortcutChange| {
+            shortcut_answer(HotkeyAction::NextValue, asked, change, n).join("|")
         };
+        let default = Bindings::defaults(CONVENTION);
+        let restored = ShortcutChange::Changed {
+            bindings: default,
+            also: Vec::new(),
+            unchecked: None,
+            risk: None,
+        };
+        assert_eq!(
+            answer(None, &restored),
+            format!(
+                "{} is the shortcut for \"{next}\" again.",
+                chord(default.chord(HotkeyAction::NextValue))
+            )
+        );
+        assert_eq!(
+            answer(Some(n), &ShortcutChange::AlreadySo),
+            format!("{shown} is already the shortcut for \"{next}\".")
+        );
+        let held_by = ShortcutChange::Refused(Refused {
+            action: HotkeyAction::NextValue,
+            chord: n,
+            why: Refusal::SameAs(HotkeyAction::RepeatLast),
+        });
+        assert_eq!(
+            answer(Some(n), &held_by),
+            format!(
+                "{shown} is already the shortcut for \"{repeat}\". Give \"{repeat}\" other keys \
+                 first."
+            )
+        );
+        assert_eq!(
+            answer(Some(n), &ShortcutChange::Taken { chord: n }),
+            format!(
+                "Another app uses {shown}, so nothing changed. Choose other keys, or close that \
+                 app."
+            )
+        );
+        let refused = ShortcutChange::NotRegistered {
+            chord: n,
+            code: 1409,
+        };
+        assert_eq!(
+            answer(Some(n), &refused),
+            format!(
+                "The system did not accept {shown} (code 1409), so nothing changed. Choose other \
+                 keys."
+            )
+        );
+    }
+
+    #[test]
+    fn what_a_shortcut_takes_from_every_app_is_named() {
         let z = parsed("Z");
         assert_eq!(
             shortcut_risk(z, ChordRisk::NoCommandModifier),
             format!(
-                "Without {}, Z stops working in every application while the palette runs, its \
-                 own windows included.",
+                "Z has no {}, so no other app gets this key while Naughty Keyboard runs.",
                 command_modifiers()
             )
         );
-        assert!(
-            shortcut_risk(n, ChordRisk::TypesCharacter('\u{105}'))
-                .contains("types \"\u{105}\" as AltGr")
-        );
-        assert!(
-            shortcut_risk(n, ChordRisk::OptionTypesCharacter('\u{105}'))
-                .contains("types \"\u{105}\" with Option, so while")
-        );
-        assert_eq!(
-            shortcut_risk_pill(ChordRisk::NoCommandModifier),
-            "blocks the key"
-        );
-        assert_eq!(
-            shortcut_risk_pill(ChordRisk::OptionTypesCharacter('x')),
-            shortcut_risk_pill(ChordRisk::TypesCharacter('x'))
-        );
-        assert_eq!(
-            refused(Refusal::SameAs(HotkeyAction::RepeatLast)),
-            format!(
-                "{shown} is already the shortcut for \"{repeat}\". Give \"{repeat}\" another \
-                 combination first."
-            )
-        );
-        assert_eq!(
-            shortcut_answer(
-                HotkeyAction::NextValue,
-                Some(n),
-                &ShortcutChange::Taken { chord: n },
-                n
-            ),
-            vec![format!(
-                "{shown} is taken by another application, so it was not kept. Close that \
-                 application or choose another combination."
-            )]
-        );
-        assert_eq!(
-            shortcut_answer(
-                HotkeyAction::NextValue,
-                Some(n),
-                &ShortcutChange::NotRegistered {
-                    chord: n,
-                    code: 1409
-                },
-                n
-            ),
-            vec![format!(
-                "{shown} could not be registered - the system returned code 1409 - so it was \
-                 not kept."
-            )]
-        );
+        let n = parsed("Alt+Shift+N");
+        for (risk, how) in [
+            (ChordRisk::TypesCharacter('\u{105}'), "(AltGr)"),
+            (ChordRisk::OptionTypesCharacter('\u{105}'), "(Option)"),
+        ] {
+            let said = shortcut_risk(n, risk);
+            assert!(said.contains("types \"\u{105}\" with"), "{said}");
+            assert!(said.contains(how), "{said}");
+        }
     }
 }

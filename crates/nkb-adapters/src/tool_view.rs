@@ -1,11 +1,11 @@
-//! What the Tools window shows of its boxes, with no window (`D207`, GUI rule
-//! 15): the facts of a text, the rows of its list, and the verdict of a
+//! What the tools say of the texts in their boxes, with no window (`D207`, GUI
+//! rule 15): the facts of a text, the rows of its list, and the verdict of a
 //! comparison with the rows of its changes - finished words and cells, which
-//! the window only hands to the view.
+//! a window only hands to its view.
 //!
-//! The palette's window and the panel of the browser extension show the same
-//! texts the same way, so both take them from here (`D216`), as they take the
-//! list of "Find a value" from `picker.rs`.
+//! The main window and the panel of the browser extension say the same of the
+//! same texts, so both take it from here (`D216`), as they take the list of
+//! "Find a value" from `picker.rs`.
 //!
 //! # Only the rows in view
 //!
@@ -22,6 +22,7 @@ use nkb_core::preview::{MARKER, is_invisible};
 
 use crate::character_cells::{self, on_mark_base};
 use crate::i18n::{self, ToolsLabel};
+use crate::tool_text::BoxId;
 
 /// What a cell holds when there is nothing to put in it.
 pub const NO_CELL: &str = "-";
@@ -54,22 +55,6 @@ pub struct ListRow {
     pub heading: bool,
 }
 
-/// The heads of the list's columns. The first is the inspector's or the
-/// comparison's.
-#[must_use]
-pub fn columns(lead: ToolsLabel) -> ListRow {
-    let label = i18n::tools_label;
-    ListRow {
-        lead: label(lead).to_owned(),
-        shown: label(ToolsLabel::ColumnShown).to_owned(),
-        code_point: label(ToolsLabel::ColumnCodePoint).to_owned(),
-        name: i18n::name_column(&character_cells::unicode_version()),
-        category: label(ToolsLabel::ColumnCategory).to_owned(),
-        utf8: label(ToolsLabel::ColumnUtf8).to_owned(),
-        ..ListRow::default()
-    }
-}
-
 /// How long a text is, and what it holds apart from its characters.
 fn length(counted: &Summary) -> String {
     let mut parts = vec![i18n::counts(
@@ -85,17 +70,54 @@ fn length(counted: &Summary) -> String {
     parts.join(" \u{b7} ")
 }
 
+/// What a page with room for it says of one text.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Counted {
+    /// What a person sees as one character each, as on the page of a value.
+    pub characters: usize,
+    pub code_points: usize,
+    /// In UTF-8.
+    pub bytes: usize,
+    pub utf16_units: usize,
+    /// What an eye misses in it, and what in it is no character at all.
+    pub hard_to_see: String,
+    pub normalization: String,
+}
+
+/// Counts a text. Every item is looked at, so a page keeps the answer until the
+/// text changes.
+#[must_use]
+pub fn counted(items: &[Item]) -> Counted {
+    let summary = summary(items);
+    let mut missed = i18n::broken_items(summary.bad_bytes, summary.lone_surrogates);
+    if missed.is_empty() || !summary.shape.is_empty() {
+        missed.push(shape(&summary));
+    }
+    Counted {
+        characters: summary.graphemes,
+        code_points: summary.code_points,
+        bytes: summary.bytes,
+        utf16_units: summary.utf16_units,
+        hard_to_see: missed.join(" \u{b7} "),
+        normalization: i18n::normalization_line(&summary.normalization),
+    }
+}
+
+/// What is hard to see in a text, or that nothing is.
+fn shape(counted: &Summary) -> String {
+    if counted.shape.is_empty() {
+        i18n::tools_label(ToolsLabel::NothingHidden).to_owned()
+    } else {
+        i18n::shape_line(&counted.shape)
+    }
+}
+
 /// The facts of the inspector's text: how long, what is hard to see in it,
 /// and what normalization does to it. Zeros for an empty box - the facts
 /// stand from the start, so the first character moves nothing.
 #[must_use]
 pub fn inspect_facts(items: &[Item]) -> Vec<FactLine> {
     let counted = summary(items);
-    let shape = if counted.shape.is_empty() {
-        i18n::tools_label(ToolsLabel::NothingHidden).to_owned()
-    } else {
-        i18n::shape_line(&counted.shape)
-    };
     vec![
         FactLine {
             label: i18n::tools_label(ToolsLabel::Length),
@@ -103,7 +125,7 @@ pub fn inspect_facts(items: &[Item]) -> Vec<FactLine> {
         },
         FactLine {
             label: i18n::tools_label(ToolsLabel::Shape),
-            value: shape,
+            value: shape(&counted),
         },
         FactLine {
             label: i18n::tools_label(ToolsLabel::Normalization),
@@ -137,6 +159,20 @@ fn list_row(row: &Row, lead: String) -> ListRow {
         broken: !matches!(row.what, Described::Character { .. }),
         heading: false,
     }
+}
+
+/// The category and the bytes of a row in words, each after its name, for a list
+/// too narrow for a column of each. Nothing is said of what a row does not have.
+#[must_use]
+pub fn kind_and_bytes(row: &ListRow) -> Vec<String> {
+    [
+        (ToolsLabel::ColumnCategory, &row.category),
+        (ToolsLabel::ColumnUtf8, &row.utf8),
+    ]
+    .into_iter()
+    .filter(|(_, cell)| !cell.is_empty() && *cell != NO_CELL)
+    .map(|(name, cell)| format!("{} {cell}", i18n::tools_label(name)))
+    .collect()
 }
 
 /// The rows of the inspector from `first`, counting from 0, `many` at most.
@@ -177,8 +213,6 @@ pub fn inspect_rows(items: &[Item], first: usize, many: usize) -> Vec<ListRow> {
 /// What the comparison shows.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CompareView {
-    /// The counts of both texts.
-    pub facts: Vec<FactLine>,
     /// The verdict, once both boxes hold a text.
     pub verdict: Option<Verdict>,
     /// The sentence beside the verdict, or what to do while there is none.
@@ -189,24 +223,25 @@ pub struct CompareView {
     pub empty: String,
 }
 
+/// The counts of both texts of a comparison.
+#[must_use]
+pub fn compare_facts(first: &[Item], second: &[Item]) -> Vec<FactLine> {
+    [(BoxId::First, first), (BoxId::Second, second)]
+        .into_iter()
+        .map(|(of, items)| FactLine {
+            label: of.name(),
+            value: length(&summary(items)),
+        })
+        .collect()
+}
+
 /// The comparison of the two boxes. The texts are compared only when both
 /// hold one: a text compared with nothing is "different", which tells a
 /// tester still typing the first text nothing.
 #[must_use]
 pub fn compare_view(first: &[Item], second: &[Item]) -> CompareView {
-    let facts = vec![
-        FactLine {
-            label: i18n::tools_label(ToolsLabel::FirstBox),
-            value: length(&summary(first)),
-        },
-        FactLine {
-            label: i18n::tools_label(ToolsLabel::SecondBox),
-            value: length(&summary(second)),
-        },
-    ];
     if first.is_empty() || second.is_empty() {
         return CompareView {
-            facts,
             verdict: None,
             sentence: i18n::compare_waiting(first.is_empty(), second.is_empty()),
             rows: Vec::new(),
@@ -216,7 +251,6 @@ pub fn compare_view(first: &[Item], second: &[Item]) -> CompareView {
     let comparison = compare(first, second);
     let (rows, empty) = change_rows(&comparison);
     CompareView {
-        facts,
         verdict: Some(comparison.verdict),
         sentence: i18n::verdict_sentence(comparison.verdict),
         rows,
@@ -294,6 +328,21 @@ mod tests {
     }
 
     #[test]
+    fn the_counts_stand_apart_and_what_is_no_character_is_hard_to_see() {
+        let whole = counted(&items("e\u{301} "));
+        assert_eq!((whole.characters, whole.code_points), (2, 3));
+        assert_eq!((whole.bytes, whole.utf16_units), (4, 3));
+        assert_eq!(whole.hard_to_see, "trailing space");
+        assert_eq!(
+            counted(&items("a")).hard_to_see,
+            "no invisible characters, no controls, no space at an end"
+        );
+        // Of a broken item alone nobody says that nothing is hidden.
+        let broken = counted(&[Item::BadByte(0xFF)]);
+        assert_eq!(broken.hard_to_see, "bytes that are not UTF-8: 1");
+    }
+
+    #[test]
     fn a_row_starting_a_cluster_carries_its_number_and_the_rest_nothing() {
         let text = items("ae\u{301} \u{200B}");
         let rows = inspect_rows(&text, 0, 10);
@@ -343,7 +392,9 @@ mod tests {
             "Type or paste the second text to compare the two."
         );
         assert!(view.rows.is_empty());
-        assert_eq!(view.facts.len(), 2);
+        let facts = compare_facts(&items("a"), &[]);
+        let labels: Vec<&str> = facts.iter().map(|fact| fact.label).collect();
+        assert_eq!(labels, ["First text", "Second text"]);
     }
 
     #[test]
@@ -358,7 +409,11 @@ mod tests {
         assert_eq!(
             drawn,
             [
-                ("", "At 4 in the first text and 4 in the second", true),
+                (
+                    "",
+                    "From character 4 in the first text and 4 in the second",
+                    true
+                ),
                 ("first", "LATIN SMALL LETTER E WITH ACUTE", false),
                 ("second", "LATIN SMALL LETTER E", false),
                 ("second", "COMBINING ACUTE ACCENT", false),
@@ -384,7 +439,7 @@ mod tests {
         assert!(view.rows.is_empty());
         assert_eq!(
             view.empty,
-            "Too many differences to list. The first is at position 3."
+            "Too many differences to list. The first is at character 3."
         );
     }
 }

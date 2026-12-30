@@ -93,11 +93,10 @@ impl Worker<'_> {
             Command::ChooseValue { pack, value } => self.choose_value(&pack, &value),
             Command::CopyShown(shown) => self.copy_shown(&shown),
             Command::Pause => self.pause(),
-            // Held already: the window did not pause, or a second close came.
-            // Taking them again would say every line about them twice. Where a
-            // desktop holds them nothing was given back, so there is nothing to
-            // take, and asking it again would put its window in front of the
-            // person a second time.
+            // Held already. Taking them again would say every line about them
+            // twice. Where a desktop holds them nothing was given back, so there
+            // is nothing to take, and asking it again would put its window in
+            // front of the person a second time.
             Command::Resume if self.hold.live().is_some() || self.hold.on_the_desktop() => {
                 Carried::default()
             }
@@ -129,6 +128,7 @@ impl Worker<'_> {
             Command::ShortcutList(open) => self.remember_list(open),
             Command::TeamFolder(chosen) => self.team_folder(chosen),
             Command::Language(chosen) => self.speak(chosen),
+            Command::Look(change) => self.keep_look(change),
             Command::Assistants(allowed) => self.allow_assistants(allowed),
             Command::UseMade { rule, start } => self.use_made(rule, start.as_deref()),
             Command::SetClearing(clearing) => self.clear_this_way(clearing),
@@ -141,7 +141,9 @@ impl Worker<'_> {
                 let news = self.hold.remove_entry();
                 self.entry_news(news, false)
             }
+            Command::Shortcuts => self.tell_shortcuts(),
             Command::Shortcut { action, chord } => self.change_shortcut(action, chord),
+            Command::DefaultShortcuts => self.default_shortcuts(),
         }
     }
 

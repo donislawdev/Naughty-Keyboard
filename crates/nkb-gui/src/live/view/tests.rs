@@ -776,12 +776,12 @@ fn a_palette_that_could_not_step_aside_says_so_in_the_place_of_the_plain_sentenc
     }
 }
 
-/// The legend of a table alone has the way into the shortcuts window and no more:
+/// The legend of a table alone has the way to the page of the shortcuts and no more:
 /// what the desktop wants is the worker's to add once the desktop has answered.
 #[test]
-fn the_plain_legend_offers_the_shortcuts_window_and_nothing_else() {
+fn the_plain_legend_offers_the_page_of_the_shortcuts_and_nothing_else() {
     let table = nkb_adapters::default_bindings();
-    assert_eq!(legend(&table).links, vec![ShortcutLink::Window]);
+    assert_eq!(legend(&table).links, vec![ShortcutLink::Page]);
 }
 
 /// The owner's point 1 (2026-10-14): each arrow carries the number of the
@@ -968,7 +968,7 @@ fn the_bands_name_no_key_for_a_shortcut_that_is_apart() {
     assert_eq!(palette.get_no_value(), i18n::no_value_yet(None));
 }
 
-/// Testing starts after the welcome window (`ValueBand::Clear`): the band goes
+/// Testing starts after the start page (`ValueBand::Clear`): the band goes
 /// back to its first frame on the WINDOW, line by line, not only behind its
 /// switch - the folded band's heading names the value while faded (`D107`),
 /// and a name left there would still be read (measured on the live window,

@@ -110,9 +110,13 @@ export global Tokens {
 
     // Columns of short words and numbers.
     out property <length> number-column: 20px * t;
+    // The number of a character in a text of the longest a box takes.
+    out property <length> number-most: 40px * t;
     out property <length> sign-column: 88px * t;
     out property <length> code-column: 100px * t;
     out property <length> keys-column: 128px * t;
+    out property <length> kind-column: 72px * t;
+    out property <length> bytes-column: 104px * t;
     out property <length> name-least: 104px * t;
     // What a value is, and after it what a rule says about it.
     out property <length> made-column: 200px * t;
@@ -136,6 +140,25 @@ export global Tokens {
     // A longer list of choices scrolls.
     out property <int> picker-rows: 8;
 
+    // The boxes of a tool take this much of a window at the most, and scroll from
+    // there on: what the tool says of the texts stays in sight.
+    out property <float> tool-share: 0.42;
+
+    // The settings: a switch, a choice of sizes, and the cards of the themes, up
+    // to four of which stand side by side.
+    out property <length> switch-width: 42px * s;
+    out property <length> choice: 204px * t + 136px * s;
+    // The keys of a shortcut, as wide as four modifiers with a key.
+    out property <length> shortcut: 176px * t;
+    out property <length> theme-card: 156px * s;
+    out property <length> theme-card-most: 200px * s;
+    out property <length> theme-picture: 88px * s;
+    out property <length> settings: root.theme-card-most * 4 + root.space-3 * 3;
+    // A page of words: no wider than is easy to read.
+    out property <length> reading: 680px * s;
+    // A window with one thing to say.
+    out property <length> message: 380px * t + 80px * s;
+
     // No tip is wider than this, however long the text it shows.
     out property <length> tip-most: 320px * t;
 
@@ -148,14 +171,18 @@ export global Tokens {
     out property <length> one-column: 940px * s;
     out property <length> main-min-height: 440px * s;
     out property <length> rail: 68px * t + 22px * s;
+    // With the icons alone.
+    out property <length> rail-narrow: root.rail-item-bare + 2 * root.space-2;
     out property <length> rail-item: 16px * t + 44px * s;
     out property <length> rail-item-low: 16px * t + 30px * s;
     out property <length> rail-item-bare: 42px * s;
     out property <length> rail-button: 32px * t + 44px * s;
     out property <length> rail-button-low: 32px * t + 30px * s;
+    // The button that hides the words, with the gap below it.
+    out property <length> rail-fold: root.control + root.space-1;
     // A window lower than the first keeps the words of the pages and drops those
     // under them, and lower than the second it shows only the icons.
-    out property <length> rail-full: 7 * root.rail-item + root.rail-button + 2 * root.space-6;
+    out property <length> rail-full: 7 * root.rail-item + root.rail-button + 2 * root.space-6 + root.rail-fold;
     out property <length> rail-low: root.rail-button-low + 3 * root.rail-item-low + 4 * root.rail-item-bare + 17 * root.space-1;
     out property <length> list-column: 296px * s;
     // The list of values takes a share of the page, between two bounds.

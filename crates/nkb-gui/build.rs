@@ -54,7 +54,7 @@ fn compile_rebuilt_windows() {
 /// library and the tests do not carry it. On every other target nothing is
 /// compiled, which is the right answer there: the window's own icon
 /// (`Tokens.app-icon`) is drawn by Slint on all of them, and the year the
-/// About window names reaches the code on all of them.
+/// copyright names reaches the code on all of them.
 ///
 /// ⚠️ A Windows build that cannot compile the resource fails instead of building
 /// a program without its icon. `manifest_required` is what asks for that: with

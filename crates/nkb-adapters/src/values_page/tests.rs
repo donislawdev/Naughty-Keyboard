@@ -396,10 +396,7 @@ fn a_pack_that_does_not_load_says_so_and_cannot_be_used() {
         },
     };
     let mut page = ValuesPage::new(Library::of(Ok(listing), TODAY, Vec::new()), Now::default());
-    assert_eq!(
-        names(&page),
-        ["Your own packs", "broken", "Packs of your team"]
-    );
+    assert_eq!(names(&page), ["Your packs", "broken", "Packs of your team"]);
     assert_eq!(page.head().mark, "does not load");
     assert!(page.head().about.contains("3"), "{}", page.head().about);
     assert_eq!(page.values(), []);

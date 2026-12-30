@@ -1,4 +1,4 @@
-//! The facts the About window lists, which the palette's window and the
+//! The facts the program lists of itself, which the palette's window and the
 //! browser extension's both show (`D209`): the version, the author, the
 //! licence and the two addresses.
 //!

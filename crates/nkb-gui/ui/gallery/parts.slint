@@ -18,20 +18,36 @@ import {
     TypedLine,
     Picker,
     FormLine,
+    Segmented,
+    Switch,
+    Choices,
+    SettingRow,
+    ThemeCard,
+    ThemeCards,
+    Theme,
+    Fact,
     Card,
     ValueBox,
     Count,
     Said,
     SaidKind,
+    Arrived,
+    AppMark,
     GroupName,
     ListRow,
     TableNames,
     TableRow,
+    ShortcutLine,
+    Shortcuts,
+    Point,
+    Step,
+    KeyLine,
     SideLine,
     SideList,
     RailItem,
     RailLink,
     RailButton,
+    RailFold,
     RailGround,
     PageGround,
     Body,
@@ -253,6 +269,22 @@ component Forms inherits Shelf {
         }
     }
     FormLine {
+        name: "Values are typed here";
+        TypedLine {
+            big: true;
+            hint: "Press the keys";
+        }
+    }
+    FormLine {
+        name: "The caret inside a value with codes";
+        TypedLine {
+            big: true;
+            text: "Kowalski";
+            marked: "\\u{200B}Kowal";
+            marked-after: "ski\\u{00A0}";
+        }
+    }
+    FormLine {
         name: "Counted in";
         Picker {
             options: ["Characters", "Bytes"];
@@ -265,6 +297,90 @@ component Forms inherits Shelf {
         Picker {
             options: [root.long];
         }
+    }
+}
+
+component Settings inherits Shelf {
+    in property <string> long;
+    in property <length> across;
+    property <ThemeCard> usual: {
+        name: "The theme in use",
+        sample: "Aa",
+        colors: Tokens.c,
+        round: Theme.round,
+        mono: Theme.mono,
+    };
+    name: "ThemeCards, SettingRow, Segmented: chosen and none, Switch: off and on, Choices, Fact";
+    ThemeCards {
+        name: "Theme";
+        cards: [root.usual, { name: root.long, sample: root.long, colors: Tokens.c, round: 0, mono: true }];
+        across: root.across;
+        chosen: 0;
+    }
+    SettingRow {
+        name: "Text size";
+        about: "Only the letters.";
+        Segmented {
+            name: "Text size";
+            options: ["90%", "100%", "115%"];
+            chosen: 1;
+        }
+    }
+    SettingRow {
+        name: root.long;
+        about: root.long;
+        Segmented {
+            name: "None is chosen";
+            options: ["One", root.long];
+            chosen: -1;
+        }
+    }
+    SettingRow {
+        name: "Off";
+        control-width: Tokens.label-column;
+        Switch {
+            name: "Off";
+            state: "Off";
+        }
+    }
+    SettingRow {
+        name: "On";
+        control-width: Tokens.label-column;
+        Switch {
+            name: "On";
+            state: "On";
+            on: true;
+        }
+    }
+    Choices {
+        name: "Language";
+        in-use: "In use";
+        chosen: 1;
+        options: [{ name: "Same as the system", detail: "English" }, { name: "English" }, { name: root.long, detail: "Long" }];
+    }
+    Fact {
+        name: "Version";
+        text: root.long;
+    }
+}
+
+component Keys inherits Shelf {
+    in property <string> long;
+    in property <[ShortcutLine]> lines: [
+        { group: "Type into the field", name: "The default", keys: "Alt+Shift+N" },
+        { name: "New keys are waited for", keys: "Alt+Shift+P", waits: true, note: "Esc keeps Alt+Shift+P.", kind: SaidKind.info },
+        { name: "Changed, and it takes a letter", keys: "Ctrl+Alt+E", restore: "Restore the default", note: "It works, and takes something away.", kind: SaidKind.warn },
+        { group: "Not in this version", group-about: root.long, name: root.long, keys: "Ctrl+Alt+Shift+Win+Space", note: root.long, kind: SaidKind.bad, restore: root.long },
+    ];
+    name: "Shortcuts: default, waiting, changed, long - and where they are only shown";
+    Shortcuts {
+        lines: root.lines;
+        press: "Press the new keys";
+        open: true;
+    }
+    Shortcuts {
+        lines: [{ name: "Given by the desktop", keys: "Press Meta+N" }, { name: root.long, keys: "" }];
+        open: false;
     }
 }
 
@@ -316,6 +432,40 @@ component Rows inherits Shelf {
     }
 }
 
+component Steps inherits Shelf {
+    in property <string> long;
+    name: "Step, Point, KeyLine: short and long, a key and none";
+    Step {
+        number: "1";
+        name: "Click into a field";
+        about: "In a browser, in a desktop app, anywhere you can type.";
+    }
+    Step {
+        number: "12";
+        name: root.long;
+        about: root.long;
+    }
+    Point {
+        name: "It sends nothing";
+        about: root.long;
+    }
+    Point {
+        name: root.long;
+        about: "Short.";
+    }
+    KeyLine {
+        name: "Type the next value";
+        keys: "Alt+Shift+N";
+    }
+    KeyLine {
+        name: root.long;
+        keys: "Ctrl+Alt+Shift+Win+Space";
+    }
+    KeyLine {
+        name: "A shortcut without keys";
+    }
+}
+
 component Table inherits Shelf {
     in property <string> long;
     name: "TableNames, TableRow: plain, tagged, selected and long";
@@ -344,7 +494,21 @@ component Table inherits Shelf {
 
 component Messages inherits Shelf {
     in property <string> long;
-    name: "Said: information, good, a warning, a failure";
+    name: "AppMark. Arrived: nothing yet, a value, too long. Said: information, good, a warning, a failure";
+    AppMark { }
+    Arrived {
+        status: "Nothing has arrived yet.";
+    }
+    Arrived {
+        status: "This value arrived.";
+        name: "Trailing space";
+        about: "Trimming on one side only.";
+    }
+    Arrived {
+        status: root.long;
+        name: root.long;
+        about: root.long + root.long;
+    }
     for kind in [SaidKind.info, SaidKind.good, SaidKind.warn, SaidKind.bad]: Said {
         text: kind == SaidKind.bad ? root.long : "Copied. Paste it where you need it.";
         kind: kind;
@@ -358,6 +522,7 @@ component Rails inherits Shelf {
     HorizontalLayout {
         alignment: start;
         RailGround {
+            narrow: root.bare;
             VerticalLayout {
                 padding: Tokens.space-2;
                 spacing: Tokens.space-1;
@@ -386,6 +551,10 @@ component Rails inherits Shelf {
                     tint: Tokens.c.heart;
                     low: root.low;
                     bare: root.bare;
+                }
+                RailFold {
+                    text: "Show only the icons";
+                    folded: root.bare;
                 }
             }
         }
@@ -437,6 +606,9 @@ export component PartsGallery inherits Window {
                 Table {
                     long: root.long;
                 }
+                Steps {
+                    long: root.long;
+                }
                 Lines {
                     coded: root.coded;
                     long: root.long;
@@ -455,6 +627,13 @@ export component PartsGallery inherits Window {
                     long: root.long;
                 }
                 Forms {
+                    long: root.long;
+                }
+                Settings {
+                    long: root.long;
+                    across: (root.width - 3 * Tokens.space-4) / 2 - 2 * Tokens.space-4;
+                }
+                Keys {
                     long: root.long;
                 }
                 Lists {

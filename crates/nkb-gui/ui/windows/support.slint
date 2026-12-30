@@ -1,0 +1,99 @@
+// The one time the program asks for support (`D234`): a small window beside the
+// small one, which takes no keyboard and is closed by its button.
+//
+// As wide as a line reads well and as tall as its words, so its size is bound and
+// nobody drags it.
+
+import {
+    Tokens,
+    Icons,
+    AppMark,
+    Title,
+    Prose,
+    Said,
+    SaidKind,
+    Button,
+    ButtonKind,
+    Outline,
+} from "../look.slint";
+
+export struct SupportWords {
+    title: string,
+    why: string,
+    counted: string,
+    donate: string,
+    // The same button for whoever hears it rather than sees it: where it leads.
+    donate-action: string,
+    close: string,
+}
+
+export component SupportWindow inherits Window {
+    in property <SupportWords> words;
+    // Why the page did not open, when it did not.
+    in property <string> failed;
+    // The system gives the window no frame, so it draws the edge of one.
+    in property <bool> own-frame;
+    callback donate();
+    callback done();
+
+    out property <length> wanted-width: Tokens.message;
+    out property <length> wanted-height: all.preferred-height;
+
+    title: root.words.title;
+    icon: Icons.app;
+    background: Tokens.c.page;
+    default-font-family: Tokens.font;
+    // The small window stands on top too, and this one says a thing once: behind
+    // the window a person works in, it would be missed.
+    always-on-top: true;
+    width: root.wanted-width;
+    height: root.wanted-height;
+
+    all := VerticalLayout {
+        width: root.width;
+        padding: Tokens.space-5;
+        spacing: Tokens.space-4;
+        HorizontalLayout {
+            spacing: Tokens.space-3;
+            AppMark { }
+            Title {
+                horizontal-stretch: 1;
+                text: root.words.title;
+                wrap: word-wrap;
+            }
+        }
+        Prose {
+            text: root.words.why;
+        }
+        Prose {
+            text: root.words.counted;
+        }
+        if root.failed != "": Said {
+            kind: SaidKind.bad;
+            stays: true;
+            text: root.failed;
+        }
+        HorizontalLayout {
+            alignment: start;
+            spacing: Tokens.space-3;
+            Button {
+                big: true;
+                kind: ButtonKind.main;
+                icon: Icons.heart;
+                text: root.words.donate;
+                action: root.words.donate-action;
+                clicked => {
+                    root.donate();
+                }
+            }
+            Button {
+                big: true;
+                text: root.words.close;
+                clicked => {
+                    root.done();
+                }
+            }
+        }
+    }
+    if root.own-frame: Outline { }
+}

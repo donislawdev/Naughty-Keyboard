@@ -1,4 +1,4 @@
-//! The team folder chosen in the pack folders window (`D175`): whether a folder
+//! The team folder chosen on the page of the folders (`D175`): whether a folder
 //! can be it, and as what text the settings file keeps it.
 //!
 //! The folder comes from the system's folder window or from a folder dropped on

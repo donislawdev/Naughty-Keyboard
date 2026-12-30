@@ -1,0 +1,77 @@
+// The keys of a shortcut, and the place where new ones are pressed.
+
+import { Tokens } from "../tokens.slint";
+import { CutText } from "text.slint";
+import { Answer } from "form.slint";
+
+export component ShortcutKeys inherits Answer {
+    in property <string> keys;
+    in property <string> name;
+    in property <string> press;
+    in property <bool> waits;
+    callback clicked();
+    callback pressed(string);
+    // The keyboard went elsewhere while new keys were waited for.
+    callback left();
+    callback step(int);
+    public function take-focus() {
+        keys-in.focus();
+    }
+    accessible-role: button;
+    accessible-label: root.name;
+    accessible-value: root.waits ? root.press : root.keys;
+    accessible-action-default => {
+        root.take-focus();
+        root.clicked();
+    }
+    width: Tokens.shortcut;
+    height: Tokens.control;
+    here: root.waits || keys-in.has-focus;
+    background: root.waits ? Tokens.c.field : area.has-hover ? Tokens.c.hover : Tokens.c.card;
+    keys-in := FocusScope {
+        focus-on-click: false;
+        // Every key is one of the new shortcut while it is waited for, also the
+        // ones that mean something elsewhere. A key still down from the press
+        // that began it is none.
+        key-pressed(event) => {
+            if root.waits {
+                if !event.repeat {
+                    root.pressed(event.text);
+                }
+                return accept;
+            }
+            if event.text == Key.Return || event.text == Key.Space {
+                if !event.repeat {
+                    root.clicked();
+                }
+                return accept;
+            }
+            if event.text == Key.UpArrow || event.text == Key.DownArrow {
+                root.step(event.text == Key.UpArrow ? -1 : 1);
+                return accept;
+            }
+            reject
+        }
+        focus-lost(reason) => {
+            root.left();
+        }
+    }
+    HorizontalLayout {
+        padding-left: Tokens.space-2;
+        padding-right: Tokens.space-2;
+        CutText {
+            text: root.waits ? root.press : root.keys;
+            color: root.waits ? Tokens.c.accent-text : Tokens.c.text;
+            font-size: Tokens.type-body;
+            font-weight: Tokens.medium;
+            horizontal-alignment: center;
+        }
+    }
+    area := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.take-focus();
+            root.clicked();
+        }
+    }
+}

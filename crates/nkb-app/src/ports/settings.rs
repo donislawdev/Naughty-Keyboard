@@ -3,6 +3,7 @@
 use nkb_core::hotkeys::{ChordError, HotkeyAction, HotkeyChord};
 use nkb_core::identity::ValueKey;
 use nkb_core::screens::{Layout, Point};
+use nkb_core::support::{Support, UseOfRun};
 
 /// Whether the field is cleared before the value goes in.
 ///
@@ -51,7 +52,7 @@ pub struct Settings {
     /// (UX7, `UX-GUI-012`), the most recently changed last. Only a layout that
     /// reads (`Layout::parse`) and a place of two whole numbers arrive here.
     pub positions: Vec<(Layout, Point)>,
-    /// Whether the tester closed the welcome window (`ux-spec.md` 5.1).
+    /// Whether the tester has left the start page (`ux-spec.md` 5.1).
     pub welcome_done: Option<bool>,
     /// The values the tester last sent or chose in the main window, the most
     /// recent first, at most [`RECENT_KEPT`] and each once (`UX-GUI-016`).
@@ -74,9 +75,15 @@ pub struct Settings {
     /// the settings page offers arrives here.
     pub text_size: Option<u16>,
     pub window_size: Option<u16>,
+    /// Whether the bar at the left edge of the main window shows only its icons
+    /// (`[interface] sidebar-collapsed`).
+    pub sidebar_collapsed: Option<bool>,
     /// Whether assistants may read the catalogue through `nkb mcp`
     /// (`[assistants] allowed`, `D226`). Anything but `Some(true)` is a no.
     pub assistants: Option<bool>,
+    /// How much the program was used, until it asked for support, which it does
+    /// once (`[support]`, `D234`). `None` before the first value.
+    pub support: Option<Support>,
 }
 
 /// One setting the tester changed. A save carries exactly one, so a save can
@@ -97,6 +104,10 @@ pub enum SettingChange {
         action: HotkeyAction,
         chord: Option<HotkeyChord>,
     },
+    /// Every action answers its default shortcut again: the keys of all of them
+    /// go in ONE save, so that nothing can stop half way with two actions on one
+    /// chord.
+    DefaultShortcuts,
     /// Where the palette stands on this layout of screens (UX7). The store
     /// keeps the places of the [`POSITIONS_KEPT`] layouts changed most
     /// recently, so a change may also drop the oldest one
@@ -105,13 +116,13 @@ pub enum SettingChange {
         layout: Layout,
         at: Point,
     },
-    /// The tester closed the welcome window, so it does not open again.
+    /// The tester has left the start page, so the program does not open on it again.
     WelcomeDone,
     /// The values the tester last used, the most recent first - the whole
     /// list, which is one key, so one save writes it whole (`UX-GUI-016`).
     Recent(Vec<ValueKey>),
     /// The team's pack folder (`[packs] team-folder`, `D175`): `Some` is a full
-    /// path the pack folders window was given, `None` stops using one - by
+    /// path the page of the folders was given, `None` stops using one - by
     /// REMOVING the key, so a value the file holds and nobody could read goes
     /// with it.
     TeamFolder(Option<String>),
@@ -125,9 +136,19 @@ pub enum SettingChange {
     TextSize(u16),
     /// The size of everything in the windows, in percent (`D228`).
     WindowSize(u16),
+    /// The bar at the left edge of the main window with icons alone, or with their
+    /// names.
+    SidebarCollapsed(bool),
     /// Whether assistants may read the catalogue (`D226`). A no is written
     /// too, so that the file says it rather than leaving it to be guessed.
     Assistants(bool),
+    /// The values this run typed, ADDED to what the file says then: another
+    /// program may have counted meanwhile (`D234`). Nothing is written once the
+    /// program has asked for support.
+    Used(UseOfRun),
+    /// The program is about to ask for support, and never does again (`D234`). What
+    /// was counted for it goes from the file.
+    SupportAsked,
 }
 
 /// How many values the main window remembers as recent (`UX-GUI-016`, the
@@ -224,6 +245,9 @@ pub enum SettingsNote {
     /// A key that must hold one of the sizes the settings page offers holds
     /// something else. The usual size is used.
     NotASize { key: String },
+    /// A number or the day in the table that counts the use of the program does
+    /// not read. That part of the count starts again (`D234`).
+    NotACount { key: String },
 }
 
 /// Why a shortcut in the settings file did not read.
@@ -292,5 +316,16 @@ pub trait SettingsStore {
     ///
     /// [`SaveError`] when there is no place, when the file on disk cannot be
     /// read now, or when the write itself fails.
-    fn save(&self, change: &SettingChange) -> Result<(), SaveError>;
+    fn save(&self, change: &SettingChange) -> Result<(), SaveError> {
+        self.save_first(change).map(|_| ())
+    }
+
+    /// Saves one change, and says whether the file changed by it: `false` when it
+    /// said so already. For a thing that only one of two programs may do, which is
+    /// the one that wrote it down first.
+    ///
+    /// # Errors
+    ///
+    /// The same as [`Self::save`].
+    fn save_first(&self, change: &SettingChange) -> Result<bool, SaveError>;
 }

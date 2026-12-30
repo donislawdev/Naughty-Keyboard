@@ -1,24 +1,38 @@
 // The pages of the program at the left edge of the main window, and the way back
 // to the small window.
 
-import { Tokens, Words, Icons, RailItem, RailLink, RailButton, RailGround, Divider, Gap } from "../../look.slint";
+import { Tokens, Words, Icons, RailItem, RailLink, RailButton, RailFold, RailGround, Divider, Gap } from "../../look.slint";
 
-export enum Page { values, generators, tools, help, settings }
+// The start page is none of them: the first run of the program opens on it, and
+// nothing at the left edge leads back there.
+export enum Page { values, generators, tools, help, settings, start }
 
 export component Rail inherits RailGround {
     in property <Page> page;
     // How tall the window is. The pages keep their names longest.
     in property <length> tall;
-    property <bool> low: root.tall < Tokens.rail-full;
-    property <bool> bare: root.tall < Tokens.rail-low;
+    property <bool> low: root.narrow || root.tall < Tokens.rail-full;
+    property <bool> bare: root.narrow || root.tall < Tokens.rail-low;
     callback turn-to(Page);
     callback small-window();
     callback github();
     callback donate();
+    callback collapse();
     VerticalLayout {
         padding: Tokens.space-2;
         padding-top: Tokens.space-3;
         spacing: Tokens.space-1;
+        // Above everything, so that it stays under the pointer when the bar changes.
+        // The lowest windows have no room for it beside the names of the pages,
+        // which are worth more there. The keys do the same in every window.
+        if root.narrow || root.tall >= Tokens.rail-low + Tokens.rail-fold: RailFold {
+            text: root.narrow ? Words.rail.expand : Words.rail.collapse;
+            keys-named: Words.rail.collapse-keys;
+            folded: root.narrow;
+            clicked => {
+                root.collapse();
+            }
+        }
         RailButton {
             text: Words.rail.small-window;
             icon: Icons.window;
@@ -90,7 +104,7 @@ export component Rail inherits RailGround {
         }
         RailItem {
             text: Words.rail.help;
-            keys-named: Words.rail.page-keys + "4";
+            keys-named: Words.help.keys;
             icon: Icons.help;
             bare: root.low;
             selected: root.page == Page.help;

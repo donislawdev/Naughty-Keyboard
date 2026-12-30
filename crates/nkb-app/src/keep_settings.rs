@@ -30,6 +30,7 @@ use std::mem::{Discriminant, discriminant};
 use nkb_core::hotkeys::{Bindings, HotkeyAction, HotkeyChord, Refused, Risky};
 use nkb_core::identity::ValueKey;
 use nkb_core::screens::{Layout, Point};
+use nkb_core::support::Support;
 
 use crate::advance_sequence::ChooseError;
 use crate::ports::{
@@ -38,6 +39,7 @@ use crate::ports::{
 };
 
 mod shortcut;
+mod support;
 
 pub use shortcut::{Considered, ShortcutChange};
 
@@ -158,11 +160,11 @@ impl KeptSettings {
         &self.settings
     }
 
-    /// Whether the welcome window opens (`ux-spec.md` 5.1): the tester has not
-    /// closed it before, AND closing it can be remembered. A file that cannot
+    /// Whether the program starts on its start page (`ux-spec.md` 5.1): the tester
+    /// has not left it before, AND leaving it can be remembered. A file that cannot
     /// be used, or no place for one, belongs to a tester who already has a
     /// settings file or to a machine that keeps nothing - and there the
-    /// welcome would open on every run.
+    /// page would open on every run.
     #[must_use]
     pub fn welcome_due(&self) -> bool {
         self.keeping == Keeping::Saving && self.settings.welcome_done != Some(true)
@@ -355,7 +357,7 @@ impl KeptSettings {
             SettingChange::Compact(compact) => self.settings.compact == Some(*compact),
             SettingChange::Clearing(clearing) => self.settings.clearing == Some(*clearing),
             SettingChange::ShortcutList(open) => self.settings.shortcut_list == Some(*open),
-            SettingChange::Shortcut { .. } => false,
+            SettingChange::Shortcut { .. } | SettingChange::DefaultShortcuts => false,
             // The same place, and already the most recent - the store moves a
             // layout to the end when it is used again, so the oldest one is
             // the first to go.
@@ -367,6 +369,9 @@ impl KeptSettings {
             SettingChange::Theme(theme) => self.settings.theme.as_deref() == Some(theme.as_str()),
             SettingChange::TextSize(size) => self.settings.text_size == Some(*size),
             SettingChange::WindowSize(size) => self.settings.window_size == Some(*size),
+            SettingChange::SidebarCollapsed(collapsed) => {
+                self.settings.sidebar_collapsed == Some(*collapsed)
+            }
             // Never "already in effect", for the shortcut's reason: a value the
             // file holds and that could not be read is not in the settings, and
             // stopping the team folder is meant to clear it. The store writes
@@ -375,6 +380,10 @@ impl KeptSettings {
             SettingChange::TeamFolder(_)
             | SettingChange::Language(_)
             | SettingChange::Assistants(_) => false,
+            // Every run is one more, until there is nothing left to count for.
+            SettingChange::Used(_) | SettingChange::SupportAsked => {
+                self.settings.support == Some(Support::Asked)
+            }
         }
     }
 
@@ -387,6 +396,7 @@ impl KeptSettings {
             SettingChange::Shortcut { action, chord } => {
                 wish(&mut self.settings.shortcuts, action, chord);
             }
+            SettingChange::DefaultShortcuts => self.settings.shortcuts.clear(),
             SettingChange::Position { layout, at } => {
                 let positions = &mut self.settings.positions;
                 positions.retain(|(held, _)| *held != layout);
@@ -401,7 +411,12 @@ impl KeptSettings {
             SettingChange::Theme(theme) => self.settings.theme = Some(theme),
             SettingChange::TextSize(size) => self.settings.text_size = Some(size),
             SettingChange::WindowSize(size) => self.settings.window_size = Some(size),
+            SettingChange::SidebarCollapsed(collapsed) => {
+                self.settings.sidebar_collapsed = Some(collapsed);
+            }
             SettingChange::Assistants(allowed) => self.settings.assistants = Some(allowed),
+            SettingChange::Used(run) => self.count(run),
+            SettingChange::SupportAsked => self.settings.support = Some(Support::Asked),
         }
     }
 
@@ -501,6 +516,8 @@ mod tests {
         load: SettingsLoad,
         fail: RefCell<Option<SaveError>>,
         saved: RefCell<Vec<SettingChange>>,
+        /// Another program has always written the change before.
+        second: bool,
     }
 
     impl FakeStore {
@@ -509,10 +526,15 @@ mod tests {
                 load,
                 fail: RefCell::new(None),
                 saved: RefCell::new(Vec::new()),
+                second: false,
             }
         }
         pub(super) fn failing_with(self, error: SaveError) -> Self {
             *self.fail.borrow_mut() = Some(error);
+            self
+        }
+        pub(super) fn second(mut self) -> Self {
+            self.second = true;
             self
         }
         pub(super) fn saves(&self) -> Vec<SettingChange> {
@@ -524,11 +546,11 @@ mod tests {
         fn load(&self) -> SettingsLoad {
             self.load.clone()
         }
-        fn save(&self, change: &SettingChange) -> Result<(), SaveError> {
+        fn save_first(&self, change: &SettingChange) -> Result<bool, SaveError> {
             self.saved.borrow_mut().push(change.clone());
             match self.fail.borrow().clone() {
                 Some(error) => Err(error),
-                None => Ok(()),
+                None => Ok(!self.second),
             }
         }
     }
@@ -1166,7 +1188,7 @@ mod tests {
     }
 
     #[test]
-    fn the_welcome_is_due_until_it_was_closed_and_only_where_closing_it_is_remembered() {
+    fn the_start_page_is_due_until_it_was_left_and_only_where_leaving_it_is_remembered() {
         let due = |load: SettingsLoad| {
             KeptSettings::open(&FakeStore::loading(load))
                 .0

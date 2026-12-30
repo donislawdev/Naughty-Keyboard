@@ -1,4 +1,4 @@
-//! The links under the two switches: the way into the shortcuts window and, where
+//! The links under the two switches: the way to the page of the shortcuts and, where
 //! the desktop gives the shortcuts, the entry it wants before it will (`D145`
 //! point 68). The public names are `nkb_gui::live::<name>`.
 //!
@@ -23,8 +23,8 @@ use crate::Palette;
 /// What a link under the switches does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum ShortcutLink {
-    /// Opens the shortcuts window.
-    Window,
+    /// Opens the page of the shortcuts.
+    Page,
     /// Makes the entry the desktop wants before it gives the program shortcuts.
     EnableEntry,
     /// Takes that entry away again.
@@ -35,7 +35,7 @@ impl ShortcutLink {
     /// The link's words, which are also what a click does.
     fn words(self) -> &'static str {
         i18n::label(match self {
-            Self::Window => PaletteLabel::ShortcutsLink,
+            Self::Page => PaletteLabel::ShortcutsLink,
             Self::EnableEntry => PaletteLabel::EnableShortcuts,
             Self::RemoveEntry => PaletteLabel::RemoveEntry,
         })
@@ -84,7 +84,7 @@ pub fn wire_shortcut_links(
             let _ = asks.send(command);
         };
         match link_at(place) {
-            Some(ShortcutLink::Window) => open_window(),
+            Some(ShortcutLink::Page) => open_window(),
             Some(ShortcutLink::EnableEntry) => ask(Command::EnableEntry),
             Some(ShortcutLink::RemoveEntry) => ask(Command::RemoveEntry),
             None => {}
@@ -100,7 +100,7 @@ mod tests {
     #[test]
     fn each_link_says_its_own_words() {
         let words = [
-            ShortcutLink::Window,
+            ShortcutLink::Page,
             ShortcutLink::EnableEntry,
             ShortcutLink::RemoveEntry,
         ]
@@ -114,8 +114,8 @@ mod tests {
     /// A place nothing is at is no link, and a negative one is none either.
     #[test]
     fn a_place_with_no_link_is_no_link() {
-        SHOWN.with_borrow_mut(|shown| *shown = vec![ShortcutLink::Window]);
-        assert_eq!(link_at(0), Some(ShortcutLink::Window));
+        SHOWN.with_borrow_mut(|shown| *shown = vec![ShortcutLink::Page]);
+        assert_eq!(link_at(0), Some(ShortcutLink::Page));
         assert_eq!(link_at(1), None);
         assert_eq!(link_at(-1), None);
     }

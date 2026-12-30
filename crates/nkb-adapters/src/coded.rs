@@ -16,7 +16,9 @@
 use std::fmt::Write as _;
 
 use nkb_core::character;
-use nkb_core::preview::{KEPT_PER_END, ValuePreview, is_invisible, preview_as_is};
+use nkb_core::preview::{
+    KEPT_PER_END, PREVIEW_LIMIT, ValuePreview, is_invisible, preview_as_is, shown_as_is,
+};
 use nkb_core::value::ValueBody;
 
 use crate::i18n::{padded_recipe, recipe};
@@ -69,8 +71,20 @@ pub fn coded(body: &ValueBody) -> Coded {
     }
 }
 
+/// The line that shows a text as it is typed. Drawn again at every key, so no more
+/// of a long text is read than the line shows (R11).
+#[must_use]
+pub fn coded_line(text: &str) -> String {
+    let shown = shown_as_is(text);
+    if text.chars().nth(PREVIEW_LIMIT).is_none() {
+        with_codes(&shown)
+    } else {
+        both_ends(&shown)
+    }
+}
+
 /// The two ends of a long value with a mark where the middle is left out.
-fn both_ends(shown: &str) -> String {
+pub(crate) fn both_ends(shown: &str) -> String {
     let at = shown
         .char_indices()
         .nth(KEPT_PER_END)
@@ -193,6 +207,19 @@ mod tests {
     /// The code as the line writes it, marks and all.
     fn code(number: &str) -> String {
         format!("{MARK}\\u{{{number}}}{MARK_END}")
+    }
+
+    /// A text on its way in is shown the way the whole value is.
+    #[test]
+    fn a_line_being_typed_shows_what_the_value_would() {
+        for text in [
+            String::new(),
+            String::from(" a\u{200B} "),
+            "x".repeat(PREVIEW_LIMIT),
+            format!("a{}\u{A0}", "x".repeat(PREVIEW_LIMIT)),
+        ] {
+            assert_eq!(coded_line(&text), line(&text), "{text:?}");
+        }
     }
 
     #[test]

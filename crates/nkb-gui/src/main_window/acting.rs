@@ -20,7 +20,9 @@ impl Open {
             Asks::Escape => self.escape(),
             Asks::Enter => self.enter(),
             Asks::Search => self.to_search(),
-            Asks::Turn(page) => self.turn_to(page),
+            Asks::Turn(page) => self.show_page(page),
+            Asks::Help => self.ask_for_help(),
+            Asks::Collapse => self.collapse(),
             Asks::Step(step) => {
                 let changed = self.shown().step(&self.window, step);
                 self.moved(changed);
@@ -39,12 +41,15 @@ impl Open {
         true
     }
 
-    /// Escape goes back one step at a time: out of the search first, then out
-    /// of the window.
+    /// Escape goes back one step at a time: out of a new shortcut, out of the
+    /// search and out of the help first, then out of the window.
     fn escape(&self) {
+        if self.stop_waiting() {
+            return;
+        }
         if self.shown().wipe() {
             self.moved(Changed::ALL);
-        } else {
+        } else if !self.back_from_help() {
             self.close();
         }
     }
@@ -89,6 +94,11 @@ impl Open {
     }
 
     fn to_search(&self) {
+        // There is nothing to search on the start page, and somebody who looks for
+        // a value has seen enough of it.
+        if self.is_starting() {
+            self.show_page(Page::Values);
+        }
         self.window.set_at_list(true);
         self.window.invoke_focus_keys();
         self.draw(self.shown().to_list());
@@ -105,17 +115,6 @@ impl Open {
         if self.shown().wipe() {
             self.draw(Changed::ALL);
             self.shown().look_there(&self.window);
-        }
-    }
-
-    /// One of the pages at the left edge. Those that are windows of their own
-    /// still open there.
-    pub(super) fn turn_to(&self, page: Page) {
-        match page {
-            Page::Values | Page::Generators => self.show_page(page),
-            Page::Tools => self.go(Elsewhere::Tools),
-            Page::Settings => self.go(Elsewhere::Settings),
-            Page::Help => self.go(Elsewhere::Help),
         }
     }
 

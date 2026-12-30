@@ -28,7 +28,7 @@ fn it_opens_on_the_inspector_with_its_facts_and_what_to_do() {
     let model = window().model();
     for said in [
         r#""heading":"Tools","close":"Close""#,
-        r#""label":"Inspect a text","detail":"Every character: code point, name, size","on":true"#,
+        r#""label":"Inspect a text","detail":"Every character, even the hidden ones","on":true"#,
         r#""label":"Compare two texts""#,
         r#""part":"text","label":"Text","pieces":[],"placeholder":"Type here, or paste with Ctrl+V","clear":"Clear","empty":true,"keyboard":true"#,
         r#""verdict":null,"count":0,"empty":"Type or paste a text to see its characters.""#,
@@ -112,7 +112,7 @@ fn the_comparison_waits_for_both_texts_and_then_judges() {
     let rows = other.rows(0, 10);
     holds(
         &rows,
-        r#"{"heading":true,"name":"At 4 in the first text and 4 in the second"}"#,
+        r#"{"heading":true,"name":"From character 4 in the first text and 4 in the second"}"#,
     );
     holds(
         &rows,

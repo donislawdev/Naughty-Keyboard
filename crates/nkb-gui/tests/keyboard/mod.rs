@@ -5,10 +5,13 @@
 //! Lives in a subdirectory so that Cargo treats it as a module rather than as a
 //! test binary of its own, like `offscreen`.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
+use nkb_adapters::ChordHeld;
+use nkb_adapters::shortcuts_page::ChangedIn;
 use nkb_gui::keyboard::Keyboard;
+use nkb_gui::window_keys::SystemKeys;
 use slint::platform::{Key, WindowEvent};
 use slint::{ComponentHandle, SharedString};
 
@@ -78,6 +81,45 @@ impl Keyboard for StandIn {
 
     fn goes_back_by_hiding(&self) -> bool {
         *self.0.by_hiding.borrow()
+    }
+}
+
+/// What the system says of the keys that are down, as a test sets it.
+pub struct Held {
+    pub held: Cell<ChordHeld>,
+    pub changed_in: Cell<ChangedIn>,
+    /// Why the menu of a window cannot be kept shut.
+    pub menu_fails: RefCell<Option<String>>,
+    /// How many times that was asked for.
+    pub menus: Cell<usize>,
+}
+
+impl Default for Held {
+    fn default() -> Self {
+        Self {
+            held: Cell::new(ChordHeld::NoKey),
+            changed_in: Cell::new(ChangedIn::Page),
+            menu_fails: RefCell::default(),
+            menus: Cell::new(0),
+        }
+    }
+}
+
+#[derive(Default)]
+pub struct HeldKeys(pub Rc<Held>);
+
+impl SystemKeys for HeldKeys {
+    fn changed_in(&self) -> ChangedIn {
+        self.0.changed_in.get()
+    }
+
+    fn chord_held(&self) -> ChordHeld {
+        self.0.held.get()
+    }
+
+    fn keep_menu_shut(&self, _window: Option<u64>) -> Result<(), String> {
+        self.0.menus.set(self.0.menus.get() + 1);
+        self.0.menu_fails.borrow().clone().map_or(Ok(()), Err)
     }
 }
 

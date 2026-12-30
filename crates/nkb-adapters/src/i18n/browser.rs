@@ -835,7 +835,7 @@ mod tests {
             repeat_line(3, "Alt+Shift+R"),
             "Alt+Shift+R types value 3 again"
         );
-        assert!(no_value_yet(None, None).contains("\"Type the value shown\""));
+        assert!(no_value_yet(None, None).contains("\"Type the next value\""));
         assert!(no_value_yet(None, None).ends_with("press it."));
         assert!(no_value_yet(None, Some("Alt+Shift+N")).ends_with("may open a new tab."));
         assert!(no_value_yet(Some("Alt+Shift+N"), None).ends_with("press Alt+Shift+N."));

@@ -1,0 +1,73 @@
+// What to do in a row of steps, and a thing that is explained under its name.
+
+import { Tokens, Theme } from "../tokens.slint";
+import { Body, Prose, Strong, Heading } from "text.slint";
+import { KeyCap } from "marks.slint";
+
+// A name with what there is to say of it. Never cut: this is what a person came
+// to read.
+export component Point inherits VerticalLayout {
+    in property <string> name;
+    in property <string> about;
+    spacing: Tokens.space-half;
+    Heading {
+        text: root.name;
+        wrap: word-wrap;
+    }
+    Prose {
+        text: root.about;
+    }
+}
+
+export component Step inherits HorizontalLayout {
+    in property <string> number;
+    in property <string> name;
+    in property <string> about;
+    spacing: Tokens.space-4;
+    VerticalLayout {
+        alignment: start;
+        Rectangle {
+            width: Tokens.control;
+            height: self.width;
+            border-radius: self.width / 2 * Theme.round;
+            background: Tokens.c.selected;
+            Heading {
+                text: root.number;
+                color: Tokens.c.accent-text;
+                horizontal-alignment: center;
+            }
+        }
+    }
+    VerticalLayout {
+        horizontal-stretch: 1;
+        alignment: start;
+        spacing: Tokens.space-half;
+        Strong {
+            text: root.name;
+            wrap: word-wrap;
+        }
+        Prose {
+            text: root.about;
+        }
+    }
+}
+
+// What a key does, with the key at the end of the line.
+export component KeyLine inherits HorizontalLayout {
+    in property <string> name;
+    in property <string> keys;
+    padding-top: Tokens.space-1 + Tokens.space-half;
+    padding-bottom: Tokens.space-1 + Tokens.space-half;
+    spacing: Tokens.space-3;
+    Body {
+        horizontal-stretch: 1;
+        text: root.name;
+        wrap: word-wrap;
+    }
+    if root.keys != "": VerticalLayout {
+        alignment: center;
+        KeyCap {
+            keys: root.keys;
+        }
+    }
+}

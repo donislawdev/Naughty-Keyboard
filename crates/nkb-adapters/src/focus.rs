@@ -27,6 +27,7 @@
 //! [`KeptFocus::remember`] cannot be either.
 
 use nkb_sys::WindowRef;
+use nkb_sys::program::is_ours;
 use nkb_sys::spaces::SpacesError;
 use nkb_sys::window::{
     FocusError, KeyMenuError, can_refuse_focus, hand_back_foreground, holds_foreground,
@@ -55,6 +56,18 @@ impl KeptFocus {
     pub fn remember() -> Self {
         Self {
             previous: nkb_sys::foreground_window(),
+        }
+    }
+
+    /// The same, unless a window of this program has the focus now: that one is on
+    /// its way out, and what `self` remembers stays.
+    #[must_use]
+    pub fn or_now(self) -> Self {
+        let now = Self::remember();
+        if now.previous.is_some_and(is_ours) {
+            self
+        } else {
+            now
         }
     }
 
@@ -185,12 +198,15 @@ impl LentFocus {
         }
     }
 
-    /// Whether somebody has the keyboard after us: the window remembered, or
-    /// whichever one the desktop picks where it is the one to pick
-    /// ([`Self::goes_back_by_hiding`]).
+    /// Whether a window of another program has the keyboard after us, so that a
+    /// value may be typed there: the one remembered, or whichever one the desktop
+    /// picks where it is the one to pick ([`Self::goes_back_by_hiding`]).
     #[must_use]
-    pub fn has_somewhere_to_go(self) -> bool {
-        self.previous.is_some() || Self::goes_back_by_hiding()
+    pub fn goes_to_another_program(self) -> bool {
+        match self.previous {
+            Some(window) => !is_ours(window),
+            None => Self::goes_back_by_hiding(),
+        }
     }
 
     /// Whether the keyboard leaves a window of ours only when that window is
@@ -236,9 +252,8 @@ pub fn await_the_field() {
 
 /// Keeps the menu of `window` - the raw handle of our own window, `None`
 /// while the library has none to give - from opening from the keyboard, so
-/// `Alt+Space` recorded in the shortcuts window takes nothing after it
-/// (K5.4, `slint.md` 2.37). Called on every opening, because a window shown
-/// again is a new system window.
+/// `Alt+Space` pressed as a new shortcut opens no menu over the page
+/// (K5.4, `slint.md` 2.37). Called for every window the program makes for it.
 ///
 /// # Errors
 ///

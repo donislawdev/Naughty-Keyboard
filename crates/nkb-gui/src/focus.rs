@@ -53,8 +53,8 @@ use std::rc::Rc;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use nkb_adapters::KeptFocus;
 use nkb_adapters::i18n::{self, Environment};
+use nkb_adapters::{FocusError, KeptFocus};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
 use crate::Palette;
@@ -112,32 +112,26 @@ pub fn standing_line(standing: &Standing) -> Option<String> {
 ///
 /// Call it before `run()`: work handed to the loop beforehand is delivered once
 /// the loop starts, measured in `tools/sonda-petla` (`slint.md` 1.9).
-///
-/// `then` runs once, right after the palette refused the focus and handed it
-/// back - or gave up trying. The welcome window opens there (UX7, `D105`): a
-/// window that took the keyboard earlier would lose it to that hand-back.
-pub fn refuse_focus(
-    palette: &Palette,
+pub fn refuse_focus(palette: &Palette, kept: KeptFocus, standing: &Standing) {
+    keep_aside(palette, kept, said_in(palette, standing));
+}
+
+/// [`refuse_focus`] for any window of ours that never takes the keyboard. `failed`
+/// says it when the window may have.
+pub(crate) fn keep_aside<W: ComponentHandle + 'static>(
+    window: &W,
     kept: KeptFocus,
-    standing: &Standing,
-    then: impl FnOnce() + 'static,
+    failed: impl Fn(String) + 'static,
 ) {
-    let mut then = Some(then);
-    let weak = palette.as_weak();
-    let standing = Arc::clone(standing);
-    let started = std::time::Instant::now();
+    let weak = window.as_weak();
+    let started = Instant::now();
     // The moment the focus was refused, and the handle, once there is one: from then on
     // the timer hands the focus back for `SETTLE` more.
-    let mut settling: Option<(std::time::Instant, Option<u64>)> = None;
-    // `Rc`, not `Arc`: everything below runs on the main thread, and a `slint::Timer`
-    // is neither `Send` nor `Sync`. An `Arc` here would claim a sharing that the
-    // type cannot honour, which clippy says in as many words.
-    let timer = std::rc::Rc::new(slint::Timer::default());
-    let itself = std::rc::Rc::clone(&timer);
-    timer.start(slint::TimerMode::Repeated, POLL, move || {
-        let Some(palette) = weak.upgrade() else {
-            itself.stop();
-            return;
+    let mut settling: Option<(Instant, Option<u64>)> = None;
+    // One look, and whether it was the last one.
+    let mut look = move || {
+        let Some(window) = weak.upgrade() else {
+            return true;
         };
         if let Some((since, handle)) = settling {
             let over = since.elapsed() >= SETTLE;
@@ -145,60 +139,66 @@ pub fn refuse_focus(
             // be on its way, "the palette holds the focus" is not yet a failure.
             let answer = kept.hand_back_for(handle);
             if !over {
-                return;
+                return false;
             }
-            itself.stop();
             if let Err(error) = answer {
-                say(
-                    &palette,
-                    &standing,
-                    &i18n::environment(Environment::FocusNotRefused, &i18n::focus_reason(&error)),
-                );
+                failed(not_refused(&error));
             }
-            if let Some(then) = then.take() {
-                then();
-            }
-            return;
+            return true;
         }
-        let handle = window_handle(palette.window());
+        let handle = window_handle(window.window());
         if handle.is_none() && started.elapsed() < HANDLE_WAIT {
-            return;
+            return false;
         }
         let outcome = kept.refuse_for(handle);
         if outcome.is_ok() && handle.is_some() && !SETTLE.is_zero() {
-            settling = Some((std::time::Instant::now(), handle));
-            return;
+            settling = Some((Instant::now(), handle));
+            return false;
         }
-        itself.stop();
         if let Err(error) = outcome {
-            say(
-                &palette,
-                &standing,
-                &i18n::environment(Environment::FocusNotRefused, &i18n::focus_reason(&error)),
-            );
+            failed(not_refused(&error));
         }
         #[cfg(target_os = "macos")]
         if handle.is_some()
             && let Err(error) = nkb_adapters::stand_over_full_screen()
         {
-            say(
-                &palette,
-                &standing,
-                &i18n::environment(Environment::NotOverFullScreen, &i18n::spaces_reason(&error)),
-            );
+            failed(i18n::environment(
+                Environment::NotOverFullScreen,
+                &i18n::spaces_reason(&error),
+            ));
         }
-        if let Some(then) = then.take() {
-            then();
+        true
+    };
+    // At once where the window has its handle by now: the main window may be going as
+    // this one comes, and the system then gives the keyboard to the next window that
+    // takes one.
+    if look() {
+        return;
+    }
+    // Dropping a timer cancels it. This one lives in its own callback, which stops
+    // it.
+    let timer = Rc::new(slint::Timer::default());
+    let itself = Rc::clone(&timer);
+    timer.start(slint::TimerMode::Repeated, POLL, move || {
+        if look() {
+            itself.stop();
         }
     });
-    // Dropping a `slint::Timer` cancels it, so it is kept alive here for the
-    // same reason and in the same way as the resting timer in `live`.
-    KEEP.with_borrow_mut(|slot| *slot = Some(timer));
 }
 
-thread_local! {
-    static KEEP: std::cell::RefCell<Option<std::rc::Rc<slint::Timer>>> =
-        const { std::cell::RefCell::new(None) };
+fn not_refused(error: &FocusError) -> String {
+    i18n::environment(Environment::FocusNotRefused, &i18n::focus_reason(error))
+}
+
+/// What says a sentence in the palette, now and in every later view.
+pub(crate) fn said_in(palette: &Palette, standing: &Standing) -> impl Fn(String) + 'static {
+    let palette = palette.as_weak();
+    let standing = Arc::clone(standing);
+    move |line| {
+        if let Some(palette) = palette.upgrade() {
+            say(&palette, &standing, &line);
+        }
+    }
 }
 
 /// Runs `then` with the handle of a window that has just been shown: at once,
@@ -289,8 +289,8 @@ fn drawn_by_the_processor() -> slint::BackendSelector {
 ///
 /// 🔴 Before the first window of the process. Windows made later get the same
 /// attributes, so a window opened on request takes the front itself, through
-/// `on_request::bring_up`. Every window is also made with the theme of its
-/// title bar (`title_bar`, `D48`).
+/// `on_request::take_the_front`. Every window is also made with the theme of its
+/// title bar (`title_bar`).
 ///
 /// # Errors
 ///
@@ -309,15 +309,19 @@ pub fn select_backend() -> Result<(), slint::PlatformError> {
         .with_winit_window_attributes_hook(|attributes| {
             attributes
                 .with_active(false)
-                .with_theme(crate::title_bar::theme())
+                .with_theme(crate::title_bar::of_the_next())
         })
         .select()
 }
 
 /// Selects the windowing backend so that every window is made with the theme of
-/// its title bar (`title_bar`, `D48`, `OBS-263`). Given at the making, winit
+/// its title bar (`title_bar`, `OBS-263`). Given at the making, winit
 /// keeps it when the system's settings change, where a theme set later would be
 /// asked of the system again at the next change.
+///
+/// And so that a window that stays aside (`made_aside`) is shown without being
+/// activated. It refuses the keyboard as soon as it has a handle, and what was
+/// typed before that moment would go to it.
 ///
 /// 🔴 Before the first window of the process.
 ///
@@ -328,7 +332,9 @@ pub fn select_backend() -> Result<(), slint::PlatformError> {
 pub fn select_backend() -> Result<(), slint::PlatformError> {
     drawn_by_the_processor()
         .with_winit_window_attributes_hook(|attributes| {
-            attributes.with_theme(crate::title_bar::theme())
+            attributes
+                .with_active(!NEXT_STAYS_ASIDE.replace(false))
+                .with_theme(crate::title_bar::of_the_next())
         })
         .select()
 }
@@ -344,7 +350,7 @@ pub fn select_backend() -> Result<(), slint::PlatformError> {
 /// prefers Wayland whenever the session names one, so XWayland is asked for.
 ///
 /// 🔴 The type is given when the window is MADE, through the attributes of its creation,
-/// and only to the palette's window (`new_palette`): the windows opened on request take
+/// and only to a window that stays aside (`made_aside`): the windows opened on request take
 /// the keyboard on purpose and stay normal windows with a frame of the system's. Before
 /// the first window of the process.
 ///
@@ -370,7 +376,7 @@ pub fn select_backend() -> Result<bool, slint::PlatformError> {
     drawn_by_the_processor()
         .with_winit_event_loop_builder(builder)
         .with_winit_window_attributes_hook(|attributes| {
-            if NEXT_IS_PALETTE.replace(false) {
+            if NEXT_STAYS_ASIDE.replace(false) {
                 attributes
                     .with_decorations(false)
                     .with_x11_window_type(vec![WindowType::Notification])
@@ -382,26 +388,31 @@ pub fn select_backend() -> Result<bool, slint::PlatformError> {
     Ok(true)
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(any(windows, target_os = "linux"))]
 thread_local! {
-    /// Whether the window being made is the palette's. The toolkit calls the hook above for
-    /// every window it makes, before it has said which one, so the one place that makes the
-    /// palette says so first.
-    static NEXT_IS_PALETTE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// Whether the window being made is one that never takes the keyboard. The toolkit
+    /// calls the hook above for every window it makes, before it has said which one, so
+    /// [`made_aside`] says so first.
+    static NEXT_STAYS_ASIDE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
-/// Builds the palette's window, as the notification `select_backend` makes of it where
-/// there is one to make.
+/// Makes a window that never takes the keyboard - the palette, and the one that asks
+/// for support. On Windows it is shown without being activated, on Linux it is the
+/// notification `select_backend` makes of it where there is one to make, and on macOS
+/// every window is made so. It refuses the keyboard once it is there (`keep_aside`).
 ///
 /// # Errors
 ///
 /// The toolkit's own, when the window cannot be made.
-#[cfg(target_os = "linux")]
-pub fn new_palette() -> Result<Palette, slint::PlatformError> {
-    NEXT_IS_PALETTE.set(true);
-    let palette = Palette::new();
-    NEXT_IS_PALETTE.set(false);
-    palette
+pub fn made_aside<W>(
+    make: impl FnOnce() -> Result<W, slint::PlatformError>,
+) -> Result<W, slint::PlatformError> {
+    #[cfg(any(windows, target_os = "linux"))]
+    NEXT_STAYS_ASIDE.set(true);
+    let made = make();
+    #[cfg(any(windows, target_os = "linux"))]
+    NEXT_STAYS_ASIDE.set(false);
+    made
 }
 
 /// How often the front is looked at after a press, and how long a press is waited
@@ -411,7 +422,8 @@ const PRESS_POLL: Duration = Duration::from_millis(5);
 #[cfg(target_os = "macos")]
 const PRESS_WAIT: Duration = Duration::from_millis(400);
 
-/// Answers a click on the palette: it takes the front a moment after the press,
+/// Answers a click on the palette, or on another window that stays aside: it takes
+/// the front a moment after the press,
 /// and this gives it back to the application that held it at the press.
 ///
 /// "Who held it" is read IN the press event - the application was still in front
@@ -419,64 +431,56 @@ const PRESS_WAIT: Duration = Duration::from_millis(400);
 /// at a time, for at most [`PRESS_WAIT`]. A press that never took the front gives
 /// nothing back.
 ///
-/// Call it after the palette is shown, once. A palette that cannot give the front
-/// back says so in the standing sentence, the way a start that could not refuse it
-/// does.
+/// Call it after the window is shown, once. `failed` says it when the front could
+/// not be given back, the way a start that could not refuse it does.
 #[cfg(target_os = "macos")]
-pub fn hand_back_on_press(palette: &Palette, standing: &Standing) {
+pub(crate) fn hand_back_on_press<W: ComponentHandle + 'static>(
+    window: &W,
+    failed: impl Fn(String) + 'static,
+) {
     use slint::winit_030::winit::event::{ElementState, WindowEvent};
     use slint::winit_030::{EventResult, WinitWindowAccessor};
-    let weak = palette.as_weak();
-    let standing = Arc::clone(standing);
-    let timer = std::rc::Rc::new(slint::Timer::default());
+    let weak = window.as_weak();
+    let failed = Rc::new(failed);
+    let timer = Rc::new(slint::Timer::default());
     // The application to go back to. A second press before the first is answered
     // finds the palette in front, and what it remembers then is the palette, so
     // it is only taken while the palette is NOT in front.
-    let pending = std::rc::Rc::new(std::cell::Cell::new(None::<KeptFocus>));
-    palette
-        .window()
-        .on_winit_window_event(move |window, event| {
-            if let WindowEvent::MouseInput {
-                state: ElementState::Pressed,
-                ..
-            } = event
-            {
-                if !KeptFocus::is_in_front(window_handle(window)) {
-                    pending.set(Some(KeptFocus::remember()));
-                }
-                let started = std::time::Instant::now();
-                let (weak, standing) = (weak.clone(), Arc::clone(&standing));
-                let (itself, pending) =
-                    (std::rc::Rc::downgrade(&timer), std::rc::Rc::clone(&pending));
-                timer.start(slint::TimerMode::Repeated, PRESS_POLL, move || {
-                    let Some(palette) = weak.upgrade() else {
-                        return;
-                    };
-                    let handle = window_handle(palette.window());
-                    let ours = KeptFocus::is_in_front(handle);
-                    if !ours && started.elapsed() < PRESS_WAIT {
-                        return;
-                    }
-                    if let Some(timer) = itself.upgrade() {
-                        timer.stop();
-                    }
-                    if ours
-                        && let Some(kept) = pending.take()
-                        && let Err(error) = kept.refuse_for(handle)
-                    {
-                        say(
-                            &palette,
-                            &standing,
-                            &i18n::environment(
-                                Environment::FocusNotRefused,
-                                &i18n::focus_reason(&error),
-                            ),
-                        );
-                    }
-                });
+    let pending = Rc::new(std::cell::Cell::new(None::<KeptFocus>));
+    window.window().on_winit_window_event(move |window, event| {
+        if let WindowEvent::MouseInput {
+            state: ElementState::Pressed,
+            ..
+        } = event
+        {
+            if !KeptFocus::is_in_front(window_handle(window)) {
+                pending.set(Some(KeptFocus::remember()));
             }
-            EventResult::Propagate
-        });
+            let started = Instant::now();
+            let (weak, failed) = (weak.clone(), Rc::clone(&failed));
+            let (itself, pending) = (Rc::downgrade(&timer), Rc::clone(&pending));
+            timer.start(slint::TimerMode::Repeated, PRESS_POLL, move || {
+                let Some(window) = weak.upgrade() else {
+                    return;
+                };
+                let handle = window_handle(window.window());
+                let ours = KeptFocus::is_in_front(handle);
+                if !ours && started.elapsed() < PRESS_WAIT {
+                    return;
+                }
+                if let Some(timer) = itself.upgrade() {
+                    timer.stop();
+                }
+                if ours
+                    && let Some(kept) = pending.take()
+                    && let Err(error) = kept.refuse_for(handle)
+                {
+                    failed(not_refused(&error));
+                }
+            });
+        }
+        EventResult::Propagate
+    });
 }
 
 /// Puts `line` in front of the tester now, and keeps it for later views.

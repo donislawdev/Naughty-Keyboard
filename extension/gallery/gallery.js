@@ -12,16 +12,16 @@ const WIDTHS = [320, 480];
 
 // What the browser calls each command of the extension, from its messages.
 const KEY_NAMES = {
-  "next-value": "Type the value shown",
+  "next-value": "Type the next value",
   "previous-value": "Go back one value and type it",
-  "repeat-last": "Repeat last value",
-  "skip-value": "Skip value",
-  "back-one-value": "Back one value",
-  "restart-pack": "Restart pack",
+  "repeat-last": "Type the same value again",
+  "skip-value": "Skip a value",
+  "back-one-value": "Go back one value",
+  "restart-pack": "Start the pack again",
   "next-pack": "Next pack",
   "previous-pack": "Previous pack",
   "open-packs": "Find a value",
-  "copy-report": "Copy report block",
+  "copy-report": "Copy a report of the last value",
   "toggle-visibility": "Show or hide the panel",
 };
 

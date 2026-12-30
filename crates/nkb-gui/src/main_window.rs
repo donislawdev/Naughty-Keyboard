@@ -33,48 +33,69 @@
 
 mod acting;
 mod early;
+pub mod folders;
 pub mod generators;
+pub mod help;
 mod holding;
 mod keys;
 pub mod pages;
 mod reading;
+pub mod settings;
+pub mod shortcuts;
 mod standing;
+pub mod start;
+pub mod tools;
+mod topics;
 pub mod values;
 mod wire;
 
 use std::cell::{Cell, OnceCell, RefCell};
+use std::path::PathBuf;
 use std::rc::{Rc, Weak};
+use std::sync::Arc;
 use std::sync::mpsc::Sender;
 use std::time::Duration;
 
-use nkb_adapters::SystemClock;
 use nkb_adapters::generators_page::GeneratorsPage;
+use nkb_adapters::help_page::HelpTopic;
 use nkb_adapters::i18n::{self, Environment, Startup};
 use nkb_adapters::page::Changed;
+use nkb_adapters::settings_page::{Chosen, Topic};
+use nkb_adapters::tools_page::Kept;
 use nkb_adapters::values_page::{Library, ValuesPage};
+use nkb_adapters::{PackFolders, SettingsFile, SystemClock};
 use nkb_app::Clock as _;
+use nkb_app::ports::ClipboardReader;
 use nkb_core::screens::Point;
 use slint::ComponentHandle;
 
 use crate::callbacks::on;
 use crate::dress::{Look, dress};
 use crate::focus::POLL;
+use crate::folder_system::FolderSystem;
 use crate::keyboard::Keyboard;
 use crate::live::{Command, InUse, MainNews, in_use_now};
 use crate::look::{MainWindow, Page, SaidKind};
 use crate::main_words;
-use crate::pack_folders::SharedFolders;
+use crate::title_bar::made_for;
+use crate::web_pages::Online;
+use crate::window_keys::SystemKeys;
 use early::Early;
+use folders::Folders;
 use generators::Generators;
+use help::Help;
 use pages::{Shown, Side};
 pub use reading::LIST_WAIT;
 use reading::Reader;
+use settings::Settings;
 use standing::Left;
+use start::Start;
+use tools::{PASTE_WAIT, Tools};
 use values::Values;
 
 /// How long after the window has gone its memory is given back: the toolkit
 /// lets go of the last of it a few turns of the event loop later.
-const SETTLED: Duration = Duration::from_millis(200);
+pub(crate) const SETTLED: Duration = Duration::from_millis(200);
 
 /// How often at the least an open window looks whether its packs have been
 /// read.
@@ -86,13 +107,18 @@ pub enum Elsewhere {
     /// The small window, which is on the screen all the time unless it was
     /// minimized.
     SmallWindow,
-    GitHub,
-    Donate,
-    /// The folders a person's own packs are in.
-    Folders,
-    Tools,
-    Settings,
-    Help,
+    /// A page in the browser.
+    Web(Online),
+}
+
+/// Where in this window an opening leads.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Place {
+    Page(Page),
+    /// A topic of the settings.
+    Setting(Topic),
+    /// A topic of the help.
+    Help(HelpTopic),
 }
 
 /// What this window needs from the rest of the program.
@@ -100,7 +126,16 @@ pub struct Wiring {
     pub keyboard: Box<dyn Keyboard>,
     pub commands: Sender<Command>,
     pub in_use: InUse,
-    pub folders: SharedFolders,
+    /// Which keys are held, for a new shortcut.
+    pub keys: Box<dyn SystemKeys>,
+    /// Read for a paste into a box of a tool, and for nothing else.
+    pub clipboard: Arc<dyn ClipboardReader>,
+    /// The settings file: where it is, and what it says of AI assistants.
+    pub store: SettingsFile,
+    /// The system's window for choosing a folder, and its file manager.
+    pub system: Box<dyn FolderSystem>,
+    /// Says every word of the program's other windows again.
+    pub reword: Box<dyn Fn()>,
     /// Puts a line in the small window, where every sentence goes that this
     /// window is not there to show.
     pub say: Box<dyn Fn(String)>,
@@ -121,21 +156,22 @@ pub(crate) fn hear(news: MainNews) {
     }
 }
 
-/// The packs of an open window are read again: the folders they come from have
-/// changed.
-pub(crate) fn folders_changed() {
-    if let Some(main) = MAIN.with(|slot| slot.borrow().upgrade()) {
-        main.read_anew(false);
-    }
-}
-
 /// What stays of the main window between its openings, and the window while it
 /// is open.
 pub struct Main {
     wiring: Wiring,
-    look: Cell<Look>,
+    /// How the windows look and speak, as the person chose. Shared with the page
+    /// that shows it.
+    chosen: Rc<RefCell<Chosen>>,
+    /// Where packs come from besides the program. Shared the same way.
+    folders: Rc<Folders>,
     left: Cell<Left>,
+    /// The texts in the boxes of the tools (`tools_page`).
+    kept: RefCell<Kept>,
     reader: Reader,
+    paste_wait: Cell<Duration>,
+    /// What shows the small window, until the start page has been left (`start`).
+    appear: RefCell<Option<Box<dyn FnOnce()>>>,
     open: RefCell<Option<Rc<Open>>>,
 }
 
@@ -143,12 +179,16 @@ impl Main {
     /// Nothing on the screen yet - and registered as the one the worker's
     /// answers find.
     #[must_use]
-    pub fn new(wiring: Wiring, look: Look) -> Rc<Self> {
+    pub fn new(wiring: Wiring, chosen: Chosen, folders: PackFolders) -> Rc<Self> {
         let main = Rc::new(Self {
             wiring,
-            look: Cell::new(look),
+            chosen: Rc::new(RefCell::new(chosen)),
+            folders: Rc::new(Folders::new(folders)),
             left: Cell::default(),
+            kept: RefCell::default(),
             reader: Reader::default(),
+            paste_wait: Cell::new(PASTE_WAIT),
+            appear: RefCell::new(None),
             open: RefCell::new(None),
         });
         MAIN.with(|slot| *slot.borrow_mut() = Rc::downgrade(&main));
@@ -168,8 +208,13 @@ impl Main {
     /// Opens the window on the pack in use with the keyboard in it - or, open
     /// already, brings it to the front as it is, search and all.
     pub fn open(self: &Rc<Self>) {
+        self.open_at(Place::Page(Page::Values));
+    }
+
+    /// [`Self::open`] somewhere else.
+    pub fn open_at(self: &Rc<Self>, place: Place) {
         if let Some(open) = self.window() {
-            open.come_back();
+            open.come_back(place);
             return;
         }
         // Before the window is there: afterwards the answer is the window.
@@ -178,8 +223,8 @@ impl Main {
         let early = Early::take(keyboard.as_ref());
         let meanwhile = early.as_ref().and_then(Early::handle);
         // Read while the window is being made.
-        self.reader.begin(&self.wiring.folders.borrow());
-        match Open::on_screen(self, early) {
+        self.reader.begin(&self.folders.now());
+        match Open::on_screen(self, early, place) {
             Ok(open) => {
                 *self.open.borrow_mut() = Some(Rc::clone(&open));
                 open.take_keyboard();
@@ -192,6 +237,7 @@ impl Main {
                     Startup::WindowFailed,
                     &error.to_string(),
                 ));
+                self.show_small();
             }
         }
     }
@@ -204,10 +250,26 @@ impl Main {
         }
     }
 
-    /// Closes the window, when it is open.
+    /// Closes the window, when it is open, because the small one closes and the
+    /// program with it. Nobody has left a start page that is still there: the next
+    /// start opens on it again.
     pub fn close(&self) {
+        self.appear.take();
         if let Some(open) = self.window() {
             open.close();
+        }
+    }
+
+    /// How a window looks now. Asked at every use: the system may have turned
+    /// high contrast on since.
+    fn look(&self) -> Look {
+        Look::of(&self.chosen.borrow())
+    }
+
+    /// Puts a look chosen just now on the window.
+    fn dress_again(&self) {
+        if let Some(open) = self.window() {
+            dress(&open.window, self.look());
         }
     }
 
@@ -225,7 +287,7 @@ impl Main {
     /// says the same things in other words.
     fn read_anew(&self, reworded: bool) {
         if let Some(open) = self.window() {
-            self.reader.begin_anew(&self.wiring.folders.borrow());
+            self.reader.begin_anew(&self.folders.now());
             open.wait_for_packs(reworded);
         }
     }
@@ -238,6 +300,7 @@ impl Main {
         match news {
             MainNews::InUse => open.told(),
             MainNews::NotChosen(lines) => open.say(&lines.join(" "), SaidKind::Bad),
+            MainNews::Typed { name, breaks } => open.arrived(name, breaks),
             MainNews::Copied { said, done } => {
                 open.say(&said, if done { SaidKind::Good } else { SaidKind::Bad });
             }
@@ -249,6 +312,12 @@ impl Main {
     /// it with its list however slow the build that runs the test.
     pub fn set_list_wait(&self, wait: Duration) {
         self.reader.set_wait(wait);
+    }
+
+    /// Makes a paste wait `wait` for the clipboard instead of [`PASTE_WAIT`] - for
+    /// a test, whose build may be slower than that.
+    pub fn set_paste_wait(&self, wait: Duration) {
+        self.paste_wait.set(wait);
     }
 
     /// Drops the window once the event that closed it is over: it may be one of
@@ -274,8 +343,14 @@ pub struct Open {
     main: Rc<Main>,
     side: Side,
     values: Values,
+    start: OnceCell<Start>,
     /// Made when somebody turns to it.
     generators: OnceCell<Generators>,
+    tools: OnceCell<Tools>,
+    settings: OnceCell<Settings>,
+    help: OnceCell<Help>,
+    /// The page the help was asked for on, while it is shown for that.
+    helped_on: Cell<Option<Page>>,
     /// The packs are being read, and whether what comes says the same things
     /// in other words.
     reading: Cell<Option<bool>>,
@@ -293,18 +368,32 @@ pub struct Open {
     field_known: Cell<bool>,
     /// What could not be read of the packs, until a person closes the sentence.
     left_out: RefCell<String>,
+    /// The things of a drop, while they come.
+    dropped: RefCell<Vec<PathBuf>>,
 }
 
 impl Open {
     /// The window made, filled, put in its place and shown.
-    fn on_screen(main: &Rc<Main>, early: Option<Early>) -> Result<Rc<Self>, slint::PlatformError> {
-        let window = MainWindow::new()?;
-        dress(&window, main.look.get());
+    fn on_screen(
+        main: &Rc<Main>,
+        early: Option<Early>,
+        place: Place,
+    ) -> Result<Rc<Self>, slint::PlatformError> {
+        let look = main.look();
+        let window = made_for(&look.theme, MainWindow::new)?;
+        dress(&window, look);
+        window.set_collapsed(main.chosen.borrow().sidebar_collapsed);
         main_words::say_in(&window);
         let now = values::now_of(&in_use_now(&main.wiring.in_use));
         let read = main.reader.first();
         let late = read.is_none();
-        let library = read.unwrap_or_else(|| Library::being_read(SystemClock.today()));
+        let library = match read {
+            Some((library, held)) => {
+                main.folders.found(held);
+                library
+            }
+            None => Library::being_read(SystemClock.today()),
+        };
         let side = Side::on(&window);
         let values = Values::on(&window, ValuesPage::new(library, now));
         values.draw(&window, &side, Changed::ALL);
@@ -314,7 +403,12 @@ impl Open {
             main: Rc::clone(main),
             side,
             values,
+            start: OnceCell::new(),
             generators: OnceCell::new(),
+            tools: OnceCell::new(),
+            settings: OnceCell::new(),
+            help: OnceCell::new(),
+            helped_on: Cell::new(None),
             reading: Cell::new(None),
             placed: Cell::new(None),
             closed: Cell::new(false),
@@ -323,12 +417,14 @@ impl Open {
             coming: Cell::new(false),
             field_known: Cell::new(main.wiring.keyboard.remembers_a_field()),
             left_out: RefCell::default(),
+            dropped: RefCell::default(),
         });
         wire::wire(&open);
         open.say_left_out();
         if late {
             open.wait_for_packs(false);
         }
+        open.show_place(place);
         open.placed
             .set(standing::stand(&open.window, main.left.get()));
         open.window.show()?;
@@ -355,9 +451,12 @@ impl Open {
 
     /// Takes the packs once they are read, while the window is open.
     fn wait_for_packs(self: &Rc<Self>, reworded: bool) {
-        let waits = self.reading.replace(Some(reworded)).is_some();
+        let waiting = self.reading.get();
+        // Two reasons to read may meet: the packs that come are in other words
+        // when one of the two said so.
+        self.reading.set(Some(reworded || waiting.unwrap_or(false)));
         // The look that is due already finds what comes, whichever read it is.
-        if !waits {
+        if waiting.is_none() {
             self.look_for_packs(POLL);
         }
     }
@@ -371,13 +470,15 @@ impl Open {
                 if !open.is_open() {
                     return;
                 }
-                let Some(library) = open.main.reader.arrived() else {
+                let Some((library, held)) = open.main.reader.arrived() else {
                     open.look_for_packs((wait * 2).min(SELDOM));
                     return;
                 };
                 let reworded = open.reading.take().unwrap_or(false);
                 let changed = open.values.read_again(library, reworded);
                 open.say_left_out();
+                open.main.folders.found(held);
+                open.draw_folders();
                 // Nobody sees them now, and turning to them draws them whole.
                 if open.window.get_page() != Page::Values {
                     return;
@@ -395,12 +496,19 @@ impl Open {
         // A sentence said in the language before is not translated.
         self.left_out.take();
         self.say("", SaidKind::Info);
-        if let Some(generators) = self.generators.get() {
-            let changed = generators.reword();
-            if self.window.get_page() == Page::Generators {
-                self.draw(changed);
-            }
-        }
+        let generators = self.generators.get().map(Generators::reword);
+        let tools = self.tools.get().map(Tools::reword);
+        let settings = (self.settings.get()).map(|page| page.reword(&self.window));
+        let help = self.help.get().map(Help::reword);
+        let changed = match self.window.get_page() {
+            Page::Generators => generators,
+            Page::Tools => tools,
+            Page::Settings => settings,
+            Page::Help => help,
+            Page::Start => Some(Changed::ALL),
+            Page::Values => None,
+        };
+        self.draw(changed.unwrap_or_default());
     }
 
     /// The pack in use, the value typed next and the ones used lately, as the
@@ -410,20 +518,33 @@ impl Open {
         let now = in_use_now(&self.main.wiring.in_use);
         let values = self.values.told(&now);
         let generators = self.generators.get().map(|page| page.told(&now));
+        let help = self.help.get().map(|page| page.told(&now));
+        let start = self.start.get().map(|page| page.told(&now));
         let changed = match self.window.get_page() {
             Page::Generators => generators.unwrap_or_default(),
-            Page::Values | Page::Tools | Page::Help | Page::Settings => values,
+            Page::Help => help.unwrap_or_default(),
+            Page::Start => start.unwrap_or_default(),
+            Page::Tools | Page::Settings => Changed::NOTHING,
+            Page::Values => values,
         };
         self.draw(changed);
     }
 
-    /// The page that is shown. The last three are windows of their own still,
-    /// and [`Self::turn_to`] opens them there.
+    /// The page that is shown.
     fn shown(&self) -> &dyn Shown {
         match self.window.get_page() {
             Page::Generators => self.generators(),
-            Page::Values | Page::Tools | Page::Help | Page::Settings => &self.values,
+            Page::Tools => self.tools(),
+            Page::Settings => self.settings(),
+            Page::Help => self.help(),
+            Page::Start => self.start_page(),
+            Page::Values => &self.values,
         }
+    }
+
+    fn tools(&self) -> &Tools {
+        self.tools
+            .get_or_init(|| Tools::on(&self.window, self.main.kept.take()))
     }
 
     fn generators(&self) -> &Generators {
@@ -433,9 +554,20 @@ impl Open {
         })
     }
 
+    /// Goes to a page, or to a part of one.
+    fn show_place(&self, place: Place) {
+        match place {
+            Place::Page(page) => self.show_page(page),
+            Place::Setting(topic) => self.show_topic(topic),
+            Place::Help(topic) => self.show_help(topic),
+        }
+    }
+
     /// Turns to a page of this window, as it was left.
     fn show_page(&self, page: Page) {
-        if self.window.get_page() == page {
+        self.helped_on.set(None);
+        let from = self.window.get_page();
+        if from == page {
             return;
         }
         self.window.set_page(page);
@@ -444,8 +576,20 @@ impl Open {
         self.window.set_at_list(false);
         self.draw(Changed::ALL);
         self.shown().look_there(&self.window);
-        if page == Page::Generators {
-            generators::to_form(&self.window);
+        self.shown().start(&self.window);
+        if from == Page::Start {
+            self.leave_start();
+        }
+    }
+
+    /// Turns to a page where another topic is shown now, `changed` by that.
+    fn turn_with(&self, page: Page, changed: Changed) {
+        if self.window.get_page() == page {
+            // What the topic before had the keyboard in, if anything, is gone.
+            self.window.invoke_focus_keys();
+            self.moved(changed);
+        } else {
+            self.show_page(page);
         }
     }
 
@@ -482,6 +626,10 @@ impl Open {
 
     fn draw(&self, changed: Changed) {
         self.shown().draw(&self.window, &self.side, changed);
+        if changed.page {
+            self.ask_for_shortcuts();
+            self.look_into_folders();
+        }
     }
 
     /// Draws what a key did, with the line the arrows stand on in sight - and,

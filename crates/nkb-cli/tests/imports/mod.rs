@@ -274,7 +274,7 @@ const WINDOWS_WINDOW: &[Entry] = &[
     ),
     (
         "shell32.dll",
-        "DragQueryFileW and DragFinish, a folder dropped on the pack folders window, and \
+        "DragQueryFileW and DragFinish, a folder dropped on the main window, and \
          SHCreateItemFromParsingName, the folder the system's folder window opens in (D175). \
          ShellExecute is refused above",
     ),
@@ -287,10 +287,10 @@ const WINDOWS_WINDOW: &[Entry] = &[
 const WINDOWS_WINDOW_GRANTED: &[Entry] = &[(
     "CreateProcessW",
     "the webbrowser crate starts the default browser, and since 2026-10-14 one click makes it: \
-     GitHub or Donate in the palette's header opens the repository or the support page \
-     (crates/nkb-gui/src/header_links.rs, the one file nothing_reaches_the_network.rs grants, \
-     for those two addresses). Since 2026-11-09 one other click does: Open in the pack \
-     folders window starts Explorer from the Windows directory on a pack folder \
+     GitHub, Donate or a link of the help opens the repository, the support page or the \
+     project's website (crates/nkb-gui/src/web_pages.rs, the one file \
+     nothing_reaches_the_network.rs grants, for those addresses). Since 2026-11-09 one other click does: Open beside a pack \
+     folder in the settings starts Explorer from the Windows directory on it \
      (crates/nkb-sys/src/folders/win32.rs, register 5 of that guard, D175). Slint also keeps \
      it linked for `open-url`, which that guard refuses in every view",
 )];
@@ -337,8 +337,8 @@ const LINUX_WINDOW_GRANTED: &[Entry] = &[
     (
         "execvp",
         "the standard library's process start, which Slint's dependencies link: the webbrowser \
-         crate, which since 2026-10-14 starts the browser on a click on GitHub or Donate and \
-         on nothing else, and the session bus client",
+         crate, which since 2026-10-14 starts the browser on a click on GitHub, Donate or a \
+         link of the help and on nothing else, and the session bus client",
     ),
     ("fork", "the same process start"),
     ("posix_spawnp", "the same process start"),

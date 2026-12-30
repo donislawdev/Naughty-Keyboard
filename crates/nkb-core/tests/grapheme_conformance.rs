@@ -144,8 +144,8 @@ fn the_whole_official_suite_agrees_with_this_counter() {
 
 #[test]
 fn the_whole_official_suite_agrees_with_a_tally_fed_in_every_split() {
-    // R11: the welcome box counts a value as it arrives, one key at a time,
-    // so its tally must give the suite's answer however the text was cut. Every
+    // R11: a text is counted in the pieces it comes in - `kept` and the website's
+    // counter take it so - and the answer must not depend on the cuts. Every
     // case, at every character boundary, plus one character at a time.
     let cases = cases();
     let mut wrong = Vec::new();

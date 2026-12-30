@@ -1,5 +1,7 @@
 // What the page of a pack is told, and what it asks for.
 
+import { SignLine } from "signs.slint";
+
 export struct ValueLine {
     name: string,
     preview: string,
@@ -33,14 +35,6 @@ export struct Detail {
     next-now: string,
     // Characters a keyboard does not have, over the few that are listed.
     others: string,
-}
-
-// One character of a value.
-export struct SignLine {
-    shown: string,
-    code: string,
-    name: string,
-    unseen: bool,
 }
 
 export global ValuesData {

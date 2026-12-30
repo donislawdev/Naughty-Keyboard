@@ -197,8 +197,8 @@ impl PackFolders {
         }
     }
 
-    /// Makes the own folder when it is not there yet - the pack folders window's
-    /// "Create and open" (`D175`). Reading never makes it (`D173`), the tester's
+    /// Makes the own folder when it is not there yet - "Create and open" on the
+    /// page of the folders (`D175`). Reading never makes it (`D173`), the tester's
     /// click does, and a folder that is there already is left as it is.
     ///
     /// # Errors
@@ -348,7 +348,7 @@ fn layer(folder: &Result<PackFolder, SourceSkipped>) -> Result<Layer, SourceSkip
     })
 }
 
-/// What one folder held in a snapshot, as the pack folders window says it.
+/// What one folder held in a snapshot, as the page of the folders says it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FolderHolds {
     /// Read: `count` packs, of which `instead` are used in place of a pack of
@@ -573,7 +573,7 @@ mod tests {
         )
     }
 
-    /// `D175`: what the pack folders window says of each folder - how many packs,
+    /// `D175`: what the page of the folders says of each one - how many packs,
     /// how many are used in place of another, how many files are not packs - and
     /// why a folder was not read. A team pack the own folder overrides is in the
     /// team folder's count and not among the ones it puts in place of another.

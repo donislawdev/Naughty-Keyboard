@@ -40,6 +40,13 @@ pub trait Shown {
     /// The arrow keys are for the list again.
     fn to_list(&self) -> Changed;
 
+    /// Puts the keyboard where a person starts on this page, when that is not the
+    /// list. The window has just taken it for the list.
+    fn start(&self, _: &MainWindow) {}
+    /// A person is back in the window, and may have changed something elsewhere
+    /// that the page shows.
+    fn seen_again(&self, _: &MainWindow) {}
+
     /// Whether the page has lines of its own to type in. A letter pressed
     /// there and not wanted there is not one for the search.
     fn has_lines(&self) -> bool;
@@ -167,7 +174,10 @@ const fn icon(icon: Icon) -> IconName {
         Icon::Info => IconName::Info,
         Icon::Code => IconName::Code,
         Icon::Calendar => IconName::Calendar,
-        Icon::Check => IconName::Check,
+        Icon::Flag => IconName::Flag,
+        Icon::Values => IconName::Values,
+        Icon::Generators => IconName::Generators,
+        Icon::Tools => IconName::Tools,
     }
 }
 

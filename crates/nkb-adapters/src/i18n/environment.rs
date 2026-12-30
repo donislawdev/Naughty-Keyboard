@@ -21,30 +21,9 @@ pub enum Environment {
     /// The main window opened, and the system kept the keyboard somewhere else
     /// - said in that window, which is in sight.
     MainFocusNotTaken,
-    /// The shortcuts window opened, and the system kept the keyboard somewhere
-    /// else - a combination pressed to record it would go to the application
-    /// under test, whose keys the palette does not hold meanwhile (`D90`).
-    ShortcutsFocusNotTaken,
-    /// The shortcuts window could not keep its menu from opening on
-    /// `Alt+Space` (`D91`, `slint.md` 2.37).
+    /// The menu of the main window could not be kept from opening on `Alt+Space`
+    /// while a new shortcut is waited for (`D91`, `slint.md` 2.37).
     ShortcutsMenuOpen,
-    /// The welcome window opened, and the system kept the keyboard somewhere
-    /// else - the first value would go to the window in front, not the box
-    /// (UX7, `D105`).
-    WelcomeFocusNotTaken,
-    /// The About window opened, and the system kept the keyboard somewhere
-    /// else - Esc would go to the application under test, not close it.
-    AboutFocusNotTaken,
-    /// The pack folders window opened, and the system kept the keyboard
-    /// somewhere else - Esc would go to the application under test (`D175`).
-    FoldersFocusNotTaken,
-    /// The Tools window opened, and the system kept the keyboard somewhere
-    /// else - the letters of a text would go to the application under test
-    /// (`D207`).
-    ToolsFocusNotTaken,
-    /// The Settings window opened, and the system kept the keyboard somewhere
-    /// else - the arrows would go to the application under test (`D225`).
-    SettingsFocusNotTaken,
     /// The palette could not be let into the space of an application in full
     /// screen (macOS), so the shortcuts work and the palette is out of sight
     /// there (`OBS-193`).
@@ -74,26 +53,8 @@ fn pattern_environment(limit: Environment) -> &'static str {
         Environment::MainFocusNotTaken => {
             "This window could not take the keyboard: {reason}. Click it before you type, or the letters go to the app you are testing."
         }
-        Environment::ShortcutsFocusNotTaken => {
-            "The shortcuts window could not take the keyboard focus: {reason}. Click the shortcuts window before pressing a combination, or it goes to the application you are testing."
-        }
         Environment::ShortcutsMenuOpen => {
-            "The shortcuts window could not keep its menu shut: {reason}. Press Esc if a menu opens."
-        }
-        Environment::WelcomeFocusNotTaken => {
-            "The welcome window could not take the keyboard focus: {reason}. Click the box in the welcome window before pressing the shortcut."
-        }
-        Environment::AboutFocusNotTaken => {
-            "The About window could not take the keyboard focus: {reason}. Close it with its Close button."
-        }
-        Environment::FoldersFocusNotTaken => {
-            "The pack folders window could not take the keyboard focus: {reason}. Close it with its Close button."
-        }
-        Environment::ToolsFocusNotTaken => {
-            "The Tools window could not take the keyboard focus: {reason}. Click a box of the Tools window before typing, or the letters go to the application you are testing."
-        }
-        Environment::SettingsFocusNotTaken => {
-            "The Settings window could not take the keyboard focus: {reason}. Use the mouse in it, and close it with its Close button."
+            "The menu of this window may open while you press the new keys: {reason}. Press Esc if it does."
         }
         Environment::NotOverFullScreen => {
             "The palette may stay out of sight while an application is in full screen: {reason}. The shortcuts still work. Leave full screen to see it."

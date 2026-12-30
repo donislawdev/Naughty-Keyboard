@@ -30,7 +30,6 @@ import {
     HintRow,
     HintBar,
     FactGrid,
-    FolderSection,
     Marker,
     MarkerRow,
     Zone,
@@ -43,7 +42,6 @@ import {
     WindowStatus,
     ProgressBar,
     QueryField,
-    ArrivedNote,
     PickList,
     PickerOpener,
     Disclosure,
@@ -61,11 +59,6 @@ import {
     PaletteStatus,
     HeaderActions,
     HeaderLinkKind,
-    WindowRail,
-    SampleBox,
-    CharacterList,
-    InspectPane,
-    ComparePane,
 } from "../components.slint";
 
 export component Gallery inherits Window {
@@ -172,33 +165,6 @@ export component Gallery inherits Window {
         }
 
         Hairline {}
-
-        // A place packs come from (the pack folders window): a path with no
-        // space in it, far longer than its line, which must break inside itself,
-        // the state as a fault, in the risk colour, and three buttons, the main
-        // one in the accent and one disabled. Then a place dragged over, with no
-        // button.
-        FolderSection {
-            place: {
-                heading: "Team folder",
-                path: "\\\\a-server-with-a-long-name\\a-share\\testing\\packs-for-every-project-of-the-team",
-                state: "The team folder did not answer within 2 seconds, so its packs are not offered.",
-                fault: true,
-                actions: [
-                    { text: "Choose folder", action: "Choose the team folder", enabled: true, primary: true },
-                    { text: "Open", action: "Open the team folder", enabled: false },
-                    { text: "Stop using", action: "Stop using the team folder", enabled: true },
-                ],
-            };
-        }
-        FolderSection {
-            place: {
-                heading: "Your own folder",
-                path: "C:\\Users\\tester\\AppData\\Roaming\\Naughty Keyboard\\packs",
-                state: "Drop it here to use it as the team folder.",
-                targeted: true,
-            };
-        }
 
         Hairline {}
 
@@ -356,23 +322,6 @@ export component Gallery inherits Window {
         QueryField { query: "a wrong value"; invalid: true; }
         QueryField { query: "a query long enough to run past the right edge of the line - so it shows this end"; }
 
-        // What arrived in the welcome's box: nothing yet, a value with one line
-        // of what it breaks, and one whose name and sentence are both too long -
-        // all three as tall.
-        ArrivedNote { facts: "ArrivedNote - nothing has arrived yet."; }
-        ArrivedNote {
-            named: true;
-            name: "Trailing space";
-            breaks: "Trimming on one side only.";
-            facts: "graphemes: 9, code points: 9, bytes: 9, UTF-16 units: 9";
-        }
-        ArrivedNote {
-            named: true;
-            name: "A value whose name is far too long for the line it stands on, and so is cut";
-            breaks: "A sentence of a pack that runs past the lines it is given: a log line, a comparison made one byte at a time, a length check that counts what nobody sees, a column two characters too short, and an export that a person reads a week later and cannot tell from a real one.";
-            facts: "graphemes: 1048576, code points: 1048576, bytes: 4194304, UTF-16 units: 2097152";
-        }
-
         // The pick list as the value window's tree (the owner's points 4 to
         // 6): the fold of the values used last, closed, a heading, the pack in
         // use, open, with its description wrapped, the restart row and two
@@ -389,7 +338,7 @@ export component Gallery inherits Window {
                 { title: "Packs", heading: true, single-line: true, tree: true },
                 { title: "Add your own packs", detail: "Use packs from a folder, yours or your team's.", enabled: true, tree: true, adds: true, detail-wraps: true },
                 { title: "Whitespace", detail: "Characters that take up space, or claim to, and are impossible to see in a form.", current: true, enabled: true, tree: true, foldable: true, open: true, detail-wraps: true },
-                { title: "Restart pack", key: "Alt+Shift+0", has-key: true, single-line: true, enabled: true, tree: true, child: true },
+                { title: "Start the pack again", key: "Alt+Shift+0", has-key: true, single-line: true, enabled: true, tree: true, child: true },
                 { title: "Trailing space", detail: "Kowalski_", badge: "next", has-badge: true, badge-current: true, enabled: true, tree: true, child: true, detail-mono: true },
                 { title: "255 characters", detail: "255 x \"a\"", enabled: true, tree: true, child: true, detail-mono: true },
                 { title: "Injections", detail: "Strings that a careless backend executes.", badge: "offensive", has-badge: true, badge-risky: true, enabled: true, tree: true, foldable: true, detail-wraps: true },
@@ -419,7 +368,7 @@ export component Gallery inherits Window {
         }
 
         // The same list with one-line rows and a key combination at the end -
-        // the shortcuts window (K5): selected and being recorded, the tester's
+        // a list of shortcuts: selected and being recorded, the tester's
         // own with the longest combination the vocabulary allows, one taken by
         // another application, and an action name far too long, elided before
         // the combination rather than pushing it out.
@@ -784,108 +733,6 @@ export component Gallery inherits Window {
                 action: "Open the folder of the settings file";
             }
         }
-        Hairline {}
-
-        // The Tools window's pieces (`D207`). The list of tools in its rail,
-        // the second row chosen.
-        WindowRail {
-            width: Tokens.tools-rail-width;
-            PickList {
-                rows: [
-                    { title: "Inspect text", detail: "Every character: code point, name, size", enabled: true, detail-wraps: true },
-                    { title: "Compare texts", detail: "Identical, the same after normalization, or where not", enabled: true, detail-wraps: true },
-                ];
-                selected: 1;
-                current-label: "current";
-            }
-        }
-        // A tool's box, empty and holding a long text: the placeholder on a
-        // line as tall as the text's, Clear faded while there is nothing to
-        // clear, the note saying how much of the text the preview shows. The
-        // keyboard's edge needs a focus, so `tools_window.rs` measures it.
-        SampleBox {
-            label: "SampleBox - empty";
-            placeholder: "Type here, or paste with Ctrl+V";
-            paste-label: "Paste";
-            clear-label: "Clear";
-        }
-        SampleBox {
-            label: "SampleBox - a long text";
-            shown: "The first fifty code points of a long text" + "\u{2423}" + "and" + "\u{2026}" + "the last fifty, with a marker\u{2423}";
-            empty: false;
-            note: "showing 100 of 4096 code points";
-            paste-label: "Paste";
-            clear-label: "Clear";
-        }
-        // A list of characters, every kind of row: a heading, a character
-        // that starts a grapheme, a mark that continues it, one that cannot
-        // be seen, a lone surrogate, and a character wider than its cell with
-        // a name longer than its column. Then the list with no row.
-        CharacterList {
-            height: Tokens.character-row-height * 8;
-            columns: { lead: "grapheme", shown: "shown", code-point: "code point", name: "name, Unicode 17.0.0", category: "category", utf8: "UTF-8" };
-            count: 6;
-            rows: [
-                { heading: true, name: "A heading row: at 4 in the first text and 4 in the second" },
-                { lead: "1", shown: "e", code-point: "U+0065", name: "LATIN SMALL LETTER E", category: "Ll", utf8: "65" },
-                { shown: "\u{25CC}\u{301}", code-point: "U+0301", name: "COMBINING ACUTE ACCENT", category: "Mn", utf8: "CC 81" },
-                { lead: "2", shown: "\u{2423}", invisible: true, code-point: "U+200B", name: "ZERO WIDTH SPACE", category: "Cf", utf8: "E2 80 8B" },
-                { lead: "-", shown: "-", code-point: "U+D800", name: "<surrogate-D800> a lone surrogate", category: "Cs", utf8: "-", broken: true },
-                { lead: "3", shown: "\u{FDFD}", code-point: "U+FDFD", name: "ARABIC LIGATURE BISMILLAH AR-RAHMAN AR-RAHEEM", category: "So", utf8: "EF B7 BD" },
-            ];
-        }
-        CharacterList {
-            height: Tokens.character-row-height * 3;
-            columns: { lead: "grapheme", shown: "shown", code-point: "code point", name: "name, Unicode 17.0.0", category: "category", utf8: "UTF-8" };
-            empty-text: "CharacterList - empty: what the list says while it has no row";
-        }
-        // The two tools, as narrow as the catalogue: the name column gives
-        // way, cut short with the whole name on hover.
-        InspectPane {
-            height: Tokens.character-row-height * 14;
-            words: { label: "Text", placeholder: "Type here, or paste with Ctrl+V", paste: "Paste", clear: "Clear" };
-            text: { shown: "Cafe" + "\u{301}", empty: false };
-            facts: [
-                { label: "Length", value: "graphemes: 4, code points: 5, bytes: 6, UTF-16 units: 5" },
-                { label: "Shape", value: "none" },
-                { label: "Normalization", value: "NFC, NFKC: changes it, code points: 4" + "\u{b7}" + "NFD, NFKD: no change" },
-            ];
-            columns: { lead: "grapheme", shown: "shown", code-point: "code point", name: "name, Unicode 17.0.0", category: "category", utf8: "UTF-8" };
-            count: 6;
-            rows: [
-                { heading: true, name: "A heading row: at 4 in the first text and 4 in the second" },
-                { lead: "1", shown: "e", code-point: "U+0065", name: "LATIN SMALL LETTER E", category: "Ll", utf8: "65" },
-                { shown: "\u{25CC}\u{301}", code-point: "U+0301", name: "COMBINING ACUTE ACCENT", category: "Mn", utf8: "CC 81" },
-                { lead: "2", shown: "\u{2423}", invisible: true, code-point: "U+200B", name: "ZERO WIDTH SPACE", category: "Cf", utf8: "E2 80 8B" },
-                { lead: "-", shown: "-", code-point: "U+D800", name: "<surrogate-D800> a lone surrogate", category: "Cs", utf8: "-", broken: true },
-                { lead: "3", shown: "\u{FDFD}", code-point: "U+FDFD", name: "ARABIC LIGATURE BISMILLAH AR-RAHMAN AR-RAHEEM", category: "So", utf8: "EF B7 BD" },
-            ];
-        }
-        ComparePane {
-            height: Tokens.character-row-height * 18;
-            first-words: { label: "First text", placeholder: "Type here, or paste with Ctrl+V", paste: "Paste", clear: "Clear" };
-            second-words: { label: "Second text", placeholder: "Type here, or paste with Ctrl+V", paste: "Paste", clear: "Clear" };
-            first-text: { shown: "Caf" + "\u{E9}", empty: false };
-            second-text: { shown: "", empty: true };
-            has-verdict: true;
-            verdict: "different";
-            verdict-sentence: "The texts are different.";
-            facts: [
-                { label: "First text", value: "graphemes: 4, code points: 4, bytes: 5, UTF-16 units: 4" },
-                { label: "Second text", value: "graphemes: 0, code points: 0, bytes: 0, UTF-16 units: 0" },
-            ];
-            columns: { lead: "text", shown: "shown", code-point: "code point", name: "name, Unicode 17.0.0", category: "category", utf8: "UTF-8" };
-            count: 6;
-            rows: [
-                { heading: true, name: "A heading row: at 4 in the first text and 4 in the second" },
-                { lead: "1", shown: "e", code-point: "U+0065", name: "LATIN SMALL LETTER E", category: "Ll", utf8: "65" },
-                { shown: "\u{25CC}\u{301}", code-point: "U+0301", name: "COMBINING ACUTE ACCENT", category: "Mn", utf8: "CC 81" },
-                { lead: "2", shown: "\u{2423}", invisible: true, code-point: "U+200B", name: "ZERO WIDTH SPACE", category: "Cf", utf8: "E2 80 8B" },
-                { lead: "-", shown: "-", code-point: "U+D800", name: "<surrogate-D800> a lone surrogate", category: "Cs", utf8: "-", broken: true },
-                { lead: "3", shown: "\u{FDFD}", code-point: "U+FDFD", name: "ARABIC LIGATURE BISMILLAH AR-RAHMAN AR-RAHEEM", category: "So", utf8: "EF B7 BD" },
-            ];
-        }
-
         Hairline {}
 
         // The two cases document 13 section 3 asks for by name and that never

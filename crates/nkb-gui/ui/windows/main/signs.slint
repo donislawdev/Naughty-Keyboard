@@ -1,12 +1,35 @@
 // The characters of a text, one in a row: what it looks like, its number and its
-// name.
+// name - and in the tools also what stands before it and how it is stored.
 
-import { Tokens, Words, Small, Body, Code, Pill, PillKind } from "../../look.slint";
-import { SignLine } from "values_data.slint";
+import { Tokens, Words, Small, Body, Heading, Code, Pill, PillKind } from "../../look.slint";
+
+// One character, or a heading over the ones that follow.
+export struct SignLine {
+    // Before the character, in the tools: its number, or the text it is in.
+    lead: string,
+    shown: string,
+    code: string,
+    name: string,
+    unseen: bool,
+    category: string,
+    bytes: string,
+    // The last two in one line, where there is no room for columns.
+    both: string,
+    // No character: a part of the text that stands for none.
+    broken: bool,
+    heading: bool,
+}
 
 export component SignNames inherits HorizontalLayout {
+    // How wide what stands before the characters is, or nothing without it.
+    in property <length> lead;
+    // With a column for the category and one for the bytes.
+    in property <bool> columns;
     padding-bottom: Tokens.space-1;
     spacing: Tokens.space-3;
+    if root.lead > 0px: Small {
+        width: root.lead;
+    }
     Small {
         width: Tokens.sign-column;
         text: Words.values.sign;
@@ -19,12 +42,28 @@ export component SignNames inherits HorizontalLayout {
         horizontal-stretch: 1;
         text: Words.values.sign-name;
     }
+    if root.columns: Small {
+        width: Tokens.kind-column;
+        text: Words.tools.category;
+    }
+    if root.columns: Small {
+        width: Tokens.bytes-column;
+        text: Words.tools.bytes;
+    }
 }
 
 export component SignRow inherits HorizontalLayout {
     in property <SignLine> sign;
-    min-height: Tokens.row;
+    in property <length> lead;
+    in property <bool> columns;
+    property <color> second: root.sign.broken ? Tokens.c.bad : Tokens.c.text-second;
+    min-height: !root.columns && root.sign.both != "" ? Tokens.row-two : Tokens.row;
     spacing: Tokens.space-3;
+    if root.lead > 0px: Small {
+        width: root.lead;
+        text: root.sign.lead;
+        horizontal-alignment: root.lead <= Tokens.number-most ? right : left;
+    }
     // Nothing would stand here for a character nobody can see, so a word does.
     VerticalLayout {
         width: Tokens.sign-column;
@@ -43,10 +82,55 @@ export component SignRow inherits HorizontalLayout {
     Code {
         width: Tokens.code-column;
         text: root.sign.code;
-        ink: Tokens.c.text-second;
+        ink: root.second;
     }
-    Body {
+    VerticalLayout {
         horizontal-stretch: 1;
-        text: root.sign.name;
+        preferred-width: 0px;
+        alignment: center;
+        spacing: Tokens.space-half;
+        Body {
+            text: root.sign.name;
+            color: root.sign.broken ? Tokens.c.bad : Tokens.c.text;
+        }
+        if !root.columns && root.sign.both != "": Small {
+            text: root.sign.both;
+        }
+    }
+    if root.columns: Body {
+        width: Tokens.kind-column;
+        text: root.sign.category;
+        color: root.second;
+    }
+    if root.columns: Code {
+        width: Tokens.bytes-column;
+        text: root.sign.bytes;
+        ink: root.second;
+    }
+}
+
+// A row of a long list: a character, or the heading of the ones after it.
+export component SignOrHeading inherits HorizontalLayout {
+    in property <SignLine> sign;
+    // No wider than this, in a list as wide as the page.
+    in property <length> across;
+    in property <length> lead;
+    in property <bool> columns;
+    alignment: start;
+    padding-left: Tokens.space-5;
+    if root.sign.heading: VerticalLayout {
+        width: root.across;
+        min-height: Tokens.row-two;
+        padding-top: Tokens.space-3;
+        alignment: center;
+        Heading {
+            text: root.sign.name;
+        }
+    }
+    if !root.sign.heading: SignRow {
+        width: root.across;
+        sign: root.sign;
+        lead: root.lead;
+        columns: root.columns;
     }
 }

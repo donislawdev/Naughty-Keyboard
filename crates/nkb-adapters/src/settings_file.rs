@@ -42,6 +42,7 @@
 
 mod change;
 mod read;
+mod support;
 #[cfg(test)]
 mod test_kit;
 
@@ -300,14 +301,15 @@ impl SettingsStore for SettingsFile {
         }
     }
 
-    fn save(&self, change: &SettingChange) -> Result<(), SaveError> {
+    fn save_first(&self, change: &SettingChange) -> Result<bool, SaveError> {
         self.save_within(change, SAVE_WAIT)
     }
 }
 
 impl SettingsFile {
-    /// One save, waiting at most `wait` for the turn of another process.
-    fn save_within(&self, change: &SettingChange, wait: Duration) -> Result<(), SaveError> {
+    /// One save, waiting at most `wait` for the turn of another process. Whether
+    /// the file changed by it.
+    fn save_within(&self, change: &SettingChange, wait: Duration) -> Result<bool, SaveError> {
         let path = match &self.place {
             Place::File(path) => path,
             Place::Nowhere { .. } => return Err(SaveError::Nowhere),
@@ -329,7 +331,7 @@ impl SettingsFile {
             Err(ReadFailure::Unusable(why)) => return Err(SaveError::Unusable(why)),
         };
         if !set(&mut document, change) {
-            return Ok(());
+            return Ok(false);
         }
         let mut text = document.to_string();
         if crlf {
@@ -340,7 +342,8 @@ impl SettingsFile {
         // answers without a write.
         let folder = target.parent().ok_or(SaveError::Unwritable)?;
         std::fs::create_dir_all(folder).map_err(|_| SaveError::Unwritable)?;
-        write_atomically(&target, &text).map_err(|_| SaveError::Unwritable)
+        write_atomically(&target, &text).map_err(|_| SaveError::Unwritable)?;
+        Ok(true)
     }
 }
 
@@ -635,7 +638,7 @@ mod tests {
         );
         drop(holder);
 
-        assert_eq!(saving.join().expect("the saving thread"), Ok(()));
+        assert_eq!(saving.join().expect("the saving thread"), Ok(true));
         assert!(
             scratch.text().contains("compact = true"),
             "{}",
@@ -659,7 +662,7 @@ mod tests {
             scratch
                 .store()
                 .save_within(&SettingChange::Compact(true), wait),
-            Ok(())
+            Ok(true)
         );
         let waited = started.elapsed();
 

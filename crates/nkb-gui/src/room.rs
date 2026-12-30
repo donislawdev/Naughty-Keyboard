@@ -1,13 +1,13 @@
 //! The room a screen has for a window as tall as its content (`D190`,
-//! `frame.slint`): the palette and the shortcuts window are never taller than
-//! the part of their screen windows may use - the screen less the taskbar, the
-//! menu bar, the Dock or a panel.
+//! `frame.slint`): the palette is never taller than the part of its screen
+//! windows may use - the screen less the taskbar, the menu bar, the Dock or a
+//! panel.
 //!
 //! # One unit: the physical pixels the toolkit reports
 //!
 //! The toolkit reports where a window stands and the screen it stands on in
-//! physical pixels, and `on_request::place_beside_palette` places a window in
-//! them. The system's work area comes in the unit of the layout of screens
+//! physical pixels, and `main_window::standing` places a window in them. The
+//! system's work area comes in the unit of the layout of screens
 //! (`nkb_adapters::screens`): physical pixels on Windows and on Linux, points on
 //! macOS - so there it is multiplied by the window's scale on the way in, and
 //! everything is worked out in one unit. The room handed to a view is in its
@@ -108,18 +108,6 @@ fn frame_below(window: &slint::Window) -> u32 {
                 .map_or(0, |above| height.saturating_sub(above))
         })
         .unwrap_or(0)
-}
-
-/// The height a window opened beside `anchor` may have whole, in its logical
-/// pixels: the height of the work area of the anchor's screen, less the
-/// window's own title bar and frame. At least one pixel, for the reason
-/// [`below`] gives.
-#[must_use]
-pub fn beside(anchor: &slint::Window, window: &slint::Window) -> Option<f32> {
-    let area = work_area_of(anchor)?;
-    let frame = content_and_frame(window).map_or(0, |(_, (_, height))| height);
-    let room = area.height.saturating_sub(frame);
-    Some(logical(room, anchor.scale_factor()).max(1.0))
 }
 
 /// The size of `window`'s content and what the window manager's frame adds to

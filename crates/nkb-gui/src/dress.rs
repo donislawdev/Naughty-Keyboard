@@ -10,11 +10,12 @@ use std::fmt::Write as _;
 
 use nkb_adapters::appearance::theme_now;
 use nkb_adapters::coded::{MARK, MARK_END, unmarked};
+use nkb_adapters::settings_page::Chosen;
 use nkb_adapters::theme::{Colour, Roles, Theme, USUAL_SIZE};
-use nkb_app::ports::Settings;
 use slint::{Color, ComponentHandle, Global, StyledText};
 
 use crate::look::{ColorSet, Preview, Theme as WindowTheme};
+use crate::title_bar;
 
 /// How the windows look now.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -39,11 +40,11 @@ impl Look {
     /// The look a person chose, and what stands for a choice they did not make:
     /// the theme the system asks for, at the usual sizes.
     #[must_use]
-    pub fn of(settings: &Settings) -> Self {
+    pub fn of(chosen: &Chosen) -> Self {
         Self {
-            theme: theme_now(settings.theme.as_deref()),
-            text_size: settings.text_size.unwrap_or(USUAL_SIZE),
-            window_size: settings.window_size.unwrap_or(USUAL_SIZE),
+            theme: theme_now(chosen.theme.as_deref()),
+            text_size: chosen.text_size.unwrap_or(USUAL_SIZE),
+            window_size: chosen.window_size.unwrap_or(USUAL_SIZE),
         }
     }
 }
@@ -66,13 +67,16 @@ where
     window
         .global::<Preview<'_>>()
         .on_of(|marked, colour| styled(&marked, colour));
+    title_bar::follow(window.window(), &look.theme);
 }
 
 const fn colour(rgb: Colour) -> Color {
     Color::from_argb_encoded(0xFF00_0000 | rgb)
 }
 
-fn colours(roles: &Roles) -> ColorSet {
+/// The colours of a theme as a window takes them - its own, and those of the
+/// themes it offers.
+pub(crate) const fn colours(roles: &Roles) -> ColorSet {
     ColorSet {
         ground: colour(roles.ground),
         side: colour(roles.side),

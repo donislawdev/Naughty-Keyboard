@@ -89,9 +89,8 @@ pub struct Rect {
     pub height: u32,
 }
 
-/// Where a window opened from the palette stands - the value window, the
-/// shortcuts window, About and the rest: beside the palette rather than where
-/// the system puts a new window, which is often the other end of the screen
+/// Where a window opened from the palette stands: beside the palette rather than
+/// where the system puts a new window, which is often the other end of the screen
 /// (the owner's point 3, 2026-11-16).
 ///
 /// To the palette's right, `gap` away, where the screen has room for the whole

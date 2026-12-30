@@ -7,14 +7,15 @@
 use nkb_adapters::i18n::OwnWindow;
 use nkb_app::advance_sequence::ShownValue;
 use nkb_app::browse_packs::Direction;
-use nkb_app::ports::{Clearing, GivenShortcut, ShortcutRegistration};
-use nkb_app::{AdvanceSequence, ShortcutChange, ValueKey};
+use nkb_app::ports::{Clearing, SettingChange};
+use nkb_app::{AdvanceSequence, ValueKey};
 use nkb_core::boundary::FieldRule;
-use nkb_core::hotkeys::{Bindings, HotkeyAction, HotkeyChord};
+use nkb_core::hotkeys::{HotkeyAction, HotkeyChord};
 
 use super::copy::CopyButton;
 use super::folders::TeamFolderNews;
 use super::settings::SettingsNews;
+use super::taking::ShortcutsNews;
 
 /// What the main thread asks the worker to do between presses.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -29,19 +30,25 @@ pub enum Command {
     /// pack need not be in use, and what is copied is what was read. Answered
     /// with [`MainNews::Copied`].
     CopyShown(Box<ShownValue>),
-    /// Give the palette's shortcuts back to the system - the shortcuts window
-    /// is opening, and a press there must reach it rather than send a value.
-    /// Answered with [`Told::Paused`].
+    /// Give the program's shortcuts back to the system - a new one is waited
+    /// for, and a press must reach the window rather than send a value (`D235`).
+    /// Answered with [`ShortcutsNews::GivenBack`].
     Pause,
-    /// Take the shortcuts again, as the settings now give them - the shortcuts
-    /// window closed. The table is computed here, never carried (`D90`).
+    /// Take the shortcuts again, as the settings now give them. The table is
+    /// computed here, never carried (`D90`).
     Resume,
+    /// Say which shortcuts there are and how each fared. Answered with
+    /// [`ShortcutsNews::Stand`].
+    Shortcuts,
     /// Give `action` this chord, or its default back for `None`. Answered with
-    /// [`Told::Shortcut`].
+    /// [`ShortcutsNews::Changed`].
     Shortcut {
         action: HotkeyAction,
         chord: Option<HotkeyChord>,
     },
+    /// Give every action its default back. Answered with
+    /// [`ShortcutsNews::Defaults`].
+    DefaultShortcuts,
     /// Put this value on the clipboard for the tester to paste - a Copy button
     /// (`UX-GUI-003`, `D98`). By identifiers, looked up in the pack the worker
     /// holds, so the value copied is the one drawn where the tester clicked -
@@ -87,8 +94,8 @@ pub enum Command {
     /// (`OBS-269`): the palette says why. Made by the worker itself, as
     /// `Pack` is, and carried out between presses.
     NotSent(OwnWindow),
-    /// The tester closed the welcome window - remember it, so it does not open
-    /// again (`[welcome] done`, UX7, `D103`, `D105`), and start the pack over
+    /// The start page has been left - remember it, so it does not open again
+    /// (`[welcome] done`, UX7, `D103`, `D105`), and start the pack over
     /// from its first value (`D109`). Here, because the worker owns the
     /// settings and the sequence for the run.
     WelcomeDone,
@@ -99,15 +106,18 @@ pub enum Command {
     /// Take that entry away again - the link beside it, carried out only for an
     /// entry this program made.
     RemoveEntry,
-    /// Make this folder the team folder, or stop using one for `None` - the pack
-    /// folders window (`D175`). Answered with [`Told::TeamFolder`].
+    /// Make this folder the team folder, or stop using one for `None` - the
+    /// page of the folders (`D175`). Answered with [`Told::TeamFolder`].
     TeamFolder(Option<std::path::PathBuf>),
     /// Speak the language with this code in every window, or the one of the
-    /// system for `None` - the Settings window (`D225`). Answered with
+    /// system for `None` - the settings (`D225`). Answered with
     /// [`Told::Settings`].
     Language(Option<String>),
+    /// Remember a theme or a size, which the windows have already - the settings.
+    /// Answered with [`Told::Settings`].
+    Look(SettingChange),
     /// Let AI assistants use the catalogue through `nkb mcp`, or no longer
-    /// (`D226`) - the same window. Answered with [`Told::Settings`].
+    /// (`D226`) - the same page. Answered with [`Told::Settings`].
     Assistants(bool),
     /// Walk the values made for this rule in place of the pack in use, from
     /// `start` or from the first - the generators (`D178`). Nothing of
@@ -121,29 +131,15 @@ pub enum Command {
 /// What the worker tells a window other than the palette.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Told {
-    /// The palette's shortcuts are given back, and this is the table the
-    /// window edits, as it stands now.
-    Paused(ShortcutsNow),
-    /// Where a desktop holds the shortcuts: it has answered, or something about
-    /// them changed, while the window is open (`D145` point 70).
-    Given(DesktopNow),
-    /// What came of one [`Command::Shortcut`], and a line when saving it
-    /// failed for a reason not said before.
-    Shortcut {
-        action: HotkeyAction,
-        change: ShortcutChange,
-        not_saved: Option<String>,
-    },
-    /// What came of one [`Command::TeamFolder`] - for the pack folders window.
+    /// Something about the shortcuts - for the page that shows them.
+    Shortcuts(ShortcutsNews),
+    /// What came of one [`Command::TeamFolder`] - for the page of the
+    /// folders.
     TeamFolder(TeamFolderNews),
-    /// What came of one [`Command::Language`] or [`Command::Assistants`] - for
-    /// the Settings window. After the view the language is drawn in.
+    /// What came of one [`Command::Language`], [`Command::Look`] or
+    /// [`Command::Assistants`] - for the settings. After the view the language is
+    /// drawn in.
     Settings(SettingsNews),
-    /// A value has just been typed - for the welcome window, which names it
-    /// when it was its own box that took it (`UX-GUI-104`). In the words the
-    /// palette shows them in: the name, and what the value breaks, empty where
-    /// the pack does not say.
-    Typed { name: String, breaks: String },
     /// Something the main window shows has changed.
     Main(MainNews),
 }
@@ -157,42 +153,17 @@ pub enum MainNews {
     InUse,
     /// The value asked for did not become the next one, and why.
     NotChosen(Vec<String>),
+    /// A value has just been typed, into whichever window had the keyboard - for the
+    /// start page, whose box may be where it went (`UX-GUI-104`). In the words the
+    /// palette shows them in, and what it breaks is empty where the pack does not
+    /// say.
+    Typed { name: String, breaks: String },
     /// What came of a copy, and whether the value is on the clipboard.
     Copied { said: String, done: bool },
 }
 
 /// How a window other than the palette hears what the worker has to tell it.
 pub type Tell = Box<dyn Fn(Told) + Send>;
-
-/// The shortcuts in effect, and how each fared the last time the palette
-/// registered them.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ShortcutsNow {
-    /// The table in effect - what the palette registers when the window closes.
-    pub bindings: Bindings,
-    /// Each action with the chord registered for it last time and what the
-    /// system said. Empty when nothing could be registered. A chord here that
-    /// differs from `bindings` has not been registered since it changed, so
-    /// nothing is known about it yet.
-    pub registered: Vec<(HotkeyAction, HotkeyChord, ShortcutRegistration)>,
-    /// `Some` where a desktop holds the shortcuts and the person chooses them
-    /// there: the window shows what it gave and records nothing.
-    pub desktop: Option<DesktopNow>,
-}
-
-/// What a desktop that chooses the shortcuts holds for the palette now.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct DesktopNow {
-    /// The shortcuts it gave, as it names them.
-    pub given: Vec<(HotkeyAction, GivenShortcut)>,
-    /// It has been asked and has not answered: a shortcut not given yet is
-    /// waited for, not left out.
-    pub waiting: bool,
-    /// The sentence that stands while the shortcuts are not in hand for a reason
-    /// the person can read about: the wait, the offer to make the entry, or why
-    /// the desktop gave none.
-    pub standing: Option<String>,
-}
 
 /// The palette's own actions: about windows rather than the pack in use, so
 /// `PaletteShortcuts` takes them before the sequence sees them.
@@ -214,7 +185,7 @@ pub(super) const PALETTE_OWN: [HotkeyAction; 4] = [
 ///
 /// The hint bar names exactly these (`UX-GUI-007`). Until UX4 it named four
 /// chosen ones, and two that work - restarting the pack and collapsing the
-/// palette - were found only by reading the shortcuts window or by accident.
+/// palette - were found only by reading every shortcut or by accident.
 /// The four that do nothing yet stay registered and stay off the bar.
 #[must_use]
 pub fn wired(action: HotkeyAction) -> bool {

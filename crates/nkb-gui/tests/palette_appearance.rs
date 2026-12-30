@@ -612,7 +612,7 @@ fn the_palette_renders_every_state_and_keeps_muted_text_out_of_the_resting_one()
     );
     // "Change shortcuts": the sentence about the pause, then none.
     palette.set_messages(ModelRc::new(VecModel::from(vec![SharedString::from(
-        "Shortcuts are paused while the Shortcuts window is open.",
+        "Shortcuts are paused while you choose a new one.",
     )])));
     let paused = render(&window);
     let paused_path = offscreen::save_cropped(&paused, WIDTH, HEIGHT, "palette-paused.png");
@@ -625,7 +625,7 @@ fn the_palette_renders_every_state_and_keeps_muted_text_out_of_the_resting_one()
     assert_eq!(
         surface_edge(&render(&window)),
         edge_quiet,
-        "closing the shortcuts window left the room of its sentence behind. Look at {}",
+        "the end of the pause left the room of its sentence behind. Look at {}",
         paused_path.display()
     );
     // Before the first value: the folded row stands, faded, and the first

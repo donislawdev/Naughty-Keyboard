@@ -1,7 +1,7 @@
 //! What a chord takes from every application while the palette holds it as a
 //! global shortcut, and the one rule that says it (`D189`): a key, when the chord
 //! holds no `Ctrl`, `Alt` or `Win`, or the character a keyboard layout of the
-//! system types with it. The settings file and the shortcuts window both ask
+//! system types with it. The settings file and the page of the shortcuts both ask
 //! [`Bindings::risk`], and both say the answer as a warning - the chord is used.
 
 use super::{Bindings, Convention, HotkeyAction, HotkeyChord};

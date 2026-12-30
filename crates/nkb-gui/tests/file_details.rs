@@ -1,4 +1,4 @@
-//! `nkb-gui.exe` says what it is - and says it the way its About window does.
+//! `nkb-gui.exe` says what it is - and says it the way its settings do.
 //!
 //! The details a file manager's Properties and the task manager read, held
 //! against the package manifest by the reader `nkb-cli` shares (see
@@ -47,7 +47,7 @@ fn the_about_window_says_what_the_file_says() {
             .iter()
             .find(|(name, _)| *name == label)
             .map(|(_, value)| value.as_str())
-            .unwrap_or_else(|| panic!("the About window lists no {label}"))
+            .unwrap_or_else(|| panic!("the program lists no {label}"))
     };
     assert_eq!(value("Version"), read.string("FileVersion"));
     assert_eq!(value("Author"), read.string("CompanyName"));

@@ -1,17 +1,15 @@
-//! The words of the About window (`ux-spec.md` 6 O).
+//! What the program says of itself (`ux-spec.md` 6 O): in the settings, and in
+//! the window the browser extension has for it.
 
 use super::fill;
 use crate::language::said;
 
-/// The words of the About window (`ux-spec.md` 6 O, the owner's point 4 of
-/// 2026-10-10): what the program is, and the labels of its facts. The facts
+/// The words of it (the owner's point 4 of 2026-10-10): what the program is, and the labels of its facts. The facts
 /// themselves - the version, the author, the licence, the addresses - are the
-/// package manifest's, and the window fills them in.
+/// package manifest's. The heading and the button are the extension's alone.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AboutLabel {
-    /// The window's title, which the system shows in the task switcher.
-    Title,
-    /// The heading in the window's header.
+    /// The heading of the window.
     Heading,
     /// What the program does, in one sentence.
     Summary,
@@ -41,7 +39,6 @@ pub enum AboutLabel {
 
 fn pattern_about_label(label: AboutLabel) -> &'static str {
     said!(match label {
-        AboutLabel::Title => "Naughty Keyboard - about",
         AboutLabel::Heading => "About Naughty Keyboard",
         AboutLabel::Summary => {
             "Types the values that break your forms into the field you are in, with one shortcut."
@@ -91,7 +88,6 @@ mod tests {
     fn the_about_window_fills_its_one_pattern_and_shows_the_rest_as_they_are() {
         use AboutLabel as A;
         for label in [
-            A::Title,
             A::Heading,
             A::Summary,
             A::Version,

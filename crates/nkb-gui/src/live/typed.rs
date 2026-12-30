@@ -1,21 +1,24 @@
 //! The words about a value that has just been typed, for the window that is
-//! not the palette: the welcome, whose box may be where it went.
+//! not the palette: the main one, whose start page has a box it may have gone
+//! into.
 
 use nkb_app::Outcome;
 use nkb_core::report::Arrival;
 use nkb_core::text::{SHOWN_EXPLANATION, SHOWN_NAME, shown_prose};
 
-use super::Told;
+use super::{MainNews, Told};
 
-/// What the welcome window hears of a press: the value typed, or `None` when
+/// What the start page hears of a press: the value typed, or `None` when
 /// nothing was - and for a value on the clipboard, which waits for a paste its
 /// box does not take. A value cut short is named too, because its beginning is
 /// in the box.
 pub(super) fn typed(outcome: &Outcome) -> Option<Told> {
     let sent = outcome.sent.as_ref()?;
-    (sent.arrival != Arrival::OnClipboard).then(|| Told::Typed {
-        name: shown_prose(&sent.facts.name, SHOWN_NAME),
-        breaks: breaks_line(sent.breaks.as_deref()),
+    (sent.arrival != Arrival::OnClipboard).then(|| {
+        Told::Main(MainNews::Typed {
+            name: shown_prose(&sent.facts.name, SHOWN_NAME),
+            breaks: breaks_line(sent.breaks.as_deref()),
+        })
     })
 }
 
@@ -47,15 +50,15 @@ mod tests {
     }
 
     /// `UX-GUI-104`: named when its keys went to the window in front, cut short
-    /// included, and not when it only reached the clipboard - the welcome's box
-    /// takes no paste, so a name there would be of a value that is not in it.
+    /// included, and not when it only reached the clipboard - the box of the start
+    /// page takes no paste, so a name there would be of a value that is not in it.
     #[test]
     fn a_typed_value_is_named_and_one_on_the_clipboard_is_not() {
         let named = |breaks: &str| {
-            Some(Told::Typed {
+            Some(Told::Main(MainNews::Typed {
                 name: a_sent().facts.name,
                 breaks: breaks.to_owned(),
-            })
+            }))
         };
         assert_eq!(told_of(Arrival::Whole, Some("Trims.")), named("Trims."));
         assert_eq!(told_of(Arrival::Whole, None), named(""));

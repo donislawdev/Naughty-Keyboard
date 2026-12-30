@@ -44,6 +44,7 @@ pub mod screens;
 pub mod sequence;
 pub mod source_text;
 pub mod substitutions;
+pub mod support;
 pub mod text;
 pub mod typeface;
 pub mod value;

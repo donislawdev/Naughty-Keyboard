@@ -23,8 +23,8 @@ pub enum Chosen {
     /// A generator, opening on what the row offered: the rule the
     /// query reads as, the field's own, or the one in use (`D178`).
     Generator(Opening),
-    /// The window the tester's own packs are added in: the pack folders window
-    /// of the program, the pack folder window of the extension.
+    /// Where the tester's own packs are added: the pack folder window of the
+    /// extension.
     OwnPacks,
     /// A fold opened or closed: the list changed shape, and the window stays.
     Folded,
@@ -121,7 +121,7 @@ mod tests {
             rows[at + 1],
             Row {
                 kind: RowKind::Restart,
-                title: String::from("Restart pack"),
+                title: String::from("Start the pack again"),
                 enabled: true,
                 key: Some(String::from("Alt+Shift+0")),
                 tree: true,
