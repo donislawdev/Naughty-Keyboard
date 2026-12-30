@@ -94,10 +94,9 @@ impl Worker<'_> {
             Command::CopyShown(shown) => self.copy_shown(&shown),
             Command::Pause => self.pause(),
             // Held already. Taking them again would say every line about them
-            // twice. Where a
-            // desktop holds them nothing was given back, so there is nothing to
-            // take, and asking it again would put its window in front of the
-            // person a second time.
+            // twice. Where a desktop holds them nothing was given back, so there
+            // is nothing to take, and asking it again would put its window in
+            // front of the person a second time.
             Command::Resume if self.hold.live().is_some() || self.hold.on_the_desktop() => {
                 Carried::default()
             }
